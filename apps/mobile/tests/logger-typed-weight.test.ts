@@ -29,7 +29,7 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("const shown = fieldValue(typed, owner, savedText);");
     // In the same props: the selection, the whole number when tapped into or after + and −, the end after a refused key.
     expect(input).toContain("selection={fieldSelection(typed, owner)}");
-    // Let go of it when the member moves the cursor (cursorMoved in core holds it briefly against the phone's own placing).
+    // Let go of it when the member moves the cursor (cursorMoved in core holds it against the phone's own placing until the phone has reported it back).
     expect(input).toContain("const moved = cursorMoved(latest.current, e.nativeEvent.selection, Date.now());");
     expect(input).toContain("if (moved !== latest.current) keep(moved);");
     expect(input.match(/\bvalue=/g)).toHaveLength(1);
@@ -38,7 +38,7 @@ describe("the logger saves what the member types", () => {
   });
 
   test("tapped into, the field selects its whole number, so the next key replaces it", () => {
-    expect(input).toContain("onFocus={() => { editing.current = true; keep(tappedInto(owner, shown, decimals, Date.now())); }}");
+    expect(input).toContain("onFocus={() => { editing.current = true; keep(tappedInto(owner, shown, decimals, Date.now())); onTyping?.(true); }}");
     expect(input).toContain("selectTextOnFocus");
   });
 
@@ -48,12 +48,27 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);");
     expect(logger).toContain("<SpokenCue cue={noteCue} />");
     expect(logger).toContain("onRefuse={(why) => refuse(why, unit)}");
-    expect(logger).toContain(`onRefuse={(why) => refuse(why, "reps")}`);
-    expect(logger).toMatch(/\{note \? \(\s*<Text variant="caption" tone="muted" align="center">\{note\}<\/Text>\s*\) : plates \?/);
+    expect(logger).toContain("onRefuse={(why) => refuse(why, count)}");
+    // The second number names what it counts (Seconds, Metres, Minutes ...), never always reps.
+    expect(logger).toContain("const count = setCountKind(e.exerciseId, e.name);");
+    expect(logger).not.toContain(`refuse(why, "reps")`);
+  });
+
+  test("the note never moves the row: its line is kept while either field is typed into, on any set", () => {
+    // The note is laid over the plate line, or over an empty caption line kept while typing: one place, as tall as the
+    // taller of the two, so a wrapped plate line does not shrink when the note shows.
+    expect(logger).toContain("{note || plates || typing ? (");
+    expect(logger).toContain(`style={{ width: "100%", opacity: note ? 0 : 1 }}`);
+    expect(logger).toContain(`{plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}`);
+    expect(logger).toContain(`{note ? <Text variant="caption" tone="muted" align="center" style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}`);
+    expect(logger.match(/onTyping=\{typingNow\}/g)).toHaveLength(2);
+    // A blur then a focus (weight to reps) does not drop the line between them.
+    expect(logger).toContain("else typingTimer.current = setTimeout(() => setTyping(false), 150);");
+    expect(logger).toContain("if (typingTimer.current) clearTimeout(typingTimer.current);");
   });
 
   test("nothing waits for the field to lose focus", () => {
-    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); }}");
+    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); onTyping?.(false); }}");
     expect(logger).not.toMatch(/onEndEditing=\{\(e\)/);
     expect(logger).not.toMatch(/onBlur=/);
   });
@@ -74,7 +89,7 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("decimals={0} max={SET_MAX_REPS}");
   });
 
-  test("+ and − : a weight steps in kilos; while typing the field shows the result at its precision, cursor at the end", () => {
+  test("+ and − : a weight steps the figure it shows; while typing the field shows the result at its precision, all selected", () => {
     expect(stepper).toContain("const next = onStep ? steppedTo(owner, onStep(dir), decimals, Date.now()) : stepBy(owner, value, dir, step, max, decimals, Date.now());");
     expect(stepper).toContain("keep(editing.current ? next.typed : null);");
     expect(stepper).toContain("if (!onStep) onChange(next.commit);");

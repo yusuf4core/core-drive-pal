@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { cursorMoved, fieldSelection, fieldValue, HOLD_MS, readTyped, refusedText, report, stepBy, steppedTo, stepWeightKg, tappedInto, typedWeightKg, whyRefused } from "../src/typed-field.ts";
+import { cursorMoved, fieldSelection, fieldValue, HOLD_CAP_MS, readTyped, refusedText, report, stepBy, steppedTo, stepWeightKg, tappedInto, typedWeightKg, whyRefused } from "../src/typed-field.ts";
 import { liftDecimals, liftWeightValue, weightToKg, weightValue } from "../src/units.ts";
-import { findSet, liveEntry, startWorkout, tickSet, updateSet, focusSet, SET_MAX_KG, SET_MAX_REPS } from "../src/workout-session.ts";
+import { findSet, liveEntry, startWorkout, tickSet, updateSet, focusSet, setCountKind, setInputLabels, SET_MAX_KG, SET_MAX_REPS } from "../src/workout-session.ts";
 
 const T = Date.parse("2026-12-10T18:00:00Z");
 const day = {
@@ -39,7 +39,7 @@ function reportAll(w, setId, texts, unit, typed = null) {
   return { w, draft: typed };
 }
 /**
- * + or − as the app runs it: the weight steps in kilos (stepWeightKg), and while typing the field shows what the set
+ * + or − as the app runs it: the weight steps the figure it shows (stepWeightKg), and while typing the field shows what the set
  * now shows, at the field's precision (steppedTo).
  */
 function plusWeight(w, setId, dir, step, unit, held = null) {
@@ -458,19 +458,81 @@ describe("a number box a newcomer can type into (fix round 4)", () => {
 
   it("the phone placing the cursor as the field opens cannot undo the selection; the member's later tap can", () => {
     const open = tappedInto(owner, "235", 1, 1000);
-    // The phone reports the selection asked for: kept.
-    expect(cursorMoved(open, { start: 0, end: 3 }, 1010)).toBe(open);
-    // The focusing tap puts the cursor at the end, 50 ms later: kept, so React Native selects all again.
+    // The focusing tap puts the cursor at the end before the phone reports the selection: kept, so React Native
+    // selects all again.
     const held = cursorMoved(open, { start: 3, end: 3 }, 1050);
     expect(fieldSelection(held, owner)).toEqual({ start: 0, end: 3 });
-    // A second tap inside, well after: let go, so the cursor stays where the member tapped.
-    const tapped = cursorMoved(held, { start: 1, end: 1 }, 1000 + HOLD_MS + 600);
+    // The phone reports the selection asked for: now seen.
+    const seen = cursorMoved(held, { start: 0, end: 3 }, 1080);
+    expect(seen.seen).toBe(true);
+    expect(fieldSelection(seen, owner)).toEqual({ start: 0, end: 3 });
+    // Reported again: nothing changes.
+    expect(cursorMoved(seen, { start: 0, end: 3 }, 1090)).toBe(seen);
+    // A second tap inside: let go, so the cursor stays where the member tapped.
+    const tapped = cursorMoved(seen, { start: 1, end: 1 }, 1600);
     expect(fieldSelection(tapped, owner)).toBeUndefined();
     // Then 8 typed there, between 2 and 3: ordinary editing, "2835" is accepted.
     expect(report(tapped, owner, "2835", 1, 10000, "235").commit).toBe(2835);
     // Let go at once when nothing is given (the old way).
     expect(fieldSelection(cursorMoved(open), owner)).toBeUndefined();
     expect(cursorMoved(null, { start: 0, end: 0 }, 0)).toBeNull();
+  });
+
+  // The phone's own placing of the cursor, `late` ms after the field asked for the whole number, then the selection
+  // reported back as React Native sets it again, then whatever the member does next.
+  const opened = (late) => {
+    const open = tappedInto(owner, "235", 1, 1000);
+    const placed = cursorMoved(open, { start: 3, end: 3 }, 1000 + late);
+    return cursorMoved(placed, { start: 0, end: 3 }, 1000 + late + 30);
+  };
+
+  it("a slow phone: its own cursor arriving 300 ms, 600 ms or 1.2 s after the tap still leaves the number selected", () => {
+    for (const late of [300, 600, 1200]) {
+      const open = tappedInto(owner, "235", 1, 1000);
+      const placed = cursorMoved(open, { start: 3, end: 3 }, 1000 + late);
+      expect(fieldSelection(placed, owner)).toEqual({ start: 0, end: 3 });
+      // Placed at the start instead, or reported twice: still held.
+      expect(fieldSelection(cursorMoved(placed, { start: 0, end: 0 }, 1000 + late + 10), owner)).toEqual({ start: 0, end: 3 });
+      const again = opened(late);
+      expect(again.seen).toBe(true);
+      // So 225 typed next replaces the number.
+      const typed = report(again, owner, "2", 1, 1102.3, "235", 1000 + late + 100);
+      expect(typed.commit).toBe(2);
+      expect(typed.why).toBeNull();
+    }
+  });
+
+  it("a fast member: a tap once the phone has reported the selection back is honoured at once, with no dead time", () => {
+    for (const late of [0, 20, 300, 1200]) {
+      const seen = opened(late);
+      // 5 ms after the report-back, well inside the old 400 ms.
+      const tapped = cursorMoved(seen, { start: 1, end: 1 }, 1000 + late + 35);
+      expect(fieldSelection(tapped, owner)).toBeUndefined();
+      expect(report(tapped, owner, "2835", 1, 10000, "235").commit).toBe(2835);
+    }
+    // Phone reports the selection straight away, the member taps 10 ms later.
+    const open = tappedInto(owner, "235", 1, 1000);
+    const seen = cursorMoved(open, { start: 0, end: 3 }, 1001);
+    expect(fieldSelection(cursorMoved(seen, { start: 2, end: 2 }, 1011), owner)).toBeUndefined();
+  });
+
+  it("a phone that never reports the selection back lets it go after HOLD_CAP_MS, and not before", () => {
+    const open = tappedInto(owner, "235", 1, 1000);
+    expect(HOLD_CAP_MS).toBe(1500);
+    expect(fieldSelection(cursorMoved(open, { start: 1, end: 1 }, 1000 + HOLD_CAP_MS - 1), owner)).toEqual({ start: 0, end: 3 });
+    expect(fieldSelection(cursorMoved(open, { start: 1, end: 1 }, 1000 + HOLD_CAP_MS), owner)).toBeUndefined();
+    // + or − asks again, and its own report-back starts its own hold.
+    const step = stepBy(owner, 235, 1, 5, 1102.3, 1, 5000);
+    expect(fieldSelection(cursorMoved(step.typed, { start: 3, end: 3 }, 5900), owner)).toEqual({ start: 0, end: 3 });
+    const stepSeen = cursorMoved(step.typed, { start: 0, end: 3 }, 5010);
+    expect(fieldSelection(cursorMoved(stepSeen, { start: 3, end: 3 }, 5020), owner)).toBeUndefined();
+    // A refusal's cursor at the end holds the same way, then the member's tap after its report-back is theirs.
+    const refused = report(null, owner, "110.25", 1, 1102.3, "110.2", 7000).typed;
+    expect(fieldSelection(cursorMoved(refused, { start: 0, end: 0 }, 7100), owner)).toEqual({ start: 5, end: 5 });
+    const refusedSeen = cursorMoved(refused, { start: 5, end: 5 }, 7020);
+    expect(fieldSelection(cursorMoved(refusedSeen, { start: 2, end: 2 }, 7040), owner)).toBeUndefined();
+    // Any accepted key lets the selection go, seen or not.
+    expect(fieldSelection(report(open, owner, "9", 1, 1102.3, "235", 1010).typed, owner)).toBeUndefined();
   });
 
   it("+ or − while typing selects the new number, so the next key replaces it, as a tap does", () => {
@@ -515,5 +577,31 @@ describe("a number box a newcomer can type into (fix round 4)", () => {
     expect(refusedText("max", "lb")).toBe("That’s the most one set holds.");
     expect(refusedText("max", "reps")).toBe("That’s the most one set holds.");
     expect(refusedText("number", "kg")).toBe("Numbers only here.");
+  });
+
+  it("a point in a whole-number field names what the field counts, in its label's words (fix round 5)", () => {
+    const cases = [
+      ["bench-press", "Barbell bench press", "reps", "Reps", "Reps are whole numbers."],
+      ["push-up", "Push-up", "reps", "Reps", "Reps are whole numbers."],
+      ["front-plank", "Forearm plank", "seconds", "Seconds", "Seconds are whole numbers."],
+      ["farmers-carry", "Dumbbell farmer’s carry", "seconds", "Seconds", "Seconds are whole numbers."],
+      ["run-distance", "Run", "metres", "Metres", "Metres are whole numbers."],
+      ["sled-push-distance", "Weighted sled push", "metres", "Metres", "Metres are whole numbers."],
+      ["run-minutes", "Run", "minutes", "Minutes", "Minutes are whole numbers."],
+      ["bench-rounds-12", "Benchmark: twelve-minute rounds", "rounds", "Rounds", "Rounds are whole numbers."],
+      ["row-calories", "Row", "calories", "Calories", "Calories are whole numbers."],
+    ];
+    for (const [id, name, kind, label, words] of cases) {
+      expect(setCountKind(id, name)).toBe(kind);
+      // The line starts with the word on the field's own caption.
+      expect(setInputLabels(id, name, "lb").reps).toBe(label);
+      const why = report(null, `s:${kind}`, "30.", 0, 10000, "30").why;
+      expect(why).toBe("whole");
+      expect(refusedText(why, kind)).toBe(words);
+      expect(words.startsWith(label)).toBe(true);
+      // The other reasons do not depend on the field.
+      expect(refusedText("max", kind)).toBe("That’s the most one set holds.");
+      expect(refusedText("number", kind)).toBe("Numbers only here.");
+    }
   });
 });

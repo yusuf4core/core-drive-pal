@@ -25,6 +25,8 @@ import {
   repStep,
   restElapsedSec,
   restRemainingSec,
+  setCountKind,
+  type SetCount,
   setInputLabels,
   setNote,
   setText,
@@ -408,7 +410,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   // Each change reads the set's kilos from the live workout itself (never a render's copy).
   const kgNow = (x: LiveWorkout) => findSet(x, s.id)?.set.weightKg ?? 0;
   const typeWeight = (v: number) => apply((x) => updateSet(x, s.id, { weightKg: typedWeightKg(v, unit, kgNow(x), heldKg) }));
-  // + and −: a step from the kilos stored; gives back what the set now shows, for the field.
+  // + and −: a step from the figure the set shows (stepWeightKg); gives back what the set now shows, for the field.
   const stepWeight = (dir: -1 | 1) => {
     const next = apply((x) => updateSet(x, s.id, { weightKg: stepWeightKg(kgNow(x), unit, dir, wStep, SET_MAX_KG, heldKg) }));
     return liftWeightValue(next ? kgNow(next) : s.weightKg, unit);
@@ -421,8 +423,23 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const [noteCue, setNoteCue] = useState<Cue | null>(null);
   const noteShown = useRef<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (noteTimer.current) clearTimeout(noteTimer.current); }, []);
-  const refuse = (why: Refused, field: "lb" | "kg" | "reps") => {
+  // While either field is being typed into, the note's line is kept (empty when there is no note or plate line), so
+  // nothing below it (the timer, Start set, the tick) moves when a note comes or goes. Moving from weight to reps is a
+  // blur then a focus: the line is let go a moment after a blur, so it does not flicker between them.
+  const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingNow = (on: boolean) => {
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+    typingTimer.current = null;
+    if (on) setTyping(true);
+    else typingTimer.current = setTimeout(() => setTyping(false), 150);
+  };
+  const count = setCountKind(e.exerciseId, e.name);
+  useEffect(() => () => {
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+  }, []);
+  const refuse = (why: Refused, field: "lb" | "kg" | SetCount) => {
     const text = refusedText(why, field);
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);
@@ -437,26 +454,31 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
         {listParts([
           liveSetHeading(e.exerciseId, s.setType, Number(setLabel(e, index)) || 1, working),
           // After a Skip, how long the rest was; once it has run out, just that, standing still (no clock counting on).
+          // The key `restingFor` keeps its old name but now holds only “Rest over”, with no clock.
           resting !== null && (w.restFrom?.endedAt !== undefined ? tx("screens:logger.index.restedFor", { clock: formatClock(resting) }) : tx("screens:logger.index.restingFor")),
         ])}
       </Text>
       <View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onRefuse={(why) => refuse(why, unit)} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onRefuse={(why) => refuse(why, unit)} onTyping={typingNow} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why) => refuse(why, "reps")} chain={field(labels.weight ? 1 : 0)} />
+        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why) => refuse(why, count)} onTyping={typingNow} chain={field(labels.weight ? 1 : 0)} />
       </View>
-      {note ? (
-        <Text variant="caption" tone="muted" align="center">{note}</Text>
-      ) : plates ? (
-        <Text variant="caption" tone="muted" align="center">
-          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}
-        </Text>
+      {note || plates || typing ? (
+        // The note is laid over the plate line (or, with none, an empty caption line kept while typing): the two share
+        // one place, as tall as the taller of them, so nothing below moves when the note comes or goes, even where
+        // the plate line wraps at a large text size.
+        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+          <Text variant="caption" tone="muted" align="center" style={{ width: "100%", opacity: note ? 0 : 1 }} accessibilityElementsHidden={!!note || !plates} importantForAccessibility={note || !plates ? "no-hide-descendants" : "auto"}>
+            {plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}
+          </Text>
+          {note ? <Text variant="caption" tone="muted" align="center" style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}
+        </View>
       ) : null}
       <SpokenCue cue={noteCue} />
       {active ? (
@@ -491,7 +513,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  * shows. While typing, the field is given back exactly the text it reported, so nothing is replaced under the cursor;
  * only a refused keystroke puts the text before it back, with the cursor set at its end in the same update.
  */
-function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onRefuse, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; onStep?: (dir: -1 | 1) => number; onRefuse?: (why: Refused) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
+function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onRefuse, onTyping, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; onStep?: (dir: -1 | 1) => number; onRefuse?: (why: Refused) => void; onTyping?: (on: boolean) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
   const [typed, setTyped] = useState<Typed | null>(null);
   // The field as it last reported, ahead of any render: reports can come faster than the screen redraws.
@@ -521,9 +543,9 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
     <Pressable
       onPress={() => {
         haptic.selection();
-        // A weight steps in kilos and gives back what the set now shows (stepWeightKg); reps step here.
+        // A weight steps the figure it shows and gives back what the set now shows (stepWeightKg); reps step here.
         const next = onStep ? steppedTo(owner, onStep(dir), decimals, Date.now()) : stepBy(owner, value, dir, step, max, decimals, Date.now());
-        // While typing, the field shows the new number, at its precision, with the cursor at its end; otherwise the set.
+        // While typing, the field shows the new number, at its precision, all of it selected; otherwise the set.
         keep(editing.current ? next.typed : null);
         if (!onStep) onChange(next.commit);
       }}
@@ -553,9 +575,9 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
           }}
           // Tapped into: the whole number is selected, so the next key replaces it (selectTextOnFocus as well, for the
           // phone's own way). A tap inside a field already being typed into is not a focus, so the cursor goes there.
-          onFocus={() => { editing.current = true; keep(tappedInto(owner, shown, decimals, Date.now())); }}
+          onFocus={() => { editing.current = true; keep(tappedInto(owner, shown, decimals, Date.now())); onTyping?.(true); }}
           // Already saved key by key: leaving the field only tidies the text (“110.” shows as 110).
-          onEndEditing={() => { editing.current = false; keep(null); }}
+          onEndEditing={() => { editing.current = false; keep(null); onTyping?.(false); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}
           returnKeyType="done"
           {...chain}

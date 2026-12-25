@@ -121,13 +121,24 @@ export function trackingFor(exerciseId: string, name: string): TrackingType {
   return exerciseMeta(exerciseId, name)?.trackingType ?? "strength";
 }
 
+/** What a set's second number counts: reps, seconds, or the exercise's own unit (metres, minutes, rounds, calories). */
+export type SetCount = "reps" | "seconds" | SetUnit;
+
+/** What a set's second number counts, as its label says (setInputLabels). */
+export function setCountKind(exerciseId: string, name: string): SetCount {
+  const meta = exerciseMeta(exerciseId, name);
+  if (meta?.unit) return meta.unit;
+  return showsRepsInput(meta?.trackingType ?? "strength") ? "reps" : "seconds";
+}
+
 /** Labels for a set's inputs: kg, +kg (weighted bodyweight) or Assist, and Reps or Seconds. Null when there is none. */
 export function setInputLabels(exerciseId: string, name: string, unit: WeightUnit = "kg"): { weight: string | null; reps: string; bodyweight: string | null } {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
   const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? tx("train:workoutSession.assist", { unit }) : type === "weighted-bodyweight" ? `+${unit}` : unit) : null;
   const bodyweight = weight || meta?.unit ? null : type === "band" ? tx("train:workoutSession.inputs.band") : type === "bodyweight" ? tx("train:workoutSession.inputs.bodyweight") : null;
-  return { weight, reps: meta?.unit ? UNIT_LABELS[meta.unit] : showsRepsInput(type) ? tx("train:workoutSession.inputs.reps") : tx("train:workoutSession.inputs.seconds"), bodyweight };
+  const count = setCountKind(exerciseId, name);
+  return { weight, reps: count === "reps" ? tx("train:workoutSession.inputs.reps") : count === "seconds" ? tx("train:workoutSession.inputs.seconds") : UNIT_LABELS[count], bodyweight };
 }
 
 /** A set in words: "8 reps · 80 kg", "12 reps · bodyweight", "20 kg assistance", "45 sec". */
