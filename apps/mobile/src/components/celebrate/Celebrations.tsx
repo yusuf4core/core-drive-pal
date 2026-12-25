@@ -1,6 +1,6 @@
 // Watches for things worth celebrating and shows them one at a time, where they interrupt nothing.
 import { listUserBadges, listXpEvents } from "@4core/api";
-import { mayCelebrate, noticeBadges, noticeCores, noticeGame, noticeLeague, type Celebration, type CorePop as Pop } from "@4core/core/celebrations";
+import { mayCelebrate, recheckBadgesAt, noticeBadges, noticeCores, noticeGame, noticeLeague, type Celebration, type CorePop as Pop } from "@4core/core/celebrations";
 import { localDateKey } from "@4core/core/data";
 import { levelTitle } from "@4core/core/game";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,6 +48,13 @@ function Watch({ uid }: { uid: string }) {
   useEffect(() => {
     if (changed) void client.invalidateQueries({ queryKey: [uid, "earned"] });
   }, [changed, client, uid]);
+
+  // A friend badge comes from the database, not a log: landing on Today or Squad asks again (recheckBadgesAt in core).
+  const segments = useSegments();
+  const recheck = recheckBadgesAt(segments) ? segments.join("/") : null;
+  useEffect(() => {
+    if (recheck) void client.invalidateQueries({ queryKey: [uid, "earned", "badges"] });
+  }, [recheck, client, uid]);
 
   const level = game.data?.level;
   const streak = game.data?.streak_days;
