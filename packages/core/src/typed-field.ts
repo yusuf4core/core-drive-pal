@@ -114,12 +114,17 @@ export function typingFrom(text: string): TypingFrom {
  * The first key decides `replaced`, and nothing after it changes that: the old figure was replaced when the field
  * showed nothing, or when the first text no longer holds the old text whole (“105” selected and “1” typed, or a digit
  * deleted); text that still holds it (“110” then “1102”, or “1” then “11”) went in beside the old figure. The figure the
- * previous key saved becomes `settled` when this key comes SETTLED_MS or more after it. An emptied field (or a lone
- * point) goes back to the held figure, and with it any settled figure.
+ * previous key saved becomes `settled` when this key comes SETTLED_MS or more after it; when this key comes sooner, the
+ * member was still typing, and that figure (and any older settled one) no longer counts. So a settled figure is kept
+ * only when the very next key is the refused one: 105, then 1, a look, then 100 fast keeps 105, never 1. A refused key
+ * keeps what had settled before it. An emptied field (or a lone point) goes back to the held figure, and with it any
+ * settled figure.
  */
 export function afterKey(from: TypingFrom, raw: string, at: number, decimals: number, max: number): TypingFrom {
   const replaced = from.replaced !== null ? from.replaced : from.text === "" || !raw.includes(from.text);
-  const stood = from.last !== null && at - from.last.at >= SETTLED_MS ? from.last.figure : from.settled;
+  // A newer figure accepted without a pause clears an older settled one; after a refused key (no last figure) what had
+  // settled stays.
+  const stood = from.last !== null ? (at - from.last.at >= SETTLED_MS ? from.last.figure : null) : from.settled;
   const saved = savedFrom(raw, decimals, max);
   if (saved.value !== null) return { text: from.text, replaced, last: { figure: saved.value, at }, settled: stood };
   if (saved.why === null) return { text: from.text, replaced, last: null, settled: null };

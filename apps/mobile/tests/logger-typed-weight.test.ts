@@ -17,7 +17,9 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current));");
     // How the typing began (over the figure, or beside it) and when each key came are read at every key (afterKey in
     // core): the app passes the time, core reads no clock.
-    expect(stepper).toContain("from.current = afterKey(from.current, raw, Date.now(), decimals, max);");
+    expect(stepper).toContain("from.current = afterKey(from.current, raw, performance.now(), decimals, max);");
+    // A monotonic clock: a change to the phone's time between two keys never makes a passed figure look settled.
+    expect(stepper).not.toContain("Date.now()");
     expect(stepper).toContain("keep(next.typed);");
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");

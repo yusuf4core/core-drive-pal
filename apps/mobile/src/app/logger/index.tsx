@@ -842,7 +842,8 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
   const type = (raw: string) => {
     typed.current = { owner, text: raw };
     // The key's time goes to core with the text: a figure typed over the old one counts once it has stood (afterKey).
-    from.current = afterKey(from.current, raw, Date.now(), decimals, max);
+    // A monotonic clock, so a change to the phone's time between two keys never makes a passed figure look settled.
+    from.current = afterKey(from.current, raw, performance.now(), decimals, max);
     // Refused text keeps a figure typed over the old one that stood, or else the held figure (refusedKeeps in core).
     const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current));
     keep(next.typed);

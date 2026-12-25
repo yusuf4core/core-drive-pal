@@ -10,7 +10,8 @@
 import { describe, expect, it } from "bun:test";
 import { afterKey, noteFigure, noteHeld, refusedFigureText, refusedKeeps, refusedText, report, SETTLED_MS, typingFrom } from "../src/typed-field.ts";
 import { clearOfRestBar, scrollOffsetOf } from "../src/logger-scroll.ts";
-import { addSet, finishLiveWorkout, finishUntickedLine, liveEntry, SET_MAX_KG, SET_MAX_REPS, setText, setsLeft, setsStartedNotTicked, startSet, tickSet, updateSet } from "../src/workout-session.ts";
+import { addSet, finishLiveWorkout, finishUntickedLine, liveEntry, removeExercise, removeSet, SET_MAX_KG, SET_MAX_REPS, setText, setsLeft, setsStartedNotTicked, startSet, swapExercise, tickSet, updateSet } from "../src/workout-session.ts";
+import { exerciseById } from "../src/exercises.ts";
 import { finishAlertMessage, finishAnywayTitle } from "../src/workout-credit.ts";
 import { liftWeightValue } from "../src/units.ts";
 
@@ -71,9 +72,26 @@ describe("2. a refused figure keeps a figure typed over the old one only when it
     expect(run.out.map((o) => o.holds)).toEqual([1, 11, 110, 110, 110]);
   });
 
-  it("a pause on a figure that was then passed by keeps the latest that stood: 11, a look, then 110, 1100 fast keeps 11", () => {
+  it("a pause partway through a figure keeps nothing: 11, a look, then 110, 1100 fast goes back to the held figure", () => {
     const run = typeInto("52.5", 52.5, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 250, 1500, 250]);
-    expect(run.holds).toBe(11);
+    expect(run.holds).toBe(52.5);
+  });
+
+  it("round 3, the code review's sequences: a settled figure counts only when the very next key is the refused one", () => {
+    // A look partway through a figure, then more keys fast: back to the held figure, as on main.
+    expect(typeInto("105", 105, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 1500, 200, 200]).holds).toBe(105);
+    expect(typeInto("105", 105, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 200, 1500, 200]).holds).toBe(105);
+    expect(typeInto("8", 8, ["1", "12", "120", "1200", "12000"], 0, SET_MAX_REPS, [0, 1500, 200, 200, 200]).holds).toBe(8);
+    expect(typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS, [0, 1500, 200, 200, 200]).holds).toBe(6);
+    // 110, a look, then corrected to 115 and a slip: the member had moved on, so the held figure.
+    expect(typeInto("105", 105, ["1", "11", "110", "11", "115", "1150"], 2, SET_MAX_KG, [0, 200, 200, 1600, 200, 200]).holds).toBe(105);
+    // Still kept: the tester's case, and the UX review's slow typing (7, a look, 0, a look, then a slip 0).
+    expect(typeInto("52.5", 52.5, ["1", "11", "110", "1100"], 2, SET_MAX_KG, [0, 200, 200, 1500]).holds).toBe(110);
+    expect(typeInto("105", 105, ["7", "70", "700"], 2, SET_MAX_KG, [0, 1500, 1500]).holds).toBe(70);
+    // 8000, a look, then 0: kept, as that figure stood right before the refused key.
+    expect(typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS, [0, 200, 200, 200, 1500]).holds).toBe(8000);
+    // A refused key keeps what had settled before it, for the keys that follow while the text stays refused.
+    expect(typeInto("52.5", 52.5, ["1", "11", "110", "1100", "11000"], 2, SET_MAX_KG, [0, 200, 200, 1500, 2000]).holds).toBe(110);
   });
 
   it("a pause on a refused figure counts for nothing", () => {
@@ -220,7 +238,7 @@ describe("3. the finish confirmation names only sets the member started or chang
     expect(names(w)).toEqual(["Set 3 of Machine hack squat"]);
     w = updateSet(w, "b2", { reps: 8 });
     expect(names(w)).toEqual(["Set 3 of Machine hack squat", "Set 2 of Conventional deadlift"]);
-    expect(finishUntickedLine(setsStartedNotTicked(w))).toBe("2 sets you started aren’t ticked, so they won’t be saved.");
+    expect(finishUntickedLine(setsStartedNotTicked(w))).toBe("2 sets you worked on aren’t ticked, so they won’t be saved.");
   });
 
   it("a set changed and changed back is not one", () => {
@@ -258,6 +276,52 @@ describe("3. the finish confirmation names only sets the member started or chang
     w = updateSet(w, "a1", { reps: 10 });
     w = startSet(w, "b1", 1000);
     expect(names(w)).toEqual(["Set 1 of Machine hack squat", "Set 1 of Conventional deadlift"]);
+  });
+
+  it("a swapped exercise starts afresh: its sets are just filled in, though a set of the old one was changed", () => {
+    let w = workout();
+    w = updateSet(w, "b1", { weightKg: 140 });
+    expect(names(w)).toEqual(["Set 1 of Conventional deadlift"]);
+    w = swapExercise(w, "b", exerciseById("bench-press"), []);
+    expect(w.exercises[1].name).toBe("Barbell bench press");
+    expect(setsStartedNotTicked(w)).toEqual([]);
+    // Changed after the swap: named under the new exercise.
+    w = updateSet(w, "b2", { reps: 9 });
+    expect(names(w)).toEqual(["Set 2 of Barbell bench press"]);
+  });
+
+  it("a swap after some sets were ticked: the open sets move to the new exercise and start afresh", () => {
+    let w = workout();
+    w = tickSet(w, "a1", 1000);
+    w = updateSet(w, "a2", { weightKg: 120 });
+    w = swapExercise(w, "a", exerciseById("bench-press"), []);
+    expect(w.exercises.map((e) => e.name)).toEqual(["Machine hack squat", "Barbell bench press", "Conventional deadlift"]);
+    expect(setsStartedNotTicked(w)).toEqual([]);
+  });
+
+  it("a set or exercise taken away takes its record with it; an added set is just filled in", () => {
+    let w = workout();
+    w = updateSet(w, "a2", { weightKg: 120 });
+    w = updateSet(w, "b1", { reps: 8 });
+    w = removeSet(w, "a2");
+    expect(w.filled.a2).toBeUndefined();
+    w = removeExercise(w, "b");
+    expect(w.filled.b1).toBeUndefined();
+    expect(setsStartedNotTicked(w)).toEqual([]);
+    w = addSet(w, "a");
+    expect(setsStartedNotTicked(w)).toEqual([]);
+  });
+
+  it("a weight the app fills in after the first tick is not the member's change", () => {
+    let w = workout();
+    w = { ...w, exercises: w.exercises.map((e) => (e.key === "a" ? { ...e, sets: e.sets.map((s) => (s.setType === "working" ? { ...s, weightKg: 0 } : s)) } : e)) };
+    // Set 3's reps changed and changed back, then set 1 ticked at 80 kg fills sets 2 and 3.
+    w = updateSet(w, "a3", { reps: 7 });
+    w = updateSet(w, "a3", { reps: 6 });
+    w = updateSet(w, "a1", { weightKg: 80 });
+    w = tickSet(w, "a1", 1000);
+    expect(w.exercises[0].sets.map((s) => s.weightKg)).toEqual([100, 80, 80, 80]);
+    expect(setsStartedNotTicked(w)).toEqual([]);
   });
 
   it("the changes are kept on the phone only: the saved workout never carries them", () => {
