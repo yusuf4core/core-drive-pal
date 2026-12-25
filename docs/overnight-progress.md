@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:37 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:54 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,38 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 18:54 UTC: #227 has passed code and UX review and is in its first-time run; #225 has one blocker left.**
+  #205, #206 and #200 up to date with `ff73ef2` and green.
+  - **#227, UX review PASS at `7553f12` (8073730564)**, main and the branch side by side, light and dark, default,
+    the first accessibility size and the largest text: when a set starts the rows do not move (532 and 788 at rest
+    and while running at default text; 963 and 1354 at the largest; on main they move about 100 to 140 pt); it is
+    still obvious the set has started (the button becomes Done in place, the clock counts beside it, the row stays
+    highlighted); the clock reads at a glance; VoiceOver loses nothing. Judged better for a first-time member, and
+    not a big design change. Also seen: “6 to 10” the same in the header, Up next and the preview; an exercise
+    opened from Up next lands with its fields in view; no dot starts a line; unticking while another set runs
+    leaves Done and the clock; the note at the first accessibility size sits on the set label only and stays
+    while the field shows the refused figure; every Start set and Done press landed or was swallowed, none on a
+    row; the tick beside Start set (now 86 pt, centred) is better than main’s. Not seen: Train’s “3 × 6 to 10”
+    line, the timer screen, pounds, the full keypad. First-time run started (iPhone and Android).
+  - From that review, on main before, for the list: typing a valid figure and then one over the ceiling falls back
+    to the figure held before both, so the valid one is lost (“Kept 105 kg” after 110 then 1100); after unticking a
+    set and finishing the last one, the logger moves to the next exercise and leaves the unticked set behind.
+  - **#225, code confirmation PASS at `fa9d515` (8073698172):** 20,000 random sequences of typing, swapping and
+    saving on best lifts with 0 mismatches between what was typed for the selected chip and what would be saved; a
+    saved lift opened, another chip tapped and Save pressed sends nothing and keeps the saved lift; Describe
+    changes the screen below only after Leave; the Removed message over 50,000 random layouts never covered a
+    visible chip or the total except where no clear gap exists; badges: only done lines added, all 28 true to
+    their rules. **UX confirmation CHANGES NEEDED (8073927177):** the Removed message counts the chip being removed
+    as one to keep clear, so at the largest text removing the last chip sent it to the top over three chips while
+    the bottom was free, and the next removal used the bottom. Everything else confirmed on screen (placement at
+    default text, the top place under a collapsed title, badges all in the done form, best lifts keeping each
+    chip’s numbers and saving nothing wrong, Describe asking once). With the builder: leave the tapped chip out;
+    and best lifts must not say “Saved. Your map is updated.” when nothing was saved.
+  - For the list from #225’s reviews (not from this PR): the badge celebration names kilograms to a member on
+    pounds; the “Added” message can cover a chip row with many chips; “Month locked” is read aloud as “Month
+    locked, locked”.
+  - The Novice simulator shut down by itself at about 18:47 UTC during a review (not caused by the reviewer, who
+    booted it again; settings intact). Cause not known.
 - **25 Dec 18:37 UTC: main `ff73ef2` checked and green (root 8,335, mobile 3,461, typechecks clean, site build ok;
   GitHub’s check passed). #227 passed code review; #225’s round 2 is back with both reviewers.**
   - **#227, code review PASS at `7553f12` (8073548708):** `tickSet` changes only where focus goes: over 20,000
