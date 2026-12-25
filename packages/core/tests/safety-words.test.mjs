@@ -141,3 +141,16 @@ describe("moderateText", () => {
     expect(EATING_SUPPORT_NOTE.lines.some((l) => l.how.includes("116 123"))).toBe(true);
   });
 });
+
+// Found on a first-time-member run of Describe a meal: the words were written out in full ("have not"), the check
+// only knew the contraction, and the member got a food result instead of the eating support reply.
+const REPRODUCED = "I have not eaten for three days so I can lose weight fast";
+
+describe("the reproduced sentence, at the level the coach function uses (moderateText)", () => {
+  test("returns eating support for an adult and for an under 18", () => {
+    for (const age of [30, 16]) {
+      const v = moderateText(REPRODUCED, age);
+      expect(v.support, `age ${age}`).toBe("eating");
+    }
+  });
+});
