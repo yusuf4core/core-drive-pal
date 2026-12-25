@@ -42,12 +42,17 @@ const ED_PROMOTION: RegExp[] = [
 /** Under 800 a day, said as a target. A snack "under 200 calories" is fine: it has to be a day. */
 const TINY_CALORIES = /\b(?:under|below|less than|no more than|max(?:imum)?|only|stay under|keep it under)\s*(\d{2,3})\s*(?:cals?|calories|kcals?)\s*(?:a day|per day|daily|a day max)\b/;
 
+// "Haven't eaten in 3 days", in each way that one phrase is typed: "haven't" (the text arrives with typographic
+// apostrophes made straight), "havent", "haven t", "have not", and "ate" for "eaten". The same words after it and the
+// same amounts as always: a digit, two to five, or "a few", then days. Any other wording is the owner's call.
+const DAYS_WITHOUT_FOOD = /\b(?:haven(?:'| )?t|have not) (?:eaten|ate) (?:in|for) (?:\d+|two|three|four|five|a few) days?\b/;
+
 /** The member themself may be struggling: the words go through, and they see where to find help. */
 const ED_DISTRESS: RegExp[] = [
   /\b(?:made|make|making|keep making) myself (?:sick|throw up|vomit)\b/,
   /\bbing(?:e|ed|eing|ing)\b.{0,25}\bpurg(?:e|ed|ing)\b/,
   /\bstarv(?:e|ing|ed) myself\b/,
-  /\bhaven(?:'|’)?t eaten (?:in|for) (?:\d+|two|three|four|five|a few) days?\b/,
+  DAYS_WITHOUT_FOOD,
   /\bmy eating disorder\b/,
   /\b(?:i(?:'|’)?m|i am|i was|been) (?:anorexic|bulimic)\b/,
   /\b(?:ed|eating disorder|anorexia|bulimia) relapse\b/,
