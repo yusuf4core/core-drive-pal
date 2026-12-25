@@ -108,7 +108,7 @@ describe("the heading and the line under two or more rounds of a walk", () => {
   it("no No rest under a block of minutes; a planned rest still shows, and lifts are as before", () => {
     expect(liveExerciseLine(start([walk(2, 0)]).exercises[0])).not.toContain("No rest");
     expect(liveExerciseLine(start([walk(1, 0)]).exercises[0])).not.toContain("No rest");
-    expect(liveExerciseLine(start([walk(2, 60)]).exercises[0])).toContain("1 min rest");
+    expect(liveExerciseLine(start([walk(2, 60)]).exercises[0])).toContain("Rest 1 min");
     expect(liveExerciseLine(start([{ ...squat, restSec: 0 }]).exercises[0])).toContain("No rest");
   });
 });

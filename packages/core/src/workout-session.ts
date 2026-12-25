@@ -498,11 +498,12 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
   };
 }
 
-/** "2 min rest", "90 s rest". */
+/** "Rest 2 min", "Rest 2 min 30 s", joined by no-break spaces so a line never ends inside it. */
 export function restText(sec: number): string {
   if (sec <= 0) return tx("train:workoutSession.noRest");
-  // Written as Settings writes it: "2 min 30 s rest", never "150 s rest".
-  return tx("train:workoutSession.lengthRest", { length: restLengthText(sec) });
+  // Written as Settings writes it ("2 min 30 s"), never "150 s". A narrow screen moves the whole rest to the next line
+  // rather than leaving "rest" or "s" there alone.
+  return tx("train:workoutSession.lengthRest", { length: restLengthText(sec) }).replace(/ /g, "\u00a0");
 }
 
 // ---------------------------------------------------------------- Starting
@@ -763,11 +764,15 @@ export function formatClock(totalSec: number): string {
 
 // ---------------------------------------------------------------- Editing
 
+/** The most a set holds: its weight in kilos, and its reps (or seconds or metres). The logger's fields refuse more. */
+export const SET_MAX_KG = 500;
+export const SET_MAX_REPS = 10000;
+
 export function updateSet(w: LiveWorkout, setId: string, patch: Partial<Pick<LiveSet, "weightKg" | "reps">>): LiveWorkout {
   const clean: Partial<Pick<LiveSet, "weightKg" | "reps">> = {};
-  if (patch.weightKg !== undefined && Number.isFinite(patch.weightKg)) clean.weightKg = Math.min(500, Math.max(0, Math.round(patch.weightKg * 100) / 100));
+  if (patch.weightKg !== undefined && Number.isFinite(patch.weightKg)) clean.weightKg = Math.min(SET_MAX_KG, Math.max(0, Math.round(patch.weightKg * 100) / 100));
   // Reps, or seconds and metres for timed and distance work.
-  if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(10000, Math.max(0, Math.round(patch.reps)));
+  if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(SET_MAX_REPS, Math.max(0, Math.round(patch.reps)));
   return mapSet(w, setId, (s) => ({ ...s, ...clean }));
 }
 

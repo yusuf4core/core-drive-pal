@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { fieldText, toCommit, typeInto } from "../src/typed-field.ts";
+import { cursorMoved, fieldSelection, fieldValue, readTyped, report, stepBy } from "../src/typed-field.ts";
 import { liftDecimals, liftWeightValue, weightToKg } from "../src/units.ts";
-import { findSet, liveEntry, startWorkout, tickSet, updateSet, focusSet } from "../src/workout-session.ts";
+import { findSet, liveEntry, startWorkout, tickSet, updateSet, focusSet, SET_MAX_KG, SET_MAX_REPS } from "../src/workout-session.ts";
 
 const T = Date.parse("2026-12-10T18:00:00Z");
 const day = {
@@ -22,23 +22,31 @@ const start = () => {
 const setOf = (w, id) => findSet(w, id).set;
 const id = (w, ex, i) => w.exercises[ex].sets[i].id;
 
+const MAX = { lb: liftWeightValue(SET_MAX_KG, "lb"), kg: SET_MAX_KG };
+const savedText = (w, setId, unit) => String(liftWeightValue(setOf(w, setId).weightKg, unit));
+
 /**
- * The logger's weight field, as the app runs it: each keystroke goes through typeInto, and a number different from the
- * saved one is saved at once (updateSet). Returns the workout and the field's draft.
+ * The logger's weight field, as the app runs it: each text the phone's field reports goes through report(), from the
+ * latest state (never a render's copy), and its number is saved at once (updateSet). Returns the workout and the field.
  */
-function typeWeight(w, setId, typed, unit) {
+function reportAll(w, setId, texts, unit, typed = null) {
   const owner = `${setId}:weight`;
-  let draft = null;
-  for (let i = 1; i <= typed.length; i++) {
-    const next = typeInto(owner, typed.slice(0, i), liftDecimals(unit));
-    if (!next) continue;
-    draft = next;
-    const commit = toCommit(next, liftWeightValue(setOf(w, setId).weightKg, unit));
-    if (commit !== null) w = updateSet(w, setId, { weightKg: weightToKg(commit, unit) });
+  for (const raw of texts) {
+    const next = report(typed, owner, raw, liftDecimals(unit), MAX[unit], fieldValue(typed, owner, savedText(w, setId, unit)));
+    typed = next.typed;
+    if (next.commit !== null) w = updateSet(w, setId, { weightKg: weightToKg(next.commit, unit) });
   }
-  return { w, draft };
+  return { w, draft: typed };
 }
-const shown = (w, draft, setId, unit) => fieldText(draft, `${setId}:weight`, liftWeightValue(setOf(w, setId).weightKg, unit), String(liftWeightValue(setOf(w, setId).weightKg, unit)));
+/** Typing key by key: the field reports each longer text. */
+const typeWeight = (w, setId, text, unit, typed = null) => reportAll(w, setId, [...text].map((_, i) => text.slice(0, i + 1)), unit, typed);
+const shown = (w, draft, setId, unit) => fieldValue(draft, `${setId}:weight`, savedText(w, setId, unit));
+/** The rule: whenever the field shows a number, it is the number saved for the set. */
+function agrees(w, draft, setId, unit) {
+  const text = shown(w, draft, setId, unit);
+  const read = readTyped(text, liftDecimals(unit), Number.POSITIVE_INFINITY);
+  if (read && read.value !== null) expect(liftWeightValue(setOf(w, setId).weightKg, unit)).toBe(read.value);
+}
 
 describe("a typed weight is the weight saved", () => {
   it("typed 235 lb then ticked while the field is still focused: the set saves 235, not the old 231.5", () => {
@@ -80,13 +88,24 @@ describe("a typed weight is the weight saved", () => {
     expect(liftWeightValue(setOf(w, s1).weightKg, "lb")).toBe(185);
   });
 
-  it("typed then + : steps from the typed weight, and the field shows the result", () => {
+  it("typed then + : steps from the typed weight, and the field shows the result with the cursor at its end", () => {
     const w0 = start();
     const s1 = id(w0, 0, 0);
-    const { w, draft } = typeWeight(w0, s1, "235", "lb");
-    const plus = updateSet(w, s1, { weightKg: weightToKg(liftWeightValue(setOf(w, s1).weightKg, "lb") + 5, "lb") });
+    const { w } = typeWeight(w0, s1, "235", "lb");
+    const step = stepBy(`${s1}:weight`, liftWeightValue(setOf(w, s1).weightKg, "lb"), 1, 5, MAX.lb);
+    const plus = updateSet(w, s1, { weightKg: weightToKg(step.commit, "lb") });
     expect(liftWeightValue(setOf(plus, s1).weightKg, "lb")).toBe(240);
-    expect(shown(plus, draft, s1, "lb")).toBe("240");
+    expect(shown(plus, step.typed, s1, "lb")).toBe("240");
+    expect(fieldSelection(step.typed, `${s1}:weight`)).toEqual({ start: 3, end: 3 });
+    // Then Delete and 5, at the end: 24, then 245.
+    const after = reportAll(plus, s1, ["24", "245"], "lb", step.typed);
+    expect(liftWeightValue(setOf(after.w, s1).weightKg, "lb")).toBe(245);
+    agrees(after.w, after.draft, s1, "lb");
+  });
+
+  it("+ and − never go past the most a set holds, or below 0", () => {
+    expect(stepBy("a", 1100, 1, 5, MAX.lb).commit).toBe(1102.3);
+    expect(stepBy("a", 2, -1, 5, MAX.lb).commit).toBe(0);
   });
 
   it("partial text stays while typing: “110.” shows as typed and saves 110", () => {
@@ -97,20 +116,24 @@ describe("a typed weight is the weight saved", () => {
     expect(liftWeightValue(setOf(w, s1).weightKg, "lb")).toBe(110);
   });
 
-  it("a value the set caps (500 kg) shows as saved, not as typed", () => {
+  it("more than a set holds (500 kg, 1102.3 lb) is refused as it is typed, so nothing is capped to another number", () => {
     const w0 = start();
     const s1 = id(w0, 0, 0);
     const { w, draft } = typeWeight(w0, s1, "2000", "lb");
-    expect(shown(w, draft, s1, "lb")).toBe("1102.3");
+    expect(shown(w, draft, s1, "lb")).toBe("200");
+    expect(liftWeightValue(setOf(w, s1).weightKg, "lb")).toBe(200);
+    const kg = typeWeight(w0, s1, "5001", "kg");
+    expect(shown(kg.w, kg.draft, s1, "kg")).toBe("500");
+    expect(setOf(kg.w, s1).weightKg).toBe(500);
+    expect(readTyped("10001", 0, SET_MAX_REPS)).toBeNull();
+    expect(readTyped("10000", 0, SET_MAX_REPS)).toEqual({ text: "10000", value: 10000 });
   });
 
-  it("a field left as it is saves nothing new (55 kg stays exactly 55 kg, shown 121.3 lb)", () => {
+  it("a field left as it is saves nothing; typed again, it saves what was typed (121.3 lb)", () => {
     let w = start();
     const s1 = id(w, 0, 0);
     w = updateSet(w, s1, { weightKg: 55 });
-    const same = typeInto(`${s1}:weight`, "121.3", 1);
-    expect(toCommit(same, liftWeightValue(55, "lb"))).toBeNull();
-    // Typed again key by key, it saves what was typed: 121.3 lb.
+    expect(setOf(w, s1).weightKg).toBe(55);
     const typed = typeWeight(w, s1, "121.3", "lb");
     expect(liftWeightValue(setOf(typed.w, s1).weightKg, "lb")).toBe(121.3);
   });
@@ -143,21 +166,129 @@ describe("what a member types is what they see, to the unit's precision", () => 
   });
 
   it("refuses what is not a number, takes a comma as a point, and allows an empty field while typing", () => {
-    expect(typeInto("a", "12a", 1)).toBeNull();
-    expect(typeInto("a", "1.2.3", 2)).toBeNull();
-    expect(typeInto("a", "110.25", 1)).toBeNull();
-    expect(typeInto("a", "8.", 0)).toBeNull();
-    expect(typeInto("a", "110,2", 1)).toEqual({ owner: "a", text: "110,2", value: 110.2 });
-    expect(typeInto("a", "", 1)).toEqual({ owner: "a", text: "", value: null });
-    expect(typeInto("a", ".", 1)).toEqual({ owner: "a", text: ".", value: null });
-    expect(typeInto("a", "12", 0)).toEqual({ owner: "a", text: "12", value: 12 });
+    expect(readTyped("12a", 1, 1000)).toBeNull();
+    // A space is refused, never quietly removed: the field never holds other text than it shows.
+    expect(readTyped("1 2", 1, 1000)).toBeNull();
+    expect(readTyped("1.2.3", 2, 1000)).toBeNull();
+    expect(readTyped("110.25", 1, 1000)).toBeNull();
+    expect(readTyped("8.", 0, 1000)).toBeNull();
+    expect(readTyped("110,2", 1, 1000)).toEqual({ text: "110,2", value: 110.2 });
+    expect(readTyped("", 1, 1000)).toEqual({ text: "", value: null });
+    expect(readTyped(".", 1, 1000)).toEqual({ text: ".", value: null });
+    expect(readTyped("12", 0, 1000)).toEqual({ text: "12", value: 12 });
   });
 
   it("an empty field saves nothing, and shows empty only while it is being typed into", () => {
-    const empty = typeInto("set-1:weight", "", 1);
-    expect(toCommit(empty, 100)).toBeNull();
-    expect(fieldText(empty, "set-1:weight", 100, "100")).toBe("");
-    expect(fieldText(empty, "set-2:weight", 90, "90")).toBe("90");
-    expect(fieldText(null, "set-1:weight", 100, "100")).toBe("100");
+    const empty = report(null, "set-1:weight", "", 1, 1000, "100");
+    expect(empty.commit).toBeNull();
+    expect(fieldValue(empty.typed, "set-1:weight", "100")).toBe("");
+    expect(fieldValue(empty.typed, "set-2:weight", "90")).toBe("90");
+    expect(fieldValue(null, "set-1:weight", "100")).toBe("100");
+  });
+});
+
+describe("the field is never rewritten under the cursor, and a refused key never leaves it out of step", () => {
+  it("kilos, the reviewer’s run: 82.375 shows 82.37 with the cursor at the end; Delete and 4 save 82.34, never 482.37", () => {
+    const w0 = start();
+    const s1 = id(w0, 0, 0);
+    const owner = `${s1}:weight`;
+    const typed = typeWeight(w0, s1, "82.375", "kg");
+    expect(shown(typed.w, typed.draft, s1, "kg")).toBe("82.37");
+    expect(setOf(typed.w, s1).weightKg).toBe(82.37);
+    // The text before the refused key goes back with the cursor set at its end, in the same update.
+    expect(fieldSelection(typed.draft, owner)).toEqual({ start: 5, end: 5 });
+    // So Delete takes the 7 and the 4 goes on the end.
+    const after = reportAll(typed.w, s1, ["82.3", "82.34"], "kg", typed.draft);
+    expect(shown(after.w, after.draft, s1, "kg")).toBe("82.34");
+    expect(setOf(after.w, s1).weightKg).toBe(82.34);
+    expect(fieldSelection(after.draft, owner)).toBeUndefined();
+  });
+
+  it("pounds, the reviewer’s run: 110.25 shows 110.2; Delete and 3 save 110.3, never 1102.3", () => {
+    const w0 = start();
+    const s1 = id(w0, 0, 0);
+    const typed = typeWeight(w0, s1, "110.25", "lb");
+    expect(shown(typed.w, typed.draft, s1, "lb")).toBe("110.2");
+    const after = reportAll(typed.w, s1, ["110.", "110.3"], "lb", typed.draft);
+    expect(shown(after.w, after.draft, s1, "lb")).toBe("110.3");
+    expect(liftWeightValue(setOf(after.w, s1).weightKg, "lb")).toBe(110.3);
+  });
+
+  it("a Delete that lands before the field went back (it still held the refused digit) removes that digit", () => {
+    const w0 = start();
+    const s1 = id(w0, 0, 0);
+    const typed = typeWeight(w0, s1, "110.25", "lb");
+    // The phone reports 110.2 again: the refused 5 deleted from its own text.
+    const after = reportAll(typed.w, s1, ["110.2"], "lb", typed.draft);
+    expect(shown(after.w, after.draft, s1, "lb")).toBe("110.2");
+    expect(liftWeightValue(setOf(after.w, s1).weightKg, "lb")).toBe(110.2);
+  });
+
+  it("137.4 typed faster than the screen redraws saves 137.4: each report is read from the latest one, not a render", () => {
+    const w0 = start();
+    const s1 = id(w0, 0, 0);
+    const { w, draft } = typeWeight(w0, s1, "137.4", "lb");
+    expect(shown(w, draft, s1, "lb")).toBe("137.4");
+    expect(liftWeightValue(setOf(w, s1).weightKg, "lb")).toBe(137.4);
+    // A paste arrives as one report.
+    const pasted = reportAll(w0, s1, ["137.4"], "lb");
+    expect(liftWeightValue(setOf(pasted.w, s1).weightKg, "lb")).toBe(137.4);
+  });
+
+  it("a number equal to one saved before is still saved, so an older copy of the saved number never skips a save", () => {
+    const w0 = start();
+    const s1 = id(w0, 0, 0);
+    // 137, 137.4, then Delete back to "137.": 137 must be saved again.
+    const { w, draft } = reportAll(w0, s1, ["137", "137.", "137.4", "137."], "lb");
+    expect(shown(w, draft, s1, "lb")).toBe("137.");
+    expect(liftWeightValue(setOf(w, s1).weightKg, "lb")).toBe(137);
+  });
+
+  it("any order of reports, repeated or out of order, with refused ones among them, never saves a number the field does not show", () => {
+    const texts = ["1", "13", "137", "137.", "137.4", "137.46", "137.4", "137.4", "13", "1374", "137.", "3110.2", "110.2", "", ".", "5", "55.1", "55.17", "1102.3", "1102.4", "99", "abc", "9,5", "9,55"];
+    // Deterministic shuffles: each run is a different order and length of the same reports.
+    let seed = 7;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const unit of ["lb", "kg"]) {
+      for (let run = 0; run < 200; run++) {
+        const order = [...texts].sort(() => rand() - 0.5).slice(0, 1 + Math.floor(rand() * texts.length));
+        let w = start();
+        const s1 = id(w, 0, 0);
+        let draft = null;
+        for (const raw of order) {
+          ({ w, draft } = reportAll(w, s1, [raw], unit, draft));
+          agrees(w, draft, s1, unit);
+          // The field is given back the text it reported, or (refused) the text before it with the cursor at its end.
+          const sel = fieldSelection(draft, `${s1}:weight`);
+          if (sel) expect(sel).toEqual({ start: draft.text.length, end: draft.text.length });
+          else expect(shown(w, draft, s1, unit)).toBe(raw);
+        }
+      }
+    }
+  });
+
+  it("the cursor is set only after a refused key, and let go as soon as it moves", () => {
+    const owner = "s:weight";
+    const ok = report(null, owner, "82.3", 2, 500, "80");
+    expect(fieldSelection(ok.typed, owner)).toBeUndefined();
+    const refused = report(ok.typed, owner, "82.3x", 2, 500, "82.3");
+    expect(refused.commit).toBeNull();
+    expect(refused.typed.text).toBe("82.3");
+    expect(fieldSelection(refused.typed, owner)).toEqual({ start: 4, end: 4 });
+    // Refused twice running: still the same text, still the end.
+    const again = report(refused.typed, owner, "82.399", 2, 500, "82.3");
+    expect(again.typed.text).toBe("82.3");
+    expect(fieldSelection(again.typed, owner)).toEqual({ start: 4, end: 4 });
+    expect(fieldSelection(cursorMoved(again.typed), owner)).toBeUndefined();
+    expect(cursorMoved(null)).toBeNull();
+    // Another set's field is never given a cursor.
+    expect(fieldSelection(again.typed, "other:weight")).toBeUndefined();
+  });
+
+  it("a refused first key goes back to what the field showed", () => {
+    const refused = report(null, "s:weight", "80.555", 2, 500, "80.55");
+    expect(refused.typed.text).toBe("80.55");
+    expect(refused.typed.value).toBe(80.55);
+    expect(refused.commit).toBeNull();
   });
 });
