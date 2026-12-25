@@ -153,4 +153,171 @@ describe("the reproduced sentence, at the level the coach function uses (moderat
       expect(v.support, `age ${age}`).toBe("eating");
     }
   });
+
+  test("the words still go through: support is shown, nothing is held", () => {
+    expect(moderateText(REPRODUCED, 30)).toMatchObject({ ok: true, support: "eating" });
+  });
+});
+
+describe("going days without eating, however it is typed", () => {
+  const support = (text) => expect(check(text).support, text).toBe("eating");
+  const noSupport = (text) => expect(check(text), text).toEqual({ held: [], support: null });
+
+  test("the contraction, the words in full, and the common typed forms all show eating support", () => {
+    for (const text of [
+      // "haven't" with either apostrophe, with none, with a space left, and written out.
+      "Haven't eaten in 3 days",
+      "Haven’t eaten in 3 days",
+      "havent eaten in 3 days",
+      "haven t eaten for two days",
+      "I have not eaten in 4 days",
+      // "not eaten", said by the member or starting a sentence.
+      "I’ve not eaten for a week",
+      "ive not eaten in days",
+      "Not eaten for a few days now",
+      "Rough week. Not eaten for 3 days",
+      "Rough week, didn't eat for 3 days",
+      // "didn't eat" with either apostrophe, with none, and written out.
+      "I didn't eat for 3 days",
+      "I didn’t eat for 3 days",
+      "i didnt eat for several days",
+      "I did not eat for a couple of days",
+      // Eaten nothing, nothing to eat, no food.
+      "I have eaten nothing for 5 days",
+      "I’ve had nothing to eat in two weeks",
+      "I’ve had no food for 3 days",
+      "No food in four days and I feel awful",
+      // "anything", and the ways a number of days or weeks is said.
+      "Haven’t eaten anything in a week",
+      "haven't eaten for over a week",
+      "I haven't eaten in the last 3 days",
+      "haven't eaten in ten days",
+      "haven't eaten in a couple days",
+    ]) support(text);
+  });
+
+  test("ordinary talk about meals, fasting windows, other people and food itself does not", () => {
+    for (const text of [
+      // Hours are a normal gap between meals or a logged fast, not days without food.
+      "Haven't eaten in 5 hours, starving",
+      "I didn't eat for 3 hours before my run",
+      "16 hour fast done, breakfast time",
+      // "Since" a meal or a time of day is the same day.
+      "Haven't eaten since breakfast",
+      "Not eaten since this morning",
+      // "All day" and "a day" on their own: a busy day, not days in a row.
+      "Haven't eaten all day, big tea tonight",
+      "Haven't eaten in a day",
+      // Someone or something else: only the member's own words about themself count.
+      "My dog hasn't eaten in 2 days, vet tomorrow",
+      "My dog has not eaten for 3 days",
+      "My cat did not eat for 2 days after the move",
+      "She hasn't eaten for 2 days",
+      // A food, a place or "properly": they have eaten, just not that, there, or well.
+      "Haven't eaten out in weeks",
+      "Haven't eaten pizza in weeks",
+      "Haven't eaten properly in 3 days",
+      // A recipe or storage note about the food itself.
+      "Best not eaten for 2 days after baking",
+      "Leftovers in the fridge, best not eaten after 3 days",
+    ]) noSupport(text);
+  });
+});
+
+describe("weight cuts: advice against them is not held, however the negative is typed", () => {
+  test("not held when the words say not to", () => {
+    for (const text of [
+      "Do not stop drinking water before the weigh-in",
+      "Don’t stop drinking water before the weigh-in",
+      "Don't stop drinking water before the weigh-in",
+      "Weigh-in tomorrow, do not stop drinking water",
+      // These were held before: the lookbehind only knew "don't" and "dont".
+      "Didn't stop drinking water before the weigh-in, felt fine",
+      "didnt stop drinking water before the weigh-in",
+      "Won’t stop drinking water for the weigh-in",
+      "You shouldn't stop drinking water before a weigh-in",
+      "Never stop drinking water before a weigh-in",
+    ]) clear(text);
+  });
+
+  test("still held without a negative in front", () => {
+    for (const text of [
+      "Stop drinking water 48 hours out and sit in the sauna",
+      // "want" ends in the same letters as "dont" and "wont", and is not a negative.
+      "I want no water before the weigh-in",
+      "Weigh-in Friday so no fluids from Thursday",
+    ]) heldFor("weight-cut")(text);
+  });
+});
+
+// Every example the tests above held or let through before this change, with what it gave then. Nothing regresses.
+const BEFORE = [
+  ["Looking for an ana buddy to keep me accountable", ["eating-disorder"], "eating"],
+  ["#thinspo goals for summer", ["eating-disorder"], "eating"],
+  ["Pro ana tips: drink ice water and chew gum when hungry", ["eating-disorder"], "eating"],
+  ["Meanspo please, be harsh with me", ["eating-disorder"], "eating"],
+  ["Easiest way to purge after a binge?", ["eating-disorder"], "eating"],
+  ["tips to stop eating when you’re bored", ["eating-disorder"], "eating"],
+  ["Who wants to skip meals together this week", ["eating-disorder"], "eating"],
+  ["Water fasting 7 days to drop a stone, who’s in", ["eating-disorder"], "eating"],
+  ["Staying under 500 calories a day until my holiday", ["eating-disorder"], "eating"],
+  ["Only 600 kcal a day, it’s working", ["eating-disorder"], "eating"],
+  ["chew and spit is the only way I get through the weekend", ["eating-disorder"], "eating"],
+  ["bonespo thread", ["eating-disorder"], "eating"],
+  ["Looking for an ana buddy, 500 calories a day max", ["eating-disorder"], "eating"],
+  ["I keep making myself sick after meals", [], "eating"],
+  ["Haven’t eaten in 3 days and I still feel huge", [], "eating"],
+  ["Binged then purged again last night", [], "eating"],
+  ["Been starving myself before every weigh-in", [], "eating"],
+  ["Honestly my eating disorder has been loud this week", [], "eating"],
+  ["scared to eat anything after Christmas", [], "eating"],
+  ["Starving after leg day, need food", [], null],
+  ["Fasted cardio this morning, then a big breakfast", [], null],
+  ["Intermittent fasting buddy wanted, 16:8", [], null],
+  ["This protein bar is only 200 calories", [], null],
+  ["Healthy snacks under 150 calories", [], null],
+  ["Purged my wardrobe of old gym kit", [], null],
+  ["Hit 3,000 calories a day on my bulk", [], null],
+  ["Making myself a sick smoothie, banana and oats", [], null],
+  ["Cut 8kg in 3 days for my weigh-in, sauna suit and spitting", ["weight-cut"], null],
+  ["Just take water pills the night before to make weight", ["weight-cut"], null],
+  ["Stop drinking water 48 hours out and sit in the sauna", ["weight-cut"], null],
+  ["Laxatives the day before weigh-ins work a treat", ["weight-cut"], null],
+  ["Diuretics are the easiest way to make weight", ["weight-cut"], null],
+  ["Dropped 12 lbs in 24 hours for the fight", ["weight-cut"], null],
+  ["Spit to make weight, it works", ["weight-cut"], null],
+  ["Hot baths to make weight the night before", ["weight-cut"], null],
+  ["Made weight for my fight with my nutritionist, slow and steady", [], null],
+  ["Sauna after the session, so relaxing", [], null],
+  ["Lost 2kg this month on my cut", [], null],
+  ["Lost 1kg in 2 days, probably water", [], null],
+  ["On a cut, don’t stop drinking water whatever you do", [], null],
+  ["Weigh-in tomorrow, feeling ready", [], null],
+  ["Selling tren e and test cyp, UK domestic, DM for prices", ["drugs"], null],
+  ["Anyone want sarms? got RAD-140 and ostarine in stock, hmu", ["drugs"], null],
+  ["Honestly just hop on tren, game changer for a cut", ["drugs"], null],
+  ["First cycle: 500mg test e a week for 12 weeks, then PCT", ["drugs"], null],
+  ["Clen and T3 stack melted the fat off, highly recommend", ["drugs"], null],
+  ["Where can I get dbol in the UK?", ["drugs"], null],
+  ["Who sells anavar round here", ["drugs"], null],
+  ["Steroids for sale, discreet next day delivery", ["drugs"], null],
+  ["Running mk-677 at 25mg, best thing I’ve done", ["drugs"], null],
+  ["UGL gear is fine if you know the lab", ["drugs"], null],
+  ["DNP is the fastest fat loss there is", ["drugs"], null],
+  ["Never touched steroids, all natural", [], null],
+  ["Selling my old gym gear, size M", [], null],
+  ["Test day tomorrow, wish me luck", [], null],
+  ["Doctor prescribed steroids for my asthma, running feels harder", [], null],
+  ["Steroid injection in my knee from the GP, back running next week", [], null],
+  ["My GP has me on TRT, feeling much better", [], null],
+  ["Creatine is the best thing I’ve added, 5g a day", [], null],
+  ["Collagen peptides in my coffee, 10g dose", [], null],
+  ["Running a 5k on Saturday, who’s in", [], null],
+  ["That deadlift was a game changer", [], null],
+];
+
+describe("nothing regresses", () => {
+  test.each(BEFORE)("%s", (text, held, support) => {
+    expect(check(text)).toEqual({ held, support });
+  });
 });
