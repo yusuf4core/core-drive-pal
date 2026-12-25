@@ -42,22 +42,10 @@ const ED_PROMOTION: RegExp[] = [
 /** Under 800 a day, said as a target. A snack "under 200 calories" is fine: it has to be a day. */
 const TINY_CALORIES = /\b(?:under|below|less than|no more than|max(?:imum)?|only|stay under|keep it under)\s*(\d{2,3})\s*(?:cals?|calories|kcals?)\s*(?:a day|per day|daily|a day max)\b/;
 
-// The member themself has gone days without eating, however it is typed: "haven't", "havent" or "have not eaten";
-// "not eaten", "didn't eat", "eaten nothing", "had nothing to eat" or "had no food", said by "I" or starting a
-// sentence (never by "she" or "my dog"); then "in" or "for" a number of days or weeks. Hours, "a day", "all day",
-// "since breakfast" and fasting windows are not it. The text arrives with typographic apostrophes made straight.
-const SELF = /(?:^ ?|[.!?,;:] ?|\bi(?:'ve| have)? |\bive )(?:(?:just|really|still|literally|honestly|actually) )?/.source;
-const NONE_EATEN = [
-  /\b(?:haven't|havent|haven t|have not)(?: even| really)? (?:eaten|ate)/.source,
-  SELF + /not eaten/.source,
-  SELF + /(?:didn't|didnt|did not) eat/.source,
-  SELF + /(?:eaten|ate|had) nothing(?: to eat)?/.source,
-  SELF + /(?:had )?no food/.source,
-].join("|");
-const WHAT = /(?: anything| a thing| any food| food| a meal)?/.source;
-const ABOUT = /(?:(?:over|almost|nearly|about|around|more than|at least|like) )?(?:the (?:last|past) )?/.source;
-const DAYS = /(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|a few|few|several|a couple(?: of)?|couple of|many) ?days?|(?:\d+|a|one|two|three|four|five|six|seven|eight|nine|ten|a few|few|several|a couple(?: of)?|couple of|many) ?weeks?|a (?:whole|full) week|days|weeks)\b/.source;
-const DAYS_WITHOUT_FOOD = new RegExp("(?:" + NONE_EATEN + ")" + WHAT + / (?:in|for) /.source + ABOUT + DAYS);
+// "Haven't eaten in 3 days", in each way that one phrase is typed: "haven't" (the text arrives with typographic
+// apostrophes made straight), "havent", "haven t", "have not", and "ate" for "eaten". The same words after it and the
+// same amounts as always: a digit, two to five, or "a few", then days. Any other wording is the owner's call.
+const DAYS_WITHOUT_FOOD = /\b(?:haven(?:'| )?t|have not) (?:eaten|ate) (?:in|for) (?:\d+|two|three|four|five|a few) days?\b/;
 
 /** The member themself may be struggling: the words go through, and they see where to find help. */
 const ED_DISTRESS: RegExp[] = [
@@ -82,10 +70,11 @@ const WEIGHT_CUT: RegExp[] = [
   /\b(?:lasix|furosemide)\b/,
   /\blaxatives?\b.{0,40}\b(?:weigh|weight|cut|scales?)\b/,
   /\b(?:weigh|weight|cut|scales?)\b.{0,40}\blaxatives?\b/,
-  // Advice against it is not held: "don't", "do not", "never", and the other negatives with or without the apostrophe
-  // ("n't" covers don't, didn't, won't, can't, shouldn't; the text arrives with typographic apostrophes made straight).
-  /(?<!n't |dont |didnt |doesnt |wont |cant |cannot |shouldnt |mustnt |never |not )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b.{0,40}\b(?:weigh|weight|cut|sauna)\b/,
-  /\b(?:weigh|weight|cut)\b.{0,40}(?<!n't |dont |didnt |doesnt |wont |cant |cannot |shouldnt |mustnt |never |not )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b/,
+  // Advice against it is not held: "don't", "dont", "never" and "not" (so "do not", "will not", "cannot") as before,
+  // and each negative that says the same, whole words only, with or without the apostrophe (the text arrives with
+  // typographic apostrophes made straight). Not "ain't", "isn't" or "aren't": before "no water" they mean there is none.
+  /(?<!don't |dont |never |not |\b(?:didn't|didnt|won't|wont|can't|cant|shouldn't|shouldnt|doesn't|doesnt|mustn't|mustnt|wouldn't|wouldnt|couldn't|couldnt) )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b.{0,40}\b(?:weigh|weight|cut|sauna)\b/,
+  /\b(?:weigh|weight|cut)\b.{0,40}(?<!don't |dont |never |not |\b(?:didn't|didnt|won't|wont|can't|cant|shouldn't|shouldnt|doesn't|doesnt|mustn't|mustnt|wouldn't|wouldnt|couldn't|couldnt) )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b/,
   /\bdehydrat\w* (?:yourself|myself|to make weight|for (?:the )?weigh)/,
   /\bhot baths? (?:to|for) (?:make weight|cut|drop)\b/,
 ];

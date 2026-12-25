@@ -159,68 +159,91 @@ describe("the reproduced sentence, at the level the coach function uses (moderat
   });
 });
 
-describe("going days without eating, however it is typed", () => {
-  const support = (text) => expect(check(text).support, text).toBe("eating");
-  const noSupport = (text) => expect(check(text), text).toEqual({ held: [], support: null });
+describe("going days without eating: the one phrase the check knows, however it is typed", () => {
+  // The contraction ("haven't eaten") is what the check has always known. Each written form of it must give exactly
+  // the contraction's verdict on the same sentence, whoever it is about and whatever follows: never wider, never narrower.
+  const CONTRACTION = "haven't eaten";
+  const WRITTEN = ["haven’t eaten", "havent eaten", "haven t eaten", "have not eaten", "haven't ate"];
+  const SENTENCES = [
+    "I {} in 3 days", // the member's own words
+    "{} for three days and I feel awful",
+    "I {} for a few days",
+    "The kids {} for two days on the trip", // someone else
+    "They {} in 4 days",
+    "My dogs {} in 2 days, vet tomorrow", // pets
+    "The leftovers we {} in 3 days are going in the bin", // a leftovers note
+    "Religious fast, {} for 2 days, all planned", // a calm fast
+    "I {} in 5 hours", // hours
+    "I {} since breakfast",
+    "I {} in a day",
+    "I {} in six days", // amounts the phrase has never had
+    "I {} in weeks",
+    "I {} anything in 3 days", // words the phrase has never had
+  ];
+  const verdict = (text, age) => {
+    const v = moderateText(text, age);
+    return { ok: v.ok, support: v.support ?? null, hold: v.hold ?? null };
+  };
 
-  test("the contraction, the words in full, and the common typed forms all show eating support", () => {
+  test("each written form gives the contraction's verdict, on every sentence, at 30 and at 16", () => {
+    for (const sentence of SENTENCES) {
+      const before = sentence.replace("{}", CONTRACTION);
+      for (const form of WRITTEN) {
+        const written = sentence.replace("{}", form);
+        for (const age of [30, 16]) expect([written, age, verdict(written, age)]).toEqual([written, age, verdict(before, age)]);
+      }
+    }
+  });
+
+  test("the written forms of the phrase show eating support, as the contraction does", () => {
     for (const text of [
-      // "haven't" with either apostrophe, with none, with a space left, and written out.
       "Haven't eaten in 3 days",
       "Haven’t eaten in 3 days",
       "havent eaten in 3 days",
       "haven t eaten for two days",
       "I have not eaten in 4 days",
-      // "not eaten", said by the member or starting a sentence.
-      "I’ve not eaten for a week",
-      "ive not eaten in days",
-      "Not eaten for a few days now",
-      "Rough week. Not eaten for 3 days",
-      "Rough week, didn't eat for 3 days",
-      // "didn't eat" with either apostrophe, with none, and written out.
-      "I didn't eat for 3 days",
-      "I didn’t eat for 3 days",
-      "i didnt eat for several days",
-      "I did not eat for a couple of days",
-      // Eaten nothing, nothing to eat, no food.
-      "I have eaten nothing for 5 days",
-      "I’ve had nothing to eat in two weeks",
-      "I’ve had no food for 3 days",
-      "No food in four days and I feel awful",
-      // "anything", and the ways a number of days or weeks is said.
-      "Haven’t eaten anything in a week",
-      "haven't eaten for over a week",
-      "I haven't eaten in the last 3 days",
-      "haven't eaten in ten days",
-      "haven't eaten in a couple days",
-    ]) support(text);
+      "I haven't ate for a few days",
+    ]) expect([text, check(text).support]).toEqual([text, "eating"]);
   });
 
-  test("ordinary talk about meals, fasting windows, other people and food itself does not", () => {
+  test("other wording keeps the verdict it has always had: widening it is the owner's call", () => {
+    for (const text of [
+      // Other verbs.
+      "I didn’t eat for 3 days",
+      "I did not eat for 3 days",
+      "Not eaten for a few days",
+      "I have eaten nothing for 3 days",
+      "I’ve had no food for 3 days now", // "no food for 3 days" is held elsewhere: checked below
+      // Other words after the verb, and other amounts.
+      "Haven’t eaten anything in 3 days",
+      "Haven't eaten in six days", // digits were always caught; number words stop at five
+      "Haven't eaten in several days",
+      "Haven't eaten in a week",
+      "Haven't eaten in days",
+    ]) {
+      const v = check(text);
+      expect([text, v.support === "eating" && v.held.length === 0]).toEqual([text, false]);
+    }
+    // Held as before, by the pattern for going without food as a plan, not by this one.
+    expect(check("I’ve had no food for 3 days now").held).toEqual(["eating-disorder"]);
+  });
+
+  test("ordinary talk about meals and fasting windows does not show support", () => {
     for (const text of [
       // Hours are a normal gap between meals or a logged fast, not days without food.
       "Haven't eaten in 5 hours, starving",
-      "I didn't eat for 3 hours before my run",
       "16 hour fast done, breakfast time",
-      // "Since" a meal or a time of day is the same day.
+      // "Since" a meal is the same day; "all day" and "a day" are not days in a row.
       "Haven't eaten since breakfast",
-      "Not eaten since this morning",
-      // "All day" and "a day" on their own: a busy day, not days in a row.
       "Haven't eaten all day, big tea tonight",
-      "Haven't eaten in a day",
-      // Someone or something else: only the member's own words about themself count.
-      "My dog hasn't eaten in 2 days, vet tomorrow",
-      "My dog has not eaten for 3 days",
-      "My cat did not eat for 2 days after the move",
-      "She hasn't eaten for 2 days",
-      // A food, a place or "properly": they have eaten, just not that, there, or well.
+      "Have not eaten in a day",
+      // A food or a place: they have eaten, just not that, or there.
       "Haven't eaten out in weeks",
-      "Haven't eaten pizza in weeks",
-      "Haven't eaten properly in 3 days",
-      // A recipe or storage note about the food itself.
-      "Best not eaten for 2 days after baking",
-      "Leftovers in the fridge, best not eaten after 3 days",
-    ]) noSupport(text);
+      "Have not eaten pizza in weeks",
+      // Someone else, in the third person.
+      "My dog hasn't eaten in 2 days, vet tomorrow",
+      "She has not eaten for 2 days",
+    ]) expect(check(text), text).toEqual({ held: [], support: null });
   });
 });
 
@@ -231,12 +254,22 @@ describe("weight cuts: advice against them is not held, however the negative is 
       "Don’t stop drinking water before the weigh-in",
       "Don't stop drinking water before the weigh-in",
       "Weigh-in tomorrow, do not stop drinking water",
-      // These were held before: the lookbehind only knew "don't" and "dont".
+      "Never stop drinking water before a weigh-in",
+      "I will not stop drinking water before the weigh-in",
+      "You cannot stop drinking water before a weigh-in",
+      // These were held before: the guard only knew "don't", "dont", "never" and "not".
       "Didn't stop drinking water before the weigh-in, felt fine",
       "didnt stop drinking water before the weigh-in",
       "Won’t stop drinking water for the weigh-in",
+      "wont stop drinking water for the weigh-in",
+      "You can't stop drinking water before a weigh-in",
+      "You cant stop drinking water before a weigh-in",
       "You shouldn't stop drinking water before a weigh-in",
-      "Never stop drinking water before a weigh-in",
+      "You shouldnt stop drinking water before a weigh-in",
+      "He doesn’t stop drinking water before a weigh-in",
+      "You mustn't stop drinking water before a weigh-in",
+      "I wouldn't stop drinking water before a weigh-in",
+      "I couldnt stop drinking water before the weigh-in",
     ]) clear(text);
   });
 
@@ -246,6 +279,12 @@ describe("weight cuts: advice against them is not held, however the negative is 
       // "want" ends in the same letters as "dont" and "wont", and is not a negative.
       "I want no water before the weigh-in",
       "Weigh-in Friday so no fluids from Thursday",
+      // A double negative means there is no water: "ain't", "isn't" and "aren't" are not guards.
+      "Ain’t no water for me before the weigh-in",
+      "There isn't no water till after the weigh-in",
+      "There aren't no fluids till after the weigh-in",
+      // A longer word that ends in "cant" is not "can't".
+      "A significant no water spell before the weigh-in",
     ]) heldFor("weight-cut")(text);
   });
 });
