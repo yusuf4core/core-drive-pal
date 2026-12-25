@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (20:03 UTC, 25 December)
+## Yusuf: 10 minutes (20:09 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -107,8 +107,8 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (20:03 UTC):** head `e27e17b`: up to date with main (`25c2101`), check running. The lead brought it up
-  to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (20:09 UTC):** head `e27e17b`: up to date with main (`25c2101`), mergeable, CI passes. The lead brought it
+  up to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -129,8 +129,8 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (20:03 UTC):** head `0e72b2e`: up
-  to date with main (normal merge commits), check running.
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (20:09 UTC):** head `0e72b2e`: up
+  to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
 - **The test project now:** functions from main `027e390` (deployed there at 19:58 UTC on 24 December), so it and
@@ -199,8 +199,8 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (20:03 UTC):** head `11a0f69`: up to date with main (normal merge commits),
-  check running.
+  so it is ready for you. **Now (20:09 UTC):** head `11a0f69`: up to date with main (normal merge commits),
+  mergeable, CI passes.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
@@ -405,8 +405,8 @@ Times and main heads from GitHub.
   deploy. GitHub’s check on main passed.
 - #225, Fuel, Describe a meal, best lifts and badges, 20:00 UTC (`25c2101`): the water “Removed” message clear of the
   chips and the total; Describe a meal asks before leaving unlogged foods; best lifts keeps each chip’s own numbers;
-  true badge lines. JavaScript only, no deploy. GitHub’s check on main passed; the lead’s check of `25c2101` was
-  running at 20:01 UTC.
+  true badge lines. JavaScript only, no deploy. Main checked after it, by the lead: root tests 8,419, mobile 3,487,
+  both typechecks clean, site build ok. GitHub’s check on main passed.
 
 ### End-of-day first-time run on main (25 December)
 
@@ -487,9 +487,9 @@ Times and main heads from GitHub.
 ### Follow-up rounds queued (the lead does these without you)
 
 - **In progress now:** nothing of the lead’s is in review; the next small batch is being built.
-- **#209, #212, #214, #215, #218, #219, #220, #221, #223, #225 and #227 have merged** (see “Merged since 24 December,
-  16:51 UTC”). Every fix PR opened on 25 December is merged. Their leftovers are below; what #218, #219, #220, #223,
-  #225 and #227 fixed has come out.
+- **#209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223, #225 and #227 have merged** (see “Merged
+  since 24 December, 16:51 UTC”). Every fix PR opened on 25 December is merged. Their leftovers are below; what
+  #218, #219, #220, #223, #225 and #227 fixed has come out.
 - **From #209 and #215 (the logger):** the set options hint (design question (j)); plan screens that still write
   “150 s rest”; the field shows 132.555 while the note says 132.55 (the row and the summary are right); keys typed on a
   hardware keyboard straight after moving from another field are added to the old number (the platform; the note
