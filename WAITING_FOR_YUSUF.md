@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (07:30 UTC, 25 December)
+## Yusuf: 10 minutes (07:40 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -30,12 +30,13 @@ then merge. They do not conflict with each other.
    design. (b) Confirm what Strava’s API Agreement requires when a genuine revoke is never acted on. (c) Add one line
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
-   Code, UX and a first-time member re-run all passed at `17d4d27`. It waits for you because it touches the coach function;
-   only `coach` deploys, no migration.
-5. **Thirteen design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+   Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
+   `cd4c2e9`). It waits for you because it touches the coach function; only `coach` deploys, no migration.
+5. **Fourteen design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. New this morning: (k) what “days a week” means on the adaptive card,
-   (l) a scoring question about tiny personal bests, (m) two stray taps while a screen slides in.
+   (l) a scoring question about tiny personal bests, (m) two stray taps while a screen slides in, (n) pound steps for
+   members on pounds.
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, and the open
    items of the 24 December list below.
 
@@ -154,8 +155,8 @@ then merge. They do not conflict with each other.
 
 ### 5. Design questions
 
-One line each; the fuller note is in DESIGN_PROPOSALS.md, section 12. No screenshots of the new ones are in the
-repository: screenshots on request.
+Fourteen questions, (a) to (n), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md, section 12.
+No screenshots of the new ones are in the repository: screenshots on request.
 
 - **(a) Train after saving a plan.** Monday cannot be found, because “This week” shows only from today, and a day
   changed from Hard to Medium with no reason shown. BIG (Train’s layout).
@@ -186,7 +187,12 @@ repository: screenshots on request.
 - **(m) Two stray taps while a screen slides in, on main.** The header picture tapped twice opens Profile twice (two
   Backs to reach Today). A Back tap while Profile slides in can fall through to Today’s Coach button and open the AI
   consent sheet (nobody agreed to anything; seen on the simulator by a builder and a reviewer). A small PR for both,
-  #212, opened at 07:19 UTC and is in review; it wants a look on a real phone too, which only you can give. (List
+  #212, opened at 07:19 UTC and passed its code review
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/212#issuecomment-8059621790)); its on-screen check is
+  still to come. It wants a look on a real phone too, which only you can give. (List only.)
+- **(n) Pound steps.** Progression steps are worked out in kilos (2.5 or 5 kg), so a member on pounds sees “Up 5 kg
+  after 10 reps” beside a pound field, or would see 11 lb. A clean pound step (5 or 10 lb) changes the suggested
+  weights slightly, so it is a training rule. Pound steps for members on pounds, or kilo steps shown in pounds? (List
   only.)
 
 ### 6. Questions still open from earlier (asked once, no need to answer again if you already have)
@@ -293,16 +299,17 @@ What testers changed on the seeded test members (test project only, never live):
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059052665)). Still to come: an
   on-screen look on both phones and a first-time member run; the lead merges it only if both pass. One known
   behaviour: when the weight field is tapped within about 150 ms of another field taking focus, the phone may not
-  select the number, so typed keys are added to it; main does the same. Its own follow-ups: the set options hint
-  (design question (j)), and plan screens that still write “150 s rest”.
-- **In review: #212, stray taps while a screen slides in** (design question (m)); opened at 07:19 UTC.
+  select the number, so typed keys are added to it; main also adds the keys there, and in one very quick case main
+  saved a wrong weight (500 kg) where this version keeps the weight the set held. Its own follow-ups: the set options
+  hint (design question (j)), and plan screens that still write “150 s rest”.
+- **In review (code review passed): #212, stray taps while a screen slides in** (design question (m)); opened at 07:19 UTC.
 - **Units leftovers** (the screens that showed kilos are fixed by #210): the kilo progression hints (“Up 5 kg after
-  10 reps”) over pound fields wait for a rule decision about pound steps, which the lead writes up for you first;
+  10 reps”) over pound fields wait for your answer to (n);
   three wordings for the weight-range rule, and no unit on the kilo version; one idea under three names (est. 1RM,
   Estimated 1RM, e1RM); weights that cannot be loaded (a best set of 176.4 lb); two different weekly trends on Body
   metrics; waist in cm beside height in feet and inches.
 - **Water:** + Log and Fuel show different water totals (+ Log leaves out the 4Core can); water sums off by one from
-  rounding.
+  rounding; on + Log, Glass looks chosen and Bottle does not.
 - **Plan wording:** “about 57 min a session” beside a 30-minute run; the Edit or switch plan list still shows the
   chosen days (that file is #200’s, so it waits for #200).
 - **Waiting for #200 to merge:** the coach reply’s screen reader label, two plan editor lines, and “Add a session”
@@ -318,9 +325,11 @@ What testers changed on the seeded test members (test project only, never live):
 - **Android not yet seen:** the on-screen keyboard, TalkBack and the largest text on Android; the Squad and coach
   menus; a rest over 2:45, a kill mid-rest, Android 13, a locked phone, the 2 x 2 widget, the midnight change; #200 on
   Android.
-- **Plan editor and coach (from #200’s rounds):** one prompt line against jargon (“volume”) for the real model; Return in the
-  editor closes the keyboard; saving an already active plan says it is now active; Cancel on a blank plan lands on
-  “Nothing to edit”.
+- **Plan editor and coach (from #200’s rounds):** one prompt line against jargon (“volume”) for the real model;
+  Return in the editor closes the keyboard.
+- **Small, from this morning’s runs:** the finish question counts 21 of 22 while the header says 2 sets; best lifts
+  with 0 lb says “Enter a weight in lb.”; “the help” on the new exercise hint is not explained there; with the
+  keyboard up, the first tap only closes it.
 - **First-time member findings:** jargon with no help (RIR, Hinge, Zone 2, “benchmark”); no time per exercise; the
   Coach button reads as Help; onboarding’s “About 40 min each” against Train’s 56; “Edit or switch plan” below the
   fold; the coach change card shows no before and after; no Rest alerts switch in Profile > Notifications.
