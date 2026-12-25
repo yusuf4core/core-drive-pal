@@ -103,11 +103,20 @@ export function keptText(figure: number, field: WeightUnit | SetCount): string {
   return unitAmount(figure, field);
 }
 
-/** Why the text is not saved as typed, on its own: the first sentence of the note. */
-function refusedWhy(why: Refused, field: WeightUnit | SetCount): string {
+/** Whether the figure the set holds is the ceiling itself, as the member reads it (“1,102.3 lb” both ways). */
+function atCeiling(field: WeightUnit | SetCount, figure: number | null, max: number): boolean {
+  return figure !== null && (figure === max || keptText(figure, field) === keptText(max, field));
+}
+
+/**
+ * Why the text is not saved as typed, on its own: the first sentence of the note. Over the ceiling, “That’s the most one
+ * set holds.” only when the figure the set holds is the ceiling itself (`max`, in the field's unit); otherwise the
+ * sentence names the ceiling, so “Kept 1,000 reps.” is never read as 1,000 being the most.
+ */
+function refusedWhy(why: Refused, field: WeightUnit | SetCount, figure: number | null, max: number | undefined): string {
   if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
   if (why === "whole") return refusedWhole(field === "lb" || field === "kg" ? "reps" : field);
-  if (why === "max") return tx("screens:logger.index.refusedMax");
+  if (why === "max") return max !== undefined && !atCeiling(field, figure, max) ? tx("train:workoutSession.setHoldsUpTo", { max: keptText(max, field) }) : tx("screens:logger.index.refusedMax");
   return tx("screens:logger.index.refusedNumber");
 }
 
@@ -117,11 +126,38 @@ function refusedWhy(why: Refused, field: WeightUnit | SetCount): string {
  * field's unit; null when the field shows no figure, as an empty weight with its placeholder). Every note means “your
  * typing was not saved as typed”, so each starts with what was (read first): “Kept 231.5 lb.” when the set still holds the figure it had
  * when the field was last tapped (`held`), “Saved 110.2 lb.” when it now holds a new one (extra decimals ignored).
+ * `max`, the most a set holds in the field's unit, lets a note over the ceiling name it: “Kept 1,000 reps. A set holds
+ * up to 10,000 reps.” Without it the reason is the plain “That’s the most one set holds.”
  */
-export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure): string {
-  const first = refusedWhy(why, field);
-  if (figure === null) return first;
-  return tx(figure === held ? "screens:logger.index.refusedKept" : "screens:logger.index.refusedSaved", { why: first, figure: keptText(figure, field) });
+export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure, max?: number): string {
+  const reason = refusedWhy(why, field, figure, max);
+  const figureSentence = refusedFigureText(field, figure, held);
+  if (figureSentence === null) return reason;
+  // Two sentences, each its own key, put together by a pattern a language can order as it reads best.
+  return tx("screens:logger.index.refusedFigureThenWhy", { figure: figureSentence, why: reason });
+}
+
+/**
+ * The note's middle form, for when the whole note has no room but more than the figure does: the figure sentence and
+ * a short limit, “Kept 32.5 kg. Max 500 kg.”, so the member sees why without the whole reason. Only for a note over
+ * the ceiling with a figure and a known ceiling, below the ceiling; null otherwise (at the ceiling, and for decimals, whole
+ * numbers and “numbers only”).
+ */
+export function refusedLimitText(why: Refused, field: WeightUnit | SetCount, figure: number | null, held: number | null = figure, max?: number): string | null {
+  const figureSentence = refusedFigureText(field, figure, held);
+  // At the ceiling there is no middle form: “Max” would only repeat the figure. The whole note or the figure alone.
+  if (why !== "max" || figureSentence === null || max === undefined || atCeiling(field, figure, max)) return null;
+  return tx("screens:logger.index.refusedFigureThenWhy", { figure: figureSentence, why: tx("screens:logger.index.refusedMaxShort", { max: keptText(max, field) }) });
+}
+
+/**
+ * The note's figure sentence alone (“Kept 1,000 reps.”, “Saved 132.55 kg.”): what the logger shows when the whole
+ * note has no room (the largest text with the keypad up), and the sentence refusedText leads with. Null when the note
+ * has no figure (it is then only the reason, already short).
+ */
+export function refusedFigureText(field: WeightUnit | SetCount, figure: number | null, held: number | null = figure): string | null {
+  if (figure === null) return null;
+  return tx(figure === held ? "screens:logger.index.refusedKeptFigure" : "screens:logger.index.refusedSavedFigure", { figure: keptText(figure, field) });
 }
 
 /**

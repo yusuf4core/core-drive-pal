@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { EXERCISES, exerciseById } from "../src/exercises.ts";
 import { exercisePageCloses, PAGE_FROM_LOGGER } from "../src/exercise-library.ts";
 import { isCardioDay, isMinutesCardio, liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "../src/cardio-entry.ts";
-import { addExercise, defaultRestSec, doneSets, exerciseTitle, liveExerciseLine, liveSetsDone, liveTargetHint, restText, startWorkout, targetHint, targetText } from "../src/workout-session.ts";
+import { addExercise, defaultRestSec, doneSets, exerciseTitle, liveExerciseLine, liveSetsDone, liveTargetHint, restText, startWorkout, targetHint, targetWithAim } from "../src/workout-session.ts";
 import { countedSets, historyRows, planReasoning } from "../src/train.ts";
 import { averageSessionMinutes, plannedStrengthMinutes, sessionMinutesExact } from "../src/session-length.ts";
 import { buildEnginePlan, defaultPlanAnswers } from "../src/plan-engine.ts";
@@ -34,7 +34,8 @@ const walkSlot = { id: "walk-minutes", name: "Brisk walk", sets: 1, reps: "40", 
 const start = (exercises = [lift]) => startWorkout({ id: "w", programme: { id: "p", deloadEvery: 4 }, day: { id: "d1", title: "Session", exercises }, date: "2026-12-23", week: 1, now: 0, ctx });
 const added = (id) => addExercise(start(), exerciseById(id), ctx).exercises.at(-1);
 // Main's line under an exercise in the logger, word for word, to show only blocks of minutes changed.
-const mainLine = (e) => [exerciseTitle(e.exerciseId, e.name, e.targetReps) === e.name ? targetText(e.targetReps, e.exerciseId, e.name) : null, targetHint({ id: e.exerciseId, name: e.name, targetRpe: e.targetRir !== null ? 10 - e.targetRir : (e.sets.find((s) => s.setType !== "warmup")?.rpe ?? 8) }), restText(e.restSec)].filter(Boolean).join(" · ");
+// Main's line, with the range worded as the session preview words it (logger follow-ups 3): “8 to 12 reps”, not “8-12”.
+const mainLine = (e) => [exerciseTitle(e.exerciseId, e.name, e.targetReps) === e.name ? targetWithAim(e.targetReps, e.exerciseId, e.name) : null, targetHint({ id: e.exerciseId, name: e.name, targetRpe: e.targetRir !== null ? 10 - e.targetRir : (e.sets.find((s) => s.setType !== "warmup")?.rpe ?? 8) }), restText(e.restSec)].filter(Boolean).join(" · ");
 
 describe("a block of minutes in the live logger is never a set", () => {
   it("heads a walk “Time”, or “Round n of m”, and lifts “Set n of m” as before", () => {
@@ -229,19 +230,24 @@ describe("a block of minutes is never a set on its buttons either", () => {
     expect(tickLabel(walk(2), 1, true)).toBe("Round 2 done, Brisk walk");
     for (const s of [startLabel(walk(1), 0), tickLabel(walk(2), 0, false), startButtonLabel("walk-minutes")]) expect(s).not.toMatch(/\bset\b/i);
   });
-  it("counts a workout under way as main did, less blocks of minutes", () => {
-    // Strength only: a warm-up and a working set read “2 sets”, exactly as on main.
+  it("counts a workout under way as Up next does (working sets), less blocks of minutes", () => {
+    // Logger follow-ups 3: the header counted warm-ups while Up next did not (“1 set” beside 0/3). A warm-up and a
+    // working set done now read “1 set”, as Up next's 1/2; doneSets, which discarding asks, still counts both.
     const strength = { exercises: [{ exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }, { done: false, setType: "working" }] }] };
-    expect(liveSetsDone(strength)).toBe(2);
-    expect(liveSetsDone(strength)).toBe(doneSets(strength));
+    expect(liveSetsDone(strength)).toBe(1);
+    expect(doneSets(strength)).toBe(2);
     // Bench press and a walk: the walk is not a set.
     const live = { exercises: [{ exerciseId: "walk-minutes", sets: [{ done: true, setType: "working" }] }, ...strength.exercises] };
-    expect(liveSetsDone(live)).toBe(2);
+    expect(liveSetsDone(live)).toBe(1);
     expect(doneSets(live)).toBe(3);
-    // Every non-minutes exercise counts as main did.
+    // Only a warm-up done: 0, as Up next's 0 of its working sets.
+    expect(liveSetsDone({ exercises: [{ exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }, { done: false, setType: "working" }] }] })).toBe(0);
+    // An exercise with only warm-ups counts them, as Up next does.
+    expect(liveSetsDone({ exercises: [{ exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }] }] })).toBe(1);
+    // Every non-minutes exercise counts its working sets.
     for (const ex of EXERCISES.filter((e) => !isMinutesCardio(e.id))) {
       const w = { exercises: [{ exerciseId: ex.id, sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }] }] };
-      expect(liveSetsDone(w)).toBe(doneSets(w));
+      expect(liveSetsDone(w)).toBe(1);
     }
   });
   it("leaves strength exactly as it was", () => {
