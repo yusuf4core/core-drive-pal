@@ -26,6 +26,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import flat_style as S  # noqa: E402
 import flat_masks  # noqa: E402
+import figure_style  # noqa: E402
 from bpy_extras.object_utils import world_to_camera_view  # noqa: E402
 
 PART_OF = {"body": "body", "hair": "body", "hands": "body", "top": "top", "shorts": "shorts", "socks": "socks",
@@ -117,11 +118,51 @@ def body_material(mode):
     return m
 
 
+CLIP = None      # the exercise, for the muscle-map figures
+
+
+def is_figure(body_name):
+    return bool(bpy.data.objects[f"{body_name}.body"].get("figure"))
+
+
+def figure_material(body_name, mode):
+    """The muscle-map figure's skin: the app's map painted in this exercise's colours (tools/figure_regions.py)."""
+    base = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "characters", "figure", body_name)
+    labels = json.load(open(base + ".regions.json"))
+    if labels["map_sha"] != figure_style.MAP["sha"]:
+        raise SystemExit("the figure was painted from an older muscle map: run tools/build_figures.sh")
+    src = bpy.data.images.load(base + ".regions.png", check_existing=True)
+    src.colorspace_settings.name = "Non-Color"
+    w, h = src.size
+    px = np.empty(w * h * 4, np.float32)
+    src.pixels.foreach_get(px)
+    lut = np.ones((256, 4), np.float32)
+    for k, c in figure_style.palette(labels["labels"], CLIP, mode).items():
+        lut[k, :3] = S.rgb(c)
+    im = bpy.data.images.new(f"figure.{mode}", w, h, float_buffer=True)
+    im.colorspace_settings.name = "Linear Rec.709"
+    im.pixels.foreach_set(lut[np.round(px[0::4] * 255).astype(int)].ravel())
+    m = bpy.data.materials.new(f"figure.{mode}")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, em, tex = (nt.nodes.new(n) for n in ("ShaderNodeOutputMaterial", "ShaderNodeEmission", "ShaderNodeTexImage"))
+    tex.image = im
+    nt.links.new(tex.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    return m
+
+
 def set_colours(body_name, mode):
     st = S.STYLE[mode]
+    fig = is_figure(body_name)
+    if fig:
+        st = {**st, **figure_style.colours(mode)}
     mats = {k: material(f"flat.{k}", S.rgb(st[k]), st[k] if k in ("top", "shorts", "socks") else None)
             for k in ("body", "top", "shorts", "socks", "shoes")}
-    body_mat = body_material(mode)
+    body_mat = figure_material(body_name, mode) if fig else body_material(mode)
+    if fig:
+        mats["hair"] = material("flat.hair", S.rgb(st["hair"]), None)
     kit = material("flat.kit", S.rgb(st["kit"]), False)
     kit_dark = material("flat.kit_dark", S.rgb(st["kit_dark"]), False)
     for o in bpy.data.objects:
@@ -129,16 +170,25 @@ def set_colours(body_name, mode):
             continue
         part = figure_part(o, body_name)
         if part:
-            mat = body_mat if o.name == f"{body_name}.body" else mats[part]
+            mat = body_mat if o.name == f"{body_name}.body" else mats["hair"] if fig and ".hair" in o.name else mats[part]
         else:
             # Plates, frames and pads a shade darker than bars and handles, so the kit reads as parts.
             dark = any(s.material and s.material.name.split(".")[0] in ("plate", "frame", "pad", "rubber", "seat",
                                                                         "bench", "weight") for s in o.material_slots)
+            if fig:          # remembered: the second mode finds this mode's materials here, not the kit's own names
+                dark = o.get("kit_dark", int(dark))
+                o["kit_dark"] = int(dark)
             mat = kit_dark if dark else kit
+            if fig and o.get("kit_face"):
+                mat = material("flat.kit_face", S.rgb(st["kit_face"]), False)
+            if fig and o.name == "mat":   # the floor: quiet, so hands and feet read on it
+                mat = material("flat.mat", S.rgb(st["mat"]), False)
         if not o.material_slots:
             o.data.materials.append(mat)
         for s in o.material_slots:
             s.material = mat
+        if fig and part == "shoes" and len(o.material_slots) > 1:
+            o.material_slots[1].material = material("flat.sole", S.rgb(st["sole"]), None)
     for ls, key in ((FIG_LS, "outline"), (KIT_LS, "kit_outline")):
         ls.linestyle.color = S.rgb(st[key])
 
@@ -175,6 +225,13 @@ def drop_islands_group():
 def tidy_geometry(body_name):
     """The hair as one smooth shape (no strand noise in the outline), and the garments layered a few millimetres
     apart, the top over the shorts, so their edges meet cleanly instead of crossing."""
+    if is_figure(body_name):   # one clean mesh already: only rounded off
+        for o in bpy.data.objects:
+            if o.type == "MESH" and o.name.startswith(body_name + "."):
+                m = o.modifiers.new("flat_round", "SUBSURF")
+                m.levels = m.render_levels = 1 if o.name.endswith(".body") else 2
+                m.uv_smooth = "NONE"
+        return
     for o in bpy.data.objects:
         if o.type != "MESH" or not o.name.startswith(body_name + "."):
             continue
@@ -230,6 +287,38 @@ def points_at(frame, only=None):
 FIG_LS = KIT_LS = None
 
 
+def figure_kit(body_name):
+    """For the muscle-map figures: a pale sole on the shoes, a raised face on plates and dumbbell heads so they read
+    as round weights, and flat-shaded equipment (smooth shading put stray outlines inside round bars)."""
+    for o in list(bpy.data.objects):
+        if o.type != "MESH":
+            continue
+        if o.name == f"{body_name}.shoes":
+            me = o.data
+            while len(me.materials) < 2:
+                me.materials.append(None)
+            for q in me.polygons:
+                q.material_index = int(max(me.vertices[v].co.z for v in q.vertices) < 0.0201)
+        elif figure_part(o, body_name) is None:
+            for q in o.data.polygons:
+                q.use_smooth = False
+            if o.name.startswith("plate") or "_head" in o.name:
+                f = o.copy()
+                f.data = o.data.copy()
+                co = np.array([v.co[:] for v in f.data.vertices])
+                dim = np.ptp(co, axis=0)
+                ax = int(np.argmin(np.abs(dim - np.median(dim)) < 1e-4 * dim.max()))
+                k = np.full(3, 0.70)
+                k[ax] = 1.02
+                mid = (co.max(0) + co.min(0)) / 2
+                f.data.vertices.foreach_set("co", ((co - mid) * k + mid).ravel())
+                f.data.update()
+                f.name = "face_" + o.name
+                f["kit_face"] = 1
+                for c in o.users_collection:
+                    c.objects.link(f)
+
+
 def outlines(sc, body_name):
     """Freestyle silhouette lines only (the outer outline, and where a limb passes in front of the body), the figure
     and the kit each in their own colour."""
@@ -240,6 +329,8 @@ def outlines(sc, body_name):
     sc.collection.children.link(kit)
     for o in bpy.data.objects:
         if o.type == "MESH":
+            if (o.name == "mat" or o.get("kit_face")) and is_figure(body_name):
+                continue             # the floor has no outline: with one it read as a block the hands sank into
             (fig if figure_part(o, body_name) else kit).objects.link(o)
     sc.render.use_freestyle = True
     sc.render.line_thickness_mode = "ABSOLUTE"
@@ -406,6 +497,8 @@ def visibility(sc, cam, body_name, arm, frames, joint, out_dir, ex):
 def main():
     a = sys.argv[sys.argv.index("--") + 1:]
     out_dir, ex, body_name, frames, az, el = a[0], a[1], a[2], json.loads(a[3]), float(a[4]), float(a[5])
+    global CLIP
+    CLIP = ex
     regions = [r for r in (a[6].split(",") if len(a) > 6 else []) if r]
     opts = json.loads(a[7]) if len(a) > 7 and a[7] else {}
     sc = bpy.context.scene
@@ -414,8 +507,11 @@ def main():
             o.hide_render = True
     body = bpy.data.objects[f"{body_name}.body"]
     arm = next(m.object for m in body.modifiers if m.type == "ARMATURE")
-    flat_masks.paint(body_name, regions)
+    if not is_figure(body_name):
+        flat_masks.paint(body_name, regions)
     tidy_geometry(body_name)
+    if is_figure(body_name):
+        figure_kit(body_name)
 
     d = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)),
                 -math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el))))
@@ -456,7 +552,8 @@ def main():
         set_colours(body_name, mode)
         for pos, f in frames.items():
             sc.frame_set(f)
-            flat_masks.cover_posed(body_name)
+            if not is_figure(body_name):
+                flat_masks.cover_posed(body_name)
             sc.render.filepath = os.path.join(out_dir, f"{ex}-{body_name}-{pos}-{mode}.png")
             bpy.ops.render.render(write_still=True)
     vis = visibility(sc, cam, body_name, arm, frames, opts.get("joint"), out_dir, ex)

@@ -93,7 +93,7 @@ def shin_from_vertical(j, s):
 
 class Clip:
     def __init__(self, ex_id, body):
-        base = os.path.join(pose_frames.ROOT, "out", "measures", f"{ex_id}.{body}")
+        base = os.path.join(pose_frames.DATA, "out", "measures", f"{ex_id}.{body}")
         d = json.load(open(base + ".json"))
         self.ex, self.body, self.meta, self.frames = ex_id, body, d["meta"], d["frames"]
         sp = base + ".spine.json"

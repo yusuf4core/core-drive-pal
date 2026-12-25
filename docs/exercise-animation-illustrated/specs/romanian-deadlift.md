@@ -42,6 +42,7 @@ Medium. Knee bend and depth are well sourced; the trunk and hip angles at the bo
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Sagittal hip hinge: hip travel, trunk angle, fixed knee bend and bar path over the midfoot read only from the side."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 124, "elevation": 8, "whole": ["plate", "sleeve"], "why": "From the side the near plate hid the legs. Three-quarter from behind shows the hamstrings, glutes and lower back, and the flat back still reads."},
   "symmetric": true,
   "middle": false,
   "muscles": ["hamstrings", "glutes"],

@@ -104,6 +104,9 @@ SQUAT_TRUNK_TOP = 4.0     # trunk from vertical at the top (deg, shoulders over 
 # from 5 cm of shin reach) fails there. Rule query in WAITING_FOR_YUSUF.md. SQUAT_SHIN_REACH (m) instead caps the shin
 # under that check's 5 cm; the bar is then 6 to 7 cm behind the midfoot and the midfoot check fails.
 SQUAT_SHIN_REACH = None
+# How far outside the shoulder joints the hands take the bar (m).
+SQUAT_GRIP = {"male": 0.17, "female": 0.15}
+SQUAT_ELBOW = 0.35      # how far out the elbows point
 SQUAT_FADE = 40.0       # knee bend by which the standing rule has handed over
 
 
@@ -122,7 +125,7 @@ def settled_hand(P, side, g, r, hint=Vector((0, -1, 0.5))):
     for _ in range(40):
         pn = (hint - h * hint.dot(h)).normalized()
         w = g - h * p.GRIP_ALONG - pn * p.grip_out(r)
-        e = p.arm_ik(P, side, w, (sx * 0.35, 0.8, -1))
+        e = p.arm_ik(P, side, w, (sx * SQUAT_ELBOW, 0.8, -1))
         n = w - e
         n.x = 0.0
         h = (h + n.normalized() * 0.5).normalized()
@@ -137,7 +140,7 @@ def solve_back_squat_standing(P, B, kf, bar, female):
     mid_y = p.midfoot_y(B, al.y)
     neck = P.rest["neck_01"].translation
     bar_local = P.rest["spine_03"].inverted() @ Vector((0, neck.y + 0.085, neck.z - BAR_DOWN["female" if female else "male"]))
-    grip_x = B.shoulder.x + (0.17 if not female else 0.15)
+    grip_x = B.shoulder.x + SQUAT_GRIP["female" if female else "male"]
     top = min(range(kf.frames + 1), key=lambda f: kf.at(f)["knee"])
     ankle_top = kf.at(top)["ankle"]
     shin_top = [ankle_top]
@@ -198,7 +201,7 @@ def solve_back_squat_standing(P, B, kf, bar, female):
             p.leg_ik(P, side, ank, None, track=toe_out)
             p.place_foot(P, B, side, ank, toe_out)
             g = Vector((sx * grip_x, b.y, b.z))
-            p.hand_on_bar(P, side, g, palm_hint=(0, -1, 0.5), elbow_pole=(sx * 0.35, 0.8, -1), bar_r=bar.r,
+            p.hand_on_bar(P, side, g, palm_hint=(0, -1, 0.5), elbow_pole=(sx * SQUAT_ELBOW, 0.8, -1), bar_r=bar.r,
                           hand_dir=settled_hand(P, side, g, bar.r))
         return {"bar": b, "grip": [Vector((grip_x, b.y, b.z)), Vector((-grip_x, b.y, b.z))], "midfoot_y": mid_y,
                 "ankles": [al, ar], "toe_out": toe_out}

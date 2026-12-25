@@ -33,6 +33,18 @@ Asset packs (checked by SHA-256 in `../exercise-animation-3d-pilot/tools/setup.s
 - pants01: <https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip>
 - Pack index: <http://static.makehumancommunity.org/assets/assetpacks.html>
 
+## Muscle-map figures (redesign, December 2026)
+
+The pilot’s two bodies (`tools/figure_body.py`). No Meshy output is in them. STYLE_STUDY.md lists every source.
+
+| Asset | Used for | Author | Licence | Where it says so |
+| --- | --- | --- | --- | --- |
+| MakeHuman base mesh, shape targets, `game_engine` rig and weights | Both bodies | MakeHuman team | CC0 | As above |
+| `shoes06` | Shoes | MakeHuman team | CC0 | `.mhclo` header |
+| react-native-body-highlighter 3.2.0 | The outlines of the muscle regions | Hicham Elabbassi | MIT | `apps/mobile/THIRD_PARTY_NOTICES.md` |
+
+The MIT notice already ships with the app for the muscle map. Keep it for as long as either uses these shapes.
+
 ## Generated characters (Meshy)
 
 The two characters on trial (`characters/meshy/`, git-ignored) were generated with [Meshy](https://www.meshy.ai) from

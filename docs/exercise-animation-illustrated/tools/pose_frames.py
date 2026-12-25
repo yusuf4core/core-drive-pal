@@ -7,8 +7,12 @@ bottom of a squat, the top of a pull-up). A spec can name other frames, and a mi
 import json
 import os
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import clip_set  # noqa: E402
+DATA = clip_set.root()   # where this set of clips keeps its build/ and out/ (the specs are always in ROOT)
 
 
 def phase_frames(meta):

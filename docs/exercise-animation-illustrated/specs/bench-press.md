@@ -44,6 +44,7 @@ Medium. Elbow and flare numbers are sourced (Lockie 90 degrees at the chest, NAS
 ```pose-rules
 {
   "camera": {"view": "raised three-quarter", "azimuth": 48, "elevation": 28, "whole": ["plate"], "why": "With the smaller, thinner plates the bar on the lower chest and both wrist and elbow stacks show."},
+  "figure_camera": {"view": "raised three-quarter", "azimuth": 48, "elevation": 28, "whole": ["plate", "sleeve"], "why": "With the smaller, thinner plates the bar on the lower chest and both wrist and elbow stacks show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "triceps", "anterior deltoid"],

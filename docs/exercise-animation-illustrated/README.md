@@ -337,6 +337,54 @@ bun tools/muscle_weights.ts
 The MPFB placeholder characters (for testing the pipeline only) are built with
 `tools/make_bodies.py`; see `LICENCES.md`.
 
+## Muscle-map figures (pilot, December 2026)
+
+New bodies drawn as the in-app muscle map. They live in a set of their own (`out/bodies/figure`, `CLIP_SET=figure`), so
+the 71 existing exercises are not touched. Sources and licences: `STYLE_STUDY.md`.
+
+Read the regions, colours and muscles from the app (`--check` only compares, and runs in `bun test`):
+
+```bash
+bun tools/muscle_map_export.ts
+```
+
+Build both bodies: mesh, joints, hands, then the muscle map painted on:
+
+```bash
+zsh tools/build_figures.sh
+```
+
+Build an exercise and run the frame checks:
+
+```bash
+./py tools/render_library.py --set figure --male characters/figure/male.blend --female characters/figure/female.blend --only back-squat --steps build,check
+```
+
+The joint and hand checks, on every frame (`FIGURE_CHECKS.md`):
+
+```bash
+./py tools/figure_checks.py back-squat
+```
+
+The pose and contact checks, then the stills:
+
+```bash
+CLIP_SET=figure ./py tools/pose_checks.py back-squat
+```
+
+```bash
+CLIP_SET=figure ./py tools/contact_checks.py back-squat
+```
+
+```bash
+CLIP_SET=figure ./py tools/render_stills.py back-squat
+```
+
+- `tools/figure_joints.py`: evened-out weights at the groin and armpits, corrective shapes for elbows, knees and hips,
+  and a corrective smooth at the shoulders and hips. The armature preserves volume.
+- `tools/figure_grip.py`: fingers and thumb closed round a bar from each hand’s own sizes.
+- `figure_camera` in a spec is these figures’ own view. The old stills keep `camera`.
+
 ## Generated characters (Meshy) and the exercise library
 
 A second route to the characters, tried in December 2026: generate each body with Meshy from its reference sheet, then

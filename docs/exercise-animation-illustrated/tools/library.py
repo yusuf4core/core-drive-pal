@@ -88,6 +88,7 @@ class Ctx:
         self.props = {}
         self.ank_z = self.B.ankle.z - self.B.sole_z
         self.reach = self.B.upper + self.B.fore
+        self.figure = bool(self.B.rig.get("figure_hands"))   # a muscle-map figure (tools/figure_body.py)
         # The legs are not a mirror pair: each foot's own joint heights, for exercises where a few millimetres show.
         self.ankle_z = {s: self.P.rest[f"foot_{s}"].translation.z - self.B.sole_z for s in "lr"}
         self.ball_z = {s: self.P.rest[f"ball_{s}"].translation.z - self.B.sole_z for s in "lr"}
@@ -374,6 +375,10 @@ def make_bench_press(c, grip=1.8, touch=0.20,   # decision 1: was 1.58 and 0.13 
     # The back of the skull under its hair, as a point in the head's frame: where a head this size rests on a pad.
     # (The woman's ponytail hangs further back than that; it is flattened onto the pad below.)
     occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
+    if c.figure and not c.female:
+        # The figure's own hair, at its furthest back: what touches the pad.
+        hc_ = next(o for o in B.meshes if o.name.endswith(".hair"))
+        occiput = P.rest["head"].inverted() @ (max((v.co for v in hc_.data.vertices), key=lambda q: q.y) - Vector((0, 0.004, 0)))
 
     def trunk():
         P.reset()
@@ -583,6 +588,20 @@ def make_bench_press(c, grip=1.8, touch=0.20,   # decision 1: was 1.58 and 0.13 
             gap = min(dumbbell_gaps(m, pts, cats, bar.r, head_r, head_l, reach_in)[1] for m in db_at(Vector((0, y_bot, was)), wide_x).values())
             bot.z = max(bot.z, was + 0.010 - gap)
     print("BENCH bar top %.3f bottom %.3f tilt %.4f" % (top.z, bot.z, st["tilt"]))
+    if c.figure:
+        # The shoulder blades drop a little towards the pad as the arms reach the lockout: that flesh rests on the
+        # pad's surface instead of sinking in.
+        settle(c, lambda: at_top(zt))
+        n = flatten_onto(c, H, cat="trunk", bone="spine_03", meshes=("body",), name="on_pad_back",
+                         within=lambda w: (np.abs(w[:, 0]) < padw / 2 + 0.03) & (w[:, 1] > pad_y0 - 0.03), rounds=4)
+        # And again as the bar touches the chest, when the shoulder blades sit differently.
+        def low_():
+            trunk()
+            arms(bot)
+        settle(c, low_)
+        n += flatten_onto(c, H, cat="trunk", bone="spine_03", meshes=("body",), name="on_pad_back2",
+                          within=lambda w: (np.abs(w[:, 0]) < padw / 2 + 0.03) & (w[:, 1] > pad_y0 - 0.03), rounds=3)
+        print("BENCH back: %d points rest on the pad" % n)
 
     def pose(u, f=None):
         trunk()
@@ -1007,13 +1026,14 @@ def make_mat(y0, y1, width):
 # Push-up
 
 def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7, 0.3), back=0.01, diamond=False,
-                 beside=None, gap=0.05):
+                 beside=None, gap=0.05, draw=0.0):
     """hands: hand width as a multiple of the shoulder joints' width. hand_h, foot_h: the height of a box under the
     hands (incline push-up) or under the toes (decline push-up). yaw: how far the fingers turn out. back: how far
     towards the feet the wrists sit from the shoulder joints at the top. diamond: hands together under the chest,
     as close as leaves the fingertips just apart. beside: how far towards the feet the wrists sit from the shoulder
     joints at the bottom, which then sets where they are at the top (on a box the shoulders travel along the body
-    as they come down, forwards over a box under the hands and backwards from a box under the feet)."""
+    as they come down, forwards over a box under the hands and backwards from a box under the feet). draw: how
+    far (degrees) the shoulder blades have drawn together at the bottom."""
     P, B = c.P, c.B
     hand_frames(c)
     plain = hand_h == 0.0 and foot_h == 0.0 and not diamond
@@ -1030,11 +1050,18 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
         return float(pts[mask, 2].min()) if mask.any() else 9.0
 
     def body_at(z):
-        def f(theta):
+        k = draw * smoothstep(top_z() - z, 0.0, 0.32) if draw else 0.0
+
+        def lie(theta):
             prone(c, theta, balls, PITCH)
+            if k:
+                depress_shoulders(P, -k, back=1.6)
+
+        def f(theta):
+            lie(theta)
             return shoulders(P).z - z
         st["theta"] = p.bisect(f, lo, hi, iters=18)
-        prone(c, st["theta"], balls, PITCH)
+        lie(st["theta"])
 
     def arms():
         for side, sx in (("l", 1), ("r", -1)):
@@ -2161,7 +2188,7 @@ def make_lat_pulldown(c):
     clear = []
     for z in ZS:
         band = strip & (np.abs(pts[:, 2] - z) < r + 0.012)
-        clear.append(float(pts[band, 1].min()) - r - 0.010 if band.any() else None)
+        clear.append(float(pts[band, 1].min()) - r - (0.004 if c.figure and not c.female else 0.010) if band.any() else None)
     clear = [v if v is not None else min(w for w in clear if w is not None) for v in clear]
 
     def low_at(z, away=0.0):
@@ -2194,8 +2221,8 @@ def make_lat_pulldown(c):
     # (these bodies' upper arms are short for their forearms, so a narrow grip stops the bar at the face). The bar
     # stays close to the chest if it can.
     best = None
-    for away in (0.0, 0.01, 0.02, 0.025):
-        for mult in (1.6, 1.7, 1.8, 1.9):
+    for away in (0.0, 0.01, 0.02) if c.figure else (0.0, 0.01, 0.02, 0.025):
+        for mult in (1.6, 1.7, 1.8, 1.88 if c.figure and c.female else 1.9):
             st["grip_x"] = B.shoulder.x * mult
             z = lowest(away)
             if os.environ.get("LIB_DEBUG"):
@@ -2243,6 +2270,10 @@ def make_lat_pulldown(c):
     pad_y = ay + 0.17
     over = (np.abs(np.abs(pts[:, 0]) - half * 0.8) < 0.08) & (np.abs(pts[:, 1] - pad_y) < 0.04) & (cats == "leg")
     pad_z = float(pts[over, 2].max()) + 0.045
+    if c.figure:     # the round pad laid on the thigh itself, pressed in 4 mm: on his thigh's slope it hung clear
+        dy = pts[:, 1] - pad_y
+        on = (np.abs(np.abs(pts[:, 0]) - half * 0.8) < 0.10) & (np.abs(dy) < 0.044) & (cats == "leg")
+        pad_z = float((pts[on, 2] + np.sqrt(0.045 ** 2 - dy[on] ** 2)).max()) - 0.004
     settle(c, lambda: at_low(low.z))
     print("PULLDOWN top %.3f %.3f low %.3f %.3f (shoulders %.3f, chin %.3f, elbows %.0f) seat %.3f tilt %.4f" % (
         top.y, top.z, low.y, low.z, shoulders(P).z, (P.matrix("head") @ B.chin_local).z, elbow_flex(P, "l"), seat, st["tilt"]))
@@ -2256,7 +2287,7 @@ def make_lat_pulldown(c):
         b = top.lerp(low, u)
         f = face()
         near = f[np.abs(f[:, 2] - b.z) < r + 0.02]
-        ys.append(b.y if not len(near) else min(b.y, float(near[:, 1].min()) - r - 0.02))
+        ys.append(b.y if not len(near) else min(b.y, float(near[:, 1].min()) - r - (0.03 if c.figure and c.female else 0.02)))
     for _ in range(2):
         ys = [min(ys[i], sum(ys[max(0, min(N, k))] for k in range(i - 2, i + 3)) / 5) for i in range(N + 1)]
 
@@ -7556,6 +7587,8 @@ def make_front_raise(c, lateral=False, hinge=False):
         # 66 and 164 (were 72 and 170): the hip measured 78 (spec 80 to 125) and the elbows 172 (spec 150 to 170;
         # the frame check wants 3 to 20 degrees of bend).
         LEAN, BEND = 66.0, 164.0
+    if c.figure and lateral:
+        BEND = 162.0     # a soft bend that shows (independent review, 25 December 2026: 170 looked locked)
     d_arm = straight_reach(c, BEND)
     grip_x = max(B.shoulder.x, reach_in + 0.015)
     st = {"low": 0.0}
@@ -9273,7 +9306,9 @@ def make_prone_back_extension(c):
 
 EXERCISES = {
     "bench-press": {
-        "make": lambda c: make_bench_press(c, retract=BENCH_RETRACT - (6.0 if c.female else 0.0)),
+        # The man's figure has longer forearms for his chest: a slightly wider grip gives the same 70 to 105 elbow.
+        "make": lambda c: make_bench_press(c, retract=BENCH_RETRACT - (6.0 if c.female or c.figure else 0.0),
+                                           **(dict(grip=2.12, touch=0.17) if c.figure and not c.female else {})),
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,
@@ -9314,7 +9349,7 @@ EXERCISES.update({
         # With the longer arms (19 December 2026) the chest 5 cm off the floor bent the elbows to 52 (spec 70 to 100).
         # The chest stops about a fist off the floor (7.5 cm; the frame check allows 2 to 8), the hands a little wider
         # and nearer the hips, which also keeps the upper arms nearer the trunk (spec 5 to 40).
-        "make": lambda c: make_push_up(c, hands=1.58, back=0.058, gap=0.079, pole=(0.4, 0.7, 0.3)),
+        "make": lambda c: make_push_up(c, hands=1.58, back=0.058, draw=12.0 if c.figure and not c.female else 0.0, gap=0.079, pole=(0.4, 0.7, 0.3)),
         "steps": [("descent", 1.6, "eccentric", 1.0), ("bottom", 0.2, "hold", 1.0), ("press", 1.1, "concentric", 0.0),
                   ("top", 0.4, "hold", 0.0)],
         "camera": (62, 12, 3.9, 50), "target": (0, -0.72, 0.30), "poster": 0.5,

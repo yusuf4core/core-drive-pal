@@ -99,6 +99,10 @@ def paint_working(B, ex_id):
     """The Performance tint mask. With the artist's muscle groups: per vertex, the highest of (region weight from
     packages/core: 1 primary, 0.5 secondary) x (group weight), copied to the clothes from the nearest skin vertex.
     Without them (placeholders): the 3D pilot's estimate from bone weights."""
+    if B.body.get("figure"):   # the muscle-map figures are coloured when the stills are drawn (tools/figure_style.py)
+        for o in B.meshes:
+            pilot3d.write_mask(o, np.zeros(len(o.data.vertices)))
+        return None
     if not commissioned(B):
         return _pilot_paint_working(B, ex_id)
     body = B.body

@@ -54,8 +54,8 @@ def review_open(c, marks):
 
 
 def rows():
-    checks = json.load(open(os.path.join(ROOT, "out", "pose-checks.json")))
-    cpath = os.path.join(ROOT, "out", "contact-checks.json")
+    checks = json.load(open(os.path.join(pose_frames.DATA, "out", "pose-checks.json")))
+    cpath = os.path.join(pose_frames.DATA, "out", "contact-checks.json")
     contact = json.load(open(cpath)) if os.path.exists(cpath) else {}
     marks = json.load(open(os.path.join(ROOT, "tools", "review_dec22.json")))
     blocked = json.load(open(os.path.join(ROOT, "tools", "stills_blocked.json")))
@@ -65,7 +65,7 @@ def rows():
         r = pose_frames.spec_rules(c) or {}
         fails = [f for b in ("male", "female") for f in checks.get(f"{c}.{b}", {}).get("fails", [])]
         v = verdict(c)
-        gaps = integrity.problems(ROOT, c, checks)
+        gaps = integrity.problems(pose_frames.DATA, c, checks)
         if c in blocked:
             why = blocked[c]
             st = next((k for k in HELD if why.startswith(k + ":")), "blocked")
@@ -74,7 +74,7 @@ def rows():
         elif fails:
             st, why = "failing", "; ".join(sorted({f[0] if isinstance(f, list) else str(f) for f in fails}))[:220]
         elif any(f"{c}.{b}" not in contact or contact[f"{c}.{b}"].get("measures_sha") !=
-                 integrity.sha(integrity.measures_path(ROOT, c, b)) for b in ("male", "female")):
+                 integrity.sha(integrity.measures_path(pose_frames.DATA, c, b)) for b in ("male", "female")):
             st, why = "unchecked", "contact checks did not run on this build"
         elif not all(contact[f"{c}.{b}"]["pass"] for b in ("male", "female")):
             st, why = "contact", "; ".join(sorted({r[0] for b in ("male", "female") for r in contact[f"{c}.{b}"]["rules"]
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     head = ("## Flat-figure stills (December 2026)\n\nWritten by `python3 tools/stills_status.py`. In plan order. "
             + ", ".join(f"{v} {k}" for k, v in sorted(counts.items())) + ".\n\n")
     block = "<!-- STILLS -->\n" + head + t + "\n<!-- /STILLS -->"
-    p = os.path.join(ROOT, "LIBRARY.md")
+    p = os.path.join(pose_frames.DATA, "LIBRARY.md")
     s = open(p).read()
     if "<!-- STILLS -->" in s:
         s = re.sub(r"<!-- STILLS -->.*?<!-- /STILLS -->", lambda m: block, s, flags=re.S)

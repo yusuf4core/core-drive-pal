@@ -9,6 +9,46 @@ Every pose is checked against a written spec built from at least three cited sou
 
 Please answer per exercise: agree, or the range you would use and why.
 
+## New figures: the pilot, 25 December 2026
+
+Yusuf looked at all 71 exercises and none looked right: the bodies, the way they hold equipment and the skin at the joints. The figures are being redrawn as the in-app muscle map. Six exercises come first: back squat, bench press, Romanian deadlift, push-up, lateral raise and lat pulldown. The other exercises wait until these are approved. Every range and contact rule from both reviews is unchanged, and so are the not-for-launch and no-picture lists. Nothing here is signed off.
+
+Pictures: `coach-review/figure-pilot/<exercise>-<male|female>-<start|end>-<light|dark>.webp`, with one `<exercise>-sheet.png` each. Style and sources: `STYLE_STUDY.md`.
+
+| What | Before | Now |
+| --- | --- | --- |
+| Body | Generated mesh, one tint over the working area | Clean CC0 mesh, every muscle a flat region with an even line, read from the app’s own muscle map |
+| Joints | Skin stretched and pinched in deep bends | Volume-preserving armature, evened weights, corrective shapes at elbows, knees and hips, corrective smoothing at shoulders and hips |
+| Hands | Fingers short of the bar | Four fingers and the thumb closed round it, wrists within 20 degrees of the forearm |
+| Views | Side view for most | Views that show the working muscles and both hands (`figure_camera` in the specs) |
+
+**Checks.** All 12 clips (six exercises, man and woman) pass the existing frame, pose and contact checks, with no limit changed. They also pass new joint and hand checks on every frame (`FIGURE_CHECKS.md`): volume kept, skin not stretched or passing through itself, palm and each finger on the handle, wrists straight, hands a sensible width apart. The new limits are ours, set for this pilot, not from a published source.
+
+**Independent review.** Someone who had not drawn them looked at the pictures alone, in light and dark, without the specs or the checks. This was a separate Claude reviewer, not a qualified coach, and it judged from general coaching knowledge. The first look failed the woman’s lat pulldown and gave nine minors. Cameras, soles, small scraps and the thigh pad were then changed. The verdicts on the pictures as they are now:
+
+| Exercise | Man | Woman | What is left |
+| --- | --- | --- | --- |
+| Back squat | Pass | Pass | The secondary colour covers more than the primary at small size. Two small pale chips on the man, at the hip crease and groin. Her far palm meets the outline of her cheek |
+| Bench press | Minor | Pass | On the man, a thin spike of chest colour on the upper arm and faint rings at the hip crease |
+| Romanian deadlift | Pass | Pass | His near hand looks as if it touches the plate |
+| Push-up | Minor | Minor | Bent toes do not read, so the shoes look like clubs. Jagged chest edge on the man. Her lower back looks slightly hollow |
+| Lateral raise | Minor | Minor | Far fingertips are broken up. Elbows look almost straight. A sliver of upper back shows at the armpit: it is a real secondary muscle, but reads as a mistake |
+| Lat pulldown | Pass | Pass | The head hides the middle of the bar at the bottom. Her lats join across the spine |
+
+The man’s back squat is drawn from 38 degrees and the woman’s from 34, because each passed at that angle and not at the other’s.
+
+### Meshy credits, pilot
+
+| Date | What | Why | Credits |
+| --- | --- | --- | --- |
+| 25 December 2026 | nothing bought | The faults were in the joints, weights and grips. The CC0 body bends better than a generated one and has separate fingers | 0 |
+
+The balance is still 935.
+
+### Why the conventional deadlift has no picture
+
+Both stills’ joint angles pass for the man and the woman. Three set-up checks on the movement fail for both: at the floor the shoulders are 17 cm in front of the bar (wanted 0 to 8), the bar is 2.2 cm (man) and 3.1 cm (woman) from the middle of the foot (wanted within 2), and the hips rise before the shoulders, with the trunk turning 19 and 15 degrees (wanted at most 15). Both clips also have one joint jump, at the hands. The likely cause is the old bodies’ short thighs. The new figures have natural proportions and may fix it. That has not been tried: the pilot comes first.
+
 ## Third-pass review, 22 December 2026
 
 From `4Core_Exercise_Correction_Review_22_December_2026.pdf` (29 pages), an internal production review: not a clinical or professional sign-off. Its verdicts are copied, never changed.

@@ -25,8 +25,8 @@ import pose_metrics  # noqa: E402
 
 ROOT = pose_frames.ROOT
 BLENDER = toolenv.BLENDER
-RAW = os.path.join(ROOT, "out", "stills", "raw")
-OUT = os.path.join(ROOT, "out", "stills")
+RAW = os.path.join(pose_frames.DATA, "out", "stills", "raw")
+OUT = os.path.join(pose_frames.DATA, "out", "stills")
 RENDER_TIMEOUT_S = 900
 DEFAULT_CAMERA = {"view": "side", "azimuth": 90, "elevation": 5}
 
@@ -34,6 +34,8 @@ DEFAULT_CAMERA = {"view": "side", "azimuth": 90, "elevation": 5}
 def plan(ex):
     rules = pose_frames.spec_rules(ex) or {}
     cam = rules.get("camera", DEFAULT_CAMERA)
+    if os.environ.get("CLIP_SET") == "figure":   # the muscle-map figures: the view that shows the working muscles
+        cam = rules.get("figure_camera", cam)
     if rules.get("muscles"):
         regions, unknown = flat_style.regions(rules["muscles"])
     else:
@@ -97,15 +99,15 @@ def draw_arrow(im, geo):
 
 
 def render(ex, body):
-    meta = json.load(open(os.path.join(ROOT, "out", "measures", f"{ex}.{body}.json")))["meta"]
+    meta = json.load(open(os.path.join(pose_frames.DATA, "out", "measures", f"{ex}.{body}.json")))["meta"]
     frames = pose_frames.frames_for(ex, meta)
     cam, regions, _ = plan(ex)
     opts = {"joint": working_joint(ex, body, frames)}
     for k in ("focus", "zoom", "whole"):
         if k in cam:
             opts[k] = cam[k]
-    cmd = [BLENDER, "-b", os.path.join(ROOT, "build", "textured", f"{ex}.{body}.blend"), "-P",
-           os.path.join(HERE, "flat_stills.py"), "--", RAW, ex, body, json.dumps(frames), str(cam["azimuth"]),
+    cmd = [BLENDER, "-b", os.path.join(pose_frames.DATA, "build", "textured", f"{ex}.{body}.blend"), "-P",
+           os.path.join(HERE, "flat_stills.py"), "--", RAW, ex, body, json.dumps(frames), str(cam.get("azimuth_" + body, cam["azimuth"])),
            str(cam["elevation"]), ",".join(regions), json.dumps(opts)]
     for attempt in range(2):   # Blender now and then stalls at 0% CPU in the background: kill it and try once more
         try:
@@ -130,7 +132,7 @@ def render(ex, body):
                                                              dither=Image.Dither.NONE).save(
                     os.path.join(OUT, "png", f"{ex}-{body}-{pos}-{mode}.png"), optimize=True)
     vis = next((l for l in r.stdout.splitlines() if l.startswith("VIS ")), "VIS {}")
-    integrity.write_stamp(ROOT, ex, body)   # these stills were drawn from this build
+    integrity.write_stamp(pose_frames.DATA, ex, body)   # these stills were drawn from this build
     return line + "\n  " + vis
 
 

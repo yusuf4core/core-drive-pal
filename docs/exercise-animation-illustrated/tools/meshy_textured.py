@@ -244,6 +244,16 @@ def build(body, exercise, source):
         p.FINGER_R = float(os.environ["MESHY_FINGER_R"])
     if os.environ.get("MESHY_GRIP_OUT"):
         p.GRIP_OUT = float(os.environ["MESHY_GRIP_OUT"])
+    if rig.get("figure_hands"):   # a muscle-map figure: its own hands' sizes and its own grip
+        import figure_grip
+        figure_grip.install(p, rig)
+        # The figure's shins and feet are in proportion: he stands over his feet without the lean back the Meshy
+        # body's thick thighs needed.
+        meshy_solver.RDL_SHIN_BACK = {"male": -1.0, "female": 0.0}
+        # Elbows a little out and hands nearer the shoulders on the squat bar: swept over grips and elbow directions
+        # (25 December 2026), this is where the forearms run straightest into the hands.
+        meshy_solver.SQUAT_ELBOW = 0.85
+        meshy_solver.SQUAT_GRIP = {"male": 0.15, "female": 0.115}
     import clip_set
     p.ROOT = clip_set.root()  # measures go to <root>/out/measures: another set of bodies has its own root
     p.BUILD = os.path.join(p.ROOT, "build", "textured")

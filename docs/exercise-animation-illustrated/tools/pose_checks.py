@@ -43,7 +43,7 @@ COM_NAME = "Lifter and load together over the midfoot (cm, + forward; the load i
 
 def neutral(body):
     vals = []
-    for f in glob.glob(os.path.join(ROOT, "out", "measures", f"*.{body}.json")):
+    for f in glob.glob(os.path.join(pose_frames.DATA, "out", "measures", f"*.{body}.json")):
         ex = os.path.basename(f).split(".")[0]
         m = pose_metrics.Clip(ex, body).metrics(0)
         if "lumbar" in m:
@@ -153,14 +153,14 @@ def check_symmetry(m, which=True, tol=None, advisory=False):
 
 
 def run(only=None):
-    existing = json.load(open(os.path.join(ROOT, "out", "checks.json")))
+    existing = json.load(open(os.path.join(pose_frames.DATA, "out", "checks.json")))
     refs = {b: neutral(b) for b in ("male", "female")}
     res = {}
     if only:   # keep every other clip's last result: a partial run must not drop them from the status table
-        prev = os.path.join(ROOT, "out", "pose-checks.json")
+        prev = os.path.join(pose_frames.DATA, "out", "pose-checks.json")
         if os.path.exists(prev):
             res = {k: v for k, v in json.load(open(prev)).items() if k.split(".")[0] not in only}
-    for f in sorted(glob.glob(os.path.join(ROOT, "out", "measures", "*.male.json"))):
+    for f in sorted(glob.glob(os.path.join(pose_frames.DATA, "out", "measures", "*.male.json"))):
         ex = os.path.basename(f).split(".")[0]
         if only and ex not in only:
             continue
@@ -174,7 +174,7 @@ def run(only=None):
                 row = ("Pose checks ran", False, f"crashed: {type(e).__name__}: {e}", "every check ran")
                 res[f"{ex}.{body}"] = {"frames": {}, "positions": {}, "existing": [row], "motion": [], "has_rules": True,
                                        "fails": [row], "pass": False, "crashed": True,
-                                       "measures_sha": integrity.sha(integrity.measures_path(ROOT, ex, body))}
+                                       "measures_sha": integrity.sha(integrity.measures_path(pose_frames.DATA, ex, body))}
     return res, refs
 
 
@@ -187,7 +187,7 @@ def one(ex, body, existing, refs):
     c = pose_metrics.Clip(ex, body)
     frames = pose_frames.frames_for(ex, c.meta)
     entry = {"frames": frames, "positions": {}, "existing": [], "motion": [], "has_rules": bool(rules)}
-    cur = integrity.sha(integrity.measures_path(ROOT, ex, body))
+    cur = integrity.sha(integrity.measures_path(pose_frames.DATA, ex, body))
     ex_entry = existing.get(f"{ex}.{body}")
     entry["measures_sha"] = cur
     entry["checks_sha"] = ex_entry.get("measures_sha") if ex_entry else None
@@ -230,7 +230,7 @@ def result(r):
 
 
 def write(res, refs):
-    with open(os.path.join(ROOT, "out", "pose-checks.json"), "w") as fh:
+    with open(os.path.join(pose_frames.DATA, "out", "pose-checks.json"), "w") as fh:
         json.dump(res, fh, indent=1)
     n = len(res)
     ok = sum(1 for v in res.values() if v["pass"])
@@ -257,7 +257,7 @@ def write(res, refs):
             if not r[1]:
                 lines.append(f"| motion check, not a still | {r[0]} | fail | {r[2]} | {r[3]} |")
         lines.append("")
-    with open(os.path.join(ROOT, "POSE_CHECKS.md"), "w") as fh:
+    with open(os.path.join(pose_frames.DATA, "POSE_CHECKS.md"), "w") as fh:
         fh.write("\n".join(lines))
     return ok, n
 
