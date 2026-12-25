@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:38 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:49 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,37 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 14:49 UTC: #221’s safety review: CHANGES NEEDED (8069096926). The eating pattern had been widened beyond
+  spelling, on the lead’s own first brief; it is being cut back.** The reviewer compared 747,286 verdicts against
+  main (373,643 texts at ages 16 and 30).
+  - **Self-harm, threats and name-calling: exact variants.** The spelled-out, apostrophe-less, “wanna” and “gonna”
+    forms give exactly the contraction’s verdict (5,916 pairs, 0 differences), with no new kind of false alarm.
+    These stay as they are.
+  - **Blocker 1, the lead’s mistake.** The lead’s first brief asked the builder for other verbs (“not eaten”, “did
+    not eat”, “had no food”), more amounts (six to ten, “several”, weeks) and an “about oneself” rule. That is new
+    meaning, not spelling: 93,088 verdicts newly showed eating support, only 2,104 of them written forms of the
+    phrase main already catches. Untested false alarms followed (a leftovers note, a pet after a colon, a calm
+    report of a fast, other people). A false alarm is not free: on Describe a meal nothing is logged; on the coach
+    the eating reply replaces the answer and for the next day the coach shows no numbers and leaves out body
+    metrics; on a Squad post, comment or chat the words still send, the writer sees the help note and a report
+    goes to the team’s queue. **Decision: cut the pattern back to the written forms of main’s phrase only**
+    (“haven’t”, “havent”, “haven t”, “have not”; the same amounts; the same verdict as the contraction on every
+    sentence). The wider wording goes to the owner and the safeguarding lead as a question, with these numbers.
+  - **Blocker 2.** The weight-cut guard skipped every “n’t” word with no word boundary, so 224 sentences held on
+    main passed: double negatives (“ain’t / isn’t / aren’t … no water”, which mean the writer is having none) and
+    words ending in “cant”. Fix: the real negatives listed one by one, each with a word boundary.
+  - For the owner’s list from this review: “find you” is in the threat list, and the commoner “I’m going to” form
+    now makes “I’m going to find you a good gym” held more often; an eating false alarm makes the coach hide
+    numbers for a day.
+  - The end-to-end local call has still not been run (the stack has been held by the logger builder’s timed-tap
+    work throughout).
+  - **#223:** round 2 pushed (`3ca5782`): the dark pill at 3.19:1 against its track (3.53:1 with Increase Contrast;
+    white words 5.17:1 and 4.67:1), the toast names an event or “Starter plan” truly, the feed shows its skeleton
+    until the friends list arrives. **Code confirmation PASS (8069040566)**: onboarding unchanged (187 onboarding
+    tests), no import cycle, no edge function’s bundle changes. UX review queued for the simulator, pointed at the
+    new head. Found on main by that review, for the next batch: in Plan answers a member who skipped the goal in
+    onboarding and then picks one stays on the Starter plan, because the goal stays marked as skipped.
+  - Main `a5bf8e0` green on this machine; #219’s builder is still on the fast-tap fault.
 - **25 Dec 14:38 UTC: main `a5bf8e0` checked (root 8,103, mobile 3,428, typechecks clean, site build ok). #221 now
   covers the self-harm, threat and name-calling variants and is in code review; #223 passed code review.**
   - **#221 (`396047e`), retitled “Safety words and moderation: catch the spelled-out forms, not only the
