@@ -161,7 +161,7 @@ describe("said once, in order", () => {
   });
 
   test("the logger's weight and reps labels and the food sheet's macro headings and units are in the fields' names", () => {
-    expect(read("app/logger/index.tsx")).toContain(`<Text variant="caption" tone="muted" ${hidden}>{label}</Text>`);
+    expect(read("app/logger/index.tsx")).toContain(`<Text variant="caption" tone="muted" maxFontSizeMultiplier={1.5} ${hidden}>{label}</Text>`);
     const draft = read("components/fuel/DraftEditor.tsx");
     expect(draft).toContain(`adjustsFontSizeToFit ${hidden}>{m.label}</Text>`);
     expect(draft).toContain(`tone="muted" ${hidden}>{suffix}</Text>`);

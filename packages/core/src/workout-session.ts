@@ -20,7 +20,7 @@ import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts"
 import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Lighter } from "./adaptive-training.ts";
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
-import { weightValue, type WeightUnit } from "./units.ts";
+import { liftWeightValue, type WeightUnit } from "./units.ts";
 import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, UNIT_LABELS, UNIT_WORDS, unitAmount, unitStep, type SetUnit, type TrackingType } from "./tracking.ts";
 
 export const AUTO_FINISH_AFTER_MS = 30 * 60_000;
@@ -133,7 +133,7 @@ export function setInputLabels(exerciseId: string, name: string, unit: WeightUni
 export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: string, name: string, unit: WeightUnit = "kg"): string {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
-  if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${weightValue(set.weightKg, unit, unit === "lb" ? 1 : 2)} ${unit}` : ""}`;
+  if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${liftWeightValue(set.weightKg, unit)} ${unit}` : ""}`;
   if (type === "time" || type === "cardio" || type === "intervals") return tx("train:workoutSession.sec", { reps: set.reps });
   if (type === "bodyweight") return tx("train:workoutSession.repsBodyweight", { reps: set.reps });
   if (type === "band") return tx("train:workoutSession.repsBand", { reps: set.reps });

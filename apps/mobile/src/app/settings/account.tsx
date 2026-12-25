@@ -61,7 +61,7 @@ export default function AccountScreen() {
           toast(t("screens:settings.account.unlinked"));
         },
       },
-    ]);
+    ], { cancelable: true });
   };
   const provider = (p: "google" | "apple") => {
     const found = has(p);
@@ -108,7 +108,7 @@ export default function AccountScreen() {
           void deleteNow(null);
         },
       },
-    ]);
+    ], { cancelable: true });
   };
 
   /** Deletes the account. `apple` is the fresh Apple code to revoke, or null to delete without Apple. */
@@ -149,7 +149,7 @@ export default function AccountScreen() {
         { text: t("screens:settings.account.exportMyDataFirst"), onPress: () => void exportData() },
         { text: t("screens:settings.account.cancel"), style: "cancel" },
         { text: t("screens:settings.account.delete"), style: "destructive", onPress: () => void remove() },
-      ],
+      ], { cancelable: true },
     );
   };
 

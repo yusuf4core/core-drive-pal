@@ -2,6 +2,7 @@ import { t } from "@/lib/i18n";
 import { memberMessage, type SquadComment } from "@4core/api";
 import { COMMENT_MAX } from "@4core/core/moderation";
 import { postedAgo } from "@4core/core/squad";
+import { prInUnit } from "@4core/core/share-cards";
 import { setText } from "@4core/core/workout-session";
 import { trainedWithLabel } from "@4core/core/together";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -52,7 +53,7 @@ export default function PostScreen() {
               <Trophy size={18} color={c.accentText} />
               <Text variant="label" tone="accent" style={{ flexShrink: 1 }}>{t("screens:squad.postId.newPersonalBest", { count: p.workout.prs.length })}</Text>
             </View>
-            {p.workout.prs.map((x) => <Text key={x} variant="bodyStrong">{x}</Text>)}
+            {p.workout.prs.map((x) => prInUnit(x, unit)).map((x) => <Text key={x} variant="bodyStrong">{x}</Text>)}
           </Card>
         ) : null}
         {p.workout.exercises.length ? (

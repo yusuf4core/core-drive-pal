@@ -2,6 +2,7 @@ import { listParts, t } from "@/lib/i18n";
 import { isImported, sharedWithOthers } from "@4core/core/activity-sources";
 import { isMinutesCardio, pastSetLabels } from "@4core/core/cardio-entry";
 import { describeComparison } from "@4core/core/share";
+import { prInUnit } from "@4core/core/share-cards";
 import { countedSets, workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -17,7 +18,7 @@ import { ZonesCard } from "@/components/intervals/ZonesCard";
 import { FEATURES } from "@/lib/features";
 import { zoneRows } from "@4core/core/intervals";
 import { useUnits } from "@/lib/prefs";
-import { formatTonnage } from "@4core/core/units";
+import { formatDistance, formatTonnage } from "@4core/core/units";
 import { Button, Card, EmptyState, radius, space, Text, useColours } from "@/ui";
 import { locale } from "@4core/core/i18n";
 
@@ -25,7 +26,8 @@ const fmt = (n: number) => Math.round(n).toLocaleString(locale());
 
 /** A past workout in full: every set, with timing where it was measured. */
 export default function WorkoutScreen() {
-  const unit = useUnits().weight;
+  const units = useUnits();
+  const unit = units.weight;
   const c = useColours();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +62,7 @@ export default function WorkoutScreen() {
         <Text tone="muted">{listParts([workoutDateLabel(w.date), w.autoFinished && t("screens:workout.id.finishedForYouAfter30"), imported && t("screens:workout.id.from", { source })])}</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.md }}>
           <Stat label={t("screens:workout.id.duration")} value={t("screens:workout.id.min", { durationMin: w.durationMin })} />
-          {w.cardio && w.cardio.distanceKm > 0 ? <Stat label={t("screens:workout.id.distance")} value={t("screens:workout.id.km", { distanceKm: w.cardio.distanceKm.toFixed(2) })} /> : null}
+          {w.cardio && w.cardio.distanceKm > 0 ? <Stat label={t("screens:workout.id.distance")} value={units.distance === "mi" ? formatDistance(w.cardio.distanceKm, "mi") : t("screens:workout.id.km", { distanceKm: w.cardio.distanceKm.toFixed(2) })} /> : null}
           {w.cardio && w.cardio.avgHr > 0 ? <Stat label={t("screens:workout.id.averageHeartRate")} value={t("screens:workout.id.bpm", { avgHr: Math.round(w.cardio.avgHr) })} /> : null}
           {/* A walk or a ride is one block of time: no "Sets" for it. */}
           {imported || (w.exercises.length > 0 && w.exercises.every((e) => isMinutesCardio(e.exerciseId))) ? null : <Stat label={t("screens:workout.id.sets")} value={String(sets)} />}
@@ -76,7 +78,7 @@ export default function WorkoutScreen() {
               <Trophy size={18} color={c.accentText} />
               <Text variant="label" tone="accent">{t("screens:workout.id.newPersonalBest")}</Text>
             </View>
-            {w.prs.map((p) => <Text key={p} variant="bodyStrong">{p}</Text>)}
+            {w.prs.map((p) => prInUnit(p, unit)).map((p) => <Text key={p} variant="bodyStrong">{p}</Text>)}
           </Card>
         ) : null}
 
@@ -104,7 +106,7 @@ export default function WorkoutScreen() {
         {shareable ? (
           <>
             <SectionLabel>{t("screens:workout.id.share")}</SectionLabel>
-            {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w).text}</Text> : null}
+            {w.volumeKg > 0 || w.cardio ? <Text tone="muted">{describeComparison(w, units).text}</Text> : null}
             <Button label={t("screens:workout.id.shareWorkout")} variant="secondary" icon={<Share2 size={18} color={c.text} />} onPress={share} />
             {offersPost ? <Button label={t("screens:workout.id.postToSquad")} variant="secondary" icon={<Users size={18} color={c.text} />} onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: w.id } })} /> : null}
           </>

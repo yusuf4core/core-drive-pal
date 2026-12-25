@@ -9,9 +9,10 @@ const call = (number: string) => () => void Linking.openURL(`tel:${number}`).cat
 export function showSupport(kind: SupportKind | boolean | null | undefined = "self-harm"): void {
   const which: SupportKind = kind === "eating" ? "eating" : "self-harm";
   const note = SUPPORT_NOTES[which];
-  const buttons =
+  // Two ways to reach help, then Close: three buttons, all an Android alert can show.
+  const [first, second] =
     which === "eating"
       ? [{ text: t("screens:squad.support.callBeat"), onPress: call("08088010677") }, { text: t("screens:squad.support.callSamaritans"), onPress: call("116123") }]
       : [{ text: t("screens:squad.support.callSamaritans"), onPress: call("116123") }, { text: t("screens:squad.support.textShout"), onPress: () => void Linking.openURL("sms:85258").catch(() => undefined) }];
-  Alert.alert(note.title, stackLines([note.body, stackLines(note.lines.map((l) => `${l.name}: ${l.how}`))], true), [...buttons, { text: t("screens:squad.support.close"), style: "cancel" }]);
+  Alert.alert(note.title, stackLines([note.body, stackLines(note.lines.map((l) => `${l.name}: ${l.how}`))], true), [first, second, { text: t("screens:squad.support.close"), style: "cancel" }], { cancelable: true });
 }

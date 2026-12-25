@@ -95,7 +95,7 @@ export default function PlanEditorScreen() {
     Alert.alert(tx("screens:plan.edit.discardChanges"), tx("screens:plan.edit.yourPlanStaysAsIt"), [
       { text: tx("screens:plan.edit.keepEditing"), style: "cancel" },
       { text: tx("screens:plan.edit.discard"), style: "destructive", onPress: () => router.back() },
-    ]);
+    ], { cancelable: true });
   };
 
   return (
@@ -160,7 +160,7 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
     Alert.alert(tx("screens:plan.edit.remove", { value: day.title || tx("screens:plan.edit.removeFallback") }), tx("screens:plan.edit.itsExercisesGoWithIt"), [
       { text: tx("screens:plan.edit.cancel"), style: "cancel" },
       { text: tx("screens:plan.edit.remove2"), style: "destructive", onPress: () => updateDraft((p) => removeDay(p, day.id)) },
-    ]);
+    ], { cancelable: true });
   return (
     <Card style={{ gap: space.md, padding: space.lg }}>
       <CopiedHere editor={extras} day={day} />

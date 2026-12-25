@@ -6,11 +6,10 @@ import { localDateKey, longDate } from "@4core/core/data";
 import { dayMealMenu, showDayHint, stepDay } from "@4core/core/fuel-past-day";
 import { draftFromEntry, draftsFromEntries, previousDay, slotEntries, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
-import { actionSheetOptions, alertPicks, pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
+import { pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
 import { router } from "expo-router";
 import { useRef } from "react";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
 import { FuelDayLayout } from "@/components/fuel/FuelDayLayout";
@@ -21,6 +20,7 @@ import { dismissDayHint, useDayHintDismissed, useFuelDay, useToday, writeAllowed
 import { openConfirm } from "@/lib/log-draft";
 import { usePullRefresh } from "@/lib/pull-refresh";
 import { Screen, useToast } from "@/ui";
+import { showOptions } from "@/ui/OptionSheet";
 
 /** One read-only toast at a time: taps while it shows do not queue more. */
 const READ_ONLY_TOAST_MS = 3000;
@@ -61,8 +61,7 @@ export function FuelDayScreen() {
       const key = pickedKey(picks, i);
       if (key) run[key]();
     };
-    if (Platform.OS === "ios") ActionSheetIOS.showActionSheetWithOptions({ title: s.label, ...actionSheetOptions(picks, t("screens:lib.choose.cancel")) }, choose);
-    else Alert.alert(s.label, undefined, alertPicks(picks).map((p, i) => ({ text: p.label, onPress: () => choose(i) })), { cancelable: true });
+    showOptions({ title: s.label, options: picks.map((p, i) => ({ label: p.label, onPress: () => choose(i) })) });
   };
 
   return (

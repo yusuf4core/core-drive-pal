@@ -23,7 +23,7 @@ import { weightsForExercise } from "./muscle-map.ts";
 import { REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
 import { countNoun, LIFT_LADDER, type ComparisonObject } from "./share.ts";
 import { shareName } from "./share-cards.ts";
-import { formatDistance, formatTonnage, weightValue, METRIC, type Units } from "./units.ts";
+import { formatDistance, formatTonnage, liftWeightValue, weightValue, METRIC, type Units } from "./units.ts";
 import type { CoreId } from "./cores.ts";
 
 // ---------------------------------------------------------------- Inputs
@@ -324,7 +324,7 @@ export function weekLabel(from: string, to: string): string {
 
 /** The heaviest set as the member reads it: "100 kg × 5". */
 export function liftText(l: Pick<BestLift, "weightKg" | "reps">, units: Units = METRIC): string {
-  return t("recap:lift.set", { weight: `${formatNumber(weightValue(l.weightKg, units.weight, units.weight === "lb" ? 1 : 2))} ${units.weight}`, reps: l.reps });
+  return t("recap:lift.set", { weight: `${formatNumber(liftWeightValue(l.weightKg, units.weight))} ${units.weight}`, reps: l.reps });
 }
 
 /**

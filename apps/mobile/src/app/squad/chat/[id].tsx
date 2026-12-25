@@ -102,7 +102,7 @@ function Chat({ id }: { id: string }) {
       onPress: () => Alert.alert(chat.kind === "group" ? t("screens:squad.chatId.leave", { title: chat.title }) : t("screens:squad.chatId.leaveThisChat"), chat.kind === "group" ? t("screens:squad.chatId.youLeaveTheGroupAnd") : t("screens:squad.chatId.itComesBackIfThey"), [
         { text: t("screens:squad.chatId.stay"), style: "cancel" },
         { text: t("screens:squad.chatId.leave2"), style: "destructive", onPress: () => actions.leave.mutate(undefined, { onSuccess: () => router.back(), onError: failed }) },
-      ]),
+      ], { cancelable: true }),
     });
     choose(undefined, choices);
   };

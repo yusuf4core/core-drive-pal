@@ -78,7 +78,7 @@ function useShareLinkRow(tools: LinkTools | null) {
     Alert.alert(words.title, words.body, [
       { text: words.cancel, style: "cancel" },
       { text: words.make, onPress: () => void makeAndShare(input) },
-    ]);
+    ], { cancelable: true });
   };
 
   return <ShareLinkRow making={busy === "link"} disabled={card.disabled === true || (busy !== null && busy !== "link")} onPress={shareLink} />;

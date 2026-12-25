@@ -61,7 +61,7 @@ export default function PlanAnswersScreen() {
         Alert.alert(t("screens:settings.planAnswers.replaceYourOwnPlan"), t("screens:settings.planAnswers.aNewPlanIsMade"), [
           { text: t("screens:settings.planAnswers.cancel"), style: "cancel" },
           { text: t("screens:settings.planAnswers.replace"), onPress: () => void rebuild(true) },
-        ]);
+        ], { cancelable: true });
         return;
       }
       client.setQueryData(queryKeys.activePlan(uid), r.plan);
