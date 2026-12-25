@@ -197,6 +197,11 @@ export function platesPerSide(target: number, bar: number, unit: WeightUnit): { 
   return { plates, leftover: round(side * 2, 3) };
 }
 
+/** A barbell weight lighter than the empty bar: no plates, and not "just the bar" either. */
+export function belowTheBar(target: number, bar: number): boolean {
+  return round(target - bar, 3) < 0;
+}
+
 /**
  * What the plates leave short, as the member reads it beside the weight field: pounds at the lift rounding (0.1), and
  * nothing under that, so 3.53 lb reads "3.5" and 0.04 lb is not mentioned. Kilos read exactly as before.
