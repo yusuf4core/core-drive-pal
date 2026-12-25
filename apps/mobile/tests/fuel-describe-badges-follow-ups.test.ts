@@ -37,7 +37,7 @@ describe("3, 4 and 6. Describe a meal", () => {
   });
   test("leaving results with found foods asks once, with Stay as the cancel", () => {
     expect(src).toContain("const asksFirst = !leaving && describeAsksBeforeLeaving({ found: found.length, onTop });");
-    expect(src).toContain("const allowLeave = usePreventRemove(asksFirst, ({ repeat }) => askToLeave(repeat));");
+    expect(src).toContain("usePreventRemove(asksFirst, ({ repeat }) => (leaveChosen.current ? repeat() : askToLeave(repeat)));");
     expect(src).toContain('{ text: t("fuel:describeLeave.stay"), style: "cancel" }');
     expect(src).toContain("{ cancelable: true }");
   });
@@ -50,7 +50,8 @@ describe("3, 4 and 6. Describe a meal", () => {
     expect(fn.split("CommonActions.setParams").length).toBe(2);
     // ...which runs straight away with no found foods (or none to ask about), and otherwise only on Leave.
     expect(fn).toContain("if (!asksFirst) return goBack();");
-    expect(fn).toContain("askToLeave(() => { allowLeave(); goBack(); });");
+    // Leave from Search marks the choice, so the back it starts goes through without a second ask.
+    expect(fn).toContain("askToLeave(() => { leaveChosen.current = true; goBack(); });");
     // Stay runs nothing: only Leave's onPress calls go.
     expect(src).toContain('{ text: t("fuel:describeLeave.leave"), style: "destructive", onPress: () => { setLeaving(true); go(); } }');
   });
@@ -68,10 +69,11 @@ describe("5. Quick add's energy example", () => {
 describe("7. best lifts", () => {
   test("Progress asks before closing with unsaved lifts; the sheet itself only reports them", () => {
     const route = read("app/progress/best-lifts.tsx");
-    expect(route).toContain("const allowLeave = usePreventRemove(unsaved && !leaving,");
+    expect(route).toContain("usePreventRemove(unsaved && !leaving, ({ repeat }) => {");
+    expect(route).toContain("if (saved.current) return repeat();");
     expect(route).toContain("onUnsavedChange={setUnsaved}");
     // A save that worked closes without asking.
-    expect(route).toMatch(/setLeaving\(true\);\s*allowLeave\(\);\s*router\.back\(\);/);
+    expect(route).toMatch(/saved\.current = true;\s*setLeaving\(true\);\s*router\.back\(\);/);
     const sheet = read("components/progress/BestLiftsSheet.tsx");
     expect(sheet).not.toContain("usePreventRemove");
     expect(sheet).not.toContain("Alert");

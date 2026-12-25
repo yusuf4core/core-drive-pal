@@ -21,7 +21,7 @@ import { stackBesideFigure } from "@4core/core/display";
 import { router, useIsFocused, useLocalSearchParams, useNavigation, usePreventRemove } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
 import { Camera, ImageIcon, Mic, Square, X } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, useWindowDimensions, View } from "react-native";
 import { SupportReply } from "@/components/coach/SupportReply";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
@@ -201,7 +201,10 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
     { text: t("fuel:describeLeave.stay"), style: "cancel" },
     { text: t("fuel:describeLeave.leave"), style: "destructive", onPress: () => { setLeaving(true); go(); } },
   ], { cancelable: true });
-  const allowLeave = usePreventRemove(asksFirst, ({ repeat }) => askToLeave(repeat));
+  // Set once the member chose Leave from Search: the back that follows goes straight through, never asking twice
+  // (removing prevention takes a render).
+  const leaveChosen = useRef(false);
+  usePreventRemove(asksFirst, ({ repeat }) => (leaveChosen.current ? repeat() : askToLeave(repeat)));
   const check = () => openConfirm({
     drafts: found.map((f) => f.draft),
     meal,
@@ -222,7 +225,7 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
       router.back();
     };
     if (!asksFirst) return goBack();
-    askToLeave(() => { allowLeave(); goBack(); });
+    askToLeave(() => { leaveChosen.current = true; goBack(); });
   };
   return (
     <SheetScreen

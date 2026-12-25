@@ -3,7 +3,7 @@
 import { t } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { router, usePreventRemove } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import { BestLiftsSheet } from "@/components/progress/BestLiftsSheet";
 import { useKnownLifts, useSaveKnownLifts } from "@/data/progress";
@@ -20,7 +20,10 @@ export default function BestLiftsScreen() {
   // Closing with typed lifts not saved (Close, Back, a swipe) asks once first. A save that worked closes without asking.
   const [unsaved, setUnsaved] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const allowLeave = usePreventRemove(unsaved && !leaving, ({ repeat }) => {
+  // Set once a save worked: the back that follows goes straight through (removing prevention takes a render).
+  const saved = useRef(false);
+  usePreventRemove(unsaved && !leaving, ({ repeat }) => {
+    if (saved.current) return repeat();
     Alert.alert(t("train:bestLiftsLeave.title"), undefined, [
       { text: t("train:bestLiftsLeave.stay"), style: "cancel" },
       { text: t("train:bestLiftsLeave.leave"), style: "destructive", onPress: () => { setLeaving(true); repeat(); } },
@@ -38,8 +41,8 @@ export default function BestLiftsScreen() {
         save.mutate(lifts, {
           onSuccess: () => {
             toast(t("screens:progress.bestLifts.savedYourMapIsUpdated"));
+            saved.current = true;
             setLeaving(true);
-            allowLeave();
             router.back();
           },
           onError: () => toast(t("errors:progress.bestLifts.couldNotSaveCheckYour"), "error"),
