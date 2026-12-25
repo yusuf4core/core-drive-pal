@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `45e1323`, healthy** (checked after every merge, last after #212 at 08:12 UTC: root tests 7,881, mobile 3,355,
+- **Main is `b5d8561`, healthy** (checked after every merge, last after #209 at 09:00 UTC: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 08:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 08:58 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,33 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 08:58 UTC: #209 MERGED (main is `b5d8561`): A TYPED WEIGHT IS THE WEIGHT SAVED. MAIN CHECKED.** JavaScript only,
+  no deploy. On main, typing a weight and ticking with the keyboard up saved the old weight; Android Back lost it;
+  typed text carried to the next set. What merged: one field per set; every keystroke that forms a savable number is
+  saved; the app never controls the cursor or rewrites typing; text that cannot be saved sends the set back to the
+  figure it held when the field was focused or pressed, with a note that says what was kept; extra decimals are
+  ignored with a note; the + ladder lands on the step; re-typing the shown figure keeps its kilos; “Rest over”
+  stands still; the Discard question; “Rest 2 min 30 s”.
+  - Gates: CI pass; code confirmation PASS at `5529524` (8060483848); on-screen confirmation: iPhone 9 of 9 clean
+    (8060788141) and the Android recheck PASS with the reviewer’s one doubtful try explained and its must-fix
+    withdrawn (8060976894: three runs, focus read after every tap; about 7 cloud minutes); first-time member re-run
+    PASS on both phones at `2fc0fcc` (8061564007; about 9 cloud minutes): the field no longer looks frozen, 110.25
+    explains itself, summary volumes match exactly, Android Back keeps the typed weight. Merged by the lead at 08:55
+    UTC. Then #205, #206, #200 and #214 brought up to date (#205’s native files still identical to `b062d76`).
+  - Merged with three small findings from that run, now in a follow-up PR being built (`claude/logger-note-follow-ups`):
+    a note can push Start set and the tick down a line on iPhone (the tester’s tick missed once; the lead’s rule is
+    that nothing moves under the finger); the decimals note does not say what the set holds when keys were added to
+    the old number; “Rest 2 min 30 s” can wrap and leave a dot on the line above. For the owner’s list: should a reps
+    count have a lower ceiling (9,999 saves with no note); should + and − end typing (digits typed after them are
+    added to the stepped number). A tester raised a computer-use permission prompt on this Mac to toggle the
+    simulator keyboard; it went unanswered and nothing was done with it.
+  - **#214 “follow-ups 22”** (`claude/follow-ups-22`): code review PASS at `1fc0bf1` with two should-fixes (8061503069:
+    “over the last 4 weeks” can be untrue for a short run of readings; the water total exists as a copy of the
+    Hydration core’s sum) and one onboarding point (the new 0 message also shows on onboarding’s best-lifts step:
+    onboarding keeps main’s words). The builder is on those; the on-screen check is queued. The builder briefly
+    copied the live app settings file (address and publishable key, not the secret key) into its worktree and
+    deleted it before use; the reviewer confirmed nothing from it is in the commit.
+  - Cloud simulator minutes on 25 December: about 151 (high, flagged). EAS builds 34. Meshy 0.
 - **25 Dec 08:23 UTC: HOURLY CHECK; A BUILDER STARTED ON FOLLOW-UPS 22.** Meshy session idle, no render; animation-lead
   held. No new PRs without reviews. #205 `8bfaf4e`, #206 `8bd968e` and #200 `3353ff7` are mergeable, clean and green.
   - **#209 on-screen confirmation at `5529524`: CHANGES NEEDED for one doubtful Android try** (8060788141; 13 tries, 11
