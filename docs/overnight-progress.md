@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:13 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,21 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 17:22 UTC: hourly check. #219 passed code confirmation 3; the simulator queue is moving (no lock held over
+  40 minutes).** The Meshy session is idle (last active 13:16 UTC 24 Dec), no render: the animation work stays held.
+  No new PR without reviews. Main `cda1603` green on GitHub and here; #205 (`c4d91c6`), #206 (`f84dec1`) and #200
+  (`18a9aea`) up to date and green; #219 and #223 pass CI.
+  - **#219, code confirmation 3 PASS at `21425e2` (8072065147):** the same button stays mounted in place between
+    Start set and Done (not unmounted or re-keyed), only its label and icon change and the clock comes after it; a
+    set finished by Done keeps its real duration; saved figures identical to main (604 comparisons); note wording
+    unchanged (4,095 comparisons); the header count is display only; clean with #200, #205, #206 and #223. Small
+    points for the builder once the UX confirmation is in: if the phone’s clock is set back while a set runs, Done
+    waits (the row’s own tick still finishes it): treat negative time as ready; the middle note reads oddly when
+    the kept figure is the ceiling itself (“Kept 1,102.3 lb. Max 1,102.3 lb.”); a doc comment out of place;
+    screenshots 03, 10 and 17 stale or not showing what they say.
+  - #219’s UX confirmation waits for the simulator behind #223’s first-time run (which took it at 17:12 UTC).
+  - Started: owner’s list update 5 (#221 merged, so the held deploy now carries the filter fix; the stopped agent
+    and the prompt that may still show on the Mac; the new points for the owner from #221’s reviews and runs).
 - **25 Dec 17:13 UTC: #219’s fast-tap fix proved on screen: 0 failures in 100 timed runs. Back with both reviewers.**
   Main `cda1603` green on GitHub and here; #205, #206 and #200 up to date and green.
   - The new builder took the simulator at 16:46 UTC and released it within the hour, using no tool that asks for
