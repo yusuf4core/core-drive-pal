@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:59 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 04:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,33 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 04:23 UTC: HOURLY CHECK. #209 AND #210 HAVE EACH PASSED CODE AND UX REVIEW; THEIR FIRST-TIME MEMBER RUNS ARE
+  RUNNING; A BUILDER STARTED ON A SMALL FOLLOW-UPS BATCH.**
+  - **#209 at `462a9eb`** (three small rounds since `8317ed4`): + and − while typing show what the row shows; typing the
+    figure already shown keeps the stored kilos (it used to gain a hair, which could count as a personal best; 0 of
+    1,121 weights gain now, 514 on main); the + ladder on pounds lands on the step (0 of 2,258 ladders off, 2,143 on
+    main). Code confirmation PASS (8055724668; 255,490 typed reports and 51,110 presses with neither guarantee
+    broken; root 7,851, mobile 3,335; CI pass). UX confirmation PASS (8055745437; iPhone with the keypad up, Android
+    with real key events one commit behind; about 5.5 cloud minutes): the wrong-weight bug is gone, mid-number edits
+    keep the cursor, over the maximum is refused in place, the copy reads right. New small follow-up: a key pressed
+    straight after a refused key can be lost (nothing wrong saved). Not seen on Android: Delete after a refusal, the
+    ladder fix. First-time member run on Android (capped at 10 minutes) and iPhone is running; then the lead merges.
+  - **For the owner’s list (scoring, not built):** typing last week’s figure into a set that holds a different weight can
+    still gain 0.02 kg and count as a personal best (439 of 1,121 weights; 514 on main). Closing it needs a new
+    scoring version that ignores gains under 0.05 kg.
+  - **#210 at `2d2cc48`:** code confirmation PASS (8055246957), UX check PASS (8055697606; all 10 screens reached; iPhone
+    pounds and kilos, light and dark, largest text; a member aged 16; Android light at the largest text, about 9
+    cloud minutes; no must-fix). The lead kept “Lift 55,116 lb total volume” (the UX reviewer suggested 56,000; the
+    badge is earned at 55,116, so the exact figure stays). Notes for later: the Body trend card says “-0.68 lb a
+    week” while the check-in says “down 1.1 lb a week”; waist in cm for a feet-and-inches member; targets such as
+    176.4 lb cannot be loaded; no thousands separator in the e1RM line. First-time member run (iPhone local, a member
+    on pounds) is running; then the lead merges.
+  - **New: `claude/follow-ups-14`** (JavaScript only, small): Back on Units and formats doing nothing after a unit switch
+    (iPhone), Train’s “3 days a week” beside “2 of 2 done”, water buttons with no “glass”, the “Performance closes
+    at half your planned sets” line, the coach bubble’s screen reader label, a toast showing a raw error name, and
+    the Plus-never-in-push test extended to widget and notification text. It stays off every file an open PR owns.
+  - Meshy session idle since 13:16 UTC on 24 December, no render; animation-lead still held on purpose. No new PRs
+    without reviews. Cloud simulator minutes on 25 December: about 61, plus the #209 run of up to 10. EAS builds 34.
 - **25 Dec 03:59 UTC: #209 UX CHECK FOUND A WRONG-WEIGHT BUG IN THE NEW FIELD, FIX PUSHED (`8317ed4`), CONFIRMATIONS RUNNING;
   #210 (UNITS LEFTOVERS) OPEN, CODE PASS AT `2d2cc48`, UX CHECK RUNNING; THE THREE OWNER PRS ARE GREEN AND UP TO DATE.**
   - **#205 `232a081`, #206 `74b7fa0`, #200 `da75baf`:** CI pass, mergeable and clean at 03:49 UTC.
