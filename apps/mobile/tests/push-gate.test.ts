@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { mayPush, pushed, PUSH_GAP_MS, type PushGate } from "../src/lib/push-gate";
+import { mayPush, pushed, PUSH_GAP_MS, refocused, type PushGate } from "../src/lib/push-gate";
 
 const read = (p: string) => readFileSync(join(import.meta.dir, "../src", p), "utf8");
 
@@ -28,6 +28,19 @@ describe("push gate", () => {
     pushed(gate, 1_000);
     expect(mayPush(gate, 1_000 + PUSH_GAP_MS, true)).toBe(true);
     expect(mayPush(gate, 5_000, true)).toBe(true);
+  });
+
+  test("a wrong row, straight back, the right row: it opens, however soon", () => {
+    // Tap Appearance at 0 ms, the push renders (Profile leaves the front), Back at 300 ms, tap Units at 600 ms.
+    const gate: PushGate = { lastAt: null };
+    expect(mayPush(gate, 0, true)).toBe(true);
+    pushed(gate, 0);
+    expect(mayPush(gate, 100, false)).toBe(false);
+    refocused(gate);
+    expect(mayPush(gate, 600, true)).toBe(true);
+    pushed(gate, 600);
+    // And the double tap on that new push is still held.
+    expect(mayPush(gate, 700, true)).toBe(false);
   });
 
   test("a clock set back does not lock the rows", () => {
@@ -65,8 +78,15 @@ describe("Profile's rows go through the gate", () => {
 
   test("the hook holds only the screen it is used on", () => {
     const hook = read("lib/use-one-push.ts");
-    expect(hook).toContain("mayPush(gate.current, now, navigation.isFocused())");
-    expect(hook).toContain("useRef<PushGate>");
+    expect(hook).toContain("mayPush(gate, now, navigation.isFocused())");
     expect(hook).toContain("router.push(href)");
+  });
+
+  test("coming back into front clears the screen's gate, and every row on a screen shares one gate", () => {
+    const hook = read("lib/use-one-push.ts");
+    expect(hook).toContain('navigation.addListener("focus", () => refocused(gateFor(navigation)))');
+    expect(hook).toContain("const gates = new WeakMap<object, PushGate>();");
+    expect(hook).toContain("const gate = gateFor(navigation);");
+    expect(hook).not.toContain("useRef");
   });
 });
