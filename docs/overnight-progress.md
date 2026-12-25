@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 12:52 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,45 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 12:52 UTC: #218 passed its code confirmation; #220 passed UX review with three small fixes; the lead took
+  a scroll out of #219.**
+  - **#218, round 2 (`9892c1a`):** one water percentage on Fuel, Today’s Hydration tile and the Hydration core
+    screen, rounded down from the figures shown (70% everywhere for 2,080 of 2,950 ml; 96% everywhere for 96 of
+    100 fl oz); the tile and core screen read a new display-only field; nothing the game uses changed. Assisted
+    keeps Band and the hint says “how much the machine or band helps”; the toast is placed from its own measured
+    position. The lb best-lifts 0 message did not reproduce (0 already reads “Enter a weight above 0.”). Builder’s
+    counts: root 8,052, mobile 3,412. **Code confirmation PASS (8066457972):** the pinned hash of main’s fields is
+    unchanged, no edge function imports the changed files, 216 cases agree across the three screens. UX
+    confirmation queued for the simulator; then the first-time run, with Android.
+    - Carried forward: before the `todayBrief` flag goes on, its Hydration tile must use the same shown figure
+      (it still shows the core’s progress, so it could say 100% where Fuel says 99%); the share card rounds the
+      core’s progress to the nearest (on main already); a toast after Custom amount can still cover Glass and
+      Bottle. #218 and #220 conflict in three lines of body metrics code: the second to merge is brought up to
+      date by its builder (the resolution is written in 8066457972).
+  - **#220, UX review PASS at `0308e30` (8066168100)** with three small fixes, now with the builder as round 3: one
+    remaining way round the Describe and Search loop; help links under 44 pt; help lines that say “Call 0808 …”
+    open the charity’s website on a tap (use `tel:` and `sms:` if the help list carries numbers as data; the coach
+    screen’s own box has the same fault and waits for #200, which owns that file). Also: the uses line becomes
+    “{{count}} coach messages left today. Each meal you describe uses one.”; the member’s words carried into
+    Quick add; the filled button made secondary while support shows; Today’s Body card gets the one-reading rule.
+    Seen and passed on screen: the safety reply for eating and self-harm words (light, dark, largest text; calm;
+    the same words and look as the coach; nothing else on the screen), the egg order, “g protein” rows at every
+    size, the empty state and the consent gate, one reading on Body metrics. Agreed with the two items left out.
+  - **#219, round 2 (`9418bf5`):** the visible area for the note is measured below the pinned Focus view / List view
+    row and above the rest bar and keyboard; the note is placed again when the keyboard, window, text size or
+    layout changes; edge to edge when above; every barbell set’s plate slot is as tall as the exercise’s longest
+    plate line (Start set at the same position on the warm-up and set 1 at the largest text: measured equal);
+    “aim for 10 or 11”; the logger header and Up next say “6 to 10 reps”; Up next counted the warm-up as a set
+    (“4 sets” against “3 sets”): both now count working sets. Builder’s counts: root 8,028, mobile 3,402.
+    - **The lead’s decision:** the builder also made the list scroll 43 pt so the note fits at the largest text
+      with the keypad up. Rejected: the note is an overlay and nothing moves when it shows (the rule #215 was
+      passed on). Instead, when the whole note does not fit, a short form shows: the first sentence with the
+      figure (“Kept 1,000 reps.”); the screen reader still hears the whole note. Back with the builder.
+    - From its run, for the list (main’s behaviour, by the field rule): typing “100000” over 8 reps shows
+      “Kept 8 reps”, the set’s earlier figure; iOS sometimes puts typed digits before the old figure.
+  - The fourth builder (Squad states, the late badge, the dark segment, the goal change) has its code done and
+    waits for the simulator. A tester’s screen-control permission prompt went unanswered again (nothing done with
+    it); it wrote and then deleted one Simulator preference, which is back as it was.
 - **25 Dec 12:23 UTC: hourly check. #219 and #220 are in their second rounds; a fourth small-fixes builder started.**
   The Meshy session is idle (last active 13:16 UTC 24 Dec), no render running: the animation work stays held, as
   recorded. No new PR without reviews. Main `d8ef5e0` green; #205 (`6f935b8`), #206 (`c50b8ad`), #200 (`e764268`)
