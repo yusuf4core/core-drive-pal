@@ -94,7 +94,7 @@ describe("a block of minutes in the live logger is never a set", () => {
     const walk = added("walk-minutes");
     expect(liveExerciseLine(walk)).not.toContain("No rest");
     // Rest the member set is still said. Rounds with no rest say nothing about rest: “No rest” read as a warning.
-    expect(liveExerciseLine({ ...walk, restSec: 60 })).toBe("1 min rest");
+    expect(liveExerciseLine({ ...walk, restSec: 60 })).toBe("Rest 1 min");
     const rounds = { ...walk, sets: [walk.sets[0], { ...walk.sets[0] }] };
     expect(liveExerciseLine(rounds)).not.toContain("No rest");
     // A warm-up block does not make it rounds.

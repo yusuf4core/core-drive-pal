@@ -21,6 +21,7 @@ import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Li
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
 import { liftWeightValue, type WeightUnit } from "./units.ts";
+import { restLengthText } from "./preferences.ts";
 import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, UNIT_LABELS, UNIT_WORDS, unitAmount, unitStep, type SetUnit, type TrackingType } from "./tracking.ts";
 
 export const AUTO_FINISH_AFTER_MS = 30 * 60_000;
@@ -120,13 +121,24 @@ export function trackingFor(exerciseId: string, name: string): TrackingType {
   return exerciseMeta(exerciseId, name)?.trackingType ?? "strength";
 }
 
+/** What a set's second number counts: reps, seconds, or the exercise's own unit (metres, minutes, rounds, calories). */
+export type SetCount = "reps" | "seconds" | SetUnit;
+
+/** What a set's second number counts, as its label says (setInputLabels). */
+export function setCountKind(exerciseId: string, name: string): SetCount {
+  const meta = exerciseMeta(exerciseId, name);
+  if (meta?.unit) return meta.unit;
+  return showsRepsInput(meta?.trackingType ?? "strength") ? "reps" : "seconds";
+}
+
 /** Labels for a set's inputs: kg, +kg (weighted bodyweight) or Assist, and Reps or Seconds. Null when there is none. */
 export function setInputLabels(exerciseId: string, name: string, unit: WeightUnit = "kg"): { weight: string | null; reps: string; bodyweight: string | null } {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
   const weight = showsWeightInput(type) ? (isAssistedExercise(meta) ? tx("train:workoutSession.assist", { unit }) : type === "weighted-bodyweight" ? `+${unit}` : unit) : null;
   const bodyweight = weight || meta?.unit ? null : type === "band" ? tx("train:workoutSession.inputs.band") : type === "bodyweight" ? tx("train:workoutSession.inputs.bodyweight") : null;
-  return { weight, reps: meta?.unit ? UNIT_LABELS[meta.unit] : showsRepsInput(type) ? tx("train:workoutSession.inputs.reps") : tx("train:workoutSession.inputs.seconds"), bodyweight };
+  const count = setCountKind(exerciseId, name);
+  return { weight, reps: count === "reps" ? tx("train:workoutSession.inputs.reps") : count === "seconds" ? tx("train:workoutSession.inputs.seconds") : UNIT_LABELS[count], bodyweight };
 }
 
 /** A set in words: "8 reps · 80 kg", "12 reps · bodyweight", "20 kg assistance", "45 sec". */
@@ -497,10 +509,12 @@ export function sessionDetail(day: ProgrammeDay, ctx: PrefillContext): SessionDe
   };
 }
 
-/** "2 min rest", "90 s rest". */
+/** "Rest 2 min", "Rest 2 min 30 s", joined by no-break spaces so a line never ends inside it. */
 export function restText(sec: number): string {
   if (sec <= 0) return tx("train:workoutSession.noRest");
-  return sec % 60 === 0 ? tx("train:workoutSession.minRest", { value: sec / 60 }) : tx("train:workoutSession.sRest", { sec });
+  // Written as Settings writes it ("2 min 30 s"), never "150 s". A narrow screen moves the whole rest to the next line
+  // rather than leaving "rest" or "s" there alone.
+  return tx("train:workoutSession.lengthRest", { length: restLengthText(sec) }).replace(/ /g, "\u00a0");
 }
 
 // ---------------------------------------------------------------- Starting
@@ -761,11 +775,15 @@ export function formatClock(totalSec: number): string {
 
 // ---------------------------------------------------------------- Editing
 
+/** The most a set holds: its weight in kilos, and its reps (or seconds or metres). The logger's fields refuse more. */
+export const SET_MAX_KG = 500;
+export const SET_MAX_REPS = 10000;
+
 export function updateSet(w: LiveWorkout, setId: string, patch: Partial<Pick<LiveSet, "weightKg" | "reps">>): LiveWorkout {
   const clean: Partial<Pick<LiveSet, "weightKg" | "reps">> = {};
-  if (patch.weightKg !== undefined && Number.isFinite(patch.weightKg)) clean.weightKg = Math.min(500, Math.max(0, Math.round(patch.weightKg * 100) / 100));
+  if (patch.weightKg !== undefined && Number.isFinite(patch.weightKg)) clean.weightKg = Math.min(SET_MAX_KG, Math.max(0, Math.round(patch.weightKg * 100) / 100));
   // Reps, or seconds and metres for timed and distance work.
-  if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(10000, Math.max(0, Math.round(patch.reps)));
+  if (patch.reps !== undefined && Number.isFinite(patch.reps)) clean.reps = Math.min(SET_MAX_REPS, Math.max(0, Math.round(patch.reps)));
   return mapSet(w, setId, (s) => ({ ...s, ...clean }));
 }
 
