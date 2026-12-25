@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 13:37 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 13:49 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,33 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 13:49 UTC: main `5412754` checked (root 8,052, mobile 3,412, typechecks clean, site build ok). #219 and
+  #220 have passed code and UX review and are in their first-time runs (iPhone and Android).**
+  - **#220 (`81b896a`):** UX confirmation PASS at `524ea38` (8067699606), seen on screen: Search on one unmatched
+    food lands on that food with the Quick add line, no second Describe offer, Quick add opens with the name, one
+    Close leaves the sheets; the uses line at the largest text; the secondary button beside the help box. The
+    reviewer agreed “Call …” opening the charity’s page can wait for #200 (the page shows the number). The builder
+    merged main after #218 (conflicts only in the two body metrics files, resolved as the reviews wrote; new tests
+    for the Waist tab: one reading shows only the one-more line, two show the chart and the tape note). Counts:
+    root 8,103, mobile 3,428. **Code confirmation 2 PASS (8067792483)**: the go-back fix tested, the effect cannot
+    overwrite typing, the merge right, trial merges clean. Three stale screenshots are being retaken by the
+    builder (no code). First-time run started. Left on purpose: “chicken” ranks a restaurant dish above a plain
+    chicken breast; with more than one unmatched item, searching one loses the others; at the largest text “You
+    said …” is cut short beside the match chip (on main before).
+  - **#219 (`99d31c7`):** UX confirmation PASS at `ec17aab` (8067794768), on the on-screen keypad: at the largest
+    text the short note (“Kept 8 reps.”, “Kept 132.5 kg.”) shows whole on one line, clear of the field, buttons,
+    keypad and floating key; the fields and Start set at the same position before, during and after; Start set at
+    the same position on the warm-up, on set 1 with a two-line plate line and with a one-line one; exercises
+    without plates match main at rest; no stray letter beside the note; the three places say “6 to 10 reps”; Up
+    next and the preview agree on sets. Then three tiny fixes from the confirmations: Up next counts every set
+    when only warm-ups are left; the short note has its own language keys (English byte for byte as before); the
+    hidden set label is at opacity 0.01 so a screen reader still reaches it. Counts: root 8,097, mobile 3,421.
+    The builder edited `screens.json` for those keys (where the old ones lived), which #200 also edits: the lead’s
+    trial merges with #200, #205, #206 and #220 are all clean. A short code check of the three fixes and the
+    first-time run are started. Left for a later batch: the “·” starting a wrapped line; the limit in the short
+    note; “6-10” on the Train tab, the cardio preview line and the timer screen.
+  - #205, #206 and #200 are up to date with main; their checks were running at this entry.
+  - The fourth builder still waits for the simulator (about 80 minutes). Seven agents have shared it since noon.
 - **25 Dec 13:37 UTC: #218 MERGED (main is `5412754`): Fuel and body follow-ups.** JavaScript only, no deploy.
   The water toast sits above Glass and Bottle when it would cover them; one water percentage on Fuel, Today’s
   Hydration tile and the Hydration core screen, rounded down from the figures shown; the Waist tab’s own tape
