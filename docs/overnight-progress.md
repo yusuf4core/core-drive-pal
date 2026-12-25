@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:38 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:41 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,21 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 17:41 UTC: main `c05a774` checked (root 8,264, mobile 3,449, typechecks clean, site build ok). A fifth small
+  batch started.** #205 (`89df20a`), #206 (`7fc5322`) and #200 (`8ee9ce1`) are up to date; their checks were running
+  at this entry. #219’s second first-time run has the simulator (since 17:32 UTC).
+  - **Started: “Fuel, Describe and badges follow-ups”** (branch `claude/fuel-describe-badges-follow-ups`, JavaScript
+    only, from today’s first-time runs, nothing in the logger): the “Removed … / Undo” message over the water chips
+    and the Custom amount message; Describe a meal reading as a meal logger while a support reply shows, “You said
+    …” cut short at the largest text, a confirm before leaving found foods unlogged; Quick add’s placeholder that
+    looks filled in; best lifts keeping typed numbers when a chip changes and asking before closing unsaved; the
+    Badges list (Gold league shown as locked while in Gold league, a wrong line on Group streak, earned badges
+    reading as instructions); the feed’s empty line mentioning History; Today’s Hydration flicker after sign-in.
+    No onboarding, rules, safety wording or layouts.
+  - Waiting for #219 to merge before a logger batch: “6-10” on the Train tab, the cardio preview line and the timer
+    screen; an exercise opened from Up next staying scrolled to the bottom; the “·” starting a wrapped line.
+  - Waiting for #200 to merge: the help lines’ phone and text links (coach and Describe), the coach’s “Clear chat”
+    dialog surviving Back, the Open Food Facts wording, the group card’s two “leader” lines.
 - **25 Dec 17:38 UTC: OWNER’S LIST UPDATED ON MAIN (#224 merged at 17:37 UTC, main is `c05a774`): the filter fix is on
   main and the deploy is the owner’s. #219 passed its last code check and is in its second first-time run.**
   - #224, `WAITING_FOR_YUSUF.md` only. The safety block now says the filter fix is merged (#221) and reaches members
