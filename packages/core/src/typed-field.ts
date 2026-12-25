@@ -1,0 +1,155 @@
+// A number typed into one of the logger's fields (weight, reps and the other counts). The contract, kept small:
+//
+// 1. The field shows what the member typed. While it is focused it is given back exactly the text it last reported:
+//    nothing is refused, trimmed or rewritten, and the app never reads or sets the cursor (the platform's own
+//    selectTextOnFocus is the only selecting). The app sets the field's text itself only when the set is shown (the
+//    saved value), when the member presses + or − (the stepped figure) and on blur (the saved value, tidied).
+// 2. What is saved is a pure function of that text (savedFrom), applied on every report, so the tick, Start set,
+//    Finish, Back or the app going away always find the latest typing:
+//    - a number in range at the unit's precision is saved exactly;
+//    - more decimals than the unit shows are ignored (110.25 lb saves 110.2), and a note says why;
+//    - more than a set holds, or not a number, is not saved: the set goes back to the figure it held when the field
+//      was last tapped (moved only by the member's own + or −), never to a typed prefix, and a note says why and what
+//      the set kept;
+//    - an empty field, or a lone point, goes back to that held figure without a note.
+//    The held figure is taken afresh from the set as it is stored now (the live workout, never a render's copy) each
+//    time the field takes focus or is touched, and after + or −. A touch counts as well as a focus: a platform may
+//    move the cursor in a field it never reported losing (Android, a quick tap from one field to the next), and the
+//    member still means “the weight it had when I tapped”. Weight 200, type 1, tap reps, tap the weight, type 1351:
+//    the set goes back to 1, never to 200.
+// 3. The set row shows what is saved at every moment; after blur the field shows it too.
+//
+// The typed text belongs to one set and one field (`owner`), so it never shows on, or saves to, another set.
+
+import { formatNumber, t as tx } from "./i18n.ts";
+import { unitAmount } from "./tracking.ts";
+import { liftDecimals, liftWeightValue, weightToKg, type WeightUnit } from "./units.ts";
+import type { SetCount } from "./workout-session.ts";
+
+/** The field while it is being typed into: exactly the text it last reported, for one set's field (`owner`). */
+export type Typed = { owner: string; text: string };
+/**
+ * Why the text is not saved as typed: too many decimals (the extra digits are ignored), a point in a whole number
+ * (ignored the same way), more than a set holds, or not a number (neither of those is saved).
+ */
+export type Refused = "decimals" | "whole" | "max" | "number";
+/** How long the line saying why stays (from the last report that needed it). */
+export const REFUSED_NOTE_MS = 2500;
+
+/**
+ * What a field's text saves. `decimals` is the most digits the unit shows after the point: 1 for pounds, 2 for kilos
+ * (liftDecimals), 0 for reps and other counts. `max` is the most a set holds in the field's unit. A comma counts as a
+ * point. `value` is the number to save, or null when the text saves nothing (report then goes back to the held figure);
+ * `why` says why the text is not saved as typed (null when it is, and for an empty field or a lone point, which go back
+ * to the held figure quietly).
+ */
+export function savedFrom(raw: string, decimals: number, max: number): { value: number | null; why: Refused | null } {
+  const normal = raw.replace(",", ".");
+  if (normal === "" || normal === ".") return { value: null, why: null };
+  const m = /^(\d*)(?:\.(\d*))?$/.exec(normal);
+  if (!m) return { value: null, why: "number" };
+  const whole = m[1] ?? "";
+  const fraction = m[2] ?? "";
+  // Extra digits are dropped as text, never rounded: 110.25 saves 110.2, and 110.29 too.
+  const kept = fraction.slice(0, decimals);
+  const value = Number(`${whole || "0"}${kept ? `.${kept}` : ""}`);
+  if (!Number.isFinite(value) || value > max) return { value: null, why: "max" };
+  if (fraction.length > decimals) return { value, why: decimals === 0 ? "whole" : "decimals" };
+  return { value, why: null };
+}
+
+/**
+ * A report from the field: the text it now holds. The field keeps exactly that text. The set saves what the text saves
+ * (savedFrom); text that saves nothing (more than a set holds, not a number, empty, a lone point) sends the set back to
+ * `held`, the figure it held when the field took focus (or after the member's last + or −), never to a typed prefix:
+ * 110 with 225 typed on the end passes through 1102 on its way to 110225, and must end at 110, not 1102.
+ * `restored` says the commit is the held figure, so the app can put back the exact stored value it stood for.
+ */
+export function report(owner: string, raw: string, decimals: number, max: number, held: number): { typed: Typed; commit: number; restored: boolean; why: Refused | null } {
+  const saved = savedFrom(raw, decimals, max);
+  return { typed: { owner, text: raw }, commit: saved.value ?? held, restored: saved.value === null, why: saved.why };
+}
+
+/** The line for a point typed into a whole-number field, in the words of the field's own label. */
+function refusedWhole(field: SetCount): string {
+  if (field === "seconds") return tx("screens:logger.index.refusedWholeSeconds");
+  if (field === "metres") return tx("screens:logger.index.refusedWholeMetres");
+  if (field === "minutes") return tx("screens:logger.index.refusedWholeMinutes");
+  if (field === "rounds") return tx("screens:logger.index.refusedWholeRounds");
+  if (field === "calories") return tx("screens:logger.index.refusedWholeCalories");
+  return tx("screens:logger.index.refusedWhole");
+}
+
+/**
+ * A figure the set kept, in the words of its field: “180 lb”, “82.5 kg”, “10 reps”, “45 sec”, “800 m”, “6 rounds”.
+ * A weight is written at the unit's precision (liftDecimals).
+ */
+export function keptText(figure: number, field: WeightUnit | SetCount): string {
+  if (field === "lb" || field === "kg") return tx("screens:logger.index.keptWeight", { figure: formatNumber(figure, { maximumFractionDigits: liftDecimals(field) }), unit: field });
+  if (field === "reps") return tx("screens:logger.index.keptReps", { count: figure, v: formatNumber(figure) });
+  if (field === "seconds") return tx("train:workoutSession.sec", { reps: formatNumber(figure) });
+  return unitAmount(figure, field);
+}
+
+/**
+ * The line that says why, for a weight in `unit`, or for the set's second number by what it counts (reps, seconds,
+ * metres, minutes, rounds or calories: setCountKind). Text that saves nothing (more than a set holds, not a number)
+ * also says what the set kept (`kept`, the held figure in the field's unit; null when the field shows no figure).
+ */
+export function refusedText(why: Refused, field: WeightUnit | SetCount, kept: number | null = null): string {
+  if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
+  if (why === "whole") return refusedWhole(field === "lb" || field === "kg" ? "reps" : field);
+  if (kept !== null) return tx(why === "max" ? "screens:logger.index.refusedMaxKept" : "screens:logger.index.refusedNumberKept", { kept: keptText(kept, field) });
+  if (why === "max") return tx("screens:logger.index.refusedMax");
+  return tx("screens:logger.index.refusedNumber");
+}
+
+const roundTo = (n: number, decimals: number) => {
+  const f = 10 ** decimals;
+  return Math.round(n * f) / f;
+};
+
+/** The field after + or −: the member's own button sets its text to `value` at the field's precision. */
+export function steppedTo(owner: string, value: number, decimals: number): { typed: Typed; commit: number } {
+  const shown = roundTo(value, decimals);
+  return { typed: { owner, text: String(shown) }, commit: shown };
+}
+
+/**
+ * + or − on a number kept in the field's own unit (reps): stepped from `value`, kept between 0 and `max`, written at
+ * the field's precision. A weight steps the figure it shows instead (stepWeightKg), so a run of presses stays on the
+ * step and + then − gives back the same kilos.
+ */
+export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, max: number, decimals: number): { typed: Typed; commit: number } {
+  return steppedTo(owner, Math.min(max, Math.max(0, roundTo(value + dir * step, decimals))), decimals);
+}
+
+/**
+ * + or − on a weight: one step from the figure the set shows, stored as a typed figure is (typedWeightKg), between 0
+ * and `maxKg`. Stepping the figure, not the kilos, keeps a run of presses on the step: from 45 lb, + reads 50, 55, …
+ * 105, never 105.1 (adding 2.268 kg a press and rounding to 0.01 kg let the error build up). + then − gives back
+ * exactly the kilos the set held when it opened (`heldKg`). In kilos the figure is the weight, so nothing changes there.
+ */
+export function stepWeightKg(storedKg: number, unit: WeightUnit, dir: -1 | 1, step: number, maxKg: number, heldKg: number | null = null): number {
+  const figure = Math.min(liftWeightValue(maxKg, unit), Math.max(0, roundTo(liftWeightValue(storedKg, unit) + dir * step, liftDecimals(unit))));
+  return Math.min(maxKg, Math.round(typedWeightKg(figure, unit, storedKg, heldKg) * 100) / 100);
+}
+
+/**
+ * The kilos to store for a weight typed into the field. Typing back the figure a set already shows changes nothing:
+ * the kilos it holds now, or held when it opened (`heldKg`, so typing it again key by key also gives them back), are
+ * kept. 22.25 kg shows as 49.1 lb; typed back, it stays 22.25 kg rather than 22.27, which would read as the same weight
+ * but count as heavier. The kilos the set held when the field took focus (`focusKg`) are kept the same way. Any other
+ * figure is that figure's own conversion, which always shows the same figure again.
+ */
+export function typedWeightKg(figure: number, unit: WeightUnit, storedKg: number, heldKg: number | null = null, focusKg: number | null = null): number {
+  if (liftWeightValue(storedKg, unit) === figure) return storedKg;
+  if (focusKg !== null && liftWeightValue(focusKg, unit) === figure) return focusKg;
+  if (heldKg !== null && liftWeightValue(heldKg, unit) === figure) return heldKg;
+  return weightToKg(figure, unit);
+}
+
+/** What the field shows for `owner`: its typed text while it is being typed into, otherwise the saved value. */
+export function fieldValue(typed: Typed | null, owner: string, savedText: string): string {
+  return typed && typed.owner === owner ? typed.text : savedText;
+}
