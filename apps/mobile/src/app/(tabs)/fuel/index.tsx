@@ -22,7 +22,7 @@ import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast, edgesInWindow } from "@/ui";
-import { chipsAfterRemoval, clearOfParams, clearOfRows } from "@4core/core/display";
+import { chipsAfterAdding, chipsAfterRemoval, clearOfParams, clearOfRows } from "@4core/core/display";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -64,7 +64,9 @@ function ClassicFuelScreen() {
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
-  const addWater = (ml: number) => actions.addWater(ml, undefined, edgesInWindow(waterRow.current));
+  // The Added message keeps clear of Glass and Bottle, the entries (with room for the new one, chipsAfterAdding) and
+  // the total, as the Removed message does.
+  const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfRows([edgesInWindow(waterRow.current), chipsAfterAdding([...waterChipViews.current.values()].map(edgesInWindow), space.sm)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }) ?? edgesInWindow(waterRow.current));
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
   // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
   // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone

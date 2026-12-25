@@ -25,7 +25,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
 import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
-import { chipsAfterRemoval, clearOfRows, type ClearOfRows } from "@4core/core/display";
+import { chipsAfterAdding, chipsAfterRemoval, clearOfRows, type ClearOfRows } from "@4core/core/display";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -111,6 +111,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
+  // The Added message keeps clear of Glass and Bottle, the entries (with room for the new one) and the total.
+  const clearOfAdded = () => clearOfRows([edgesInWindow(waterRow.current), chipsAfterAdding([...waterChipViews.current.values()].map(edgesInWindow), space.sm)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }) ?? edgesInWindow(waterRow.current);
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -231,8 +233,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             </View>
             {editable ? (
               <View ref={waterRow} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250, edgesInWindow(waterRow.current))} />
-                <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500, edgesInWindow(waterRow.current))} />
+                <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250, clearOfAdded())} />
+                <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500, clearOfAdded())} />
                 <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => on.customWater(edgesInWindow(waterRow.current))} />
               </View>
             ) : null}

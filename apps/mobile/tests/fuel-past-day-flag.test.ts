@@ -28,9 +28,10 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * and Bottle's edges to the water sheet (fuel, describe and badges follow-ups), carried into FuelDayLayout too; and in round
  * 2 the Removed message keeps clear of the chips on screen and the total and its bar (a View round them), carried into
  * FuelDayLayout too; and in round 3 each entry has its own View, so the chip being removed is left out of what the
- * message keeps clear of, carried into FuelDayLayout too.
+ * message keeps clear of, carried into FuelDayLayout too; and (fuel, badges and forms follow-ups) the Added message after
+ * Glass and Bottle keeps clear of the entries and the total too (chipsAfterAdding), carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "0e53b92c67f8df8fd8870c9733bd852f4730446c7bc4011e8291738c772ffbb9";
+const FUEL_ON_MAIN = "faa81546caa063725cd33a6212ee045db07b38c69a52a43015268213ad1a6391";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -229,7 +230,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(read("src/app/log/index.tsx")).not.toMatch(/useLogDay|useWriteDay/);
     expect(data).toContain("onPress: () => ok(entry.date) && saveOrSay(addFood.mutateAsync, { uid, entries: [entry] },");
     expect(data).toContain("onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row },");
-    expect(data).toContain("onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row },");
+    expect(data).toContain("onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true },");
   });
 
   test("the midnight prompt's button writes to the day it names", () => {

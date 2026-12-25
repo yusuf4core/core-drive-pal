@@ -261,13 +261,13 @@ describe("8. every badge line is true to how the badge is earned", () => {
     const all = rows(badgeSections(earned));
     const row = (id) => all.find((r) => r.id === id);
     expect(row("social-friend").how).toBe("You added your first friend");
-    expect(row("social-friend").accessibilityLabel).toBe("First friend, earned. You added your first friend.");
+    expect(row("social-friend").accessibilityLabel).toBe("First friend: earned. You added your first friend.");
     expect(row("strength-first").how).toBe("You finished your first logged workout");
     expect(row("consistency-7").how).toBe("You reached a 7-day streak");
     expect(row("fuel-protein-3").how).toBe("You hit your protein target on 3 days");
     const locked = rows(badgeSections([]));
     expect(locked.find((r) => r.id === "social-friend").how).toBe("Add your first friend");
-    expect(locked.find((r) => r.id === "social-friend").accessibilityLabel).toBe("First friend, locked. Add your first friend to earn it.");
+    expect(locked.find((r) => r.id === "social-friend").accessibilityLabel).toBe("First friend: not earned yet. Add your first friend to earn it.");
   });
 
   it("every badge in the catalogue has its own done line, and earned rows all use it", () => {

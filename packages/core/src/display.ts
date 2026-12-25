@@ -336,6 +336,18 @@ export function chipsAfterRemoval(chips: Array<{ key: string; edges?: Edges | nu
 }
 
 /**
+ * The water entries as they will be once one is added, for the Added message: the new chip goes after the last one,
+ * on its line or on a new line below it as tall as the last chip, `rowGap` apart. So the entries stay within the top of
+ * the row and one line below the lowest chip. With none measured, undefined (the first entry has no row to measure yet).
+ */
+export function chipsAfterAdding(chips: Array<Edges | null | undefined>, rowGap: number): Edges | undefined {
+  const measured = chips.filter((e): e is Edges => !!e && Number.isFinite(e.top) && Number.isFinite(e.bottom) && e.bottom > e.top);
+  if (!measured.length) return undefined;
+  const last = measured.reduce((a, b) => (b.bottom > a.bottom || (b.bottom === a.bottom && b.top < a.top) ? b : a));
+  return { top: Math.min(...measured.map((e) => e.top)), bottom: last.bottom + Math.max(0, rowGap) + (last.bottom - last.top) };
+}
+
+/**
  * The `clearOf` for chips in several rows, such as Fuel's Glass and Bottle and the water entries under them, with the
  * figure they change (`keep`, the water total and its bar) and the bar's bottom edge (`under`): see
  * toastBottomAmongRows. Rows not measured are left out; with none measured, undefined (the toast shows in its usual

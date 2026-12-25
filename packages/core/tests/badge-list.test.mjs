@@ -15,7 +15,7 @@ describe("Badges list", () => {
   it("shows locked badges with how to earn them", () => {
     const streak = rows(badgeSections([])).find((r) => r.id === "consistency-7");
     expect(streak).toMatchObject({ earned: false, count: 0, countLabel: null, how: "Reach a 7-day streak" });
-    expect(streak.accessibilityLabel).toBe("First week, locked. Reach a 7-day streak to earn it.");
+    expect(streak.accessibilityLabel).toBe("First week: not earned yet. Reach a 7-day streak to earn it.");
   });
 
   it("puts earned badges first in their family, with a count from two times up", () => {
@@ -27,7 +27,7 @@ describe("Badges list", () => {
     expect(social.slice(0, 2).map((r) => r.id)).toEqual(["social-friend", "league-winner"]);
     const winner = social.find((r) => r.id === "league-winner");
     expect(winner.countLabel).toBe("× 5");
-    expect(winner.accessibilityLabel).toBe("League winner, earned 5 times. You finished first in your weekly league.");
+    expect(winner.accessibilityLabel).toBe("League winner: earned 5 times. You finished first in your weekly league.");
     expect(social.find((r) => r.id === "social-friend").countLabel).toBeNull();
     expect(social.slice(2).every((r) => !r.earned)).toBe(true);
   });
