@@ -6,6 +6,7 @@
 // 8. The session preview said “6-10 reps” over a Targets box of “6 reps”. Both are true (the plan's range, and today's
 //    aim at the bottom of it); the line now says so.
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
 import { noteFigure, refusedFigureText, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
 import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
@@ -159,6 +160,37 @@ describe("where the note goes", () => {
   });
 });
 
+describe("the note is two sentences, each its own key, so no language relies on English order", () => {
+  const screens = JSON.parse(readFileSync(new URL("../languages/en-GB/screens.json", import.meta.url), "utf8")).logger.index;
+
+  it("the figure sentence has its own keys, and the pattern joins figure and reason", () => {
+    expect(screens.refusedKeptFigure).toBe("Kept {{figure}}.");
+    expect(screens.refusedSavedFigure).toBe("Saved {{figure}}.");
+    expect(screens.refusedFigureThenWhy).toBe("{{figure}} {{why}}");
+    expect(screens.refusedKept).toBeUndefined();
+    expect(screens.refusedSaved).toBeUndefined();
+  });
+
+  it("English reads byte for byte as before, whole and short", () => {
+    const cases = [
+      [["max", "reps", 1000, 1000, SET_MAX_REPS], "Kept 1,000 reps. A set holds up to 10,000 reps.", "Kept 1,000 reps."],
+      [["max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS], "Kept 10,000 reps. That’s the most one set holds.", "Kept 10,000 reps."],
+      [["max", "kg", 132.55, 132.55, SET_MAX_KG], "Kept 132.55 kg. A set holds up to 500 kg.", "Kept 132.55 kg."],
+      [["max", "lb", 231.5, 231.5, LB_MAX], "Kept 231.5 lb. A set holds up to 1,102.3 lb.", "Kept 231.5 lb."],
+      [["decimals", "kg", 132.55, 130, SET_MAX_KG], "Saved 132.55 kg. Kilos go to two decimal places.", "Saved 132.55 kg."],
+      [["number", "lb", 180, 180, LB_MAX], "Kept 180 lb. Numbers only here.", "Kept 180 lb."],
+      [["whole", "reps", 8, 10, SET_MAX_REPS], "Saved 8 reps. Reps are whole numbers.", "Saved 8 reps."],
+      [["max", "seconds", 45, 45, SET_MAX_REPS], "Kept 45 sec. A set holds up to 10,000 sec.", "Kept 45 sec."],
+    ];
+    for (const [[why, field, figure, held, max], whole, short] of cases) {
+      expect(refusedText(why, field, figure, held, max)).toBe(whole);
+      expect(refusedFigureText(field, figure, held)).toBe(short);
+    }
+    // No figure: the reason alone, as before.
+    expect(refusedText("max", "kg", null, 0, SET_MAX_KG)).toBe("A set holds up to 500 kg.");
+  });
+});
+
 describe("the short form is the note's figure sentence, in the same words", () => {
   it("kept and saved, in the field's unit", () => {
     expect(refusedFigureText("reps", 1000, 1000)).toBe("Kept 1,000 reps.");
@@ -228,5 +260,14 @@ describe("one voice: the logger's line and Up next word the range as the preview
     expect(line).toContain("3 sets");
     expect(line).toContain("6 to 10 reps");
     expect(targetSummary({ id: "back-squat", name: "Back squat", reps: "6-10", sets: 3, restSec: 150 }, "plain")).toContain("3 sets");
+  });
+
+  it("with only warm-ups left, Up next counts every set: never “0 sets”, 0/0", () => {
+    const warmOnly = { ...squat, sets: [set("w1", "warmup", true), set("w2", "warmup")] };
+    expect(upNextCounts(warmOnly)).toEqual({ done: 1, total: 2 });
+    expect(upNextCounts({ ...squat, sets: [set("w1", "warmup")] })).toEqual({ done: 0, total: 1 });
+    expect(upNextLine(warmOnly.exerciseId, upNextCounts(warmOnly).total, "")).not.toContain("0 sets");
+    // No sets at all is still 0 of 0.
+    expect(upNextCounts({ ...squat, sets: [] })).toEqual({ done: 0, total: 0 });
   });
 });

@@ -119,7 +119,7 @@ describe("the logger saves what the member types", () => {
     expect(controls).toContain("const tallestPlates = barbell ? e.sets.reduce<string | null>(");
     // No slot is shown or hidden by the note. The one rule that reads it (round 3) hides the set label while the note
     // sits over it; the label is always in the flow, so nothing moves.
-    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note(?! && place === "above" \? 0 : 1 \}\}>)|typingNow|setTyping|typingIn|onTyping/);
+    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note(?! && place === "above" \? 0\.01 : 1 \}\}>)|typingNow|setTyping|typingIn|onTyping/);
     expect(stepper).not.toContain("onTyping");
   });
 
@@ -196,13 +196,15 @@ describe("logger follow-ups 3", () => {
     expect(logger).toContain("}, [note, noteShort, cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);");
   });
 
-  test("round 3: while the note is above, the set label under it is not drawn, keeps its place and words, and comes back", () => {
+  test("round 3: while the note is above, the set label under it is all but invisible, keeps its place and words, and comes back", () => {
     const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
-    const label = `<Text variant="label" tone="accent" style={{ opacity: note && place === "above" ? 0 : 1 }}>`;
+    // 0.01, not 0: at 0 iOS takes the label out of what VoiceOver can reach.
+    const label = `<Text variant="label" tone="accent" style={{ opacity: note && place === "above" ? 0.01 : 1 }}>`;
     expect(controls).toContain(label);
+    expect(controls).not.toContain(`place === "above" ? 0 : 1`);
     // Only that label: the first Text in the controls, right after the box opens, and the only one with this rule.
     expect(controls.indexOf(label)).toBeLessThan(controls.indexOf("liveSetHeading("));
-    expect(controls.match(/opacity: note && place === "above" \? 0 : 1/g)?.length).toBe(1);
+    expect(controls.match(/opacity: note && place === "above" \? 0\.01 : 1/g)?.length).toBe(1);
     // Hidden from sight only: no accessibility change on it, and nothing that takes it out of the layout.
     const tag = controls.slice(controls.indexOf(label), controls.indexOf("liveSetHeading("));
     expect(tag).not.toMatch(/accessibilityElementsHidden|importantForAccessibility|display: "none"|height: 0/);

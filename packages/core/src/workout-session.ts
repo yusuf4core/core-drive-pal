@@ -351,8 +351,10 @@ export function targetWithAim(reps: string, exerciseId: string, name: string, ai
 
 /** Up next's count for an exercise: its working sets and how many are done. A warm-up is not a set here, as on the preview. */
 export function upNextCounts(e: Pick<LiveExercise, "sets">): { done: number; total: number } {
+  // With no working sets left (every one turned into a warm-up), every set counts, so it never reads “0 sets”, 0/0.
   const working = e.sets.filter((s) => s.setType !== "warmup");
-  return { done: working.filter((s) => s.done).length, total: working.length };
+  const counted = working.length > 0 ? working : e.sets;
+  return { done: counted.filter((s) => s.done).length, total: counted.length };
 }
 
 /**

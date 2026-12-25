@@ -553,9 +553,10 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   return (
     // Drawn above the set list that follows, so the note over its top is seen (zIndex moves nothing).
     <View ref={box} collapsable={false} onLayout={(e) => setBoxHeight(e.nativeEvent.layout.height)} style={{ gap: space.md, zIndex: 1 }}>
-      {/* While the note sits above, over this line, the line is not drawn (no edge of it shows beside the note); it
-          keeps its place and its words for a screen reader, and shows again when the note goes. */}
-      <Text variant="label" tone="accent" style={{ opacity: note && place === "above" ? 0 : 1 }}>
+      {/* While the note sits above, over this line, the line is all but invisible (no edge of it shows beside the
+          note); it keeps its place and its words, and shows again when the note goes. 0.01, not 0: at 0 iOS drops it
+          from what VoiceOver can reach. */}
+      <Text variant="label" tone="accent" style={{ opacity: note && place === "above" ? 0.01 : 1 }}>
         {listParts([
           liveSetHeading(e.exerciseId, s.setType, Number(setLabel(e, index)) || 1, working),
           // After a Skip, how long the rest was; once it has run out, just that, standing still (no clock counting on).

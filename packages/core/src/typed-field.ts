@@ -125,19 +125,21 @@ function refusedWhy(why: Refused, field: WeightUnit | SetCount, figure: number |
  * up to 10,000 reps.” Without it the reason is the plain “That’s the most one set holds.”
  */
 export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure, max?: number): string {
-  const first = refusedWhy(why, field, figure, max);
-  if (figure === null) return first;
-  return tx(figure === held ? "screens:logger.index.refusedKept" : "screens:logger.index.refusedSaved", { why: first, figure: keptText(figure, field) });
+  const reason = refusedWhy(why, field, figure, max);
+  const figureSentence = refusedFigureText(field, figure, held);
+  if (figureSentence === null) return reason;
+  // Two sentences, each its own key, put together by a pattern a language can order as it reads best.
+  return tx("screens:logger.index.refusedFigureThenWhy", { figure: figureSentence, why: reason });
 }
 
 /**
- * The note's first sentence alone, the one with the figure (“Kept 1,000 reps.”, “Saved 132.55 kg.”): what the logger
- * shows when the whole note has no room (the largest text with the keypad up). The same words as refusedText, without
- * the reason. Null when the note has no figure (it is then only the reason, already short).
+ * The note's figure sentence alone (“Kept 1,000 reps.”, “Saved 132.55 kg.”): what the logger shows when the whole
+ * note has no room (the largest text with the keypad up), and the sentence refusedText leads with. Null when the note
+ * has no figure (it is then only the reason, already short).
  */
 export function refusedFigureText(field: WeightUnit | SetCount, figure: number | null, held: number | null = figure): string | null {
   if (figure === null) return null;
-  return tx(figure === held ? "screens:logger.index.refusedKept" : "screens:logger.index.refusedSaved", { why: "", figure: keptText(figure, field) }).trim();
+  return tx(figure === held ? "screens:logger.index.refusedKeptFigure" : "screens:logger.index.refusedSavedFigure", { figure: keptText(figure, field) });
 }
 
 /**
