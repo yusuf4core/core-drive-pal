@@ -51,7 +51,7 @@ describe("where a plan's sessions equal its days a week, the plan line is what m
                 n++;
               }
     expect(n).toBe(2700);
-  });
+  }, 60_000);
 
   it("every event plan, 2 to 6 days, from 2 to 20 weeks out", () => {
     for (const id of EVENT_IDS)

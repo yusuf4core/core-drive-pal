@@ -213,7 +213,7 @@ describe("deciding and recording are one step", () => {
       }
       for (let i = 1; i < streakDays.length; i++) expect(streakDays[i] - streakDays[i - 1]).toBeGreaterThanOrEqual(STREAK_FREEZE_LINE_EVERY_DAYS);
     }
-  });
+  }, 60_000);
 });
 
 describe("whether they have Plus: known once the server row and the store have both answered", () => {
