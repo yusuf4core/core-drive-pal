@@ -3,6 +3,7 @@
 import { answerNutritionCheckIn, answerPlanChange, dailyIntake, deleteBodyEntry, listBodyEntries, listCalorieChanges, listCheckIns, regenerateEnginePlan, saveBodyEntry, saveBodyTarget, updateProfile, type BodyTarget, type CheckInAnswer } from "@4core/api";
 import { bigChange } from "@4core/core/adaptive-training";
 import { checkTarget, series, trendChange, trendLine, type BodyEntry, type MetricId } from "@4core/core/body-metrics";
+import { trendSpanDays } from "@4core/core/body-units";
 import { localDateKey } from "@4core/core/data";
 import { previousDay } from "@4core/core/fuel";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
@@ -43,7 +44,8 @@ export function useMetricTrend(metric: MetricId) {
   const entries = useBodyEntries();
   return useMemo(() => {
     const points = trendLine(series(entries.data ?? [], metric));
-    return { points, latest: points.at(-1) ?? null, change: trendChange(points, localDateKey()) };
+    const today = localDateKey();
+    return { points, latest: points.at(-1) ?? null, change: trendChange(points, today), spanDays: trendSpanDays(points, today) };
   }, [entries.data, metric]);
 }
 

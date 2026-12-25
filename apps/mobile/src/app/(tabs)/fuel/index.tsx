@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
+import { canFluidMl, dayHydrationMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, waterQuickLabel, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
@@ -54,10 +54,9 @@ function ClassicFuelScreen() {
   const day = useMemo(() => fuelDay(log, today), [log, today]);
   const todayEntries = useMemo(() => log.filter((e) => e.date === today), [log, today]);
   const change = useCalorieChanges().data?.findLast((x) => x.date >= previousDay(today, 3));
-  const waterMl = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0);
   const canMl = canFluidMl(todayEntries);
   const targets = cores?.targets;
-  const hydrationTotal = waterMl + canMl;
+  const hydrationTotal = dayHydrationMl(water.data ?? [], todayEntries);
   // Why today’s target is above the rest-day one, so a moving target is never a surprise.
   const waterReason = cores ? waterTargetLine(cores.waterTrainingMl, fmt.liquid(cores.waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
@@ -211,10 +210,10 @@ function ClassicFuelScreen() {
         ) : null}
         {(water.data ?? []).length ? (
           <View style={{ gap: space.sm }}>
-            <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAGlassToRemove")}</Text>
+            <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisGlass")} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => actions.removeWater(w)} />
               ))}
             </View>
           </View>

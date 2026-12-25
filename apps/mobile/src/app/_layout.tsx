@@ -347,7 +347,7 @@ function RootStack() {
           <Stack.Screen name="squad/report" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="squad/new-post" options={sheet(c, [1])} />
           <Stack.Screen name="squad/post/[id]" options={pushed(c, "Squad")} />
-          <Stack.Screen name="squad/chats" options={pushed(c, "Squad")} />
+          <Stack.Screen name="squad/chats" options={{ ...pushed(c), headerBackTitle: undefined, headerBackButtonDisplayMode: "minimal" }} />
           <Stack.Screen name="squad/chat/[id]" options={pushed(c, "Back")} />
           <Stack.Screen name="squad/group/[id]" options={pushed(c, "Back")} />
           <Stack.Screen name="squad/group/new" options={sheet(c, [1])} />

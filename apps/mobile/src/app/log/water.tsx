@@ -1,5 +1,5 @@
 import { t as tx } from "@/lib/i18n";
-import { canFluidMl } from "@4core/core/cores";
+import { canFluidMl, dayHydrationMl } from "@4core/core/cores";
 import { liquidToMl } from "@4core/core/units";
 import { useFormat } from "@/lib/units";
 import { localDateKey } from "@4core/core/data";
@@ -35,8 +35,9 @@ function TodayWaterSheet() {
   // Typed in fl oz when the member uses them: the log is always ml.
   const ml = oz ? liquidToMl(Number(text), "fl-oz") : Number(text);
   const error = waterAmountError(ml, fmt.units.liquid);
-  const canMl = canFluidMl((food.data ?? []).filter((e) => e.date === localDateKey()));
-  const total = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0) + canMl;
+  const todayFood = (food.data ?? []).filter((e) => e.date === localDateKey());
+  const canMl = canFluidMl(todayFood);
+  const total = dayHydrationMl(water.data ?? [], todayFood);
   // Off while nothing is typed, and while the field shows its error, until the amount can be added.
   const addOff = waterAddDisabled({ typed: text, ml, unit: fmt.units.liquid, tried });
   // The typed amount through the one water rule, as the rest of the sheet: “Add 1.5 L”, not “Add 1500 ml”.
@@ -78,8 +79,9 @@ function WaterSheetFor({ day }: { day: string }) {
   const oz = fmt.units.liquid === "fl-oz";
   const ml = oz ? liquidToMl(Number(text), "fl-oz") : Number(text);
   const error = waterAmountError(ml, fmt.units.liquid);
-  const canMl = canFluidMl((food.data ?? []).filter((e) => e.date === day));
-  const total = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0) + canMl;
+  const dayFood = (food.data ?? []).filter((e) => e.date === day);
+  const canMl = canFluidMl(dayFood);
+  const total = dayHydrationMl(water.data ?? [], dayFood);
   // As the today sheet (follow-ups 7): Add is off until the amount can be added, says the amount by the one water rule,
   // and the total beside its target reads, and is read aloud, the same everywhere.
   const addOff = waterAddDisabled({ typed: text, ml, unit: fmt.units.liquid, tried });
