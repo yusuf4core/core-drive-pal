@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 08:11 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 08:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,20 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 08:23 UTC: HOURLY CHECK; A BUILDER STARTED ON FOLLOW-UPS 22.** Meshy session idle, no render; animation-lead
+  held. No new PRs without reviews. #205 `8bfaf4e`, #206 `8bd968e` and #200 `3353ff7` are mergeable, clean and green.
+  - **#209 on-screen confirmation at `5529524`: CHANGES NEEDED for one doubtful Android try** (8060788141; 13 tries, 11
+    clean; iPhone 9 of 9, including the Android bug’s sequence, the “Kept …” notes and normal tries; about 7 cloud
+    minutes). On Android one try went back to the weight from before the typed 1, which looks like the old fault, but
+    the reviewer’s script tapped with positions read before the 1 was typed, the field read “1135” (focus probably
+    never left), and a press inside the focused field was separately seen to take the right figure. The Android
+    selection oddity after the maximum note is gone. A recheck is running: one session capped at 7 minutes, the
+    focused element read after every tap. Then the first-time tester.
+  - **New: `claude/follow-ups-22`** (JavaScript only, small, display only): + Log and Fuel showing different water
+    totals (the 4Core can); water sums off by one; Glass looking chosen on + Log; one wording for the weight-range
+    rule, with a unit on kilos; one name for the estimated 1RM; its thousands separator; the two weekly trends on
+    Body metrics; waist in inches for a feet-and-inches member; the best-lifts 0 message and “the help” hint; the
+    Chats Back label. It stays off every file #200, #205 and #209 own.
 - **25 Dec 08:11 UTC: #212 MERGED (main is `45e1323`); MAIN CHECKED.** “Taps during a screen slide” (JavaScript only, no
   deploy): the AI consent sheet no longer opens from a Back tap that fell through to Today’s Coach button while
   Profile slides in; the header avatar tapped twice opens Profile once. Gates: CI pass; code review PASS (8059621790);
