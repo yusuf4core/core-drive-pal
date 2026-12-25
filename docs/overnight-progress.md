@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 19:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 19:28 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 19:28 UTC: #225 and #227 have both passed code and UX review; each is in a first-time run, its last gate.**
+  - **#225 (`9fc9407`): UX confirmation 2 PASS (8074549505)**, on screen: the reviewer’s failing case at the largest
+    text (8 entries, the last chip at the edge of the usual place): removing the last chip, then the new last chip,
+    then one from the middle all put the Removed message in the same, usual place, clear of every chip left; at
+    default text with 10 entries a middle removal put it just above the chips, over the Drinks row only. Best
+    lifts opens with Save off and Close goes straight out with nothing typed; a dimmed Save over an empty form
+    judged clear without a hint. First-time run started (iPhone and Android).
+  - **#227, round 2 (`d40fa09`):** the Up next jump was undone on iPhone because the logger list scrolls itself back
+    as the keyboard closes, in the same frames; the jump now waits for the keyboard’s own did-hide (no timer).
+    Seen by the builder 5 of 5 times with the keypad up. The 6 pt shift at the first accessibility size did not
+    reproduce on the branch or on main (fields at 560, Start set at 691 or 828, before, during and after): nothing
+    changed for it; the tester is asked to try again. `keepDotWithNext` removed (nothing used it). Counts: root
+    8,377, mobile 3,477. **Code confirmation PASS (8074590453):** the shared keyboard file only gains two exports,
+    every existing line identical; the jump is cancelled if the exercise changes or the screen closes; saved
+    figures and `tickSet` as verified before. Second first-time run started (iPhone and a short Android check).
+  - For the list from #225’s reviews: fine-tune’s “Save and rebuild” stays on with nothing typed and silently does
+    nothing (as on main).
 - **25 Dec 19:22 UTC: hourly check. THE MESHY SESSION IS WORKING AGAIN (active at 19:22 UTC, for the first time since
   13:16 UTC on 24 December): left alone, as the standing instruction says. The animation-lead is not started.**
   No new PR without reviews. Main `ff73ef2` green; #205, #206 and #200 up to date and green.
