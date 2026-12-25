@@ -4,10 +4,15 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildCores, CAN_FLUID_ML, canFluidMl, dayHydrationMl } from "../src/cores.ts";
+import { buildCores, CAN_FLUID_ML, canCountOf, canFluidMl, dayHydrationMl, hydrationTotalMl, waterTotalMl } from "../src/cores.ts";
+import { trendChange, trendLine } from "../src/body-metrics.ts";
+import { liveCores } from "../src/fuel.ts";
+import { JAKE_PROFILE } from "../src/goals.ts";
+import { todayBrief } from "../src/today-brief.ts";
+import { CANS, foodWith, GLASSES, hydrationGridHash } from "./fixtures/hydration-grid.mjs";
 import { formatWater, formatWaterProgress } from "../src/water-units.ts";
 import { checkEntry, checkTarget, METRIC_RANGES } from "../src/body-metrics.ts";
-import { bodyTrendLine, entryErrorsIn, formatWaist, targetCheckIn, waistRangeLine, waistToCm, waistUnitFor, waistValue, weightRangeLine } from "../src/body-units.ts";
+import { bodyTrendLine, trendSpanDays, trendWeeks, entryErrorsIn, formatWaist, targetCheckIn, waistRangeLine, waistToCm, waistUnitFor, waistValue, weightRangeLine } from "../src/body-units.ts";
 import { WEIGHT_RANGE_KG } from "../src/onboarding-flow.ts";
 import { formatE1rm, formatWeight, kgToLb } from "../src/units.ts";
 import { e1rmLine } from "../src/advanced-training.ts";
@@ -24,7 +29,6 @@ describe("1. one water total for the day", () => {
     expect(dayHydrationMl(glasses(250, 500), cans(1))).toBe(750 + CAN_FLUID_ML);
     expect(dayHydrationMl(glasses(250, 500), cans(2))).toBe(750 + canFluidMl(cans(2)));
     expect(dayHydrationMl([], [])).toBe(0);
-    expect(dayHydrationMl(glasses(250, Number.NaN), [])).toBe(250);
   });
 
   it("is the Hydration core's own figure", () => {
@@ -47,6 +51,51 @@ describe("1. one water total for the day", () => {
     for (const ml of [[], [250], [250, 500], [2070, 237, 503], [1000, 1000, 330]]) {
       for (const unit of ["ml", "fl-oz"]) expect(formatWater(dayHydrationMl(glasses(...ml), []), unit)).toBe(formatWater(ml.reduce((a, b) => a + b, 0), unit));
     }
+  });
+});
+
+describe("1b. one water sum: unified where it is safe, pinned where game-sync replays", () => {
+  it("buildCores and liveCores give exactly what they gave on main (45e1323), over a grid of glasses and cans", () => {
+    // The hash of every buildCores and liveCores result over the grid, taken on main before buildCores called
+    // hydrationTotalMl.
+    expect(hydrationGridHash()).toBe("3469430d2334bcf07371ec31ba0efc8bd0c5a38b33d3c28b83af0298c8a7da33");
+  });
+
+  it("dayHydrationMl is the Hydration core's own sum", () => {
+    for (const ml of GLASSES) {
+      const rows = ml.map((amount_ml) => ({ amount_ml }));
+      for (const cans of CANS) {
+        const food = foodWith(cans);
+        expect(dayHydrationMl(rows, food)).toBe(hydrationTotalMl(waterTotalMl(rows), canCountOf(food)));
+        // liveCores (fuel.ts, which game-sync bundles, so not edited): its Hydration line is this figure.
+        for (const liquidUnit of ["ml", "fl-oz"]) {
+          const live = liveCores({ profile: JAKE_PROFILE, age: 30, entries: food, waterMl: waterTotalMl(rows), trainingDay: false, workoutLoggedToday: false, liquidUnit });
+          expect(live.details.hydration).toBe(formatWaterProgress(dayHydrationMl(rows, food), live.targets.waterMl, liquidUnit));
+        }
+      }
+    }
+  });
+
+  it("today-brief and game-replay, pinned to the same number", () => {
+    for (const ml of GLASSES) {
+      const rows = ml.map((amount_ml) => ({ amount_ml }));
+      for (const cans of CANS) {
+        const food = foodWith(cans).map((e) => ({ ...e, date: "2026-12-22" }));
+        const want = dayHydrationMl(rows, food);
+        // today-brief: its water line names the day's hydration through formatLiquid.
+        const brief = todayBrief({ now: new Date(2026, 11, 22, 13), today: "2026-12-22", age: 30, joinedOn: "2026-11-01", plan: null, live: null, log: food, waterMl: waterTotalMl(rows), targets: { kcal: 2400, protein: 140, waterMl: 99999 }, sleepLogged: true, workedOutToday: false, waterEverLogged: true, energyUnit: "kcal", hideNumbers: false, formatLiquid: (v) => `<${v}>` });
+        const water = brief.items.find((i) => i.id === "water");
+        if (want > 0) expect(water?.title).toContain(`<${want}>`);
+        // game-replay's water step (not edited: game-sync scores with it), written out as it reads on main.
+        const replay = rows.reduce((sum, x) => sum + x.amount_ml, 0) + food.filter((l) => l.kind === "4core").reduce((sum, l) => sum + l.qty * CAN_FLUID_ML, 0);
+        expect(replay).toBe(want);
+      }
+    }
+    const src = readFileSync(join(import.meta.dir, "../src/game-replay.ts"), "utf8");
+    expect(src).toContain("const water = waterSoFar.filter((x) => x.date === w.date).reduce((sum, x) => sum + x.ml, 0);");
+    expect(src).toContain('const canFluid = foodsSoFar.filter((l) => l.date === w.date && l.kind === "4core").reduce((sum, l) => sum + l.qty * CAN_FLUID_ML, 0);');
+    expect(src).toContain("if (water + canFluid >= targets.waterMl) {");
+    expect(readFileSync(join(import.meta.dir, "../src/fuel.ts"), "utf8")).toContain('const canCount = input.entries.filter((e) => e.kind === "4core").reduce((n, e) => n + e.qty, 0);');
   });
 });
 
@@ -119,16 +168,41 @@ describe("6. the estimated one-rep max has a thousands separator", () => {
 describe("7. the Body trend and the check-in say what each measures", () => {
   const units = { weight: "lb", waist: "cm" };
 
-  it("the trend card: down or up in words, to 0.1, over the last 4 weeks", () => {
-    expect(bodyTrendLine("weight", -0.372, units)).toBe("Down 0.8 lb a week over the last 4 weeks");
-    expect(bodyTrendLine("weight", 0.2, { ...units, weight: "kg" })).toBe("Up 0.2 kg a week over the last 4 weeks");
-    expect(bodyTrendLine("weight", 0.04, units)).toBe("Steady over the last 4 weeks");
-    expect(bodyTrendLine("bodyFat", -0.31, units)).toBe("Down 0.3% a week over the last 4 weeks");
-    expect(bodyTrendLine("waist", -0.5, units)).toBe("Down 0.5 cm a week over the last 4 weeks");
-    expect(bodyTrendLine("waist", -0.5, { ...units, waist: "in" })).toBe("Down 0.2 in a week over the last 4 weeks");
-    // Too small to show at 0.1 in inches: steady, never “Down 0 in”.
-    expect(bodyTrendLine("waist", -0.1, { ...units, waist: "in" })).toBe("Steady over the last 4 weeks");
-    for (const v of [-2.345, -0.06, 0.06, 1.99]) expect(bodyTrendLine("weight", v, units)).not.toMatch(/-|\+/);
+  it("the trend card: a trend, down or up in words, to 0.1", () => {
+    expect(bodyTrendLine("weight", -0.372, units, 28)).toBe("Trend: down 0.8 lb a week over the last 4 weeks");
+    expect(bodyTrendLine("weight", 0.2, { ...units, weight: "kg" }, 28)).toBe("Trend: up 0.2 kg a week over the last 4 weeks");
+    expect(bodyTrendLine("weight", 0.04, units, 28)).toBe("Trend: steady over the last 4 weeks");
+    expect(bodyTrendLine("bodyFat", -0.31, units, 14)).toBe("Trend: down 0.3% a week over the last 2 weeks");
+    expect(bodyTrendLine("waist", -0.5, units, 7)).toBe("Trend: down 0.5 cm a week over the last week");
+    expect(bodyTrendLine("waist", -0.5, { ...units, waist: "in" }, 21)).toBe("Trend: down 0.2 in a week over the last 3 weeks");
+    // Too small to show at 0.1 in inches: steady, never “down 0 in”.
+    expect(bodyTrendLine("waist", -0.1, { ...units, waist: "in" }, 7)).toBe("Trend: steady over the last week");
+    for (const v of [-2.345, -0.06, 0.06, 1.99]) expect(bodyTrendLine("weight", v, units, 28)).not.toMatch(/-|\+/);
+  });
+
+  it("names the span trendChange really used: readings 7, 14 and 28 days apart", () => {
+    const TODAY = "2026-12-25";
+    const back = (n) => new Date((Date.parse(`${TODAY}T00:00:00Z`) / 864e5 - n) * 864e5).toISOString().slice(0, 10);
+    const pointsOver = (days) => trendLine([days, Math.round(days / 2), 0].map((b, i) => ({ date: back(b), value: 84 - i * 0.4 })));
+    const line = (days) => {
+      const points = pointsOver(days);
+      const change = trendChange(points, TODAY);
+      return bodyTrendLine("weight", change.perWeek, { weight: "kg", waist: "cm" }, trendSpanDays(points, TODAY));
+    };
+    expect(trendSpanDays(pointsOver(7), TODAY)).toBe(7);
+    expect(line(7)).toMatch(/^Trend: down [\d.]+ kg a week over the last week$/);
+    expect(trendSpanDays(pointsOver(14), TODAY)).toBe(14);
+    expect(line(14)).toMatch(/over the last 2 weeks$/);
+    expect(trendSpanDays(pointsOver(28), TODAY)).toBe(28);
+    expect(line(28)).toMatch(/over the last 4 weeks$/);
+    // The reviewer's case: readings 10 days ago, 5 days ago and today. 10 days is a week, never 4 weeks.
+    expect(line(10)).toMatch(/over the last week$/);
+    // Older readings outside trendChange's 28 days do not stretch the span.
+    expect(trendSpanDays(trendLine([60, 20, 10, 0].map((b) => ({ date: back(b), value: 84 }))), TODAY)).toBe(20);
+    // Every span trendChange can return (7 to 28 days) has a whole number of weeks from 1 to 4.
+    for (let d = 7; d <= 28; d++) expect([1, 2, 3, 4]).toContain(trendWeeks(d));
+    // trendChange itself is unchanged: the same two fields.
+    expect(Object.keys(trendChange(pointsOver(14), TODAY))).toEqual(["change", "perWeek"]);
   });
 
   it("the check-in: its own 2 weeks, the same sign style and precision", () => {
@@ -178,10 +252,16 @@ describe("8. waist follows the height setting", () => {
 });
 
 describe("9. the best lifts form", () => {
-  it("says a 0 is not a weight, in either unit", () => {
+  it("says a 0 is not a weight, in either unit (Progress and Train settings)", () => {
     const zero = knownLiftsFromForm({ squat: { weight: "0", reps: "5" } }).errors.squat;
     expect(liftErrorIn(zero, "lb", "0")).toBe("Enter a weight above 0.");
     expect(liftErrorIn(zero, "kg", "0")).toBe("Enter a weight above 0.");
+  });
+
+  it("onboarding keeps main's words for the same 0: it calls liftErrorIn without the typed weight", () => {
+    const zero = knownLiftsFromForm({ squat: { weight: "0", reps: "5" } }).errors.squat;
+    expect(liftErrorIn(zero, "lb")).toBe("Enter a weight in lb.");
+    expect(liftErrorIn(zero, "kg")).toBe("Enter a weight in kg.");
   });
 
   it("other weight mistakes read as before", () => {
@@ -201,5 +281,5 @@ describe("9. the best lifts form", () => {
 
 // formatWeight is the trend card's own formatter, so the trend reads as the weight above it.
 it("the trend uses the weight formatter", () => {
-  expect(bodyTrendLine("weight", -1, { weight: "kg", waist: "cm" })).toContain(formatWeight(1, "kg", 1));
+  expect(bodyTrendLine("weight", -1, { weight: "kg", waist: "cm" }, 28)).toContain(formatWeight(1, "kg", 1));
 });

@@ -48,8 +48,8 @@ export default function BodyMetricsScreen() {
   const unit = units.weight;
   const heightUnit = units.height;
 
-  // Down or up in words, to 0.1, over the last 4 weeks: the check-in below says its own 2 weeks.
-  const changeText = trend.change ? bodyTrendLine(shown, trend.change.perWeek, { weight: unit, waist: waistUnitFor(heightUnit) }) : null;
+  // The smoothed trend, down or up in words, to 0.1, over the weeks it was worked out on: the check-in says its own.
+  const changeText = trend.change ? bodyTrendLine(shown, trend.change.perWeek, { weight: unit, waist: waistUnitFor(heightUnit) }, trend.spanDays) : null;
 
   return (
     <Screen header={<Header title={t("screens:body.title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:body.back")} onPress={() => router.back()} />} />}>

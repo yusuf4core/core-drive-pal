@@ -16,7 +16,7 @@ export function BodyCard() {
   const format = useMetricFormat();
   const units = useUnits();
   if (!prefs.bodyOnToday || !trend.latest) return null;
-  const change = trend.change ? bodyTrendLine("weight", trend.change.perWeek, { weight: units.weight, waist: waistUnitFor(units.height) }) : null;
+  const change = trend.change ? bodyTrendLine("weight", trend.change.perWeek, { weight: units.weight, waist: waistUnitFor(units.height) }, trend.spanDays) : null;
   return (
     <Card onPress={() => router.push("/body")} accessibilityLabel={[t("screens:body.today.title"), format("weight", trend.latest.value), change].filter(Boolean).join(", ")}>
       <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space.md }}>

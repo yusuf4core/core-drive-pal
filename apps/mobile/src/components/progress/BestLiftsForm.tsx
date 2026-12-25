@@ -20,9 +20,14 @@ type Props = {
   minReps?: number;
   /** Reps mistakes, shown under the reps box and read with it. Under 18s only (checkBestLiftsForAge in core). */
   repsErrors?: Partial<Record<StandardLift, string>>;
+  /**
+   * A 0 typed reads “Enter a weight above 0.” (follow-ups 22). Progress and Train settings only: onboarding leaves it
+   * out and keeps main's words until the owner approves a change to onboarding.
+   */
+  nameZero?: boolean;
 };
 
-export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0, minReps = 1, repsErrors = {} }: Props) {
+export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0, minReps = 1, repsErrors = {}, nameZero = false }: Props) {
   const rowOf = (lift: StandardLift) => value[lift] ?? { weight: "", reps: "" };
   const unit = useUnits().weight;
   // Return goes weight, reps, then the next lift; the last one closes the keyboard.
@@ -62,7 +67,7 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0, 
             {hint ? <Text variant="caption" tone="muted">{hint}</Text> : null}
             <View style={{ flexDirection: "row", gap: space.sm }}>
               <View style={{ flex: 3 }}>
-                <TextField label={tx("screens:progress.bestLiftsForm.weight", { unit })} accessibilityLabel={(unit === "lb" ? tx("screens:progress.bestLiftsForm.weightInPounds", { label: chosen.label }) : tx("screens:progress.bestLiftsForm.weightInKilograms", { label: chosen.label }))} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={liftErrorIn(errors[lift], unit, row.weight)} {...field(i * 2)} />
+                <TextField label={tx("screens:progress.bestLiftsForm.weight", { unit })} accessibilityLabel={(unit === "lb" ? tx("screens:progress.bestLiftsForm.weightInPounds", { label: chosen.label }) : tx("screens:progress.bestLiftsForm.weightInKilograms", { label: chosen.label }))} value={shown(lift)} onChangeText={(t) => set(lift, "weight", t)} keyboardType="decimal-pad" placeholder={unit} maxLength={6} error={nameZero ? liftErrorIn(errors[lift], unit, row.weight) : liftErrorIn(errors[lift], unit)} {...field(i * 2)} />
               </View>
               <View style={{ flex: 2 }}>
                 <TextField label={tx("screens:progress.bestLiftsForm.reps")} accessibilityLabel={tx("screens:progress.bestLiftsForm.reps2", { label: chosen.label })} value={row.reps} onChangeText={(t) => set(lift, "reps", t)} keyboardType="number-pad" placeholder={minReps === 1 ? tx("screens:progress.bestLiftsForm.n1To10") : tx("screens:progress.bestLiftsForm.repsRange", { min: minReps, max: MAX_REPS_FOR_1RM })} maxLength={2} error={repsErrors[lift]} {...field(i * 2 + 1)} />

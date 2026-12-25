@@ -41,7 +41,7 @@ export function BestLiftsSheet({ known, age, bodyweightKg, saving, onSave }: Pro
     <SheetScreen numberPad title={t("screens:progress.bestLifts.knowYourBestLifts")} subtitle={t("screens:progress.bestLifts.aRecentBestWithinThe")} footer={<Button label={t("screens:progress.bestLifts.save")} onPress={submit} loading={saving} />}>
       <Text tone="muted">{t("screens:progress.bestLifts.theseFillYourMapNow")}</Text>
       {youthNote ? <Text tone="muted">{youthNote}</Text> : null}
-      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setRepsErrors({}); setForm(next); }} errors={errors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(age)} bodyweightKg={bodyweightKg} />
+      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setRepsErrors({}); setForm(next); }} errors={errors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(age)} bodyweightKg={bodyweightKg} nameZero />
     </SheetScreen>
   );
 }

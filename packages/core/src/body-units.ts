@@ -2,7 +2,8 @@
 // stored kg and cm against the same limits, and nothing they decide changes. A separate file, so nothing an edge
 // function bundles changes. Pure.
 import { formatNumber, t } from "./i18n.ts";
-import { METRIC_RANGES, type BodyEntry, type EntryCheck, type MetricId, type TargetCheck } from "./body-metrics.ts";
+import { METRIC_RANGES, type BodyEntry, type EntryCheck, type MetricId, type TargetCheck, type TrendPoint } from "./body-metrics.ts";
+import { dayNumber } from "./days.ts";
 import { CM_PER_IN, formatWeight, formatWeightRange, inWeightUnit, type HeightUnit, type WeightUnit } from "./units.ts";
 
 /**
@@ -25,17 +26,34 @@ const weightOutOfRange = (kg: number | null | undefined) =>
 const STEADY_A_WEEK = 0.05;
 
 /**
- * The Body card's trend line: “Down 0.8 lb a week over the last 4 weeks”, “Up 0.3% a week over the last 4 weeks” or
- * “Steady over the last 4 weeks”. `perWeek` is trendChange's (the smoothed trend over up to 28 days), in kg, % or cm.
- * Down or up in words, never a bare minus, to 0.1 in the member's unit, as the weekly check-in writes its own figure.
- * A change too small to show at 0.1 reads as steady. Display only.
+ * The days trendChange worked its figure out over: from the first to the last reading in its window (the last `days`,
+ * 28 as trendChange's own default). The same readings trendChange picks, so the line can name the real span. trendChange
+ * itself is untouched. 7 to 28 whenever trendChange gives a figure.
  */
-export function bodyTrendLine(metric: MetricId, perWeek: number, units: { weight: WeightUnit; waist: WaistUnit }): string {
+export function trendSpanDays(points: readonly TrendPoint[], today: string, days = 28): number {
+  const end = dayNumber(today);
+  const inWindow = points.filter((p) => dayNumber(p.date) <= end && dayNumber(p.date) >= end - days);
+  if (inWindow.length < 2) return 0;
+  return dayNumber(inWindow[inWindow.length - 1]!.date) - dayNumber(inWindow[0]!.date);
+}
+
+/** A span in whole weeks, at least 1: 7 to 10 days is a week, 11 to 17 is 2 weeks, 25 to 28 is 4. */
+export const trendWeeks = (spanDays: number) => Math.max(1, Math.round(spanDays / 7));
+
+/**
+ * The Body card's trend line: “Trend: down 0.8 lb a week over the last 2 weeks”, “Trend: up 0.3% a week over the last
+ * week” or “Trend: steady over the last 4 weeks”. `perWeek` is trendChange's (the smoothed trend line), in kg, % or cm,
+ * and `spanDays` the days it was worked out over (trendSpanDays), named in whole weeks. “Trend” says it is the line on
+ * the chart, not the weigh-ins the check-in compares. Down or up in words, never a bare minus, to 0.1 in the member's
+ * unit, as the weekly check-in writes its own figure. A change too small to show at 0.1 reads as steady. Display only.
+ */
+export function bodyTrendLine(metric: MetricId, perWeek: number, units: { weight: WeightUnit; waist: WaistUnit }, spanDays: number): string {
+  const count = trendWeeks(spanDays);
   const size = Math.abs(perWeek);
   const shown = metric === "weight" ? Math.abs(inWeightUnit(perWeek, units.weight)) : metric === "waist" && units.waist === "in" ? size / CM_PER_IN : size;
-  if (!Number.isFinite(perWeek) || size < STEADY_A_WEEK || Math.round(shown * 10) === 0) return t("screens:body.trendSteady");
+  if (!Number.isFinite(perWeek) || size < STEADY_A_WEEK || Math.round(shown * 10) === 0) return t("screens:body.trendSteady", { count });
   const change = metric === "weight" ? formatWeight(size, units.weight, 1) : metric === "waist" ? formatWaist(size, units.waist, 1) : t("screens:body.percent", { value: formatNumber(size, { maximumFractionDigits: 1 }) });
-  return t(perWeek < 0 ? "screens:body.trendDown" : "screens:body.trendUp", { change });
+  return t(perWeek < 0 ? "screens:body.trendDown" : "screens:body.trendUp", { change, count });
 }
 
 // ---------------------------------------------------------------- Waist

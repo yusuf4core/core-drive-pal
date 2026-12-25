@@ -8,6 +8,10 @@ import { join } from "node:path";
 const read = (p: string) => readFileSync(join(import.meta.dir, "../src", p), "utf8");
 
 describe("one water total for the day", () => {
+  test("the Hydration core's water input is summed in core", () => {
+    expect(read("data/fuel.ts")).toContain("waterMl: waterTotalMl(s.water ?? []),");
+  });
+
   test.each(["app/log/index.tsx", "app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx", "app/log/water.tsx"])("%s counts glasses and cans through core", (file) => {
     const src = read(file);
     expect(src).toContain("dayHydrationMl(");
@@ -55,8 +59,27 @@ describe("Body metrics through core", () => {
   });
 });
 
-test("the best lifts form passes what was typed, so a 0 is named", () => {
-  expect(read("components/progress/BestLiftsForm.tsx")).toContain("liftErrorIn(errors[lift], unit, row.weight)");
+describe("the best lifts form's 0: named in Progress and Train settings, main's words in onboarding", () => {
+  test("the form names a 0 only with nameZero, and otherwise calls liftErrorIn as main does", () => {
+    const form = read("components/progress/BestLiftsForm.tsx");
+    expect(form).toContain("nameZero = false");
+    expect(form).toContain("error={nameZero ? liftErrorIn(errors[lift], unit, row.weight) : liftErrorIn(errors[lift], unit)}");
+  });
+
+  test.each(["components/progress/BestLiftsSheet.tsx", "app/plan/fine-tune.tsx"])("%s names a 0", (file) => {
+    expect(read(file)).toMatch(/<BestLiftsForm [^\n]*\bnameZero \/>/);
+  });
+
+  test.each(["components/onboarding/steps.tsx", "components/onboarding/question-steps.tsx"])("%s (onboarding) keeps main's words", (file) => {
+    const src = read(file);
+    expect(src).toContain("<BestLiftsForm ");
+    expect(src).not.toContain("nameZero");
+  });
+});
+
+test("the trend names the weeks it was worked out on", () => {
+  expect(read("data/body.ts")).toContain("spanDays: trendSpanDays(points, today)");
+  for (const file of ["app/body/index.tsx", "components/today/BodyCards.tsx"]) expect(read(file)).toContain("trend.spanDays)");
 });
 
 test("Chats never says Squad on its back button", () => {

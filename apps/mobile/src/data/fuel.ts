@@ -24,6 +24,7 @@ import {
   type SavedPlan,
   type Tables,
 } from "@4core/api";
+import { waterTotalMl } from "@4core/core/cores";
 import { localDateKey } from "@4core/core/data";
 import type { FoodItem } from "@4core/core/foods";
 import { liveCores, previousDay, type LiveCores } from "@4core/core/fuel";
@@ -131,7 +132,7 @@ function coresFrom(s: CoreSources, day: string, at?: Date): LiveCores | null {
     profile: userProfileFromRow(s.profile),
     age: ageOn(s.profile.date_of_birth, at ? at.getTime() : Date.now()),
     entries: (s.food ?? []).filter((e) => e.date === day),
-    waterMl: (s.water ?? []).reduce((n, w) => n + w.amount_ml, 0),
+    waterMl: waterTotalMl(s.water ?? []),
     trainingDay: s.plan ? isTrainingDay(s.plan.programme, at ?? new Date(), s.workouts ?? [], currentWeekSetting()) : false,
     // Performance closes once a workout today has at least half its planned working sets. A GPS session short of the
     // plan session counts in part.
