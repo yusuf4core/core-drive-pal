@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 01:01 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 01:39 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,29 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 01:39 UTC: #200 ROUND 10 PUSHED (`6220bb4`), BOTH CONFIRMATIONS RUNNING; STRAVA ROUND 6 PUSHED (`2b600ce`),
+  REVIEW 6 RUNNING.**
+  - **#200 round 10 at `6220bb4`** (comment 8052374081; builder root 7,941, mobile 3,306, typechecks clean, functions
+    263 of 263). A cut is never named as something to undo (only items whose minutes went up are named; a sequence
+    test and a 400-edit property test); timed work at its floor reads “… is already as short as it goes.”; the
+    benchmark line ends “or remove it here and add it to another day.”; both coach lines say “Train, then Edit or
+    switch plan”; the caption reads “At your age, sessions stay within 60 min.”; the Ready card slot holds its height
+    while the member edits and shrinks once scrolled out of view (nothing animates); “That fits now.” is spoken once.
+    No rule change: grid counts identical (plans 612, editorSaved 27486, editorStopped 4258, …), `coach.ts` and
+    `coach-prompt.ts` unchanged, adult fixture and snapshots untouched. Seen on screen by the builder at 16, light and
+    dark, and the adult coach line. The same code reviewer and UX reviewer are confirming.
+  - **Strava round 6 at `2b600ce`** (no PR, nothing deployed; builder root 7,902, functions 434 of 434 on a fresh
+    database, rls 658 of 658, delete-account 6 of 6). `mayClear` is now exactly `sendSettled`: rotation no longer
+    counts; a clear needs its send to be the latest mark, and either the first send since the last clear or 15 quiet
+    minutes since the last mark of any kind. One assumption about Strava remains (it does not act on a request more
+    than 15 minutes late). R16 runs through the real sign-in return and removes nothing. Cost: a token carried over by
+    the migration stays marked until its second refresh (6 to 12 hours after deploy for an active member, about two
+    days for a daily one). The builder names a deploy window (requests still running on main’s old function refresh
+    without marking). Review 6 attacks the argument, must say exactly what the deploy steps have to be, and ends
+    with one judgement for the owner; another hole means no seventh patch, the simpler design is recommended.
+  - Hourly check 01:22 UTC: Meshy session idle, no render; animation-lead held; no new PRs; no lane free. #207 round 3
+    (the weight size on iPhone) is waiting its turn on the local stack. EAS builds 34. Meshy 0. Nothing merged or
+    deployed.
 - **25 Dec 01:01 UTC: #207: CODE CONFIRMATION PASS, UX CONFIRMATION CHANGES NEEDED (THE WEIGHT IS TOO SMALL ON IPHONE),
   ROUND 3 RUNNING; STRAVA REVIEW 5: ONE MORE RACE, ROUND 6 RUNNING.**
   - **#207 at `73866ba`:** code confirmation PASS (comment 8051057792; root 7,805, mobile 3,321, CI pass; kilo output
