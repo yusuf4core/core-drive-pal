@@ -9,7 +9,8 @@ import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { Alert, Platform } from "react-native";
+import { showOptions } from "@/ui/OptionSheet";
 import { queryKeys, useProfile } from "@/data/queries";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
@@ -79,18 +80,19 @@ export function useProfilePhoto() {
       setBusy(false);
     }
   };
-  /** Take, choose or remove: an action sheet on iOS, an alert on Android. */
+  /** Take, choose or remove, then Cancel (ui/OptionSheet.tsx). An Android alert would drop Cancel once Remove is there. */
   const options = () => {
     if (!canPhoto) return Alert.alert(t("screens:lib.profilePhoto.profilePhotos"), t("screens:lib.profilePhoto.photosCanBeAddedFrom", { PHOTOS_MIN_AGE }));
     const has = !!profile?.avatar_path;
-    const choices = [t("screens:lib.profilePhoto.takePhoto"), t("screens:lib.profilePhoto.chooseFromLibrary"), ...(has ? [t("screens:lib.profilePhoto.removePhoto")] : []), t("screens:lib.choose.cancel")];
-    const run = (i: number) => {
-      if (i === 0) void take();
-      if (i === 1) void choose();
-      if (has && i === 2) void remove();
-    };
-    if (Platform.OS === "ios") return ActionSheetIOS.showActionSheetWithOptions({ options: choices, cancelButtonIndex: choices.length - 1, ...(has ? { destructiveButtonIndex: 2 } : {}) }, run);
-    Alert.alert(t("screens:lib.profilePhoto.profilePhoto"), undefined, choices.slice(0, -1).map((text, i) => ({ text, onPress: () => run(i) })).concat({ text: t("screens:lib.profilePhoto.cancel"), onPress: () => undefined }));
+    showOptions({
+      // The iOS sheet had no title; Android's sheet names what it is for.
+      ...(Platform.OS === "ios" ? {} : { title: t("screens:lib.profilePhoto.profilePhoto") }),
+      options: [
+        { label: t("screens:lib.profilePhoto.takePhoto"), onPress: () => void take() },
+        { label: t("screens:lib.profilePhoto.chooseFromLibrary"), onPress: () => void choose() },
+        ...(has ? [{ label: t("screens:lib.profilePhoto.removePhoto"), onPress: () => void remove(), destructive: true }] : []),
+      ],
+    });
   };
   return { busy, options };
 }

@@ -34,7 +34,7 @@ export default function PlansScreen() {
           Alert.alert(t("screens:plan.index.replaceYourOwnPlan"), t("screens:plan.index.aNewPlanIsMade"), [
             { text: t("screens:plan.index.keepMyPlan"), style: "cancel" },
             { text: t("screens:plan.index.replace"), onPress: () => rebuildFromAnswers(true) },
-          ]);
+          ], { cancelable: true });
           return;
         }
         haptic.success();
@@ -71,7 +71,7 @@ export default function PlansScreen() {
           });
         },
       },
-    ]);
+    ], { cancelable: true });
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>

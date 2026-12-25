@@ -49,7 +49,7 @@ function SharedLinks() {
             onError: () => toast(t("links:list.deleteFailed"), "error"),
           }),
       },
-    ]);
+    ], { cancelable: true });
 
   return (
     <Screen header={<Header title={t("links:list.title")} left={<IconButton icon={<ChevronLeft size={24} color={c.text} />} label={t("screens:settings.privacy.back")} onPress={() => router.back()} />} />}>

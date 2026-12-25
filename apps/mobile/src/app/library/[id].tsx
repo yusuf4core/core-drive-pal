@@ -67,7 +67,7 @@ export default function ExerciseScreen() {
             onError: () => toast(t("errors:library.id.couldNotDeleteCheckYour"), "error"),
           }),
       },
-    ]);
+    ], { cancelable: true });
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xxl + insets.bottom }}>

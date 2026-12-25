@@ -12,7 +12,7 @@ import { setsVolume } from "./workout-session.ts";
 import { sharedWithOthers } from "./activity-sources.ts";
 import { activityById } from "./activities.ts";
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
-import { formatDistance as formatDistanceIn, formatTonnage, METRIC, weightValue, type Units, type WeightUnit } from "./units.ts";
+import { formatDistance as formatDistanceIn, formatTonnage, liftWeightValue, METRIC, type Units, type WeightUnit } from "./units.ts";
 import type { CoreId } from "./cores.ts";
 import { leagueTierName, type LeagueTier } from "./game.ts";
 import { gpsKind, trimRouteEnds, type GpsKind } from "./gps-run.ts";
@@ -120,7 +120,7 @@ export function bestSetText(e: LoggedExercise, unit: WeightUnit = "kg"): string 
   if (meta?.unit) return unitAmount(s.reps, meta.unit);
   if (type === "time" || type === "cardio" || type === "intervals") return t("share:shareCards.sec", { reps: s.reps });
   if (type === "bodyweight" || type === "band" || s.weightKg <= 0) return t("share:shareCards.rep", { count: s.reps });
-  const load = isAssistedExercise(meta) ? t("share:shareCards.assist", { weightValue: weightValue(s.weightKg, unit, unit === "lb" ? 1 : 2), unit }) : formatTrackedWeight(s.weightKg, type, false, unit);
+  const load = isAssistedExercise(meta) ? t("share:shareCards.assist", { weightValue: liftWeightValue(s.weightKg, unit), unit }) : formatTrackedWeight(s.weightKg, type, false, unit);
   return t(type === "loaded-time" ? "share:shareCards.loadTimesSeconds" : "share:shareCards.loadTimesReps", { load, reps: s.reps });
 }
 
@@ -153,7 +153,7 @@ export function muscleLine(regions: readonly MuscleRegion[], n = 3): string {
 const tidyPr = (p: string) => p.replace(/(\d)\s*kg\s*[x×]\s*(\d)/g, "$1 kg × $2");
 /** A saved personal best ("80 kg × 8") in the member's weight unit. */
 export const prInUnit = (p: string, unit: WeightUnit) =>
-  unit === "kg" ? tidyPr(p) : tidyPr(p).replace(/(\d+(?:\.\d+)?) kg/g, (_m, kg: string) => t("share:shareCards.lb", { weightValue: weightValue(Number(kg), "lb", 1) }));
+  unit === "kg" ? tidyPr(p) : tidyPr(p).replace(/(\d+(?:\.\d+)?) kg/g, (_m, kg: string) => t("share:shareCards.lb", { weightValue: liftWeightValue(Number(kg), "lb") }));
 
 export const streakText = (days: number) => t("share:shareCards.dayStreak", { days });
 
@@ -228,7 +228,7 @@ export function shareCards({ workout: w, firstName, age, cores, today, streakDay
     prs: w.prs.map((p) => prInUnit(p, units.weight)),
     exercises: list.map((e) => ({ name: e.name, sets: t("share:shareCards.set", { count: working(e).length }), best: bestSetText(e, units.weight) })),
     muscles: { ...muscles, line: muscleLine(muscles.primary.length ? muscles.primary : muscles.secondary) },
-    comparison: describeComparison({ ...w, volumeKg }),
+    comparison: describeComparison({ ...w, volumeKg }, units),
     cores: cores && closed > 0 ? { values: cores, closed, heading: w.date === today ? t("share:shareCards.n4CoresToday") : t("share:shareCards.n4Cores2", { localeDateString: new Date(`${w.date}T12:00:00Z`).toLocaleDateString(locale(), { day: "numeric", month: "long", timeZone: "UTC" }) }), line: closed === 4 ? t("share:shareCards.all4Closed") : t("share:shareCards.of4Closed", { closed }) } : null,
     streakDays,
     // The streak is today's, so the 4 Cores card only shows it with today's rings.

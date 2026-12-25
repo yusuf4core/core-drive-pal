@@ -4,7 +4,7 @@ import { ADVANCED_TERMS, termsShown } from "@4core/core/advanced-training";
 import { androidControlsLine, AUDIO_APPS, musicAppRowNote } from "@4core/core/music-player";
 import { BAR_CHOICES, REST_CHOICES, restLengthText } from "@4core/core/preferences";
 import { router } from "expo-router";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { Alert } from "react-native";
 import { useAge } from "@/data/body";
 import { useActivePlan } from "@/data/queries";
 import { setAdvancedMode, useAdvancedMode } from "@/lib/advanced-mode";
@@ -13,17 +13,15 @@ import { chooseApp, hasMediaControls, hasNotificationAccess, useInstalledApps, u
 import { useMusicProblem } from "@/components/music/MusicPlayer";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { ChevronLeft, Header, IconButton, ListGroup, ListRow, Screen, space, Text, useColours } from "@/ui";
+import { showOptions } from "@/ui/OptionSheet";
 
 
-/** A short list to pick from: the iOS action sheet, or an alert with buttons elsewhere. */
-export function pickFrom<T extends string | number>(title: string, options: readonly T[], label: (o: T) => string, onPick: (o: T) => void) {
-  if (Platform.OS === "ios") {
-    ActionSheetIOS.showActionSheetWithOptions({ title, options: [...options.map(label), t("screens:lib.choose.cancel")], cancelButtonIndex: options.length }, (i) => {
-      if (i < options.length) onPick(options[i]!);
-    });
-    return;
-  }
-  Alert.alert(title, undefined, [...options.map((o) => ({ text: label(o), onPress: () => onPick(o) })), { text: t("screens:settings.training.cancel"), style: "cancel" as const }]);
+/**
+ * A short list to pick from (ui/OptionSheet.tsx): every option, then Cancel. An Android alert would show only 3.
+ * `current` gets a check on Android.
+ */
+export function pickFrom<T extends string | number>(title: string, options: readonly T[], label: (o: T) => string, onPick: (o: T) => void, current?: T) {
+  showOptions({ title, options: options.map((o) => ({ label: label(o), onPress: () => onPick(o), ...(current === undefined ? {} : { selected: o === current }) })) });
 }
 
 export default function TrainingSettingsScreen() {
@@ -47,14 +45,14 @@ export default function TrainingSettingsScreen() {
 
       <ListGroup title={t("screens:settings.training.rest")}>
         <ListRow label={t("screens:settings.training.startRestTimerAfterEach")} toggle={{ value: prefs.autoStartRest, onChange: (v) => setPrefs({ autoStartRest: v }) }} />
-        <ListRow label={t("screens:settings.training.bigLifts")} detail={t("screens:settings.training.squatsPressesRows")} value={restLengthText(prefs.restCompoundSec)} onPress={() => pickFrom(t("screens:settings.training.restAfterBigLifts"), REST_CHOICES, restLengthText, (v) => setPrefs({ restCompoundSec: v }))} />
-        <ListRow label={t("screens:settings.training.smallerLifts")} detail={t("screens:settings.training.curlsRaisesExtensions")} value={restLengthText(prefs.restIsolationSec)} onPress={() => pickFrom(t("screens:settings.training.restAfterSmallerLifts"), REST_CHOICES, restLengthText, (v) => setPrefs({ restIsolationSec: v }))} />
+        <ListRow label={t("screens:settings.training.bigLifts")} detail={t("screens:settings.training.squatsPressesRows")} value={restLengthText(prefs.restCompoundSec)} onPress={() => pickFrom(t("screens:settings.training.restAfterBigLifts"), REST_CHOICES, restLengthText, (v) => setPrefs({ restCompoundSec: v }), prefs.restCompoundSec)} />
+        <ListRow label={t("screens:settings.training.smallerLifts")} detail={t("screens:settings.training.curlsRaisesExtensions")} value={restLengthText(prefs.restIsolationSec)} onPress={() => pickFrom(t("screens:settings.training.restAfterSmallerLifts"), REST_CHOICES, restLengthText, (v) => setPrefs({ restIsolationSec: v }), prefs.restIsolationSec)} />
       </ListGroup>
       <Text variant="caption" tone="muted" style={{ paddingHorizontal: space.xs }}>{t("screens:settings.training.forExercisesYouAddIn")}</Text>
 
       <ListGroup title={t("screens:settings.training.sets")}>
         <ListRow label={t("screens:settings.training.warmUpSets")} detail={t("screens:settings.training.oneLighterSetBeforeHeavy")} toggle={{ value: prefs.warmupSets, onChange: (v) => setPrefs({ warmupSets: v }) }} />
-        <ListRow label={t("screens:settings.training.barbell")} detail={t("screens:settings.training.forThePlatesOnEach")} value={`${prefs.barWeight} ${unit}`} onPress={() => pickFrom(t("screens:settings.training.barbellWeight"), BAR_CHOICES[unit], (b) => `${b} ${unit}`, (b) => setPrefs({ barWeight: b }))} />
+        <ListRow label={t("screens:settings.training.barbell")} detail={t("screens:settings.training.forThePlatesOnEach")} value={`${prefs.barWeight} ${unit}`} onPress={() => pickFrom(t("screens:settings.training.barbellWeight"), BAR_CHOICES[unit], (b) => `${b} ${unit}`, (b) => setPrefs({ barWeight: b }), prefs.barWeight)} />
       </ListGroup>
 
       <ListGroup title={t("screens:settings.training.musicApp")}>

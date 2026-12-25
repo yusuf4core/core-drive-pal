@@ -99,7 +99,7 @@ function Session({ id, code }: { id: string; code: string }) {
     Alert.alert(me?.host ? t("screens:together.index.endTheSession") : t("screens:together.index.leaveTheSession"), me?.host ? t("screens:together.index.itEndsForEveryoneWorkouts") : t("screens:together.index.yourWorkoutIsKept"), [
       { text: t("screens:together.index.cancel"), style: "cancel" },
       { text: me?.host ? t("screens:together.index.end") : t("screens:together.index.leave"), style: "destructive", onPress: () => leave.mutate({ sessionId: id, endForAll: me?.host ?? false }, { onSuccess: () => router.back(), onError: () => toast(t("errors:together.index.couldnTDoThatTry"), "error") }) },
-    ]);
+    ], { cancelable: true });
   return (
     <SheetScreen title={t("screens:together.index.trainTogether")} footer={<Button label={act?.track === "sets" ? t("screens:together.index.startMyWorkout") : t("screens:together.index.startMy", { value: act?.label.toLowerCase() ?? t("screens:together.index.startMyFallback") })} onPress={startMine} />}>
       <TogetherCode code={code} />

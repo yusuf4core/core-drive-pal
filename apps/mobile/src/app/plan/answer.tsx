@@ -76,7 +76,7 @@ export default function AnswerScreen() {
         Alert.alert(t("screens:plan.answer.replaceYourOwnPlan"), t("screens:plan.answer.aNewPlanIsMade"), [
           { text: t("screens:plan.answer.cancel"), style: "cancel" },
           { text: t("screens:plan.answer.replace"), onPress: () => void save(true) },
-        ]);
+        ], { cancelable: true });
         return;
       }
       haptic.success();
