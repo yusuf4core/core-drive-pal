@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `c490b3f`** (#219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `ff73ef2`** (the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:27 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 18:32 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,15 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 18:32 UTC: OWNER’S LIST UPDATED ON MAIN (#226 merged at 18:31 UTC, main is `ff73ef2`).** `WAITING_FOR_YUSUF.md`
+  only: #219 merged (the logger; Start set becomes Done in place); a new question (x), eight badges in the Badges
+  list that nothing in production awards (hide them until they can be earned, or build what awards them?):
+  twenty-four questions now; one more point for the owner and the safeguarding lead (the eating-support check
+  misses the sentence with a word between the verb and “for”; the lead recommends allowing “anything”, “any food”
+  and “a meal”; not changed); #225 and #227 in progress; the third scripted Android sign-in slip; about 212 cloud
+  minutes. Docs review: changes needed (8073410483), then pass (8073504905). Merged by the lead.
+  - After the merge: #205 (`9de2f1a`), #206 (`6cd40ac`) and #200 (`56cd2df`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `ff73ef2` is running (one document changed).
 - **25 Dec 18:27 UTC: #227 open and in review (logger leftovers); #225’s round 2 pushed; owner’s list update 6 (#226) in
   review.**
   - **#227 “Logger leftovers”** (`7553f12`, opened 18:25 UTC, JavaScript only): all eight items. Train shows “3 × 6 to
