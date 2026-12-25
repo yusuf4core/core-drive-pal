@@ -9,7 +9,7 @@
 // deleted at the end. The rule itself is packages/core/src/strava-deauthorise.ts.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { TEST_DATA } from "@4core/core/moderation";
-import { ACTIVITY, CHECKS_PER_HOUR, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, REMOVALS_PER_HOUR, WEBHOOK_ANSWER_MS } from "@4core/core/strava-deauthorise";
+import { ACTIVITY, CHECKS_PER_HOUR, MISSED_PER_MEMBER, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, REMOVALS_PER_HOUR, WEBHOOK_ANSWER_MS } from "@4core/core/strava-deauthorise";
 import { functionsFetch } from "./local-functions";
 import { subscription } from "./strava-disconnect";
 
@@ -673,6 +673,54 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
       }
       const s = await state(m);
       check("Strava refresh token changed by code that does not mark: the mark is kept, and nothing is removed", kept && !!s.conn && s.strava === 5 && s.own === 1 && !!s.tokens, { kept, s });
+    }
+
+    // 29. The fourth review's R14. A connected member with an unmarked token taps Connect again; the code exchange makes
+    // Strava drop the refresh token we hold, and its answer never reaches us. The callback marked the held token before
+    // it sent the code, so the dead token is marked: a forged event and two sweeps remove nothing.
+    {
+      const m = await member("exchange-lost");
+      const owner = athlete();
+      const r1 = await rotating(m);
+      await seed(m, owner, { access: `live-old-${run}`, refresh: r1 });
+      const wasUnsure = await unsure(m);
+      const st = `fn-cb-${crypto.randomUUID()}`;
+      const s0 = await admin.from("oauth_states").insert({ state: st, user_id: m, provider: "strava" });
+      if (s0.error) throw new Error(s0.error.message);
+      const q = new URLSearchParams({ state: st, code: `rotating-lost-${crypto.randomUUID()}`, scope: "read,activity:read_all" });
+      const back = await functionsFetch(`${url}/functions/v1/connections/callback/strava?${q}`, { redirect: "manual" });
+      const location = back.headers.get("location") ?? "";
+      const afterExchange = await state(m);
+      const dead = !(await isCurrent(m, afterExchange.tokens?.refresh_token));
+      const marked = await unsure(m);
+      check("Strava code exchange lost after Strava dropped our refresh token: back to the app with an error, the held token kept and marked",
+        !wasUnsure && back.status === 302 && location.includes("result=error") && afterExchange.tokens?.refresh_token === r1 && dead && marked, { wasUnsure, status: back.status, location, afterExchange, dead, marked });
+      await admin.from("health_tokens").update({ expires_at: hourAgo() }).eq("user_id", m).eq("provider", "strava");
+      await deauthorise(owner);
+      await settle(m, (s) => s.conn?.status === "needs_reconnect" || checked(s), 20_000);
+      if (sweepSecret) {
+        for (let i = 0; i < 2; i++) {
+          await due(m);
+          await sweepFor(m);
+        }
+      }
+      const s = await state(m);
+      check("Strava code exchange lost after Strava dropped our refresh token: a forged event and two sweeps remove nothing", !!s.conn && s.conn.last_error !== DEAUTHORISED && s.strava === 5 && s.own === 1 && !!s.tokens, s);
+    }
+
+    // 30. The queue of missed activity events holds at most MISSED_PER_MEMBER a member, even with events at once.
+    {
+      const m = await member("queue-cap");
+      const seeded = await seed(m, athlete(), { access: `live-${run}`, refresh: `live-${run}` });
+      const ids = Array.from({ length: MISSED_PER_MEMBER + 15 }, (_, i) => String(8_300_000 + i));
+      const answers = await Promise.all(ids.map((id) => admin.rpc("strava_queue_missed", { p_connection: seeded.connection, p_activity: id, p_limit: MISSED_PER_MEMBER })));
+      const taken = answers.filter((a) => a.data === true).length;
+      const errors = answers.filter((a) => a.error).map((a) => a.error?.message);
+      const held = ((await admin.from("strava_missed_activities").select("activity_id").eq("connection_id", seeded.connection)).data ?? []).map((r) => r.activity_id as string);
+      const repeat = await admin.rpc("strava_queue_missed", { p_connection: seeded.connection, p_activity: held[0] ?? "", p_limit: MISSED_PER_MEMBER });
+      const heldAfter = (await admin.from("strava_missed_activities").select("activity_id", { count: "exact", head: true }).eq("connection_id", seeded.connection)).count;
+      check(`Strava missed-event queue: ${ids.length} at once, exactly ${MISSED_PER_MEMBER} held, a repeat of a held one is on the queue and takes no room`,
+        errors.length === 0 && taken === MISSED_PER_MEMBER && held.length === MISSED_PER_MEMBER && repeat.data === true && heldAfter === MISSED_PER_MEMBER, { taken, errors, held: held.length, repeat: repeat.data, heldAfter });
     }
   } finally {
     for (const id of users) await admin.auth.admin.deleteUser(id).catch(() => {});

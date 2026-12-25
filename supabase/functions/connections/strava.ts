@@ -2,6 +2,10 @@
 // belongs to and never goes to an AI provider (packages/core/src/activity-sources.ts, PRIVATE_SOURCES).
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { stravaKind, type ImportedActivity } from "../../../packages/core/src/activity-sources.ts";
+import { STRAVA_CALL_TIMEOUT_MS } from "../../../packages/core/src/strava-deauthorise.ts";
+
+/** Every call to Strava gives up after this long (no answer), so a run's time is bounded. */
+const CALL_TIMEOUT_MS = STRAVA_CALL_TIMEOUT_MS;
 
 const API = "https://www.strava.com/api/v3";
 
@@ -38,6 +42,7 @@ async function tokenCall(body: Record<string, string>): Promise<StravaTokens> {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: clientId(), client_secret: Deno.env.get("STRAVA_CLIENT_SECRET") ?? "", ...body }),
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j.access_token) throw new StravaTokenError(res.status);
@@ -50,12 +55,17 @@ async function tokenCall(body: Record<string, string>): Promise<StravaTokens> {
   };
 }
 
-export const exchangeCode = (code: string) => tokenCall({ code, grant_type: "authorization_code" });
+/**
+ * The sign-in return's code exchange. It may make Strava stop accepting the member's stored refresh token, so the
+ * caller marks that token first (callback in index.ts). A test account's fake code goes to the fake Strava.
+ */
+export const exchangeCode = (code: string, fake: Fake = null): Promise<StravaTokens> =>
+  faked(fake, code) ? fakeExchange(fake, code) : tokenCall({ code, grant_type: "authorization_code" });
 // A refresh goes only through refreshAnswer below, read by liveToken in core: one place for every refresh.
 
 /** Removes 4Core's access at Strava. Best effort. */
 export async function deauthorize(accessToken: string): Promise<void> {
-  await fetch("https://www.strava.com/oauth/deauthorize", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => undefined);
+  await fetch("https://www.strava.com/oauth/deauthorize", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) }).catch(() => undefined);
 }
 
 /** Strava has no such activity for this member (deleted, or never theirs): a 404 or 403 on a read. */
@@ -128,7 +138,7 @@ async function get<T>(token: string, path: string, fake: Fake = null): Promise<T
     // The fake holds no activities; one asked for by id is a kind 4Core does not import.
     return (path.startsWith("/athlete/activities") ? [] : { id: Number(path.split("/").pop()), sport_type: "Yoga", start_date: new Date().toISOString() }) as T;
   }
-  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
   if (res.status === 401) throw new StravaTokenError(401);
   if (res.status === 404 || res.status === 403) throw new StravaMissingError();
   if (!res.ok) throw new Error(`Strava ${path.split("?")[0]}: ${res.status}`);
@@ -153,8 +163,6 @@ export const activity = (token: string, id: string, fake: Fake = null) => get<St
 // Raw answers for packages/core/src/strava-deauthorise.ts (liveToken, probeStravaAccess), which decides what they
 // mean. Never throw: no answer is status 0. The body is Strava's JSON error (its message and faults only), or
 // undefined when the answer was not JSON.
-
-const CALL_TIMEOUT_MS = 8_000;
 
 type RawTokens = { accessToken: string; refreshToken: string | null; expiresAt: number | null };
 export type RefreshRaw = { status: number; body?: unknown; tokens?: RawTokens };
@@ -260,12 +268,28 @@ async function fakeStrava(fake: NonNullable<Fake>, kind: "refresh" | "read", tok
   return { status: 200 };
 }
 
+/**
+ * The fake Strava's code exchange, for test accounts. "rotating-lost" stands for the case the token mark guards: Strava
+ * issues a new grant, so the member's current fake refresh token stops working at once, and the answer never reaches
+ * us. Any other fake code is refused, as Strava refuses a used or unknown code.
+ */
+async function fakeExchange(fake: NonNullable<Fake>, code: string): Promise<StravaTokens> {
+  if (code.startsWith("rotating-lost")) {
+    const dropped = await fake.admin.from("oauth_states").delete().like("state", "fake-strava:%").eq("user_id", fake.userId);
+    if (dropped.error) throw new StravaTokenError(0);
+    await fake.admin.from("oauth_states").insert({ state: `fake-strava:rotating-${crypto.randomUUID()}`, user_id: fake.userId, provider: "strava" });
+    throw new StravaTokenError(0);
+  }
+  throw new StravaTokenError(400);
+}
+
 /** Starts Strava's webhook for the app. Uses the client secret from the function's own settings. */
 export async function subscribe(callbackUrl: string, verifyToken: string): Promise<{ id?: number; error?: string }> {
   const res = await fetch(`${API}/push_subscriptions`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ client_id: clientId(), client_secret: Deno.env.get("STRAVA_CLIENT_SECRET") ?? "", callback_url: callbackUrl, verify_token: verifyToken }),
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
   });
   const j = await res.json().catch(() => ({}));
   return res.ok ? { id: j.id } : { error: JSON.stringify(j).slice(0, 300) };

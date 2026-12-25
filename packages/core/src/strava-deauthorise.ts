@@ -18,9 +18,13 @@
 //    once it has handed out a new one; if that answer never reaches us, or our save of it fails, or the run stops
 //    first, the stored token is dead at Strava exactly as a revoked grant's is. So every refresh marks the token as
 //    sent before it goes (the token row's refresh_unsure_at). The invariant: the stored refresh token is unmarked only
-//    if every refresh of ours that sent it has finished with its answer read and acted on. So only a saved new pair
-//    that no other send of ours can still undo (mayClear), or Strava's refusal of the token's first send since the mark
-//    was last cleared, clears it; nothing else does, not a sign-in and not a database trigger. A refusal while it is
+//    if every call of ours that could change whether Strava accepts it (a refresh that sent it, or a sign-in's code
+//    exchange for the same member) has finished with its answer read and acted on. So a refresh marks the token before
+//    it goes, the sign-in return marks it before it sends the code (and sends nothing if it cannot), and only a saved
+//    new pair that no other send of ours can still undo (mayClear), or Strava's refusal of the token's first send since
+//    the mark was last cleared, clears it; nothing else does, not a sign-in and not a database trigger. The other calls
+//    to Strava (reads with an access token, the app's webhook subscription) cannot change it, and the deauthorise on a
+//    member's disconnect ends their grant on purpose, on a path that deletes the data, tokens and connection. A refusal while it is
 //    marked is "refused_unsure": never a removal; the member is asked to reconnect, and the sweep stops asking.
 //
 // The connection carries the state in last_error, and deauthorise_after says from when the sweep may look at it.
@@ -139,6 +143,8 @@ export const SWEEP_BATCH = 25;
  * A run stopped anyway is safe: the claim's lease and the token's refresh mark both hold.
  */
 export const SWEEP_TIME_MS = 45_000;
+/** Every call to Strava (token, reads, deauthorise, subscriptions) gives up after this long with no answer. */
+export const STRAVA_CALL_TIMEOUT_MS = 8_000;
 /** Every webhook POST is answered no sooner than this, dropped or accepted, so the timing tells nothing. */
 export const WEBHOOK_ANSWER_MS = 1_000;
 
@@ -268,9 +274,10 @@ export type Sent = Exclude<Sending, { kind: "changed" }>;
 /**
  * The stored tokens for one connection, and the service's refresh.
  *
- * The refresh mark keeps one invariant: the stored refresh token is unmarked only if every refresh of ours that sent it
- * has finished with its answer read and acted on, so that if the service stops accepting it, that is not because of
- * anything we sent. Only swap (with `clear`) and refusedFirst clear it, each under that condition; every other write
+ * The refresh mark keeps one invariant: the stored refresh token is unmarked only if every call of ours that could
+ * change whether the service accepts it (a refresh that sent it, or a sign-in's code exchange, which the connections
+ * function marks before it sends) has finished with its answer read and acted on, so that if the service stops
+ * accepting it, that is not because of anything we sent. Only swap (with `clear`) and refusedFirst clear it, each under that condition; every other write
  * to the token row sets the mark or leaves it as it is.
  */
 export type TokenStore = {

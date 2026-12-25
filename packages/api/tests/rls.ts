@@ -252,6 +252,9 @@ async function main() {
   const missedDelete = await a.client.from("strava_missed_activities").delete().eq("connection_id", missedConn).select("activity_id");
   const missedKept = (await admin.from("strava_missed_activities").select("activity_id").eq("connection_id", missedConn)).data ?? [];
   record("strava_missed_activities", "a member cannot take from the queue", (missedDelete.error !== null || (missedDelete.data ?? []).length === 0) && missedKept.length === 1, missedDelete.error?.message ?? "delete allowed");
+  const missedRpc = await a.client.rpc("strava_queue_missed", { p_connection: missedConn, p_activity: "555555555", p_limit: 30 });
+  const missedAfterRpc = (await admin.from("strava_missed_activities").select("activity_id").eq("connection_id", missedConn)).data ?? [];
+  record("strava_missed_activities", "a member cannot queue through strava_queue_missed", missedRpc.error !== null && missedAfterRpc.length === 1, missedRpc.error?.message ?? "strava_queue_missed allowed");
   await admin.from("strava_missed_activities").delete().eq("connection_id", missedConn);
   const stateWrite = await a.client.from("oauth_states").insert({ state: `rls-state-${run}-${"x".repeat(32)}`, user_id: a.id, provider: "strava" }).select("state");
   record("oauth_states", "a member cannot write sign-in states", stateWrite.error !== null || (stateWrite.data ?? []).length === 0, stateWrite.error?.message ?? "insert allowed");

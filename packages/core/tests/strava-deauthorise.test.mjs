@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  ACTIVITY, CATCH_UP, CATCH_UP_TRIES, catchUpAfter, limitsWorstCase, mayClear, MISSED_PER_MEMBER, SEND_SETTLED_MS, sendSettled, SWEEP_TIME_MS, BRAKE_HOLD_MS, budgetPool, CALLS_PER_CHECK, CHECKS_PER_HOUR, REFRESHES_PER_CALL, SWEEP_ORDER, UNSURE_SETTLE_MS, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
+  ACTIVITY, CATCH_UP, CATCH_UP_TRIES, catchUpAfter, limitsWorstCase, mayClear, MISSED_PER_MEMBER, SEND_SETTLED_MS, sendSettled, STRAVA_CALL_TIMEOUT_MS, SWEEP_TIME_MS, BRAKE_HOLD_MS, budgetPool, CALLS_PER_CHECK, CHECKS_PER_HOUR, REFRESHES_PER_CALL, SWEEP_ORDER, UNSURE_SETTLE_MS, CLAIM_LEASE_MS, DEAUTHORISE_CHECK, DEAUTHORISE_RECHECK, DEAUTHORISE_REFUSED, DEAUTHORISED, deauthoriseStep, fromOurSubscription,
   isDeauthoriseEvent, liveToken, nextStep, pendingMark, probeStravaAccess, probeVerdict, RECHECK_AFTER_MS, REFRESH_SETTLE_MS, REFUSAL_GAP_MS, removalMark, REMOVALS_PER_HOUR, RETRY_AFTER_MS,
   sameText, statusPatch, stravaAnswerMeaning, subscriptionHealth, SWEEP_BATCH, sweepStep, WEBHOOK_ANSWER_MS,
 } from "../src/strava-deauthorise.ts";
@@ -438,7 +438,7 @@ describe("Strava tokens: a refresh token we may have used up ourselves is never 
     };
     expect(await liveToken(w.store, NOW)).toEqual({ kind: "ok", accessToken: "a-new-1" });
     expect(waits).toEqual([REFRESH_SETTLE_MS, UNSURE_SETTLE_MS - REFRESH_SETTLE_MS]);
-    expect(UNSURE_SETTLE_MS).toBeGreaterThan(8_000);
+    expect(UNSURE_SETTLE_MS).toBeGreaterThan(STRAVA_CALL_TIMEOUT_MS);
   });
 
   test("the second of two refreshers, refused after the first stopped without saving: refused_unsure", async () => {
@@ -821,9 +821,14 @@ describe("Strava deauthorise: limits on checks, and who counts", () => {
     expect(catchUpAfter("unreachable", CATCH_UP_TRIES - 1)).toBe("drop");
   });
 
-  test("the sweep stops starting work well inside pg_net's 120 s, even if its last check takes the worst time", () => {
-    const worstCheck = CALLS_PER_CHECK * 8_000 + 2 * UNSURE_SETTLE_MS;
+  test("the sweep stops starting work well inside pg_net's 120 s, even if its last check or catch-up read takes the worst time", () => {
+    // Every Strava call has the timeout (a source pin in strava-disconnect.test.mjs), so each step is bounded.
+    const worstCheck = CALLS_PER_CHECK * STRAVA_CALL_TIMEOUT_MS + 2 * UNSURE_SETTLE_MS;
+    // A catch-up read: the access token (up to REFRESHES_PER_CALL refreshes and their settle waits), then one read.
+    const worstRead = (REFRESHES_PER_CALL + 1) * STRAVA_CALL_TIMEOUT_MS + 2 * UNSURE_SETTLE_MS;
+    expect(STRAVA_CALL_TIMEOUT_MS).toBe(8_000);
     expect(SWEEP_TIME_MS + worstCheck).toBeLessThan(120_000);
+    expect(SWEEP_TIME_MS + worstRead).toBeLessThan(120_000);
   });
 
   test("the sweep takes second refusals before first checks and rechecks, so a flood of forged marks cannot hold them up", () => {

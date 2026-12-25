@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { DELETE_BATCH, inBatches, stravaDisconnectIds } from "../src/activity-sources.ts";
 
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -229,6 +230,88 @@ describe("Strava disconnect: the edge function", () => {
     expect(body(index, "async function sweep(")).toContain("await catchUp(admin, { users: opts.users, until })");
     // The sweep takes marks in SWEEP_ORDER.
     expect(body(index, "async function sweep(")).toContain("for (const mark of SWEEP_ORDER)");
+  });
+
+  // A tripwire, not a proof: it reads the source, so a write it cannot recognise (built from strings, or through a
+  // client it does not know) gets past it. What it does catch: any write of the three mark columns anywhere in the back
+  // end (every edge function, every migration, the api package's scripts), in any spacing or case, as an
+  // object key, a JSON key, an assignment or SQL, and any value written to refresh_unsure_at other than the two we know.
+  test("the refresh mark is written only by the connections function, and cleared only in swap and refusedFirst", () => {
+    const root = new URL("../../../", import.meta.url).pathname;
+    const files = [];
+    const walk = (dir) => {
+      for (const name of readdirSync(dir)) {
+        if (name === "node_modules" || name.startsWith(".")) continue;
+        const p = join(dir, name);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(ts|tsx|mjs|js|sql|json|toml)$/.test(name)) files.push(p);
+      }
+    };
+    // Not packages/api/src: its generated database types name the columns with their types.
+    for (const dir of ["supabase", "packages/api/scripts"]) walk(join(root, dir));
+    expect(files.some((f) => f.endsWith("supabase/functions/connections/index.ts"))).toBe(true);
+    expect(files.filter((f) => f.includes("supabase/migrations/")).length).toBeGreaterThan(50);
+    const uncommented = (text) => text.split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*\*|--)/.test(l)).join("\n");
+    const write = /\brefresh_(unsure_at|attempt|sent_at)\b["'`]?\]?\s*(:=|:|=(?!=))\s*([^,;}\s)]+)/gi;
+    const writes = [];
+    for (const f of files) {
+      for (const m of uncommented(readFileSync(f, "utf8")).matchAll(write)) writes.push({ file: f.slice(root.length), column: m[1].toLowerCase(), value: m[3], at: m.index });
+    }
+    // Only the connections function writes the columns (the migration only adds them, with the mark as the default).
+    expect([...new Set(writes.map((w) => w.file))]).toEqual(["supabase/functions/connections/index.ts"]);
+    // refresh_unsure_at is only ever set to the time of a send (`at`) or cleared (null): no constant, no other value.
+    const unsureValues = writes.filter((w) => w.column === "unsure_at").map((w) => w.value.toLowerCase());
+    expect([...new Set(unsureValues)].sort()).toEqual(["at", "null"]);
+    // Exactly two clears of each column, and both inside swap (with clear) and refusedFirst.
+    const code = uncommented(index);
+    const swapAt = [code.indexOf("async swap("), code.indexOf("async replaceSpent(")];
+    const refusedAt = [code.indexOf("async refusedFirst("), code.indexOf("}", code.indexOf(".eq(\"refresh_attempt\", attempt)", code.indexOf("async refusedFirst(")))];
+    for (const column of ["unsure_at", "attempt", "sent_at"]) {
+      const clears = writes.filter((w) => w.column === column && w.value.toLowerCase() === "null");
+      expect(clears.length).toBe(2);
+      expect(clears.filter((w) => w.at > swapAt[0] && w.at < swapAt[1]).length).toBe(1);
+      expect(clears.filter((w) => w.at > refusedAt[0] && w.at < refusedAt[1]).length).toBe(1);
+    }
+    // The pattern itself catches the shapes a review named.
+    const probe = (s) => [...s.matchAll(write)].length;
+    expect(probe("{ refresh_unsure_at:null }")).toBe(1);
+    expect(probe("{ REFRESH_UNSURE_AT : NONE }")).toBe(1);
+    expect(probe("update public.health_tokens set refresh_unsure_at = NULL;")).toBe(1);
+    expect(probe("new.refresh_unsure_at := null;")).toBe(1);
+    expect(probe(`{ "refresh_unsure_at": null }`)).toBe(1);
+    expect(probe(`row["refresh_unsure_at"] = null`)).toBe(1);
+    expect(probe(`.is("refresh_unsure_at", null)`)).toBe(0);
+  });
+
+  test("the sign-in return marks the held Strava token before it sends the code, and sends nothing if it cannot", () => {
+    const cb = body(index, "async function callback(");
+    expect(cb.indexOf("await markBeforeExchange(admin, userId);")).toBeGreaterThan(-1);
+    expect(cb.indexOf("await markBeforeExchange(admin, userId);")).toBeLessThan(cb.indexOf("strava.exchangeCode("));
+    const mark = body(index, "async function markBeforeExchange(");
+    expect(mark).toContain(`.update(refreshMarked()).eq("user_id", userId).eq("provider", "strava")`);
+    expect(mark).toContain("if (error) throw new Error(error.message);");
+    // The function's only code exchange with Strava is this one.
+    expect(index.match(/strava\.exchangeCode\(/g)?.length).toBe(1);
+  });
+
+  test("the queue of missed activity events is capped in one locked database call", () => {
+    expect(body(index, "async function queueMissed(")).toContain(`admin.rpc("strava_queue_missed", { p_connection: connectionId, p_activity: id, p_limit: MISSED_PER_MEMBER })`);
+    expect(body(index, "async function queueMissed(")).not.toContain(`from("strava_missed_activities")`);
+    const fn = sql.slice(sql.indexOf("create function public.strava_queue_missed("), sql.indexOf("$$;", sql.indexOf("create function public.strava_queue_missed(")));
+    expect(fn.indexOf("pg_advisory_xact_lock(")).toBeGreaterThan(-1);
+    expect(fn.indexOf("pg_advisory_xact_lock(")).toBeLessThan(fn.indexOf("count(*)"));
+    expect(sql).toContain("revoke all on function public.strava_queue_missed(uuid, text, integer) from public, anon, authenticated;");
+    expect(sql).toContain("grant execute on function public.strava_queue_missed(uuid, text, integer) to service_role;");
+  });
+
+  test("every call to Strava gives up after the same timeout", () => {
+    const strava = readFileSync(new URL("../../../supabase/functions/connections/strava.ts", import.meta.url), "utf8");
+    const calls = [...strava.matchAll(/await fetch\(/g)].map((m) => strava.slice(m.index, strava.indexOf(");", m.index) + 2));
+    expect(calls.length).toBe(7);
+    for (const call of calls) expect(call).toContain("signal: AbortSignal.timeout(CALL_TIMEOUT_MS)");
+    expect(strava).toContain("const CALL_TIMEOUT_MS = STRAVA_CALL_TIMEOUT_MS;");
+    // No other file in the back end calls Strava.
+    expect(index).not.toMatch(/strava\.com/);
   });
 
   test("the budget and the brake live in the database, counted per pool, server only", () => {

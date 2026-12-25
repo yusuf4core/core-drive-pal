@@ -1,6 +1,6 @@
 -- Strava deauthorise: when the sweep may look at a mark, a refresh mark on the tokens, the removal in one fenced
 -- transaction, a budget for checks, activity reads and removals, a queue of activity events past those limits, and an
--- hourly sweep. Additive: four columns, two server-only tables, three functions and one cron job. The only change to
+-- hourly sweep. Additive: four columns, two server-only tables, four functions and one cron job. The only change to
 -- existing rows: every stored token gets the refresh mark (the new column's default).
 --
 -- The connections edge function marks a member's Strava connection (last_error) when a deauthorise event arrives:
@@ -15,7 +15,8 @@ alter table public.health_connections add column deauthorise_after timestamptz;
 -- 1b. The refresh mark. Strava invalidates a refresh token once it has handed out a new one, so if that answer never
 --     reaches us (a timeout, a body we cannot read), our save of it fails, or the run stops first, the stored token is
 --     dead at Strava exactly as a revoked grant's is. Before every refresh the connections function sets
---     refresh_unsure_at (if clear), refresh_attempt (this send) and refresh_sent_at (when). The mark is unset only if
+--     refresh_unsure_at (if clear), refresh_attempt (this send) and refresh_sent_at (when), and the sign-in return sets
+--     all three before it sends a code to Strava (a new grant may end the one we hold). The mark is unset only if
 --     every refresh of ours that sent the stored token has finished with its answer acted on, so only the function
 --     clears it, and only on a saved pair no other send can undo or on a refusal of the token's first send. Nothing
 --     else clears it: there is no trigger, a sign-in sets it, and every new row starts with it set (the default), so
@@ -131,8 +132,9 @@ grant execute on function public.strava_deauthorise_allow(text, text, integer, i
 
 -- 3b. Activity events that read nothing because a limit was reached, kept to be read later by the hourly sweep (or
 --     taken off by the member's own sync when it brings the activity in). One row per activity, so repeats of one id
---     take no more room; the function keeps at most 30 for a member. Server only: no policies, no grants to members.
---     Holds only Strava's activity id, the connection's id, a time and a count of tries; goes with the connection.
+--     take no more room; strava_queue_missed below keeps at most p_limit (30) for a member. Server only: no policies,
+--     no grants to members. Holds only Strava's activity id, the connection's id, a time and a count of tries; goes
+--     with the connection.
 create table public.strava_missed_activities (
   connection_id uuid not null references public.health_connections (id) on delete cascade,
   activity_id text not null check (activity_id ~ '^[0-9]{1,20}$'),
@@ -143,6 +145,26 @@ create table public.strava_missed_activities (
 create index strava_missed_activities_at on public.strava_missed_activities (at);
 alter table public.strava_missed_activities enable row level security;
 revoke all on public.strava_missed_activities from public, anon, authenticated;
+
+-- Queues one activity for a connection, unless it already holds p_limit. One caller at a time per connection, so
+-- events at once can never pass the limit. Returns whether the activity is on the queue (a repeat already is).
+create function public.strava_queue_missed(p_connection uuid, p_activity text, p_limit integer)
+returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('strava_missed:' || p_connection::text, 0));
+  if exists (select 1 from public.strava_missed_activities m where m.connection_id = p_connection and m.activity_id = p_activity) then
+    return true;
+  end if;
+  if (select count(*) from public.strava_missed_activities m where m.connection_id = p_connection) >= p_limit then
+    return false;
+  end if;
+  insert into public.strava_missed_activities (connection_id, activity_id) values (p_connection, p_activity);
+  return true;
+end;
+$$;
+revoke all on function public.strava_queue_missed(uuid, text, integer) from public, anon, authenticated;
+grant execute on function public.strava_queue_missed(uuid, text, integer) to service_role;
 
 -- 4. Every hour, pg_cron asks the connections function to sweep marked Strava connections, but only when one is due
 --    (deauthorise_after passed, or none). The address and the shared secret are in Vault, put there by

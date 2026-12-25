@@ -84,6 +84,12 @@ function refreshMarked() {
   return { refresh_unsure_at: at, refresh_attempt: crypto.randomUUID(), refresh_sent_at: at };
 }
 
+/** Marks the member's held Strava token (if there is one) before a call that may change what Strava accepts. Throws if it could not. */
+async function markBeforeExchange(admin: Admin, userId: string) {
+  const { error } = await admin.from("health_tokens").update(refreshMarked()).eq("user_id", userId).eq("provider", "strava");
+  if (error) throw new Error(error.message);
+}
+
 class LostError extends Error {}
 
 /** Whether the member is a test account, and the rate pool a test names (strava.ts sends its fake tokens to the fake Strava). */
@@ -328,7 +334,13 @@ async function callback(admin: Admin, provider: Remote, url: URL): Promise<Respo
       // A removal Strava asked for that has not finished is finished first, so a new connection never keeps old data.
       // If that fails, the member goes back to the app with a plain error and connects again later.
       await finishDeauthorise(admin, userId);
-      const t = await strava.exchangeCode(code);
+      // The code exchange is a call of ours that may make Strava stop accepting the refresh token we hold (a new grant
+      // for an athlete who already granted access is not documented). So the held token is marked first, as taint
+      // does, and if that write fails the code is never sent. A failure after the exchange then leaves a marked token,
+      // whose refusal is only unsure, never a removal.
+      await markBeforeExchange(admin, userId);
+      const ctx = await testContext(admin, userId);
+      const t = await strava.exchangeCode(code, ctx.test ? { admin, userId } : null);
       // The connection first: it clears any mark, so a removal still running elsewhere (strava_finish_removal deletes
       // only while the mark is there, with the row locked) can no longer take the new tokens or data. A deauthorise
       // check that finds no tokens in the moment before they are saved only waits: a connected connection with no
@@ -640,14 +652,15 @@ async function unqueue(admin: Admin, connectionId: string, ids: string[]) {
   if (error) throw new Error(error.message);
 }
 
-/** Queues an activity event that read nothing (a limit was reached), for the sweep to read later. At most MISSED_PER_MEMBER a member. */
+/**
+ * Queues an activity event that read nothing (a limit was reached), for the sweep to read later. At most
+ * MISSED_PER_MEMBER a member, counted and written in one database call (strava_queue_missed), so events at once cannot
+ * pass it.
+ */
 async function queueMissed(admin: Admin, connectionId: string, id: string): Promise<boolean> {
-  const { count, error } = await admin.from("strava_missed_activities").select("activity_id", { count: "exact", head: true }).eq("connection_id", connectionId);
+  const { data, error } = await admin.rpc("strava_queue_missed", { p_connection: connectionId, p_activity: id, p_limit: MISSED_PER_MEMBER });
   if (error) throw new Error(error.message);
-  if ((count ?? 0) >= MISSED_PER_MEMBER) return false;
-  const q = await admin.from("strava_missed_activities").upsert({ connection_id: connectionId, activity_id: id }, { onConflict: "connection_id,activity_id", ignoreDuplicates: true });
-  if (q.error) throw new Error(q.error.message);
-  return true;
+  return data === true;
 }
 
 async function stravaEvent(admin: Admin, e: StravaEvent) {
