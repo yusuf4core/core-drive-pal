@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `4c638ec`** (#223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `c05a774`** (the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:30 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 17:38 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,24 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 17:38 UTC: OWNER’S LIST UPDATED ON MAIN (#224 merged at 17:37 UTC, main is `c05a774`): the filter fix is on
+  main and the deploy is the owner’s. #219 passed its last code check and is in its second first-time run.**
+  - #224, `WAITING_FOR_YUSUF.md` only. The safety block now says the filter fix is merged (#221) and reaches members
+    only when the `coach` and `squad` functions are next deployed from main (held; the owner’s call; until then the
+    second moderation step is the only backstop for the written forms). A new entry sets out the points left for
+    the owner and the safeguarding lead from #221 (the wider eating wording with its numbers; what a false alarm
+    does on each surface; the weight-cut guard; phrases not in the lists; false alarms that already existed, two of
+    them now more often; how the replies read on a false alarm). It also records the stopped agent and the prompt
+    that may still show on the Mac, #221 and #223 merged, the three waiting PRs’ heads, usage (about 203 cloud
+    minutes on 25 December), and today’s later findings. Docs review: changes needed (8072350924), then pass
+    (8072462490). Merged by the lead.
+  - After the merge: #205 (`89df20a`), #206 (`7fc5322`) and #200 (`8ee9ce1`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `c05a774` is running (one document changed).
+  - **#219 (`0f9ca0c`):** the four tiny fixes are in (Done works if the clock is set back; no middle form when the
+    kept figure is the ceiling; the doc comment; screenshots 03, 10 and 17 removed). Counts: root 8,335, mobile
+    3,461. **Code confirmation 4 PASS (8072447708):** only those changes; saved figures identical to main; clean
+    with main, #200, #205 and #206. Its second first-time run (the tester who found the fault, iPhone and Android)
+    is the last gate.
 - **25 Dec 17:30 UTC: main `4c638ec` checked (root 8,264, mobile 3,449, typechecks clean, site build ok). #219 has
   passed code and UX confirmation on the one-button change.**
   - **#219, UX confirmation 2 PASS at `21425e2` (8072285350)**, on screen with the on-screen keypad: Start set
