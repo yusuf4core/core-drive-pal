@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (11:29 UTC, 25 December)
+## Yusuf: 10 minutes (11:36 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -55,8 +55,8 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (11:29 UTC):** head `ee514ec`: up to date with main (`d75f3e3`), check running. The lead brought it up to
-  date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (11:35 UTC):** head `ee514ec`: up to date with main (`d75f3e3`), mergeable, CI passes. The lead brought it up
+  to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -77,8 +77,8 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (11:29 UTC):** head `d063845`: up
-  to date with main (normal merge commits), check running.
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (11:35 UTC):** head `d063845`: up
+  to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
 - **The test project now:** functions from main `027e390` (deployed there at 19:58 UTC on 24 December), so it and
@@ -146,8 +146,8 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (11:29 UTC):** head `a0de541`: up to date with main (normal merge commits),
-  check running.
+  so it is ready for you. **Now (11:35 UTC):** head `a0de541`: up to date with main (normal merge commits),
+  mergeable, CI passes.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
@@ -285,7 +285,22 @@ Times and main heads from GitHub.
   limits merged as #217 at 11:28 UTC (main `d75f3e3`).
 - #217, explicit time limits for the exhaustive tests (five test files under `packages/core/tests`, limits only),
   11:28 UTC (`d75f3e3`). Tests only, nothing a member sees, no deploy. The same tests run, with their own limits.
-  GitHub’s check on main at `d75f3e3` was still running at 11:29 UTC.
+  GitHub’s check on main at `d75f3e3` passed at 11:31 UTC. Main checked after it, by the lead: root tests 7,991,
+  mobile 3,394, both typechecks clean, site build ok.
+
+### End-of-day first-time run on main (25 December)
+
+- **No stoppers.** A first-time member finished all ten tasks on main (`448ed60`) as an adult; a 17 year old went
+  through sign-up, Squad and Profile.
+- **Top finding:** Today does not say what to do today or tie Fuel to Train. That is what the Today brief proposal
+  already on main does (flag `todayBrief`, off until you approve it): “#119 Today as the coach’s daily brief” in
+  this file, and section 2 of DESIGN_PROPOSALS.md.
+- **Onboarding, yours:** a required question sits below the fold while Continue stays grey with no hint; jargon
+  (“split”, “Upper / lower”, “Hybrid”, “small surplus”), and a 17 year old who chose home dumbbells was still asked
+  for barbell lifts.
+- **Small fixes being built now:** describe a meal and food search; logger follow-ups.
+- **Design questions from the run** (a Goal row, the + Log sheet’s about 15 choices, the summary’s buttons) come in the
+  next update.
 
 ### Corrections to what this file said
 
