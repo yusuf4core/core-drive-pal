@@ -1,6 +1,6 @@
 // Units and formats. Everything is stored and calculated in metric (kg, km, cm, ml, kcal); these turn a metric value
 // into what the member chose to see, and what they type back into metric. Pure.
-import { t, locale } from "./i18n.ts";
+import { formatNumber, t, locale } from "./i18n.ts";
 
 export type WeightUnit = "kg" | "lb";
 export type DistanceUnit = "km" | "mi";
@@ -95,7 +95,7 @@ export const e1rmValue = (kg: number, unit: WeightUnit) => Math.round(inWeightUn
 /** A round example lift for placeholders: 60 kg, or 135 lb (a 45 lb bar and a 45 lb plate each side). */
 export const exampleLift = (unit: WeightUnit) => weightWithUnit(unit === "lb" ? 135 : 60, unit);
 /** "102 kg", "225 lb". */
-export const formatE1rm = (kg: number, unit: WeightUnit) => weightWithUnit(e1rmValue(kg, unit), unit);
+export const formatE1rm = (kg: number, unit: WeightUnit) => weightWithUnit(formatNumber(e1rmValue(kg, unit)), unit);
 /**
  * The weights a field accepts, as the member reads them. Kilos as they are; pounds rounded inwards, so every figure
  * shown is accepted (30 kg is 66.1 lb: 66 would be refused, so it reads 67). The check itself stays in kg.
