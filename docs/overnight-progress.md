@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 01:55 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 02:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,32 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 02:22 UTC: #207 ROUND 3 PASSED ON IPHONE, ONE ANDROID TOUCH FIX PUSHED (`5d4a52f`), CODE PASS, TAP TEST
+  RUNNING; #200 ROUND 10 UX: ONE NEW PROBLEM, ROUND 11 RUNNING.**
+  - **#207 round 3 UX look at `c5b15fc`** (comment 8053009996; iPhone light and dark, default and largest text, kilos
+    and pounds; Android light at default and largest font, about 8 cloud minutes): the weight is the main number
+    again; every value up to 6 characters shows in full and equal to reps; the 4:3 split and the 32 pt buttons read
+    well. One should-fix: on Android − and + responded only within about 37 dp of height. **Round 4 at `5d4a52f`**
+    (comment 8053100052): the button row is at least 44 tall, the box keeps its height (55.2), side padding moved
+    into the row; builder root 7,811, mobile 3,327. Code confirmation PASS (comment 8053161006, CI pass). The UX
+    reviewer is doing a short Android tap test (capped at 8 minutes) and discarding the workout left open on test
+    member 2. If it passes, the lead merges #207.
+  - **For the owner’s list (design question, with screenshots in the scratchpad `ux207` folder):** at the largest
+    font size on Android the weight and reps stay about the size they are at default while the rest of the screen
+    grows: a little worse than main for a large-text member, never clipped. A 360 dp phone cannot fit more in this
+    row; doing better means a different layout of the row at large text.
+  - **#200 round 10 UX confirmation at `6220bb4`: CHANGES NEEDED, one new problem** (comment 8053091858; at 16 and adult,
+    light and dark, Reduce Motion on, XXL text). Everything else passed on screen: a cut is never named to undo (several
+    sequences tried), the floor line, “remove it here and add it to another day” is doable, both coach lines and
+    the path they give, the caption. New: once the Ready slot has fitted, tapping More sets with the card in view
+    brings “Before you save” back at full height and pushes the stepper about 120 pt down, so a second tap lands on
+    the row header. **Round 11** (same builder): a stepper change must never move that stepper on screen, in every
+    case; if that cannot be made solid, go back to the stable slot with the gap and list the gap as a follow-up.
+    One line of coach copy also changes (“… then tap Apply again, or ask me to swap one exercise for another.”).
+    Not seen: VoiceOver speech, `youthAlreadyLong` (not reachable from the app), a small phone.
+  - Hourly check 02:22 UTC: Meshy session idle, no render; animation-lead held; no new PRs; no lane free (the JS
+    follow-ups wait for #207 to merge; back end lanes are held). Cloud simulator minutes on 25 December: about 19.
+    EAS builds 34. Meshy 0. Nothing merged or deployed.
 - **25 Dec 01:55 UTC: STRAVA FOLLOW-UP PASSED ITS SIXTH REVIEW (READY TO BECOME A PR ONCE #206 IS ON MAIN); #200 ROUND 10
   CODE PASS; #207 ROUND 3 CODE PASS, UNSEEN ON SCREEN.**
   - **Strava follow-up, review 6 at `2b600ce`: PASS** (review file `review6-strava-webhook-auth-and-sweep.md` in the
