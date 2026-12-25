@@ -1811,7 +1811,7 @@
       "completeAtLeastOneSet": "Complete at least one set first",
       "orDiscardTheWorkoutIf": "Or discard the workout if you are not training today.",
       "setsNotDoneAreLeft": "Sets not done are left out.",
-      "performanceClosesAtHalfYour": "Finish now and Performance stays open. It closes once you’ve done half the sets planned.",
+      "performanceClosesAtHalfYour": "Finish now and this workout won’t close your Performance core. That takes half the working sets planned.",
       "keepGoing": "Keep going",
       "finish": "Finish",
       "listView": "List view",

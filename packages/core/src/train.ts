@@ -3,7 +3,7 @@ import { t, locale, translatedLabels, weekdayName } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { cardioActivityName, isCardioDay, isMinutesCardio } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
-import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
+import { MONDAY_WEEK, weekPosition, weekWindow, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { formatTonnage, type WeightUnit } from "./units.ts";
@@ -46,9 +46,10 @@ export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<
   const items = all.filter((i) => i.status !== "before");
   const done = items.filter((i) => i.status === "done").length;
   const total = items.length;
-  // In the week a plan begins, the count is of what was left, so it says so beside the plan's full days a week. (A
-  // session left out by a change of week start is not the plan beginning: that has no start date here.)
-  const firstWeek = Boolean(startedAt) && items.length < all.length;
+  // In the week a plan begins, the count is of what was left, so it says so beside the plan's full days a week. Only
+  // when the plan began inside the week shown, as weekSchedule's firstLive works it out: a session left out by a
+  // change of week start, months into a plan, is not the plan beginning.
+  const firstWeek = beganThisWeek(startedAt, now, week) && items.length < all.length;
   if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? t(firstWeek ? "train:train.ofDoneSinceBegan" : "train:train.ofDone", { done, total }) : null, starts: null };
   const at = (label: string) => weekPosition(dayLabelToWeekday(label), week.weekStart);
   const first = [...prog.days].sort((a, b) => at(a.dayLabel) - at(b.dayLabel))[0]!;
@@ -107,7 +108,7 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
     // Counted from the sessions on the plan, as This week counts them (trainWeek), so “4 days a week” never sits
     // beside “2 of 5 done” when a cardio day was added to a 4-day plan, or a saved plan's day count is out of date.
-    days: daysLine(planDays(plan), strength.length, avgMinutes),
+    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: planDays(plan), avgMinutes }) : t("train:train.dayAWeekNone", { count: planDays(plan) })),
     lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights", true),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
@@ -126,16 +127,13 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
   };
 }
 
-/**
- * The plan's days a week. With cardio days as well as strength ones it says how many of each: the minutes are only the
- * strength sessions', and the number can differ from the training days the member chose.
- */
-function daysLine(count: number, strength: number, avgMinutes: number | null): string {
-  const cardio = count - strength;
-  if (cardio > 0 && strength > 0) {
-    return avgMinutes ? t("train:train.daysAWeekStrengthCardioMin", { count, strength, cardio, avgMinutes }) : t("train:train.daysAWeekStrengthCardio", { count, strength, cardio });
-  }
-  return avgMinutes ? t("train:train.dayAWeekAboutMinA", { count, avgMinutes }) : t("train:train.dayAWeekNone", { count });
+/** Whether the plan began inside the week shown (after its first day, as weekSchedule's firstLive), up to today. */
+function beganThisWeek(startedAt: string | null | undefined, now: Date, week: WeekSetting): boolean {
+  if (!startedAt) return false;
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const began = key(new Date(startedAt));
+  const today = key(now);
+  return began > weekWindow(today, week).first && began <= today;
 }
 
 /**

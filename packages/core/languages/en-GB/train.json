@@ -219,8 +219,6 @@
     "dayAWeekAboutMinA_other": "{{count}} days a week, about {{avgMinutes}} min a session.",
     "dayAWeekNone_one": "{{count}} day a week.",
     "dayAWeekNone_other": "{{count}} days a week.",
-    "daysAWeekStrengthCardioMin": "{{count}} days a week, about {{avgMinutes}} min a session. {{strength}} strength, {{cardio}} cardio.",
-    "daysAWeekStrengthCardio": "{{count}} days a week. {{strength}} strength, {{cardio}} cardio.",
     "muscles": {
       "chest": "Chest",
       "back": "Back",

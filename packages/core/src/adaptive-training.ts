@@ -129,7 +129,7 @@ export const FEWER_DAYS_WEEKS = 3;
  * weeks, gets no suggestion. Nothing logged at all gets none either: the app cannot tell a break from training it
  * did not see.
  */
-export function bigChange(i: { today: string; planDays: number; history: readonly WorkoutEntry[]; /** The day this plan was made (YYYY-MM-DD). */ since: string | null; /** Weeks already answered with Not now (their Monday). */ dismissed?: readonly string[]; /** The training days the member chose, when known. A plan with a cardio day added has more days than this, and Apply sets this number, so a suggestion is only made when it is fewer. */ trainingDays?: number }): BigChange | null {
+export function bigChange(i: { today: string; planDays: number; history: readonly WorkoutEntry[]; /** The day this plan was made (YYYY-MM-DD). */ since: string | null; /** Weeks already answered with Not now (their Monday). */ dismissed?: readonly string[] }): BigChange | null {
   if (i.planDays <= 2) return null;
   const now = dayNumber(i.today);
   const thisMonday = now - ((now + 3) % 7);
@@ -144,7 +144,6 @@ export function bigChange(i: { today: string; planDays: number; history: readonl
   const average = Math.round(total / done.length);
   const to = Math.max(2, average);
   if (to >= i.planDays) return null;
-  if (i.trainingDays !== undefined && i.trainingDays > 0 && to >= i.trainingDays) return null;
   const monday = new Date(thisMonday * 86_400_000).toISOString().slice(0, 10);
   if (i.dismissed?.includes(monday)) return null;
   // “About n days” only when n is what they did. Under 2 a week, the words say fewer than planned instead.

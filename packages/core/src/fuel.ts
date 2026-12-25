@@ -529,8 +529,8 @@ export const WATER_QUICK_ADDS = [
 export type WaterQuickKind = (typeof WATER_QUICK_ADDS)[number]["kind"];
 
 /**
- * A quick add button's words, so a newcomer knows which is a glass: “+250 ml glass”, “+8 fl oz glass”. `amount` is the
- * amount as the member's unit shows it; `spoken` is the same amount in spoken words, for the screen reader's line.
+ * A quick add button's words, so a newcomer knows which is a glass: “Glass” above “+250 ml” (or “+8 fl oz”), on two
+ * lines so the button is no wider than the amount alone. `amount` is the amount as the member's unit shows it; `spoken` is the same amount in spoken words, for the screen reader's line.
  */
 export function waterQuickLabel(kind: WaterQuickKind, amount: string, spoken: string): { label: string; spoken: string } {
   return kind === "glass"

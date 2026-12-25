@@ -5,8 +5,9 @@ import { WATER_QUICK_ADDS, WATER_QUICK_ML, waterQuickLabel } from "../src/fuel.t
 import { formatLiquid } from "../src/units.ts";
 import { spokenWater } from "../src/water-units.ts";
 import { planDays, planReasoning, trainWeek } from "../src/train.ts";
-import { demoJakePlan } from "../src/training-plan.ts";
-import { bigChange } from "../src/adaptive-training.ts";
+import { DEFAULT_PLAN_PREFS, demoJakePlan, generateTrainingPlan } from "../src/training-plan.ts";
+import { buildEnginePlan, CARDIO_CHOICES, defaultPlanAnswers, EVENT_IDS } from "../src/plan-engine.ts";
+import { changeWeekStart, MONDAY_WEEK } from "../src/week-start.ts";
 
 describe("water quick adds name a glass and a bottle", () => {
   it("are a 250 ml glass and a 500 ml bottle", () => {
@@ -28,75 +29,99 @@ describe("water quick adds name a glass and a bottle", () => {
   });
 });
 
-describe("the plan's days say which are strength and which cardio", () => {
-  it("a 4-day plan with a cardio day added says 4 strength, 1 cardio", () => {
-    const why = planReasoning(demoJakePlan(), { age: 32 });
-    expect(why.days).toMatch(/^5 days a week, about \d+ min a session\. 4 strength, 1 cardio\.$/);
+// Main's plan line counted daysPerWeek. This one counts the sessions. Where they are the same the line is unchanged.
+const mainShape = (count) => new RegExp(`^${count} days? a week(, about \\d+ min a session)?\\.$`);
+
+describe("where a plan's sessions equal its days a week, the plan line is what main showed", () => {
+  const today = "2027-01-06";
+  const check = (programme) => {
+    expect(planDays(programme)).toBe(programme.daysPerWeek);
+    expect(planReasoning(programme, { age: 30 }).days).toMatch(mainShape(programme.daysPerWeek));
+  };
+
+  it("every engine plan: each goal, 2 to 6 days, under and over 18, each level, kind of cardio and kit", () => {
+    let n = 0;
+    for (const goal of ["build", "perform", "maintain", "lean", "lose"])
+      for (const days of [2, 3, 4, 5, 6])
+        for (const age of [16, 30])
+          for (const experience of ["beginner", "intermediate", "advanced"])
+            for (const cardio of CARDIO_CHOICES)
+              for (const equipment of ["gym", "home", "bodyweight"]) {
+                check(buildEnginePlan({ ...defaultPlanAnswers(), goal, days, age, experience, cardio, equipment }, { today }).programme);
+                n++;
+              }
+    expect(n).toBe(2700);
   });
 
-  it("a strength-only plan reads as before", () => {
-    const plan = demoJakePlan();
-    const strength = { ...plan, days: plan.days.filter((d) => d.id !== "demo-easy-run") };
-    expect(planReasoning(strength, { age: 32 }).days).toMatch(/^4 days a week, about \d+ min a session\.$/);
-  });
-});
-
-describe("in the week a plan begins, This week says the count is since then", () => {
-  it("a plan begun on Wednesday counts what was left", () => {
-    const plan = demoJakePlan();
-    const wed = new Date(2027, 0, 6, 9);
-    const week = trainWeek({ id: "p", days: plan.days }, [], wed, wed.toISOString());
-    expect(week.total).toBeLessThan(plan.days.length);
-    expect(week.label).toBe(`0 of ${week.total} done since your plan began`);
+  it("every event plan, 2 to 6 days, from 2 to 20 weeks out", () => {
+    for (const id of EVENT_IDS)
+      for (const days of [2, 3, 4, 5, 6])
+        for (const weeksOut of [2, 6, 12, 20]) {
+          const date = new Date(Date.parse(today) + weeksOut * 7 * 864e5).toISOString().slice(0, 10);
+          check(buildEnginePlan({ ...defaultPlanAnswers(), goal: "event", event: { id, date, level: "finish" }, days }, { today }).programme);
+        }
   });
 
-  it("from the next week it is the plain count", () => {
-    const plan = demoJakePlan();
-    const week = trainWeek({ id: "p", days: plan.days }, [], new Date(2027, 0, 11, 9), new Date(2027, 0, 6, 9).toISOString());
-    expect(week.label).toBe("0 of 5 done");
-  });
-});
-
-describe("the fewer days card counts the plan's days and never suggests the member's own number", () => {
-  const TODAY = "2026-12-21"; // a Monday
-  const back = (n) => new Date((Date.parse(`${TODAY}T00:00:00Z`) / 864e5 - n) * 864e5).toISOString().slice(0, 10);
-  const entry = (date) => ({ id: date, date, week: 1, programmeId: "p", dayId: "d", title: "Session", exercises: [] });
-  const weeks = (perWeek) => [1, 2, 3].flatMap((w) => Array.from({ length: perWeek }, (_, i) => entry(back(7 * w - i))));
-  const since = back(60);
-
-  it("4 strength days kept, cardio skipped: no card to switch to the 4 days already chosen", () => {
-    expect(bigChange({ today: TODAY, planDays: 5, trainingDays: 4, history: weeks(4), since })).toBeNull();
-  });
-
-  it("3 days a week on that plan: the card says 5 days and suggests 3", () => {
-    const c = bigChange({ today: TODAY, planDays: 5, trainingDays: 4, history: weeks(3), since });
-    expect(c).toMatchObject({ kind: "fewer-days", from: 5, to: 3 });
-    expect(c.reason).toStartWith("Your plan has 5 days a week.");
-  });
-
-  it("without the chosen days it works as before", () => {
-    expect(bigChange({ today: TODAY, planDays: 5, history: weeks(4), since })).toMatchObject({ to: 4 });
+  it("every gym plan from the older generator", () => {
+    for (const goal of ["build", "perform", "maintain", "lean"])
+      for (const days of [2, 3, 4, 5, 6])
+        for (const age of [16, 30]) check(generateTrainingPlan({ days, goal, age, preferences: DEFAULT_PLAN_PREFS }));
   });
 });
 
-describe("Train's plan line and This week count the same sessions", () => {
-  it("a 4-day plan with a cardio day added says 5 days a week, as This week says 0 of 5", () => {
+describe("where they differ, the plan line counts the sessions, as This week does", () => {
+  it("a cardio day on top of a 4-day plan: 5 days a week, as This week says 0 of 5", () => {
     const plan = demoJakePlan();
     expect(plan.daysPerWeek).toBe(4);
     expect(plan.days.length).toBe(5);
     expect(planDays(plan)).toBe(5);
-    const why = planReasoning(plan, { age: 32 });
-    expect(why.days).toMatch(/^5 days a week/);
+    expect(planReasoning(plan, { age: 32 }).days).toMatch(mainShape(5));
     const week = trainWeek({ id: "p", days: plan.days }, [], new Date(2027, 0, 4, 9), null);
     expect(week.label).toBe("0 of 5 done");
   });
 
-  it("a plan whose kept day count is out of date says what is on it", () => {
+  it("a saved day count left out of date by a weekly rebuild: the sessions on the plan", () => {
     const plan = demoJakePlan();
-    expect(planReasoning({ ...plan, daysPerWeek: 3 }, { age: 32 }).days).toMatch(/^5 days a week/);
+    expect(planReasoning({ ...plan, daysPerWeek: 3 }, { age: 32 }).days).toMatch(mainShape(5));
+    const trimmed = { ...plan, daysPerWeek: 4, days: plan.days.slice(0, 2) };
+    expect(planReasoning(trimmed, { age: 32 }).days).toMatch(mainShape(2));
   });
 
   it("a plan with no sessions yet keeps its own number", () => {
     expect(planDays({ daysPerWeek: 3, days: [] })).toBe(3);
+  });
+
+  it("never names strength or cardio", () => {
+    expect(planReasoning(demoJakePlan(), { age: 32 }).days).not.toMatch(/strength|cardio/);
+  });
+});
+
+describe("“since your plan began” only in the week the plan began", () => {
+  const plan = demoJakePlan();
+  const prog = { id: "p", days: plan.days };
+
+  it("a plan begun on Wednesday counts what was left", () => {
+    const wed = new Date(2027, 0, 6, 9);
+    const week = trainWeek(prog, [], wed, wed.toISOString());
+    expect(week.total).toBeLessThan(plan.days.length);
+    expect(week.label).toBe(`0 of ${week.total} done since your plan began`);
+  });
+
+  it("an ordinary later week never says it", () => {
+    const began = new Date(2027, 0, 6, 9).toISOString();
+    for (const day of [11, 13, 17, 20, 24]) {
+      const week = trainWeek(prog, [], new Date(2027, 0, day, 9), began);
+      expect(week.label).toBe("0 of 5 done");
+    }
+  });
+
+  it("a switch to a Sunday start months into a plan does not say it", () => {
+    // The plan began on 1 October 2026 and has a Sunday session. Week start changed to Sunday on Tuesday 12 January.
+    const sunday = changeWeekStart(MONDAY_WEEK, "sunday", "2027-01-12");
+    expect(sunday.weekStartSince).toBe("2027-01-12");
+    const withSunday = { id: "p", days: plan.days.map((d) => (d.dayLabel === "Sat" ? { ...d, dayLabel: "Sun" } : d)) };
+    const week = trainWeek(withSunday, [], new Date(2027, 0, 13, 9), new Date(2026, 9, 1, 9).toISOString(), sunday);
+    // Last Sunday's session was in the old week, so it is left out: 4, not 5. That is not the plan beginning.
+    expect(week.label).toBe("0 of 4 done");
   });
 });

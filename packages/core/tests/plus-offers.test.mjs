@@ -510,6 +510,13 @@ describe("never in a widget, a notification made on the phone or a native module
       const ch = text[i];
       if (ch === "/" && text[i + 1] === "/") { while (i < text.length && text[i] !== "\n") i++; continue; }
       if (ch === "/" && text[i + 1] === "*") { const end = text.indexOf("*/", i + 2); i = end < 0 ? text.length : end + 1; continue; }
+      // Swift and Kotlin multi-line strings ("""), read whole, across lines.
+      if (text.startsWith('"""', i)) {
+        const end = text.indexOf('"""', i + 3);
+        out.push(text.slice(i + 3, end < 0 ? text.length : end));
+        i = end < 0 ? text.length : end + 2;
+        continue;
+      }
       if (ch === '"' || ch === "'" || ch === "`") {
         let s = "";
         for (i++; i < text.length && text[i] !== ch; i++) {
@@ -537,6 +544,21 @@ describe("never in a widget, a notification made on the phone or a native module
     if (m[3]) return leavesOf(last === undefined ? node : node[last], `${at}.${last ?? ""}`);
     return Object.entries(node).filter(([k]) => k === last || k === `${last}_one` || k === `${last}_other`).flatMap(([k, v]) => leavesOf(v, `${at}.${k}`));
   };
+
+  it("reads every kind of string, comments left out", () => {
+    const sells = (text, xml = false) => stringsIn(text, xml).some((s) => SELLS.test(s));
+    // Swift and Kotlin multi-line strings, with the mention after the first line.
+    expect(sells('let body = """\n  Your rest is up.\n  Try 4Core Plus for more.\n  """\nlet x = "ok"')).toBe(true);
+    expect(sells('val body = """\nRest done.\nUpgrade today\n"""')).toBe(true);
+    expect(stringsIn('let a = """\nline one\nline two\n"""\nlet b = "after"')).toEqual(["\nline one\nline two\n", "after"]);
+    // One-line strings in each language, and none from comments or code names.
+    expect(sells('Text("Try 4Core Plus")')).toBe(true);
+    expect(sells("const a = 'Go premium';")).toBe(true);
+    expect(sells("const a = `Upgrade ${x}`;")).toBe(true);
+    expect(sells('<string name="a">4Core Plus</string>', true)).toBe(true);
+    expect(sells("// Try 4Core Plus\n/* upgrade */ subscribe(premiumTier)")).toBe(false);
+    expect(sells("<!-- 4Core Plus -->", true)).toBe(false);
+  });
 
   it("finds the files: widgets, native modules and the phone's own notifications", () => {
     const names = FILES.map((f) => f.slice(root.length + 1));
