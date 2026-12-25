@@ -1,0 +1,80 @@
+// Follow-ups from the reviews and first-time member runs of #218 and #225 (rules in core:
+// packages/core/tests/fuel-badges-forms-follow-ups.test.mjs). These pin how the app uses them.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const read = (p: string) => readFileSync(join(import.meta.dir, "..", "src", p), "utf8");
+
+describe("Undo on a removed water entry puts it back as it was", () => {
+  const data = read("data/fuel.ts");
+  test("only the Undo after a removal sends the entry's own logged time; a new glass leaves it to the server", () => {
+    expect(data).toContain("mutationFn: ({ row, restore }: WaterVars) => addWater(db, row.logged_on, row.amount_ml, { id: row.id, ...(restore ? { loggedAt: row.logged_at } : {}) }),");
+    expect(data.match(/restore: true/g)?.length).toBe(1);
+    expect(data).toContain("saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true }, say(t(\"screens:data.fuel.restoreThat\")))");
+    // A new glass: the same call as before, with no time sent.
+    expect(data).toContain("saveOrSay(addWaterM.mutateAsync, { uid, row }, () => toast(waterNotAdded(), \"error\"));");
+  });
+});
+
+describe("the Added message keeps clear of the entries and the total", () => {
+  const shared = read("components/fuel/water-added.tsx");
+  test("one rule: the water buttons, the entries with room for one more (or the first one's place), the total and the bar's edge", () => {
+    expect(shared).toContain("chipsAfterAdding([...v.chips].map(edgesInWindow), space.sm, { block: edgesInWindow(v.firstEntry.current), blockGap: space.md })");
+    expect(shared).toContain("clearOfRows([edgesInWindow(v.row.current), entries], { keep: edgesInWindow(v.total.current), under: v.under }) ?? edgesInWindow(v.row.current)");
+  });
+  test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%s: Glass, Bottle and Custom all use that one rule", (file) => {
+    const src = read(file);
+    expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight });");
+    // No add path measures on its own any more.
+    expect(src).not.toContain("chipsAfterAdding");
+    expect(src).not.toMatch(/customWater\(edgesInWindow|clearOfParams\(edgesInWindow/);
+    // The unseen first entry is there only while the day has no entries, pinned inside the card's padding.
+    expect(src).toMatch(/!\(?water(\.data \?\? \[\]\))?\.length \? <FirstWaterEntry refTo=\{firstWaterEntry\}/);
+    expect(src).toContain("hint inset={space.xl} />");
+  });
+  test("each tap still calls the water action once, and Custom carries the same clearOf to the sheet", () => {
+    const fuel = read("app/(tabs)/fuel/index.tsx");
+    expect(fuel).toContain("const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());");
+    expect(fuel).toContain("onPress={() => addWater(250)}");
+    expect(fuel).toContain("onPress={() => addWater(500)}");
+    expect(fuel).toContain("onPress={() => router.push({ pathname: \"/log/water\", params: waterSheetParams(clearOfAdded()) })} />");
+    const layout = read("components/fuel/FuelDayLayout.tsx");
+    expect(layout).toContain("onPress={() => on.addWater(250, clearOfAdded())}");
+    expect(layout).toContain("onPress={() => on.addWater(500, clearOfAdded())}");
+    expect(layout).toContain("onPress={() => on.customWater(clearOfAdded())} />");
+    // The flagged past-day screen hands it to the sheet the same way.
+    expect(read("components/fuel/FuelDayScreen.tsx")).toContain("params: { ...dated, ...waterSheetParams(clearOf) } })");
+  });
+  test("the water sheet reads the whole set of rows, and still the plain edges", () => {
+    const sheet = read("app/log/water.tsx");
+    expect(sheet).toContain("return waterSheetClearOf(params);");
+    expect(shared).toContain("return clearOfRowsFromParams(params.clearRows) ?? clearOfFromParams(params.clearTop, params.clearBottom);");
+    // Both of the sheet's adds use it.
+    expect(sheet).toContain("actions.addWater(amount, undefined, clearOf);");
+    expect(sheet).toContain("actions.addWater(amount, to, clearOf);");
+  });
+  test("the unseen first entry takes no space, no touch and is never read aloud", () => {
+    for (const s of ["pointerEvents=\"none\"", "accessibilityElementsHidden", "importantForAccessibility=\"no-hide-descendants\"", "position: \"absolute\"", "opacity: 0"]) expect(shared).toContain(s);
+  });
+});
+
+describe("best lifts", () => {
+  const form = read("components/progress/BestLiftsForm.tsx");
+  test("Progress and Train settings say when another chip holds numbers that will not be saved; onboarding is unchanged", () => {
+    expect(form).toContain("const aside = revised ? liftNumbersAsideLine(chips, lift, row) : null;");
+    expect(form).toContain("{aside ? <Text variant=\"caption\" tone=\"muted\">{aside}</Text> : null}");
+  });
+  test("a chip tapped with the keyboard up acts on the first tap (Progress and Train settings only)", () => {
+    expect(form).toContain("<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps={revised ? \"handled\" : undefined}");
+  });
+  test("Train settings' Save and rebuild stays off while nothing would be sent", () => {
+    expect(read("app/plan/fine-tune.tsx")).toContain("disabled={busy !== null || lifts === null || !liftFormHasSomething(liftsShown)} onPress={saveLifts}");
+  });
+});
+
+test("the badge celebration reads its done line in the member's weight unit", () => {
+  const screen = read("components/celebrate/CelebrationScreen.tsx");
+  expect(screen).toContain("const look = celebrationText(x, (code) => celebratedBadge(code, unit));");
+  expect(screen).toContain("const unit = useUnits().weight;");
+});

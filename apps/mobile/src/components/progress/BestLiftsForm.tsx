@@ -2,7 +2,7 @@
 // instead (the swap buttons). Used in onboarding and in Progress. Rules, conversions and checks are in packages/core
 // (LIFT_SWAPS, swapEstimateLine, knownLiftsFromForm).
 import { t as tx } from "@/lib/i18n";
-import { KNOWN_LIFT_HINT, LIFT_SWAPS, liftChipSwap, liftErrorIn, liftSwapHint, MAX_REPS_FOR_1RM, revisedSwapWords, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type LiftChipMemory, type OnboardingLift } from "@4core/core/muscle-map";
+import { KNOWN_LIFT_HINT, LIFT_SWAPS, liftChipSwap, liftErrorIn, liftNumbersAsideLine, liftSwapHint, MAX_REPS_FOR_1RM, revisedSwapWords, ONBOARDING_LIFTS, swapEstimateLine, type KnownLiftForm, type LiftChipMemory, type OnboardingLift } from "@4core/core/muscle-map";
 import { LIFT_LABELS, type StandardLift } from "@4core/core/strength-standards";
 import { ScrollView, View } from "react-native";
 import { useUnits } from "@/lib/prefs";
@@ -70,11 +70,15 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0, 
         const chosen = swaps.find((s) => s.exerciseId === row.exerciseId) ?? swaps[0]!;
         const words = revised ? revisedSwapWords(chosen, unit) : { hint: liftSwapHint(chosen, unit), estimate: chosen.estimate };
         const hint = words.hint ?? (chosen === swaps[0] ? KNOWN_LIFT_HINT[lift] ?? null : null);
+        // Numbers typed on another chip of this lift are kept aside, not saved: said under the row (Progress, Train settings).
+        const aside = revised ? liftNumbersAsideLine(chips, lift, row) : null;
         const line = row.weight && row.reps ? swapEstimateLine(lift, chosen.exerciseId, Number(row.weight), Number(row.reps), bodyweightKg, unit) : null;
         return (
           <View key={lift} style={{ gap: space.xs }}>
             <Text variant="subheading">{LIFT_LABELS[lift]}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }} accessibilityLabel={tx("screens:progress.bestLiftsForm.doYouDoOrSomething", { value: LIFT_LABELS[lift].toLowerCase() })}>
+            {/* Progress and Train settings: a tap on a chip with the keyboard up acts at once, as on the form around it
+                (this inner scroll view would otherwise only close the keyboard). Onboarding is left as on main. */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps={revised ? "handled" : undefined} contentContainerStyle={{ gap: space.xs }} accessibilityLabel={tx("screens:progress.bestLiftsForm.doYouDoOrSomething", { value: LIFT_LABELS[lift].toLowerCase() })}>
               {swaps.map((s) => <Chip key={s.exerciseId} label={s.label} selected={s === chosen} onPress={() => swapTo(lift, s.exerciseId)} />)}
             </ScrollView>
             {hint ? <Text variant="caption" tone="muted">{hint}</Text> : null}
@@ -87,6 +91,7 @@ export function BestLiftsForm({ value, onChange, errors = {}, bodyweightKg = 0, 
               </View>
             </View>
             {words.estimate ? <Text variant="caption" tone="muted">{tx("screens:progress.bestLiftsForm.aRoughGuideNotA", { line: line ?? words.estimate })}</Text> : null}
+            {aside ? <Text variant="caption" tone="muted">{aside}</Text> : null}
           </View>
         );
       })}
