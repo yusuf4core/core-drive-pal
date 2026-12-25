@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:35 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:38 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,33 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 14:38 UTC: main `a5bf8e0` checked (root 8,103, mobile 3,428, typechecks clean, site build ok). #221 now
+  covers the self-harm, threat and name-calling variants and is in code review; #223 passed code review.**
+  - **#221 (`396047e`), retitled “Safety words and moderation: catch the spelled-out forms, not only the
+    contractions”:** in `moderation.ts`, the self-harm pattern for not wanting to live or be here now also takes
+    “do not”, “don t” and “wanna”; “gonna die” joins “going to die”; threats take “I’m / im going to” and “I am
+    gonna”; name-calling takes “you’re” with the typographic apostrophe (the phone’s default: a real gap) and
+    “youre”. Plain alternations, no new phrases. The spelled-out self-harm forms return support through
+    `moderateText` at 30 and at 16. Each new form is tested against the form already caught on the same sentence
+    and must give the same verdict; tables pin all 44 earlier moderation examples and all 62 earlier safety-word
+    examples to their old verdicts. Counts: root 8,169, mobile 3,412. The end-to-end local call was not run (the
+    stack was in use both times). A safety-focused code review is started, with a full before-and-after comparison
+    of verdicts and the end-to-end call if the stack is free.
+  - **Left for the owner (questions of meaning; in #221’s description; for the list):** not wanting to live
+    somewhere or be at a place already shows self-harm support in the contraction (the spelled-out forms now match
+    it exactly); “going to die” about a hard session shows support; “find you” is in the threat list, so “I’ll
+    find you a good gym” is held; slang and misspellings (“your so ugly”, “kms”); self-harm phrases not in the
+    list at all (“can’t go on”): the safeguarding lead’s call; number words in the held eating list; tense and
+    slang variants of the weight-cut words; “why not stop drinking water …” passes the guard; “since Monday” and
+    “a day” are not days without eating.
+  - **#223, code review PASS (8068840966):** no pushed history was rewritten (the rebase came before the first
+    push); the badge’s root cause confirmed (a database trigger awards it without touching the game state); the
+    recheck is one own-row read with no write; removing Profile loses no celebration. Round 2 asked of the builder:
+    the dark pill to 3:1 against its track (2.70:1 now; white words stay above 4.5:1) and stronger with Increase
+    Contrast; the Plan answers toast names the event for a member training for one (it said “Get fitter for
+    sport”); the feed must not flash “Add friends” while the friends list loads. It conflicts with parked #197 in
+    the celebrations files (not ours). The UX reviewer waits for the simulator and will be pointed at the new head.
+  - #205 (`538e2ab`), #206 (`cbc43ca`) and #200 (`d09a43e`) are up to date; their checks were running at this entry.
 - **25 Dec 14:35 UTC: OWNER’S LIST UPDATED ON MAIN (#222 merged at 14:34 UTC, main is `a5bf8e0`), two safety gaps at
   the top; #223 OPEN AND IN REVIEW.**
   - #222, `WAITING_FOR_YUSUF.md` only. At the top: gap 1 (Describe a meal dropped the support lines; fixed in the
