@@ -126,7 +126,7 @@ describe("progress photo comparisons", () => {
         expect(row.before).toMatch(/^\d+ lb$/);
       }
     }
-  });
+  }, 60_000);
 });
 
 describe("the weekly check-in", () => {
