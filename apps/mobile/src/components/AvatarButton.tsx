@@ -1,17 +1,18 @@
 import { t } from "@/lib/i18n";
-import { router } from "expo-router";
 import { Pressable } from "react-native";
 import { useProfile } from "@/data/queries";
+import { useOnePush } from "@/lib/use-one-push";
 import { radius, Text, useColours } from "@/ui";
 
-/** The header avatar. Opens Profile. */
+/** The header avatar. Opens Profile once: a second tap while Profile slides in is ignored. */
 export function AvatarButton() {
   const c = useColours();
+  const go = useOnePush();
   const { data: profile } = useProfile();
   const initial = (profile?.first_name ?? "").trim().charAt(0).toUpperCase() || "4";
   return (
     <Pressable
-      onPress={() => router.push("/profile")}
+      onPress={() => go("/profile")}
       accessibilityRole="button"
       accessibilityLabel={t("screens:components.avatarButton.profile")}
       hitSlop={2}
