@@ -3,7 +3,7 @@
 // (app/progress/best-lifts.tsx) saves them; the development preview (app/dev/under-18.tsx) does not. Under 18s give a
 // set of 6 to 10 reps, never their heaviest lift (under-18-rules in core).
 import { t } from "@/lib/i18n";
-import type { KnownLift, KnownLiftForm } from "@4core/core/muscle-map";
+import { liftErrorsAfterChange, type KnownLift, type KnownLiftForm } from "@4core/core/muscle-map";
 import { bestLiftMinRepsForAge, bestLiftsFormForAge, bestLiftsYouthNote, checkBestLiftsForAge } from "@4core/core/under-18-rules";
 import { useState } from "react";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
@@ -41,7 +41,7 @@ export function BestLiftsSheet({ known, age, bodyweightKg, saving, onSave }: Pro
     <SheetScreen numberPad title={t("screens:progress.bestLifts.knowYourBestLifts")} subtitle={t("screens:progress.bestLifts.aRecentBestWithinThe")} footer={<Button label={t("screens:progress.bestLifts.save")} onPress={submit} loading={saving} />}>
       <Text tone="muted">{t("screens:progress.bestLifts.theseFillYourMapNow")}</Text>
       {youthNote ? <Text tone="muted">{youthNote}</Text> : null}
-      <BestLiftsForm value={value} onChange={(next) => { setErrors({}); setRepsErrors({}); setForm(next); }} errors={errors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(age)} bodyweightKg={bodyweightKg} revised />
+      <BestLiftsForm value={value} onChange={(next) => { setErrors((e) => liftErrorsAfterChange(value, next, e)); setRepsErrors((e) => liftErrorsAfterChange(value, next, e)); setForm(next); }} errors={errors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(age)} bodyweightKg={bodyweightKg} revised />
     </SheetScreen>
   );
 }

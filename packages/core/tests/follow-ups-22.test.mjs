@@ -224,17 +224,19 @@ describe("7. the Body trend and the check-in say what each measures", () => {
     const scales = (perWeek) => [14, 12, 10, 8, 6, 4, 2, 0].map((b) => ({ date: back(b), kg: Math.round((80 - (b / 7) * perWeek) * 10) / 10 }));
     // Going down 0.7 kg a week with a goal to gain: the goal's pace reads as a gain, never “a week up”.
     const r = weeklyCheckIn({ weighIns: scales(-0.7), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY, weightUnit: "lb" });
-    expect(r.reason).toMatch(/^Over the last 2 weeks, your weight was down about 1\.5 lb a week\. Your goal needs a gain of 0\.\d lb a week\./);
+    expect(r.reason).toMatch(/^Over the last 2 weeks, your weight was down about 1\.5 lb a week, but your goal is to gain 0\.\d lb a week\./);
     // The decision is untouched: the same change and pace as the kilo run.
     const kg = weeklyCheckIn({ weighIns: scales(-0.7), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY });
     expect({ ...r, reason: "" }).toEqual({ ...kg, reason: "" });
     expect(kg.reason).toContain("was down about 0.7 kg a week");
     // Up and steady, in the same neutral words (never “lost” or “gained”).
-    expect(weeklyCheckIn({ weighIns: scales(0.5), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY }).reason).toMatch(/^Over the last 2 weeks, your weight was up about 0\.5 kg a week\./);
-    expect(weeklyCheckIn({ weighIns: scales(0), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY }).reason).toMatch(/^Over the last 2 weeks, your weight held steady\./);
-    for (const key of ["onTrack", "raise", "lower", "keepEatUp", "keepEatLess"]) {
-      expect(t(`plan:checkIn.${key}`, { trend: "X" })).toContain(`Over the last ${CHECKIN_WEEKS} weeks, your weight X.`);
-      expect(t(`plan:checkIn.${key}`, { trend: "X" })).not.toMatch(/you lost|you gained/);
+    expect(weeklyCheckIn({ weighIns: scales(0.5), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY }).reason).toMatch(/^Over the last 2 weeks, your weight was up about 0\.5 kg a week[.,]/);
+    expect(weeklyCheckIn({ weighIns: scales(0), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY }).reason).toMatch(/^Over the last 2 weeks, your weight held steady[.,]/);
+    // Fuel and body follow-ups: the trend and the goal are one sentence (checkInTrendLine), which the other lines open with.
+    expect(t("plan:checkIn.onTrack", { trend: "X" })).toContain(`Over the last ${CHECKIN_WEEKS} weeks, your weight X.`);
+    for (const key of ["trendOnPace", "trendOffPace"]) expect(t(`plan:checkIn.${key}`, { trend: "X", goal: "Y" })).toContain(`Over the last ${CHECKIN_WEEKS} weeks, your weight X,`);
+    for (const key of ["onTrack", "trendOnPace", "trendOffPace", "raise", "lower", "keepEatUp", "keepEatLess"]) {
+      expect(t(`plan:checkIn.${key}`, { trend: "X", goal: "Y", trendLine: "Z" })).not.toMatch(/you lost|you gained/);
     }
   });
 
@@ -298,7 +300,7 @@ describe("9. the best lifts form", () => {
   });
 
   it("the Assisted hint says how much the machine helps (New exercise, Progress and Train settings)", () => {
-    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine helps, in lb. Your bodyweight minus that help is the load.");
+    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine or band helps, in lb. Your bodyweight minus that help is the load.");
     const assisted = LIFT_SWAPS["pull-up"].find((s) => s.exerciseId === "assisted-pullup");
     expect(revisedSwapWords(assisted, "lb")).toEqual({ hint: "How much the machine helps, in lb", estimate: "Your bodyweight minus that help is the load you pull." });
     expect(t("screens:progress.bestLiftsForm.aRoughGuideNotA", { line: revisedSwapWords(assisted, "lb").estimate })).toBe("Your bodyweight minus that help is the load you pull. A rough guide, not a test.");
