@@ -11,7 +11,7 @@ import { isOwnDay } from "@4core/core/own-sessions";
 import { loadLabel } from "@4core/core/simple";
 import { weekItemDetail } from "@4core/core/train";
 import { sessionDayText, weekSchedule } from "@4core/core/week-schedule";
-import { exerciseTitle, restText, sessionDetail, setText, targetHint, targetHintSpoken, targetSummary, targetText, targetWithAim } from "@4core/core/workout-session";
+import { exerciseTitle, keepDotWithNext, restText, sessionDetail, setText, targetHint, targetHintSpoken, targetSummary, targetText, targetWithAim } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Play } from "lucide-react-native";
 import { useMemo, useState } from "react";
@@ -157,7 +157,7 @@ export default function SessionScreen() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
-                    <Text variant="caption" tone="muted">{targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view, Array.from(e.plannedSets, (s) => s.reps))}</Text>
+                    <Text variant="caption" tone="muted">{keepDotWithNext(targetSummary({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view, Array.from(e.plannedSets, (s) => s.reps)))}</Text>
                   </View>
                   {page ? <ChevronRight size={18} color={c.textMuted} /> : null}
                 </Pressable>

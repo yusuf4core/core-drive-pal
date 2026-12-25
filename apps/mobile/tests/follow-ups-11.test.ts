@@ -23,8 +23,10 @@ describe("follow-ups 11", () => {
     expect(src).toContain("{keepDotWithNext(liveExerciseLine(e, view))}");
     expect(src).toContain("liveSetHeading(e.exerciseId, s.setType,");
     expect(src).toContain("set: liveSetName(e.exerciseId, s.setType,");
-    expect(src).toContain("upNextLine(e.exerciseId, e.sets.length,");
-    expect(src).toContain("accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, e.sets.length,");
+    // Logger follow-ups 3: Up next counts working sets, as the preview does (upNextCounts in core).
+    expect(src).toContain("const { done: d, total } = upNextCounts(e);");
+    expect(src).toContain("upNextLine(e.exerciseId, total, target)");
+    expect(src).toContain("accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, total, target)}");
     expect(src).not.toContain('tx("screens:logger.index.setOf"');
     expect(src).not.toContain('tx("screens:logger.index.setsTarget"');
   });

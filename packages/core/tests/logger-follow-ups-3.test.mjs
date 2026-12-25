@@ -7,8 +7,9 @@
 import { describe, expect, it } from "bun:test";
 import { noteFigure, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
-import { SET_MAX_KG, SET_MAX_REPS, targetSummary, targetText, targetWithAim } from "../src/workout-session.ts";
-import { NOTE_GAP, notePlace, visibleBottomOf } from "../src/logger-note.ts";
+import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
+import { upNextLine } from "../src/cardio-entry.ts";
+import { NOTE_GAP, noteArea, notePlace } from "../src/logger-note.ts";
 
 const LB_MAX = liftWeightValue(SET_MAX_KG, "lb");
 
@@ -61,31 +62,69 @@ describe("the note over the ceiling names the real ceiling", () => {
 });
 
 describe("where the note goes", () => {
-  const base = { height: 40, fieldsTop: 400, buttonsBottom: 520, visibleTop: 200, visibleBottom: 700 };
+  const area = { top: 200, bottom: 700 };
+  const base = { height: 40, fieldsTop: 400, buttonsBottom: 520, area };
 
   it("above the fields when it fits there", () => {
     expect(notePlace(base)).toBe("above");
-    expect(notePlace({ ...base, visibleTop: 400 - NOTE_GAP - 40 })).toBe("above");
+    expect(notePlace({ ...base, area: { ...area, top: 400 - NOTE_GAP - 40 } })).toBe("above");
   });
 
   it("under the buttons when above would run off the top", () => {
-    expect(notePlace({ ...base, visibleTop: 380 })).toBe("below");
+    expect(notePlace({ ...base, area: { ...area, top: 380 } })).toBe("below");
   });
 
-  it("when neither fits whole, where more of it shows", () => {
-    expect(notePlace({ ...base, height: 200, visibleTop: 300, visibleBottom: 560 })).toBe("above");
-    expect(notePlace({ ...base, height: 200, visibleTop: 380, visibleBottom: 600 })).toBe("below");
+  it("when neither fits whole, below if its first line (the figure) shows there", () => {
+    expect(notePlace({ ...base, height: 200, area: { top: 300, bottom: 560 }, firstLine: 24 })).toBe("below");
+    expect(notePlace({ ...base, height: 200, area: { top: 380, bottom: 600 }, firstLine: 24 })).toBe("below");
+  });
+
+  it("when below shows not even the first line, above if more of it shows there", () => {
+    expect(notePlace({ ...base, height: 200, area: { top: 300, bottom: 540 }, firstLine: 24 })).toBe("above");
+    expect(notePlace({ ...base, height: 200, area: { top: 390, bottom: 545 }, firstLine: 24 })).toBe("below");
   });
 
   it("what can be seen ends above the keyboard and the floating Return key's band", () => {
-    expect(visibleBottomOf({ windowHeight: 874, keyboardHeight: 300, returnBand: 64, bottomInset: 34 })).toBe(510);
-    expect(visibleBottomOf({ windowHeight: 874, keyboardHeight: 0, returnBand: 0, bottomInset: 34 })).toBe(840);
+    const at = { scrollTop: 150, pinnedBottom: null, windowHeight: 874, returnBand: 64, bottomInset: 34, restTop: null };
+    expect(noteArea({ ...at, keyboardHeight: 300 })).toEqual({ top: 150, bottom: 510 });
+    expect(noteArea({ ...at, keyboardHeight: 0, returnBand: 0 })).toEqual({ top: 150, bottom: 840 });
+  });
+
+  it("what can be seen starts under the row pinned over the scrolling area", () => {
+    const at = { scrollTop: 150, windowHeight: 874, keyboardHeight: 0, returnBand: 0, bottomInset: 34, restTop: null };
+    expect(noteArea({ ...at, pinnedBottom: 230 }).top).toBe(230);
+    // A row that ends above the scrolling area changes nothing.
+    expect(noteArea({ ...at, pinnedBottom: 120 }).top).toBe(150);
+  });
+
+  it("what can be seen ends at the rest bar while a rest runs, unless the keyboard is over it", () => {
+    const at = { scrollTop: 150, pinnedBottom: 230, windowHeight: 874, returnBand: 0, bottomInset: 34 };
+    expect(noteArea({ ...at, keyboardHeight: 0, restTop: 700 }).bottom).toBe(700);
+    expect(noteArea({ ...at, keyboardHeight: 336, returnBand: 64, restTop: 700 }).bottom).toBe(474);
+  });
+
+  it("the reviewer's case: largest text, keypad up, the Focus and List row over the top: never above with the figure hidden", () => {
+    // Measured from the top of the scrolling area, a 3-line note fitted above; its first line was under the row.
+    const at = { scrollTop: 160, windowHeight: 874, keyboardHeight: 336, returnBand: 64, bottomInset: 34, restTop: null };
+    const note = { height: 110, fieldsTop: 280, buttonsBottom: 420, firstLine: 34 };
+    expect(notePlace({ ...note, area: noteArea({ ...at, pinnedBottom: null }) })).toBe("above");
+    expect(notePlace({ ...note, area: noteArea({ ...at, pinnedBottom: 230 }) })).toBe("below");
+  });
+
+  it("no rest bar ahead: with a hardware keyboard and a rest running, below is not judged to fit under the rest bar", () => {
+    const at = { scrollTop: 160, pinnedBottom: 230, windowHeight: 874, keyboardHeight: 0, returnBand: 0, bottomInset: 34 };
+    const note = { height: 80, fieldsTop: 280, buttonsBottom: 600, firstLine: 30 };
+    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: null }) })).toBe("below");
+    // The rest bar starts at 640: only 36 points under the buttons, so not whole, though its first line shows.
+    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: 640 }) })).toBe("below");
+    // The rest bar starts at 620: not even the first line shows below; above shows more.
+    expect(notePlace({ ...note, area: noteArea({ ...at, restTop: 620 }) })).toBe("above");
   });
 
   it("the tester's case: a plate lift with the clock running, keypad up, goes above", () => {
     // The buttons end 30 points above the key's band, too little for a two-line note: it went under the key.
-    const visibleBottom = visibleBottomOf({ windowHeight: 874, keyboardHeight: 336, returnBand: 64, bottomInset: 34 });
-    expect(notePlace({ height: 52, fieldsTop: 300, buttonsBottom: visibleBottom - 30, visibleTop: 200, visibleBottom })).toBe("above");
+    const a = noteArea({ scrollTop: 200, pinnedBottom: null, windowHeight: 874, keyboardHeight: 336, returnBand: 64, bottomInset: 34, restTop: null });
+    expect(notePlace({ height: 52, fieldsTop: 300, buttonsBottom: a.bottom - 30, area: a })).toBe("above");
   });
 });
 
@@ -94,20 +133,49 @@ describe("the preview's range says what today aims for", () => {
     expect(targetWithAim("6-10", "back-squat", "Back squat", [6, 6, 6])).toBe("6 to 10 reps, aim for 6");
   });
 
-  it("sets that differ", () => {
-    expect(targetWithAim("8-12", "back-squat", "Back squat", [9, 9, 8])).toBe("8 to 12 reps, aim for 8 to 9");
+  it("two neighbouring counts read “or”, a wider spread “to”", () => {
+    expect(targetWithAim("8-12", "back-squat", "Back squat", [9, 9, 8])).toBe("8 to 12 reps, aim for 8 or 9");
+    expect(targetWithAim("8-12", "bulgarian-split-squat", "Bulgarian split squat", [10, 11, 11])).toBe("8 to 12 reps, aim for 10 or 11");
+    expect(targetWithAim("8-12", "back-squat", "Back squat", [8, 10, 9])).toBe("8 to 12 reps, aim for 8 to 10");
   });
 
-  it("the amount as before for one number, no sets, or a timed or distance amount", () => {
+  it("a range with no sets says “to”, never “6-10”; one number, a timed or a distance amount as before", () => {
+    expect(targetWithAim("6-10", "back-squat", "Back squat", [])).toBe("6 to 10 reps");
     expect(targetWithAim("8", "back-squat", "Back squat", [8, 8])).toBe(targetText("8", "back-squat", "Back squat"));
-    expect(targetWithAim("6-10", "back-squat", "Back squat", [])).toBe("6-10 reps");
+    expect(targetWithAim("8-8", "back-squat", "Back squat", [8])).toBe(targetText("8-8", "back-squat", "Back squat"));
     expect(targetWithAim("30-45", "plank", "Plank", [30])).toBe(targetText("30-45", "plank", "Plank"));
+    expect(targetWithAim("30-45", "plank", "Plank")).toBe(targetText("30-45", "plank", "Plank"));
   });
 
   it("the summary line carries it, and no number changes", () => {
     const t = { id: "back-squat", name: "Back squat", reps: "6-10", sets: 3, restSec: 150, targetRpe: 8 };
     const line = targetSummary(t, "plain", [6, 6, 6]);
     expect(line).toContain("6 to 10 reps, aim for 6");
-    expect(line.replace("6 to 10 reps, aim for 6", "6-10 reps")).toBe(targetSummary(t, "plain"));
+    expect(line.replace("6 to 10 reps, aim for 6", "6 to 10 reps")).toBe(targetSummary(t, "plain"));
+  });
+
+  it("no separator is left hanging at the end of a wrapped line: each stays with the part after it", () => {
+    const t = { id: "back-squat", name: "Back squat", reps: "6-10", sets: 3, restSec: 150, targetRpe: 8 };
+    const line = keepDotWithNext(targetSummary(t, "plain", [6, 6, 6]));
+    expect(line).not.toContain(" · ");
+    expect(line).toContain(" · ");
+  });
+});
+
+describe("one voice: the logger's line and Up next word the range as the preview does", () => {
+  const set = (id, setType = "working", done = false) => ({ id, setType, done, reps: 6, weightKg: 100 });
+  const squat = { key: "a", exerciseId: "back-squat", name: "Back squat", isLower: true, restSec: 150, targetReps: "6-10", targetRir: 2, hasHistory: true, sets: [set("w", "warmup", true), set("1", "working", true), set("2"), set("3")] };
+
+  it("the logger's exercise line says “6 to 10 reps”", () => {
+    expect(liveExerciseLine(squat)).toContain("6 to 10 reps");
+    expect(liveExerciseLine(squat)).not.toContain("6-10");
+  });
+
+  it("Up next counts working sets, as the preview does: a warm-up is not one of “3 sets”", () => {
+    expect(upNextCounts(squat)).toEqual({ done: 1, total: 3 });
+    const line = upNextLine(squat.exerciseId, upNextCounts(squat).total, targetWithAim(squat.targetReps, squat.exerciseId, squat.name));
+    expect(line).toContain("3 sets");
+    expect(line).toContain("6 to 10 reps");
+    expect(targetSummary({ id: "back-squat", name: "Back squat", reps: "6-10", sets: 3, restSec: 150 }, "plain")).toContain("3 sets");
   });
 });

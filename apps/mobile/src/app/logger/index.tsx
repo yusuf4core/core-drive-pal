@@ -36,6 +36,8 @@ import {
   skipRest,
   startSet,
   targetText,
+  targetWithAim,
+  upNextCounts,
   tickSet,
   toggleWarmup,
   SET_MAX_KG,
@@ -65,7 +67,7 @@ import { useOffersPostToSquad } from "@/data/squad";
 import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type Ref, type RefObject } from "react";
 import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
@@ -82,7 +84,7 @@ import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type 
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, useNumberPadCover, type Chained, type KeyboardScrollRef } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
-import { notePlace, visibleBottomOf, NOTE_GAP, type NotePlace } from "@4core/core/logger-note";
+import { noteArea, notePlace, NOTE_GAP, type NotePlace } from "@4core/core/logger-note";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -119,8 +121,23 @@ function useNow(): number {
 
 const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
 
-/** The logger's scrolling area, for the note to measure where what can be seen begins. */
-const LoggerScroll = createContext<RefObject<KeyboardScrollRef | null> | null>(null);
+/** What bounds the note on screen: the scrolling area, the row pinned over its top and the rest bar (noteArea in core). */
+type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null> };
+const LoggerScroll = createContext<NoteBounds | null>(null);
+
+/**
+ * A barbell set's plate line, or null for a warm-up or no weight yet. Under the bar's own weight there are no plates,
+ * and it is not the bar alone either (belowTheBar in core); what is left over is at the lift rounding, as the field
+ * above it (plateLeftoverText in core).
+ */
+function plateLineFor(s: Pick<LiveSet, "weightKg" | "setType">, unit: "kg" | "lb", barWeight: number): string | null {
+  if (s.weightKg <= 0 || s.setType === "warmup") return null;
+  const shown = weightValue(s.weightKg, unit, 2);
+  const plates = platesPerSide(shown, barWeight, unit);
+  const text = plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : belowTheBar(shown, barWeight) ? tx("screens:logger.index.lessThanBar", { barWeight, unit }) : tx("screens:logger.index.justTheBar", { barWeight, unit });
+  const leftover = plateLeftoverText(plates.leftover, unit);
+  return leftover ? tx("screens:logger.index.short", { plates: text, leftover, unit }) : text;
+}
 type InWindow = { measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void };
 /** Where a view sits on screen: its top and bottom, in points. */
 const inWindow = (node: unknown) =>
@@ -166,8 +183,11 @@ function Logger({ w }: { w: LiveWorkout }) {
   const clock = timeOnly ? formatClock(elapsedSec(w, now)) : tx("screens:logger.index.set", { count: shown, clock: formatClock(elapsedSec(w, now)) });
   // The rest bar grows with the text size, so the list leaves room for its real height.
   const [restHeight, setRestHeight] = useState(0);
-  // The scrolling area: where it starts on screen is the top of what the note can be read in (notePlace in core).
+  // What bounds the note (noteArea in core): the scrolling area, the row pinned over its top, the rest bar over its bottom.
   const scroll = useRef<KeyboardScrollRef | null>(null);
+  const pinned = useRef<ComponentRef<typeof View> | null>(null);
+  const restBar = useRef<ComponentRef<typeof View> | null>(null);
+  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar }).current;
 
   const confirmDiscard = () =>
     Alert.alert(tx("screens:logger.index.discardWorkout"), tx("screens:logger.index.yourUnfinishedSetsAndNotes"), [
@@ -230,6 +250,8 @@ function Logger({ w }: { w: LiveWorkout }) {
       {stacked ? <View style={{ paddingHorizontal: space.xs }}>{time}</View> : null}
       </View>
 
+      {/* Pinned over the top of the scrolling area: the note measures its bottom as the top of what can be seen. */}
+      <View ref={pinned} collapsable={false}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md }}>
         {/* A tab row, read as “tab, 1 of 2” (ui/roles.ts). The same layout: it takes the room the two tabs took. */}
         <View accessibilityRole={tabListRole()} style={{ flex: 1, minWidth: 0, flexDirection: "row", gap: space.sm }}>
@@ -252,8 +274,9 @@ function Logger({ w }: { w: LiveWorkout }) {
           <MusicPanel sessionType={sessionTypeForWorkout(w)} collapseKey={w.activeSetId ?? null} />
         </View>
       ) : null}
+      </View>
 
-      <LoggerScroll.Provider value={scroll}>
+      <LoggerScroll.Provider value={bounds}>
       <KeyboardScroll ref={scroll} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {/* Training together: everyone in the session, in the theme's colours, above the sets. */}
         <LoggerTogether workoutId={w.id} exercise={focused(w).exercise?.name ?? null} sets={workingSetsDone(w.exercises)} weight={lastWeight === null ? null : fmt.weight(lastWeight)} restEndsAt={w.rest?.endsAt ?? null} />
@@ -264,7 +287,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       {/* Weights and reps use a number pad, which has no Return key. */}
       <NumberPadToolbar />
 
-      {w.rest ? <RestBar w={w} now={now} onHeight={setRestHeight} /> : null}
+      {w.rest ? <RestBar ref={restBar} w={w} now={now} onHeight={setRestHeight} /> : null}
       <RestCues w={w} now={now} />
     </View>
   );
@@ -312,14 +335,16 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
         <View style={{ gap: space.sm }}>
           <Text variant="section" tone="muted" accessibilityRole="header">{tx("screens:logger.index.upNext")}</Text>
           {upNext.map((e) => {
-            const d = e.sets.filter((s) => s.done).length;
+            // Working sets, as the session preview counts them: a warm-up is not one of “3 sets” (upNextCounts in core).
+            const { done: d, total } = upNextCounts(e);
+            const target = targetWithAim(e.targetReps, e.exerciseId, e.name);
             return (
-              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, e.sets.length, targetText(e.targetReps, e.exerciseId, e.name))} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+              <Pressable key={e.key} onPress={() => apply((x) => focusExercise(x, e.key))} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, total, target)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
-                  <Text variant="caption" tone="muted">{upNextLine(e.exerciseId, e.sets.length, targetText(e.targetReps, e.exerciseId, e.name))}</Text>
+                  <Text variant="caption" tone="muted">{upNextLine(e.exerciseId, total, target)}</Text>
                 </View>
-                <Text variant="caption" tone="muted">{d}/{e.sets.length}</Text>
+                <Text variant="caption" tone="muted">{d}/{total}</Text>
               </Pressable>
             );
           })}
@@ -412,11 +437,13 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const wStep = unit === "lb" ? (kgStep >= 2.5 ? 5 : 2.5) : kgStep;
   const barbell = exerciseMeta(e.exerciseId, e.name)?.equipment === "barbell";
   const shownWeight = weightValue(s.weightKg, unit, 2);
-  const plates = barbell && s.weightKg > 0 && s.setType !== "warmup" ? platesPerSide(weightValue(s.weightKg, unit, 2), prefs.barWeight, unit) : null;
-  // Under the bar's own weight there are no plates, and it is not the bar alone either (belowTheBar in core).
-  const platesText = plates ? (plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : belowTheBar(weightValue(s.weightKg, unit, 2), prefs.barWeight) ? tx("screens:logger.index.lessThanBar", { barWeight: prefs.barWeight, unit }) : tx("screens:logger.index.justTheBar", { barWeight: prefs.barWeight, unit })) : "";
-  // At the lift rounding, as the field above it (plateLeftoverText in core).
-  const leftover = plates ? plateLeftoverText(plates.leftover, unit) : null;
+  const plateLine = barbell ? plateLineFor(s, unit, prefs.barWeight) : null;
+  // The longest plate line among this exercise's sets: every set's slot is laid out at its height, so Start set and the
+  // tick stay put from the warm-up to the last set at any text size.
+  const tallestPlates = barbell ? e.sets.reduce<string | null>((most, x) => {
+    const line = plateLineFor(x, unit, prefs.barWeight);
+    return line && line.length > (most?.length ?? 0) ? line : most;
+  }, null) : null;
   const rStep = repStep(e.exerciseId, e.name);
   const active = w.activeSetId === s.id;
   const index = e.sets.findIndex((x) => x.id === s.id);
@@ -467,7 +494,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   }, []);
   // The note's place, above the fields or under the buttons (notePlace in core); null until it is measured, and drawn
   // unseen till then (one frame).
-  const scroll = useContext(LoggerScroll);
+  const bounds = useContext(LoggerScroll);
   const box = useRef<ComponentRef<typeof View> | null>(null);
   const fieldsRow = useRef<ComponentRef<typeof View> | null>(null);
   const [place, setPlace] = useState<NotePlace | null>(null);
@@ -478,18 +505,38 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   coverNow.current = cover;
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  // The note's last measured height: it is placed again whenever the layout, the keyboard or the rest bar changes while
+  // it shows (a text size change reflows everything under it).
+  const noteHeight = useRef(0);
+  // Its first line, which holds the figure: when neither place shows the note whole, it goes where that line shows.
+  const firstLine = useRef(0);
   const placeNote = async (height: number) => {
-    const view = scroll?.current as unknown as { getNativeScrollRef?: () => unknown } | null;
-    const [area, fields, all] = await Promise.all([inWindow(view?.getNativeScrollRef?.() ?? view), inWindow(fieldsRow.current), inWindow(box.current)]);
+    noteHeight.current = height;
+    const view = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
+    const [scrollArea, pinnedArea, restArea, fields, all] = await Promise.all([
+      inWindow(view?.getNativeScrollRef?.() ?? view),
+      inWindow(bounds?.pinned.current ?? null),
+      inWindow(bounds?.restBar.current ?? null),
+      inWindow(fieldsRow.current),
+      inWindow(box.current),
+    ]);
     if (!fields || !all) return setPlace("below");
     const { keyboard, band } = coverNow.current;
-    setPlace(notePlace({ height, fieldsTop: fields.top, buttonsBottom: all.bottom, visibleTop: area?.top ?? insets.top, visibleBottom: visibleBottomOf({ windowHeight, keyboardHeight: keyboard, returnBand: band, bottomInset: insets.bottom }) }));
+    const area = noteArea({ scrollTop: scrollArea?.top ?? insets.top, pinnedBottom: pinnedArea?.bottom ?? null, windowHeight, keyboardHeight: keyboard, returnBand: band, bottomInset: insets.bottom, restTop: restArea?.top ?? null });
+    // The note's padding sits above its first line.
+    setPlace(notePlace({ height, fieldsTop: fields.top, buttonsBottom: all.bottom, area, firstLine: firstLine.current + space.sm }));
   };
+  const restRunning = Boolean(w.rest);
+  useEffect(() => {
+    if (note && noteHeight.current > 0) void placeNote(noteHeight.current);
+    // Placed again when the keyboard, the window, the rest bar or the set's own layout changes while the note shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);
   // The ceiling in the field's own unit, so a note over it can name it (refusedText in core).
   const refuse = (why: Refused, field: "lb" | "kg" | SetCount, figure: number | null, held: number, max: number) => {
     const text = refusedText(why, field, figure, held, max);
     if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); setPlace(null); }, refusedNoteMs(fontScale));
+    noteTimer.current = setTimeout(() => { noteShown.current = null; noteHeight.current = 0; setNote(null); setPlace(null); }, refusedNoteMs(fontScale));
     if (noteShown.current === text) return;
     noteShown.current = text;
     setNote(text);
@@ -517,13 +564,19 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
         ) : null}
         <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} current={repsNow} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why, figure, held) => refuse(why, count, figure, held, SET_MAX_REPS)} chain={field(labels.weight ? 1 : 0)} />
       </View>
-      {/* A barbell lift keeps the plate line's place on every set, the warm-up and an unpicked weight included (an
-          empty line there, hidden from screen readers), so Start set and the tick sit at the same height from set to
-          set. Other exercises have no line at all, so they are no taller. */}
-      {plates ? (
-        <Text variant="caption" tone="muted" align="center">
-          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}
-        </Text>
+      {/* A barbell lift keeps the plate line's place on every set, the warm-up and an unpicked weight included, at the
+          height of its longest plate line (hidden from screen readers), so Start set and the tick sit at the same height
+          from set to set at any text size. With no plate line on any set yet, one empty line. Other exercises have no
+          line at all, so they are no taller. */}
+      {barbell && tallestPlates ? (
+        // The slot is as tall as the longest plate line among this exercise's sets at the member's text size: that line
+        // is laid out unseen (and unheard) in the flow, and this set's own line, if it has one, is drawn over it.
+        <View>
+          <Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: 0 }}>{tallestPlates}</Text>
+          {plateLine ? (
+            <Text variant="caption" tone="muted" align="center" style={{ position: "absolute", top: 0, start: 0, end: 0 }}>{plateLine}</Text>
+          ) : null}
+        </View>
       ) : barbell ? (
         <Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{" "}</Text>
       ) : null}
@@ -552,8 +605,9 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           comes or goes, on any set at any text size, so the tick is never pushed. It never covers the fields, the plate
           line, Start set, the tick or the clock. Where it goes is measured when it shows (notePlace in core): above the
           fields, over the set's label and the exercise heading, so it covers no set row and never the row being typed
-          in; under the buttons, over the top of the set list, when above would run off the top of what can be seen.
-          Either way its whole text stays above the keyboard and the floating Return key, where there is room for it.
+          in; under the buttons, over the top of the set list, when above would not show it whole (what can be seen
+          starts under the Focus view and List view row, and ends at the keyboard and its floating Return key, or at
+          the rest bar). It is placed again when the layout, the keyboard or the rest bar changes while it shows.
           Under the fields the gap is shorter than one line, so a note there would hide Start set. It wraps at the
           member's own text size; it is spoken once by SpokenCue. It has its own shape, the set rows' corners and
           outline, inset a little from their edges, so it reads as a message laid over the screen. */}
@@ -562,11 +616,15 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           pointerEvents="none"
           onLayout={(e) => void placeNote(e.nativeEvent.layout.height)}
           style={[
-            { position: "absolute", start: space.xs, end: space.xs, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 },
-            place === "above" ? { bottom: boxHeight - fieldsY + NOTE_GAP } : { top: "100%", marginTop: NOTE_GAP },
+            { position: "absolute", paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 },
+            // Above, it spans the set's label line edge to edge, so no letter of the label shows beside it.
+            place === "above" ? { start: 0, end: 0, bottom: boxHeight - fieldsY + NOTE_GAP } : { start: space.xs, end: space.xs, top: "100%", marginTop: NOTE_GAP },
           ]}
         >
-          <Text variant="caption" tone="muted" align="center">{note}</Text>
+          <Text variant="caption" tone="muted" align="center" onTextLayout={(e) => {
+            firstLine.current = e.nativeEvent.lines[0]?.height ?? 0;
+            if (noteHeight.current > 0) void placeNote(noteHeight.current);
+          }}>{note}</Text>
         </View>
       ) : null}
     </View>
@@ -757,7 +815,7 @@ function ExerciseBlock({ w, e, now }: { w: LiveWorkout; e: LiveExercise; now: nu
 
 // ---------------------------------------------------------------- Rest
 
-function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: (h: number) => void }) {
+function RestBar({ w, now, onHeight, ref }: { w: LiveWorkout; now: number; onHeight: (h: number) => void; ref?: Ref<ComponentRef<typeof View>> }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const left = restRemainingSec(w, now);
@@ -769,7 +827,7 @@ function RestBar({ w, now, onHeight }: { w: LiveWorkout; now: number; onHeight: 
     </Pressable>
   );
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
+    <View ref={ref} collapsable={false} onLayout={(e) => onHeight(e.nativeEvent.layout.height + space.md)} style={{ position: "absolute", left: space.md, right: space.md, bottom: Math.max(insets.bottom, space.md), backgroundColor: DARK.bg, borderRadius: radius.card, padding: space.md, gap: space.sm }}>
       <View style={{ height: 4, borderRadius: 2, backgroundColor: DARK.surface, overflow: "hidden" }}>
         <View style={{ width: `${pct * 100}%`, height: 4, backgroundColor: c.core.performance }} />
       </View>

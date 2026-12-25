@@ -291,7 +291,7 @@ export function liveExerciseLine(e: Pick<LiveExercise, "exerciseId" | "name" | "
   const working = e.sets.filter((s) => s.setType !== "warmup").length;
   // A block of minutes with no rest between rounds says nothing about rest: "No rest" under a walk read as a warning.
   const rest = isMinutesCardio(e.exerciseId) && e.restSec <= 0 ? null : restText(e.restSec);
-  return [titled ? null : targetText(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
+  return [titled ? null : targetWithAim(e.targetReps, e.exerciseId, e.name), liveTargetHint(e, view), rest].filter(Boolean).join(" · ");
 }
 
 /**
@@ -330,22 +330,29 @@ export function exerciseTitle(exerciseId: string, name: string, reps: string): s
 }
 
 /**
- * A plan's rep range with what today's sets aim for, so the two never read as a contradiction: the plan says “6-10”
- * and today's sets say 6 (double progression starts at the bottom of the range). “6 to 10 reps, aim for 6”, or
- * “6 to 10 reps, aim for 7 to 8” when the sets differ. The plain amount (targetText) when the plan gives one number, when
- * today's sets ask for exactly that, when there are no sets, or for anything that is not counted in reps.
+ * A rep amount in the coach's words: a plan's range as “6 to 10 reps” (never “6-10”), with what today's sets aim for
+ * when `aims` are given, so the range and today's targets never read as a contradiction (double progression starts at
+ * the bottom of the range): “6 to 10 reps, aim for 6”; two neighbouring counts “aim for 10 or 11”; a wider spread “aim
+ * for 8 to 10”. The plain amount (targetText) for one number, a range written another way, or anything not counted in
+ * reps (timed, distance). The session preview, the logger's exercise line and Up next all use it, so they agree.
  */
 export function targetWithAim(reps: string, exerciseId: string, name: string, aims: ReadonlyArray<number> = []): string {
   const plain = targetText(reps, exerciseId, name);
   const meta = exerciseMeta(exerciseId, name);
-  if (!aims.length || meta?.unit || !showsRepsInput(meta?.trackingType ?? "strength") || !/^\s*\d+\s*-\s*\d+\s*$/.test(reps)) return plain;
+  if (meta?.unit || !showsRepsInput(meta?.trackingType ?? "strength") || !/^\s*\d+\s*-\s*\d+\s*$/.test(reps)) return plain;
   const [lo, hi] = repRange(reps);
+  if (lo === hi) return plain;
+  if (!aims.length) return tx("train:workoutSession.rangeReps", { lo, hi });
   const from = Math.min(...aims);
   const to = Math.max(...aims);
-  if (lo === hi) return plain;
-  return from === to
-    ? tx("train:workoutSession.rangeAimFor", { lo, hi, aim: from })
-    : tx("train:workoutSession.rangeAimForSpread", { lo, hi, from, to });
+  if (from === to) return tx("train:workoutSession.rangeAimFor", { lo, hi, aim: from });
+  return tx(to - from === 1 ? "train:workoutSession.rangeAimForEither" : "train:workoutSession.rangeAimForSpread", { lo, hi, from, to });
+}
+
+/** Up next's count for an exercise: its working sets and how many are done. A warm-up is not a set here, as on the preview. */
+export function upNextCounts(e: Pick<LiveExercise, "sets">): { done: number; total: number } {
+  const working = e.sets.filter((s) => s.setType !== "warmup");
+  return { done: working.filter((s) => s.done).length, total: working.length };
 }
 
 /**

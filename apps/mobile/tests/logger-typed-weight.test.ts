@@ -66,7 +66,7 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("if (noteShown.current === text) return;");
     // One timer: a new note clears the old one first, unmounting clears it, and how long it holds comes from the
     // phone's text size (refusedNoteMs in core: 4 seconds from 1.35 times the default, where the note wraps).
-    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); setPlace(null); }, refusedNoteMs(fontScale));");
+    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; noteHeight.current = 0; setNote(null); setPlace(null); }, refusedNoteMs(fontScale));");
     expect(logger).toContain("useEffect(() => () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n  }, []);");
     expect(logger).toContain("const { fontScale } = useWindowDimensions();");
     expect(logger.match(/noteTimer\.current = setTimeout/g)?.length).toBe(1);
@@ -92,30 +92,38 @@ describe("the logger saves what the member types", () => {
     // Follow-ups 3: placed above the fields or under the buttons, as notePlace in core measures (unseen for the one
     // frame before that; opacity is only that, never a fade).
     expect(overlay).toContain(`pointerEvents="none"`);
-    expect(overlay).toContain(`{ position: "absolute", start: space.xs, end: space.xs, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 }`);
-    expect(overlay).toContain(`place === "above" ? { bottom: boxHeight - fieldsY + NOTE_GAP } : { top: "100%", marginTop: NOTE_GAP }`);
+    // Round 2: above, it spans the label line edge to edge (start and end 0), so no letter of the label pokes out.
+    expect(overlay).toContain(`{ position: "absolute", paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 }`);
+    expect(overlay).toContain(`place === "above" ? { start: 0, end: 0, bottom: boxHeight - fieldsY + NOTE_GAP } : { start: space.xs, end: space.xs, top: "100%", marginTop: NOTE_GAP }`);
     expect(overlay).not.toMatch(/Animated|withTiming|FadeIn/);
-    expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center">{note}</Text>`);
+    expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center" onTextLayout={(e) => {`);
+    expect(overlay).toContain(`}}>{note}</Text>`);
     expect(overlay).not.toMatch(/numberOfLines|adjustsFontSizeToFit|minimumFontScale/);
     // The controls are drawn above what is around them, so the note over it is seen.
     expect(controls).toContain(`style={{ gap: space.md, zIndex: 1 }}>`);
     // The note is the last child of the controls, after the buttons; nothing in the flow knows it.
     expect(controls.indexOf("{note ? (")).toBeGreaterThan(controls.indexOf("completeWithoutTimingLabel(e.exerciseId)"));
     expect(controls.slice(controls.indexOf(") : null}", controls.indexOf("{note ? ("))).trimStart()).toMatch(/^\) : null\}\s*<\/View>\s*\);\s*\}/);
-    // In the flow, the controls are main's: the label, the fields row, the plate line only when there are plates (no
-    // reserved or empty line), the spoken cue, then the clock and Done or Start set and the tick. Nothing about focus
-    // or typing.
+    // In the flow: the label, the fields row, the plate slot (barbell lifts only), the spoken cue, then the clock and
+    // Done or Start set and the tick. Nothing about focus or typing.
     const row = controls.slice(controls.indexOf(`style={{ flexDirection: "row", gap: STEPPER.rowGap }}>`), controls.indexOf("<SpokenCue"));
     expect(row).not.toContain("note");
-    // Follow-ups 3: a barbell lift keeps the plate line's place on every set (an empty line on a warm-up); other
-    // exercises have none.
-    expect(row).toContain(`      {plates ? (\n        <Text variant="caption" tone="muted" align="center">\n          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}\n        </Text>\n      ) : barbell ? (`);
+    // Follow-ups 3: a barbell lift keeps the plate line's place on every set; other exercises have none. Round 2: the
+    // slot is as tall as the exercise's longest plate line (laid out unseen and unheard), so a line that wraps at large
+    // text moves nothing between the warm-up and set 1; this set's own line is drawn over it, never shrunk or cut.
+    expect(row).toContain(`{barbell && tallestPlates ? (`);
+    expect(row).toContain(`<Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity: 0 }}>{tallestPlates}</Text>`);
+    expect(row).toContain(`<Text variant="caption" tone="muted" align="center" style={{ position: "absolute", top: 0, start: 0, end: 0 }}>{plateLine}</Text>`);
+    expect(row).toContain(`) : barbell ? (`);
+    expect(row).not.toMatch(/numberOfLines|adjustsFontSizeToFit/);
+    expect(controls).toContain("const tallestPlates = barbell ? e.sets.reduce<string | null>(");
     expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note|typingNow|setTyping|typingIn|onTyping/);
     expect(stepper).not.toContain("onTyping");
   });
 
   test("a weight under the empty bar says so, never “just the bar”", () => {
-    expect(logger).toContain(`belowTheBar(weightValue(s.weightKg, unit, 2), prefs.barWeight) ? tx("screens:logger.index.lessThanBar"`);
+    expect(logger).toContain(`belowTheBar(shown, barWeight) ? tx("screens:logger.index.lessThanBar"`);
+    expect(logger).toContain("const shown = weightValue(s.weightKg, unit, 2);");
   });
 
   test("no render hands the field an older text: the reported text is written to a ref first, and value reads it", () => {
