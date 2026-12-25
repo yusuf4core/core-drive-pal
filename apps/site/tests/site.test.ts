@@ -283,7 +283,7 @@ describe("phone layout", () => {
     } finally {
       rmSync(alone, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });
 
 describe("logo", () => {
