@@ -196,3 +196,17 @@ ones cloud simulator checks sign in with). Never run it for a local check. For t
 `bun run local:test -- sim-user …` after `bun run local:start`. The hosted test members are made and remade only by
 the lead’s ops agent. If you run the hosted one by mistake, stop, say so at once in your report, and do not try to
 repair it yourself.
+
+## Never wait on a permission prompt while holding a lock (25 December 2026)
+
+Nobody is at the keyboard to answer a permission prompt. A tool call that raises one (screen control of the Mac,
+access to another app, anything that asks the owner to allow it) stops you until it is answered, and if you hold the
+simulator or the local stack at that moment, everyone queued behind you stops too. On 25 December a builder waited
+about 90 minutes on such a prompt with both locks held.
+
+- Do not call tools that ask the owner for access (the computer-use tools, `request_access`, anything that drives
+  the Mac’s screen or another app). Use only the iOS simulator tool, `xcrun simctl`, the cloud simulator tools and
+  the shell. For the on-screen keyboard use the simulator tool’s own keyboard setting.
+- If a step cannot be done without such a tool, skip the step and say so in your report. Never retry it.
+- If a call is refused, do not work around it and do not ask another agent to do it.
+- Before any step that could block, release the locks first.
