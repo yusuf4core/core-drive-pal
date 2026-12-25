@@ -103,6 +103,11 @@ export function keptText(figure: number, field: WeightUnit | SetCount): string {
   return unitAmount(figure, field);
 }
 
+/** Whether the figure the set holds is the ceiling itself, as the member reads it (“1,102.3 lb” both ways). */
+function atCeiling(field: WeightUnit | SetCount, figure: number | null, max: number): boolean {
+  return figure !== null && (figure === max || keptText(figure, field) === keptText(max, field));
+}
+
 /**
  * Why the text is not saved as typed, on its own: the first sentence of the note. Over the ceiling, “That’s the most one
  * set holds.” only when the figure the set holds is the ceiling itself (`max`, in the field's unit); otherwise the
@@ -111,7 +116,7 @@ export function keptText(figure: number, field: WeightUnit | SetCount): string {
 function refusedWhy(why: Refused, field: WeightUnit | SetCount, figure: number | null, max: number | undefined): string {
   if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
   if (why === "whole") return refusedWhole(field === "lb" || field === "kg" ? "reps" : field);
-  if (why === "max") return max !== undefined && figure !== max ? tx("train:workoutSession.setHoldsUpTo", { max: keptText(max, field) }) : tx("screens:logger.index.refusedMax");
+  if (why === "max") return max !== undefined && !atCeiling(field, figure, max) ? tx("train:workoutSession.setHoldsUpTo", { max: keptText(max, field) }) : tx("screens:logger.index.refusedMax");
   return tx("screens:logger.index.refusedNumber");
 }
 
@@ -135,11 +140,13 @@ export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: 
 /**
  * The note's middle form, for when the whole note has no room but more than the figure does: the figure sentence and
  * a short limit, “Kept 32.5 kg. Max 500 kg.”, so the member sees why without the whole reason. Only for a note over
- * the ceiling with a figure and a known ceiling; null otherwise (decimals, whole numbers and “numbers only” have none).
+ * the ceiling with a figure and a known ceiling, below the ceiling; null otherwise (at the ceiling, and for decimals, whole
+ * numbers and “numbers only”).
  */
 export function refusedLimitText(why: Refused, field: WeightUnit | SetCount, figure: number | null, held: number | null = figure, max?: number): string | null {
   const figureSentence = refusedFigureText(field, figure, held);
-  if (why !== "max" || figureSentence === null || max === undefined) return null;
+  // At the ceiling there is no middle form: “Max” would only repeat the figure. The whole note or the figure alone.
+  if (why !== "max" || figureSentence === null || max === undefined || atCeiling(field, figure, max)) return null;
   return tx("screens:logger.index.refusedFigureThenWhy", { figure: figureSentence, why: tx("screens:logger.index.refusedMaxShort", { max: keptText(max, field) }) });
 }
 

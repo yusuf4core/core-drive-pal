@@ -401,3 +401,51 @@ describe("round 5: a double tap on Start set never finishes the set", () => {
     expect(done.completedAt).toBe(33_000);
   });
 });
+
+describe("round 6: Done never goes dead, and the middle form never repeats the figure", () => {
+  const workout = () => ({
+    exercises: [{ exerciseId: "bench", name: "Bench press", restSec: 120, sets: [{ id: "s1", setType: "working", done: false, reps: 8, weightKg: 60 }] }],
+    activeSetId: null,
+    restFrom: null,
+    rest: null,
+    focus: { exIdx: 0, setIdx: 0 },
+  });
+
+  it("doneReady: a negative time (the clock set back) is ready; 0, 499, 500 and 501 ms are unchanged", () => {
+    expect(doneReady(-1)).toBe(true);
+    expect(doneReady(-60_000)).toBe(true);
+    expect(doneReady(0)).toBe(false);
+    expect(doneReady(499)).toBe(false);
+    expect(doneReady(500)).toBe(true);
+    expect(doneReady(501)).toBe(true);
+  });
+
+  it("pressStartOrDone: a start time in the future makes Done work at once", () => {
+    const started = startSet(workout(), "s1", 10_000);
+    expect(pressStartOrDone(started, "s1", 9_000)).toBe("done");
+    expect(pressStartOrDone(started, "s1", 10_000)).toBe("ignore");
+    expect(pressStartOrDone(started, "s1", 10_499)).toBe("ignore");
+    expect(pressStartOrDone(started, "s1", 10_500)).toBe("done");
+    expect(pressStartOrDone(started, "s1", 10_501)).toBe("done");
+  });
+
+  it("at the ceiling there is no middle form, in kg, lb and reps", () => {
+    expect(refusedLimitText("max", "kg", SET_MAX_KG, SET_MAX_KG, SET_MAX_KG)).toBeNull();
+    expect(refusedLimitText("max", "lb", LB_MAX, LB_MAX, LB_MAX)).toBeNull();
+    expect(refusedLimitText("max", "lb", 1102.3, 1102.3, LB_MAX)).toBeNull();
+    expect(refusedLimitText("max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS)).toBeNull();
+  });
+
+  it("at the ceiling the whole note says it is the most, and the figure alone is still there", () => {
+    expect(refusedText("max", "kg", SET_MAX_KG, SET_MAX_KG, SET_MAX_KG)).toBe("Kept 500 kg. That’s the most one set holds.");
+    expect(refusedText("max", "lb", 1102.3, 1102.3, LB_MAX)).toBe("Kept 1,102.3 lb. That’s the most one set holds.");
+    expect(refusedText("max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS)).toBe("Kept 10,000 reps. That’s the most one set holds.");
+    expect(refusedFigureText("lb", 1102.3, 1102.3)).toBe("Kept 1,102.3 lb.");
+  });
+
+  it("just below the ceiling the middle form names it", () => {
+    expect(refusedLimitText("max", "kg", 497.5, 497.5, SET_MAX_KG)).toBe("Kept 497.5 kg. Max 500 kg.");
+    expect(refusedLimitText("max", "lb", 1100, 1100, LB_MAX)).toBe("Kept 1,100 lb. Max 1,102.3 lb.");
+    expect(refusedLimitText("max", "reps", 9_999, 9_999, SET_MAX_REPS)).toBe("Kept 9,999 reps. Max 10,000 reps.");
+  });
+});

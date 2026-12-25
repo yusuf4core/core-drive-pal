@@ -706,10 +706,6 @@ const untimed = (s: LiveSet): LiveSet => {
 // ---------------------------------------------------------------- Timing events
 
 /**
- * Start set: ends any rest, records the rest since the last tick on this set, and starts timing it.
- * Starting another set while one is being timed moves the timing to the new one.
- */
-/**
  * What the set's one button does now: Start set, or Done once the set is under way. Asked of the workout as it is at
  * the tap, not as the screen last drew it, so a quick second tap is Done even before Done is drawn (a done set has
  * neither: the button is not shown).
@@ -721,9 +717,12 @@ export function startOrDone(w: Pick<LiveWorkout, "activeSetId">, setId: string):
 /** How long after Start set the same button ignores presses as Done, so a double tap never finishes the set. */
 export const DONE_GUARD_MS = 500;
 
-/** Done counts once the set has run for DONE_GUARD_MS. Before that a press is a double tap on Start set, and is ignored. */
+/**
+ * Done counts once the set has run for DONE_GUARD_MS. Before that a press is a double tap on Start set, and is ignored.
+ * A negative time (the phone's clock was set back while the set ran) counts as ready, so Done never goes dead.
+ */
 export function doneReady(runningMs: number): boolean {
-  return runningMs >= DONE_GUARD_MS;
+  return runningMs < 0 || runningMs >= DONE_GUARD_MS;
 }
 
 /**
@@ -737,6 +736,10 @@ export function pressStartOrDone(w: LiveWorkout, setId: string, now: number): "s
   return doneReady(now - startedAt) ? "done" : "ignore";
 }
 
+/**
+ * Start set: ends any rest, records the rest since the last tick on this set, and starts timing it.
+ * Starting another set while one is being timed moves the timing to the new one.
+ */
 export function startSet(w: LiveWorkout, setId: string, now: number): LiveWorkout {
   const found = findSet(w, setId);
   if (!found || found.set.done) return w;
