@@ -57,9 +57,18 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("decimals={0} max={SET_MAX_REPS}");
   });
 
-  test("+ and − step from the value shown; while typing the field shows the result with the cursor at its end", () => {
-    expect(stepper).toContain("const next = stepBy(owner, value, dir, step, max);");
+  test("+ and − : a weight steps in kilos; while typing the field shows the result at its precision, cursor at the end", () => {
+    expect(stepper).toContain("const next = onStep ? steppedTo(owner, onStep(dir), decimals) : stepBy(owner, value, dir, step, max, decimals);");
     expect(stepper).toContain("keep(editing.current ? next.typed : null);");
-    expect(stepper).toContain("onChange(next.commit);");
+    expect(stepper).toContain("if (!onStep) onChange(next.commit);");
+    expect(logger).toContain("weightKg: stepWeightKg(kgNow(x), unit, dir, wStep, SET_MAX_KG)");
+    expect(logger).toContain("return liftWeightValue(next ? kgNow(next) : s.weightKg, unit);");
+    expect(logger).toContain("onChange={typeWeight} onStep={stepWeight}");
+  });
+
+  test("typing back the figure a set shows keeps its kilos, read from the live workout, never a render", () => {
+    expect(logger).toContain("weightKg: typedWeightKg(v, unit, kgNow(x), heldKg)");
+    expect(logger).toContain("const [heldKg] = useState(s.weightKg);");
+    expect(logger).not.toMatch(/weightToKg\(v, unit\)/);
   });
 });

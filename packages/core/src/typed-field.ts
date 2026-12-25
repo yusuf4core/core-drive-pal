@@ -11,6 +11,8 @@
 //
 // The typed text belongs to one set and one field (`owner`), so it never shows on another set or exercise.
 
+import { KG_PER_LB, liftWeightValue, weightToKg, type WeightUnit } from "./units.ts";
+
 /** The field while it is being typed into. `restore` counts refused keystrokes since the last accepted one. */
 export type Typed = { owner: string; text: string; value: number | null; restore: number };
 
@@ -47,13 +49,48 @@ export function report(prev: Typed | null, owner: string, raw: string, decimals:
   return { typed: { owner, text: back, value: before ? before.value : null, restore: (mine?.restore ?? 0) + 1 }, commit: null };
 }
 
+const roundTo = (n: number, decimals: number) => {
+  const f = 10 ** decimals;
+  return Math.round(n * f) / f;
+};
+
 /**
- * + or −: the new number, stepped from the value shown and kept between 0 and `max`. While the field is being typed
- * into, it shows the new number with the cursor at its end (the text changed under the cursor, so the cursor is set).
+ * The field after + or −, showing `value` at the field's precision (`decimals`), with the cursor at its end: the text
+ * changed under the cursor, so the cursor is set.
  */
-export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, max: number): { typed: Typed; commit: number } {
-  const next = Math.min(max, Math.max(0, Math.round((value + dir * step) * 100) / 100));
-  return { typed: { owner, text: String(next), value: next, restore: 1 }, commit: next };
+export function steppedTo(owner: string, value: number, decimals: number): { typed: Typed; commit: number } {
+  const shown = roundTo(value, decimals);
+  return { typed: { owner, text: String(shown), value: shown, restore: 1 }, commit: shown };
+}
+
+/**
+ * + or − on a number kept in the field's own unit (reps): stepped from `value`, kept between 0 and `max`, written at
+ * the field's precision. A weight steps in kilos instead (stepWeightKg), so + then − gives back the same kilos.
+ */
+export function stepBy(owner: string, value: number, dir: -1 | 1, step: number, max: number, decimals: number): { typed: Typed; commit: number } {
+  return steppedTo(owner, Math.min(max, Math.max(0, roundTo(value + dir * step, decimals))), decimals);
+}
+
+/**
+ * + or − on a weight: one step (in the member's unit) from the kilos stored, to 0.01 kg as a set keeps them, between 0
+ * and `maxKg`. Stepping in kilos means + then − gives back exactly the kilos stored (a step in pounds is never a whole
+ * number of hundredths of a kilo, so the rounding never lands on a tie). The field then shows liftWeightValue of it.
+ */
+export function stepWeightKg(storedKg: number, unit: WeightUnit, dir: -1 | 1, step: number, maxKg: number): number {
+  const stepKg = unit === "lb" ? step * KG_PER_LB : step;
+  return Math.min(maxKg, Math.max(0, Math.round((storedKg + dir * stepKg) * 100) / 100));
+}
+
+/**
+ * The kilos to store for a weight typed into the field. Typing back the figure a set already shows changes nothing:
+ * the kilos it holds now, or held when it opened (`heldKg`, so typing it again key by key also gives them back), are
+ * kept. 22.25 kg shows as 49.1 lb; typed back, it stays 22.25 kg rather than 22.27, which would read as the same weight
+ * but count as heavier. Any other figure is that figure's own conversion, which always shows the same figure again.
+ */
+export function typedWeightKg(figure: number, unit: WeightUnit, storedKg: number, heldKg: number | null = null): number {
+  if (liftWeightValue(storedKg, unit) === figure) return storedKg;
+  if (heldKg !== null && liftWeightValue(heldKg, unit) === figure) return heldKg;
+  return weightToKg(figure, unit);
 }
 
 /** What the field shows for `owner`: its typed text while it is being typed into, otherwise the saved value. */

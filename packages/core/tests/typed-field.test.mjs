@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { cursorMoved, fieldSelection, fieldValue, readTyped, report, stepBy } from "../src/typed-field.ts";
-import { liftDecimals, liftWeightValue, weightToKg } from "../src/units.ts";
+import { cursorMoved, fieldSelection, fieldValue, readTyped, report, stepBy, steppedTo, stepWeightKg, typedWeightKg } from "../src/typed-field.ts";
+import { liftDecimals, liftWeightValue, weightToKg, weightValue } from "../src/units.ts";
 import { findSet, liveEntry, startWorkout, tickSet, updateSet, focusSet, SET_MAX_KG, SET_MAX_REPS } from "../src/workout-session.ts";
 
 const T = Date.parse("2026-12-10T18:00:00Z");
@@ -34,9 +34,18 @@ function reportAll(w, setId, texts, unit, typed = null) {
   for (const raw of texts) {
     const next = report(typed, owner, raw, liftDecimals(unit), MAX[unit], fieldValue(typed, owner, savedText(w, setId, unit)));
     typed = next.typed;
-    if (next.commit !== null) w = updateSet(w, setId, { weightKg: weightToKg(next.commit, unit) });
+    if (next.commit !== null) w = updateSet(w, setId, { weightKg: typedWeightKg(next.commit, unit, setOf(w, setId).weightKg) });
   }
   return { w, draft: typed };
+}
+/**
+ * + or − as the app runs it: the weight steps in kilos (stepWeightKg), and while typing the field shows what the set
+ * now shows, at the field's precision (steppedTo).
+ */
+function plusWeight(w, setId, dir, step, unit) {
+  const next = updateSet(w, setId, { weightKg: stepWeightKg(setOf(w, setId).weightKg, unit, dir, step, SET_MAX_KG) });
+  const field = steppedTo(`${setId}:weight`, liftWeightValue(setOf(next, setId).weightKg, unit), liftDecimals(unit));
+  return { w: next, typed: field.typed };
 }
 /** Typing key by key: the field reports each longer text. */
 const typeWeight = (w, setId, text, unit, typed = null) => reportAll(w, setId, [...text].map((_, i) => text.slice(0, i + 1)), unit, typed);
@@ -92,8 +101,8 @@ describe("a typed weight is the weight saved", () => {
     const w0 = start();
     const s1 = id(w0, 0, 0);
     const { w } = typeWeight(w0, s1, "235", "lb");
-    const step = stepBy(`${s1}:weight`, liftWeightValue(setOf(w, s1).weightKg, "lb"), 1, 5, MAX.lb);
-    const plus = updateSet(w, s1, { weightKg: weightToKg(step.commit, "lb") });
+    const step = plusWeight(w, s1, 1, 5, "lb");
+    const plus = step.w;
     expect(liftWeightValue(setOf(plus, s1).weightKg, "lb")).toBe(240);
     expect(shown(plus, step.typed, s1, "lb")).toBe("240");
     expect(fieldSelection(step.typed, `${s1}:weight`)).toEqual({ start: 3, end: 3 });
@@ -104,8 +113,11 @@ describe("a typed weight is the weight saved", () => {
   });
 
   it("+ and − never go past the most a set holds, or below 0", () => {
-    expect(stepBy("a", 1100, 1, 5, MAX.lb).commit).toBe(1102.3);
-    expect(stepBy("a", 2, -1, 5, MAX.lb).commit).toBe(0);
+    expect(stepBy("a", 9998, 1, 5, SET_MAX_REPS, 0).commit).toBe(10000);
+    expect(stepBy("a", 2, -1, 5, SET_MAX_REPS, 0).commit).toBe(0);
+    expect(stepWeightKg(499, "lb", 1, 5, SET_MAX_KG)).toBe(500);
+    expect(stepWeightKg(1, "lb", -1, 5, SET_MAX_KG)).toBe(0);
+    expect(stepWeightKg(499, "kg", 1, 2.5, SET_MAX_KG)).toBe(500);
   });
 
   it("partial text stays while typing: “110.” shows as typed and saves 110", () => {
@@ -290,5 +302,73 @@ describe("the field is never rewritten under the cursor, and a refused key never
     expect(refused.typed.text).toBe("80.55");
     expect(refused.typed.value).toBe(80.55);
     expect(refused.commit).toBeNull();
+  });
+});
+
+describe("+ and − while typing show the number at the field's precision (fix round 2)", () => {
+  it("pounds, a set holding 60 kg: + shows 137.3 in the field, as on the row, never 137.28; a digit after it is taken", () => {
+    let w = start();
+    const s1 = id(w, 0, 0);
+    w = updateSet(w, s1, { weightKg: 60 });
+    // Called as the Stepper calls it, with its value weightValue(kg, "lb", 2) = 132.28: still one decimal.
+    expect(stepBy(`${s1}:weight`, weightValue(60, "lb", 2), 1, 5, MAX.lb, liftDecimals("lb")).typed.text).toBe("137.3");
+    const plus = plusWeight(w, s1, 1, 5, "lb");
+    expect(shown(plus.w, plus.typed, s1, "lb")).toBe("137.3");
+    expect(String(liftWeightValue(setOf(plus.w, s1).weightKg, "lb"))).toBe("137.3");
+    expect(fieldSelection(plus.typed, `${s1}:weight`)).toEqual({ start: 5, end: 5 });
+    agrees(plus.w, plus.typed, s1, "lb");
+    // Delete then 5: "137." then "137.5", taken, not refused back.
+    const after = reportAll(plus.w, s1, ["137.", "137.5"], "lb", plus.typed);
+    expect(shown(after.w, after.draft, s1, "lb")).toBe("137.5");
+    expect(liftWeightValue(setOf(after.w, s1).weightKg, "lb")).toBe(137.5);
+  });
+
+  it("every 0.01 kg up to 495, pounds and kilos: + gives a figure the field takes, and + then − gives back exactly the kilos", () => {
+    for (const [unit, step] of [["lb", 5], ["lb", 2.5], ["kg", 2.5], ["kg", 1.25]]) {
+      for (let hundredths = 0; hundredths <= 49500; hundredths++) {
+        const kg = hundredths / 100;
+        const up = stepWeightKg(kg, unit, 1, step, SET_MAX_KG);
+        const field = steppedTo("s:weight", liftWeightValue(up, unit), liftDecimals(unit));
+        if (readTyped(field.typed.text, liftDecimals(unit), Number.POSITIVE_INFINITY) === null) throw new Error(`${unit} ${kg}: ${field.typed.text}`);
+        const down = stepWeightKg(up, unit, -1, step, SET_MAX_KG);
+        if (down !== kg) throw new Error(`${unit} ${step}: ${kg} + then − gave ${down}`);
+      }
+    }
+  });
+});
+
+describe("typing back the figure a set shows keeps its kilos (fix round 2)", () => {
+  it("22.25 kg shows 49.1 lb; typed back it stays 22.25 kg, never 22.27", () => {
+    expect(liftWeightValue(22.25, "lb")).toBe(49.1);
+    expect(typedWeightKg(49.1, "lb", 22.25)).toBe(22.25);
+    // A different figure is its own conversion, as before.
+    expect(typedWeightKg(49.2, "lb", 22.25)).toBe(weightToKg(49.2, "lb"));
+  });
+
+  it("typed back key by key over the selected figure (4, 49, 49., 49.1): it ends at the kilos the set opened with", () => {
+    let w = start();
+    const s1 = id(w, 0, 0);
+    w = updateSet(w, s1, { weightKg: 22.25 });
+    const held = setOf(w, s1).weightKg;
+    let typed = null;
+    for (const raw of ["4", "49", "49.", "49.1"]) {
+      const next = report(typed, `${s1}:weight`, raw, 1, MAX.lb, fieldValue(typed, `${s1}:weight`, savedText(w, s1, "lb")));
+      typed = next.typed;
+      if (next.commit !== null) w = updateSet(w, s1, { weightKg: typedWeightKg(next.commit, "lb", setOf(w, s1).weightKg, held) });
+      agrees(w, typed, s1, "lb");
+    }
+    expect(setOf(w, s1).weightKg).toBe(22.25);
+  });
+
+  it("every 0.01 kg from 0 to 500: typing back the pound figure shown keeps the kilos identical; any other figure saves its own conversion", () => {
+    for (let hundredths = 0; hundredths <= 50000; hundredths++) {
+      const kg = hundredths / 100;
+      const lb = liftWeightValue(kg, "lb");
+      if (typedWeightKg(lb, "lb", kg) !== kg) throw new Error(`${kg} kg shown ${lb} lb, typed back gave ${typedWeightKg(lb, "lb", kg)}`);
+      if (typedWeightKg(lb, "lb", 0, kg) !== kg && lb !== 0) throw new Error(`${kg} kg held, typed back gave another weight`);
+      const other = Math.round((lb + 0.1) * 10) / 10;
+      if (typedWeightKg(other, "lb", kg) !== weightToKg(other, "lb")) throw new Error(`${other} lb over ${kg} kg is not its own conversion`);
+      if (typedWeightKg(kg, "kg", kg) !== kg) throw new Error(`${kg} kg typed back changed`);
+    }
   });
 });
