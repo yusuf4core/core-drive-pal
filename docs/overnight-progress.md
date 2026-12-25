@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:06 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:11 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 11:11 UTC: main `448ed60` checked (root 7,991, mobile 3,394, typechecks clean, site build ok). Three lanes
+  started.** #205 (`40d1f07`) and #206 (`7275872`) are up to date with main and green; #200 (`d519f82`) is up to date,
+  its CI still running at 11:09 UTC.
+  - Owner's list update 3 (a docs writer, branch `claude/owner-list-update-3`): the merges since 07:37 UTC, four new
+    questions (the reps ceiling first, + and − ending typing, the glass size for fluid-ounce members, the blank
+    space under “Ready to save”), and the notes for the owner (test members remade, the permission prompt, usage).
+    A docs reviewer checks it before it merges.
+  - End-of-day first-time run on main (local iPhone simulator, local stack, light and dark, an adult and an under
+    18): every main task with no help. Report goes to the scratchpad; findings become small fixes or go to the
+    owner’s list.
+  - Builder, “Fuel and body follow-ups” (branch `claude/fuel-body-follow-ups`, JavaScript only): the second water
+    tap lost under the toast, “95% of target” beside 96 of 100, the home-scales note on the Waist tab, the best
+    lifts 0 error, New exercise keeping Dumbbell when Assisted, the check-in wording, “about 57 min a session”
+    beside a 30-minute run, unreachable plural keys, the Chats back label from a link. It waits its turn for the
+    simulator behind the first-time run. Onboarding, rules and scoring untouched.
+  - Two stale completion notices arrived for agents that finished on 24 December (#118 code review, #200 round 7):
+    already handled then, nothing to do.
 - **25 Dec 11:06 UTC: #215 MERGED (main is `448ed60`); MAIN CHECKED. EVERY PR THE LEAD HAD OPEN IS MERGED; THREE WAIT FOR THE
   OWNER.** “Logger note follow-ups” (JavaScript only, no deploy): a note about typing that was not saved as typed is
   a small rounded card drawn over the top of the set list, out of the layout, so nothing moves and taps pass through;
