@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:28 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:40 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,26 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 20:40 UTC: A SCORING INTEGRITY AUDIT FOUND THINGS THE OWNER MUST DECIDE. Details are deliberately not in
+  this public repository.** While reviewing #229 the code reviewer noticed how much of a log a member may write on
+  their own rows; the lead had the scoring replay audited, read only, against every kind of log. Result: the rule
+  that stops back-dated logs from earning holds as designed, but the audit proved other ways a member could gain
+  XP, league points, a streak or challenge and 1v1 scores they should not, using only their own sign-in (not
+  through the app’s screens). Rated high for leagues, 1v1s and challenges, medium for streaks.
+  - The full report, with the proofs and the two smallest fixes, is in a git-ignored file in the lead’s worktree
+    (`SCORING_INTEGRITY_AUDIT.md.local`) and in the lead’s message to the owner at this time. It is not to be
+    committed, pasted into a PR or comment, or summarised in more detail anywhere tracked until a fix is merged.
+  - Both fixes are the owner’s call by the standing rules: one is a new database migration (anything under
+    `supabase/` waits for the owner, and live deploys are held), the other a forward-only scoring version. The lead
+    is having the fix built and tested on a local branch that is NOT pushed, so it is ready the moment the owner
+    says how to publish it. Nothing is deployed and no scoring rule has changed.
+  - **#229:** code review PASS (8075802449: the Undo change gives members no new power; nothing competitive reads
+    the time it sends). UX review CHANGES NEEDED (8075836975): the “Added” message after a Custom amount still lands
+    on the chips, while Glass and Bottle put it clear; everything else passed on screen (Undo keeping its time
+    through a relaunch, the best-lifts caption, badge spoken labels, the first tap on a chip with the keyboard up).
+    Round 2 is with the builder.
+  - Confirmed on main by that code review, for the list: when the score update fails after a successful water or
+    food add, the app says the add failed (“Could not add water. Try again.”), which invites a double add.
 - **25 Dec 20:28 UTC: #229 open and in review (the sixth small batch).** “Follow-ups: Undo keeps the time, the Added
   message clear of the chips, best lifts says what is saved” (`453875e`, code in `e76c881`, JavaScript only).
   - Done: Undo on a removed water entry brings it back with its own time (the add in the api package takes an
