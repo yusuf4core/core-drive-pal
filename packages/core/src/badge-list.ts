@@ -1,8 +1,9 @@
 // The badges list in Profile: every badge, earned ones with how many times (“× 5”) and locked ones greyed with how to
 // earn them. Grouped by family in the catalogue’s order. Pure: the counts come from user_badges (written by game-sync
 // and the league reset), the catalogue from BADGES.
-import { t } from "./i18n.ts";
+import { formatNumber, t } from "./i18n.ts";
 import { BADGES, type BadgeDef, type BadgeFamily } from "./game.ts";
+import { inWeightUnit, weightWithUnit, type WeightUnit } from "./units.ts";
 
 export type EarnedBadge = { code: string; count: number; firstEarnedAt: string | null };
 
@@ -30,28 +31,41 @@ export function familyTitle(family: BadgeFamily): string {
   return t(`game:badgeList.family.${family}`);
 }
 
-function row(def: BadgeDef, earned: EarnedBadge | undefined): BadgeRow {
+/** The volume badge's goal, as activityBadges in game-replay.ts awards it. The rule stays in kg; only the words convert. */
+export const VOLUME_BADGE = { id: "strength-volume", kg: 25_000 } as const;
+
+/**
+ * How to earn a badge, in the member's weight unit. Only the volume badge names a weight. In pounds its goal is rounded
+ * up to a whole pound, so lifting the figure shown always earns it. Kilos read the catalogue's words as before.
+ */
+export function badgeHow(def: Pick<BadgeDef, "id" | "how">, unit: WeightUnit = "kg"): string {
+  if (def.id !== VOLUME_BADGE.id || unit === "kg") return def.how;
+  return t("game:badgeList.liftTotalVolume", { weight: weightWithUnit(formatNumber(Math.ceil(inWeightUnit(VOLUME_BADGE.kg, unit) - 1e-9)), unit) });
+}
+
+function row(def: BadgeDef, earned: EarnedBadge | undefined, unit: WeightUnit): BadgeRow {
   const count = earned ? Math.max(1, Math.floor(earned.count)) : 0;
   const countLabel = count >= 2 ? t("game:badgeList.count", { count }) : null;
+  const how = badgeHow(def, unit);
   return {
     id: def.id,
     name: def.name,
     family: def.family,
-    how: def.how,
+    how,
     earned: count > 0,
     count,
     countLabel,
     accessibilityLabel: count > 0
-      ? t("game:badgeList.earnedA11y", { name: def.name, how: def.how, count })
-      : t("game:badgeList.lockedA11y", { name: def.name, how: def.how }),
+      ? t("game:badgeList.earnedA11y", { name: def.name, how, count })
+      : t("game:badgeList.lockedA11y", { name: def.name, how }),
   };
 }
 
 /** Every badge in the catalogue, earned first within each family, then locked, each in catalogue order. */
-export function badgeSections(earned: EarnedBadge[], catalogue: BadgeDef[] = BADGES): BadgeSection[] {
+export function badgeSections(earned: EarnedBadge[], catalogue: BadgeDef[] = BADGES, unit: WeightUnit = "kg"): BadgeSection[] {
   const byCode = new Map(earned.map((e) => [e.code, e]));
   return FAMILIES.map((family) => {
-    const rows = catalogue.filter((b) => b.family === family).map((b) => row(b, byCode.get(b.id)));
+    const rows = catalogue.filter((b) => b.family === family).map((b) => row(b, byCode.get(b.id), unit));
     return { family, title: familyTitle(family), rows: [...rows.filter((r) => r.earned), ...rows.filter((r) => !r.earned)] };
   }).filter((s) => s.rows.length > 0);
 }

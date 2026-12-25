@@ -7,7 +7,7 @@ import { useProfile } from "@/data/queries";
 import { useSaveWeighIn, useWeighIns } from "@/data/weight";
 import { useUnits } from "@/lib/prefs";
 import { Button, Text, TextField, useToast } from "@/ui";
-import { formatWeight, weightToKg, weightValue } from "@4core/core/units";
+import { formatWeightRange, weightToKg, weightValue } from "@4core/core/units";
 
 /** Today's weight. Two weeks of these let calories follow how the member's body responds. */
 export default function WeightSheet() {
@@ -20,6 +20,8 @@ export default function WeightSheet() {
   const kg = Math.round(weightToKg(Number(text.replace(",", ".")), unit) * 10) / 10;
   const ok = text.trim() !== "" && kg >= WEIGHT_RANGE_KG[0] && kg <= WEIGHT_RANGE_KG[1];
   const before = last?.kg ?? profile?.weight_kg ?? null;
+  // In pounds the range is rounded inwards, so the figures it names are accepted.
+  const range = formatWeightRange(WEIGHT_RANGE_KG[0], WEIGHT_RANGE_KG[1], unit);
   return (
     <SheetScreen numberPad
       title={t("screens:log.weight.logWeight")}
@@ -47,7 +49,7 @@ export default function WeightSheet() {
         maxLength={5}
         // The last weigh-in, when there is one. No sample weight: a number here can read as a target.
         placeholder={before ? String(weightValue(before, unit, 1)) : undefined}
-        error={text.trim() && !ok && text.trim().length > 1 ? t("screens:log.weight.enterAWeightFromTo", { weight: formatWeight(WEIGHT_RANGE_KG[0], unit, 0), weight2: formatWeight(WEIGHT_RANGE_KG[1], unit, 0) }) : null}
+        error={text.trim() && !ok && text.trim().length > 1 ? t("screens:log.weight.enterAWeightFromTo", { weight: range[0], weight2: range[1] }) : null}
       />
       <Text tone="muted">{t("screens:log.weight.weighInAboutThreeTimes")}</Text>
     </SheetScreen>

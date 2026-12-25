@@ -228,7 +228,7 @@ function AdvancedLines({ e, history, today }: { e: { exerciseId: string; name: s
   return (
     <View style={{ gap: space.xxs }}>
       {pct !== null ? line((trend ? tx("screens:session.dayId.aboutOf1rmAbout", { pct, part1: formatWeight(Math.round((trend.kg * pct) / 100 / 2.5) * 2.5, unit, 0) }) : tx("screens:session.dayId.aboutOf1rmNone", { pct })), "pct1rm") : null}
-      {pct !== null ? line(trend ? e1rmLine(trend) : tx("screens:session.dayId.e1rmLogASetOf"), "e1rm") : null}
+      {pct !== null ? line(trend ? e1rmLine(trend, unit) : tx("screens:session.dayId.e1rmLogASetOf"), "e1rm") : null}
       {failure ? line(failure, "failure") : null}
     </View>
   );

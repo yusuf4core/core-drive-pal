@@ -8,6 +8,7 @@ import { DELOAD_SUMMARIES } from "./plan-engine.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type Programme, type WorkoutEntry } from "./programmes.ts";
 import { showsOneRepMax } from "./exercise-library.ts";
 import { countsReps, rirFor } from "./workout-session.ts";
+import { e1rmValue, formatE1rm, weightWithUnit, type WeightUnit } from "./units.ts";
 
 export type TermId = "rir" | "rpe" | "pct1rm" | "e1rm" | "weekly-sets" | "deload" | "failure";
 
@@ -88,11 +89,17 @@ export function e1rmTrend(history: readonly WorkoutEntry[], exerciseId: string, 
   return { kg: now, changeKg: before ? now - before : null };
 }
 
-/** "e1RM 102 kg, up 4 kg on the 4 weeks before". */
-export function e1rmLine(trend: { kg: number; changeKg: number | null }): string {
-  const c = trend.changeKg;
-  const change = c === null ? "" : c === 0 ? ", the same as the 4 weeks before" : `, ${c > 0 ? "up" : "down"} ${Math.abs(c)} kg on the 4 weeks before`;
-  return tx("plan:advancedTraining.e1rmKg", { kg: trend.kg, change });
+/**
+ * "e1RM 102 kg, up 4 kg on the 4 weeks before", in the member's unit: whole kilos or whole pounds. In pounds the change
+ * is the difference of the two figures as shown, so the line always adds up. Display only.
+ */
+export function e1rmLine(trend: { kg: number; changeKg: number | null }, unit: WeightUnit = "kg"): string {
+  const now = e1rmValue(trend.kg, unit);
+  const weight = formatE1rm(trend.kg, unit);
+  if (trend.changeKg === null) return tx("plan:advancedTraining.e1rm", { weight });
+  const c = unit === "kg" ? trend.changeKg : now - e1rmValue(trend.kg - trend.changeKg, unit);
+  if (c === 0) return tx("plan:advancedTraining.e1rmSame", { weight });
+  return tx(c > 0 ? "plan:advancedTraining.e1rmUp" : "plan:advancedTraining.e1rmDown", { weight, change: weightWithUnit(Math.abs(c), unit) });
 }
 
 /**

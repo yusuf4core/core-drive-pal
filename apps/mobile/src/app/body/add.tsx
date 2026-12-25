@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
 import { checkEntry, metricsFor, series, type MetricId } from "@4core/core/body-metrics";
+import { entryErrorsIn } from "@4core/core/body-units";
 import { localDateKey } from "@4core/core/data";
 import { weightToKg, weightValue } from "@4core/core/units";
 import { router } from "expo-router";
@@ -40,7 +41,7 @@ export default function AddBodyReading() {
     waistCm: parse(text.waist),
   };
   const check = checkEntry(entry, age);
-  const errors = check.ok ? {} : check.errors;
+  const errors = entryErrorsIn(entry, check, unit);
   const anyTyped = allowed.some((m) => text[m].trim() !== "");
   const submit = () => {
     if (!check.ok) return;

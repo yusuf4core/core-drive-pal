@@ -10,6 +10,7 @@ import { draftNutrients, portionLabel, slotForHour } from "@4core/core/fuel";
 import type { MealType } from "@4core/core/log";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { planWeek } from "@4core/core/train";
+import { exampleLift } from "@4core/core/units";
 import type { DescribedWorkout } from "@4core/api";
 import { memberMessage } from "@4core/api";
 import { randomUUID } from "expo-crypto";
@@ -53,6 +54,7 @@ export default function DescribeSheet() {
   const meal = (params.meal as MealType | undefined) ?? slotForHour(new Date().getHours());
   const toast = useToast();
   const describe = useDescribe();
+  const weightUnit = useFormat().units.weight;
   const photo = usePhotoLog();
   const [text, setText] = useState("");
   const [foods, setFoods] = useState<FoodMatch[] | null>(null);
@@ -124,7 +126,7 @@ export default function DescribeSheet() {
               label={title}
               value={text}
               onChangeText={setText}
-              placeholder={kind === "workout" ? t("coach:describe.workoutPlaceholder") : t("coach:describe.mealPlaceholder")}
+              placeholder={kind === "workout" ? t("coach:describe.workoutPlaceholder", { weight: exampleLift(weightUnit) }) : t("coach:describe.mealPlaceholder")}
               multiline
               maxLength={DESCRIBE_MAX}
               autoFocus

@@ -134,7 +134,7 @@
     "workoutTitle": "Logged workout",
     "workoutSheetTitle": "Describe a workout",
     "workoutSubtitle": "Type or say what you did. You check it before it’s saved.",
-    "workoutPlaceholder": "Bench press 3 sets of 8 at 60 kg, then 30 minutes on the bike",
+    "workoutPlaceholder": "Bench press 3 sets of 8 at {{weight}}, then 30 minutes on the bike",
     "find": "Find the foods",
     "findWorkout": "Find the exercises",
     "finding": "Finding",

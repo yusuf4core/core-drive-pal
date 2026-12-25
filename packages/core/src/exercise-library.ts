@@ -7,6 +7,7 @@ import { canonicalExerciseId, exerciseById, findExerciseByName, MUSCLE_LABELS, t
 import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { formatTrackedWeight, isAssistedExercise, showsWeightInput, unitAmount } from "./tracking.ts";
+import { liftWeightValue, weightWithUnit, type WeightUnit } from "./units.ts";
 
 export type ExerciseStats = {
   /** "100 kg × 5", "15 reps", "90 sec", "2,000 m". */
@@ -27,7 +28,9 @@ export const showsOneRepMax = (age: number): boolean => !isYouth(age);
  * The member's history with an exercise, from finished workouts. Warm-ups never count. Null when never done.
  * No estimated 1RM under 18 (showsOneRepMax).
  */
-export function exerciseStats(ex: Exercise, history: WorkoutEntry[], age: number): ExerciseStats | null {
+export function exerciseStats(ex: Exercise, history: WorkoutEntry[], age: number, unit: WeightUnit = "kg"): ExerciseStats | null {
+  // Weights in the member's unit, at the lift rounding in pounds. Kilos show the stored figure, as they always have.
+  const weight = (kg: number) => weightWithUnit(unit === "kg" ? kg : liftWeightValue(kg, unit), unit);
   const done: Array<{ date: string; set: LoggedSet }> = [];
   const dates = new Set<string>();
   for (const w of history) {
@@ -48,28 +51,28 @@ export function exerciseStats(ex: Exercise, history: WorkoutEntry[], age: number
   const loaded = showsWeightInput(type) && !isAssistedExercise(ex);
   if (ex.unit) {
     const most = done.reduce((a, b) => (b.set.weightKg > a.set.weightKg || (b.set.weightKg === a.set.weightKg && b.set.reps > a.set.reps) ? b : a)).set;
-    return { bestSet: `${unitAmount(most.reps, ex.unit)}${loaded && most.weightKg > 0 ? ` · ${most.weightKg} kg` : ""}`, est1RM: null, lastDone, sessions: dates.size };
+    return { bestSet: `${unitAmount(most.reps, ex.unit)}${loaded && most.weightKg > 0 ? ` · ${weight(most.weightKg)}` : ""}`, est1RM: null, lastDone, sessions: dates.size };
   }
   if (type === "loaded-time") {
     // A carry: the longest time, then the heavier load. Its seconds are not reps, so no 1RM.
     const top = done.reduce((a, b) => (b.set.reps > a.set.reps || (b.set.reps === a.set.reps && b.set.weightKg > a.set.weightKg) ? b : a)).set;
     const sec = top.reps.toLocaleString(locale());
-    const bestSet = top.weightKg > 0 ? t("train:exerciseLibrary.secondsWithLoad", { sec, load: formatTrackedWeight(top.weightKg, type) }) : t("train:exerciseLibrary.seconds", { sec });
+    const bestSet = top.weightKg > 0 ? t("train:exerciseLibrary.secondsWithLoad", { sec, load: formatTrackedWeight(top.weightKg, type, false, unit) }) : t("train:exerciseLibrary.seconds", { sec });
     return { bestSet, est1RM: null, lastDone, sessions: dates.size };
   }
   if (loaded) {
     const top = done.reduce((a, b) => (est1RM(b.set.weightKg, b.set.reps) > est1RM(a.set.weightKg, a.set.reps) ? b : a)).set;
     const e1 = Math.max(0, ...done.filter((x) => x.set.reps <= MAX_REPS_FOR_1RM).map((x) => est1RM(x.set.weightKg, x.set.reps)));
-    return { bestSet: `${formatTrackedWeight(top.weightKg, type)} × ${top.reps}`, est1RM: e1 > 0 && showsOneRepMax(age) ? e1 : null, lastDone, sessions: dates.size };
+    return { bestSet: `${formatTrackedWeight(top.weightKg, type, false, unit)} × ${top.reps}`, est1RM: e1 > 0 && showsOneRepMax(age) ? e1 : null, lastDone, sessions: dates.size };
   }
   if (isAssistedExercise(ex)) {
     // Less help is better; then more reps.
     const top = done.reduce((a, b) => (b.set.weightKg < a.set.weightKg || (b.set.weightKg === a.set.weightKg && b.set.reps > a.set.reps) ? b : a)).set;
-    return { bestSet: t("train:exerciseLibrary.repsKgHelp", { reps: top.reps, weightKg: top.weightKg }), est1RM: null, lastDone, sessions: dates.size };
+    return { bestSet: t("train:exerciseLibrary.repsHelp", { reps: top.reps, weight: weight(top.weightKg) }), est1RM: null, lastDone, sessions: dates.size };
   }
   const most = Math.max(...done.map((d) => d.set.reps));
-  const unit = type === "time" || type === "cardio" || type === "intervals" ? " sec" : " reps";
-  return { bestSet: `${most.toLocaleString(locale())}${unit}`, est1RM: null, lastDone, sessions: dates.size };
+  const suffix = type === "time" || type === "cardio" || type === "intervals" ? " sec" : " reps";
+  return { bestSet: `${most.toLocaleString(locale())}${suffix}`, est1RM: null, lastDone, sessions: dates.size };
 }
 
 /**
