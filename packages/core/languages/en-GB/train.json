@@ -697,5 +697,11 @@
     "askRunBody": "So your {{what}} shows in your notifications while you’re away from 4Core.",
     "askAllow": "Allow",
     "askNotNow": "Not now"
+  },
+  "planRebuilt": {
+    "planFor_one": "Plan rebuilt: {{goal}}, {{count}} day a week.",
+    "planFor_other": "Plan rebuilt: {{goal}}, {{count}} days a week.",
+    "planAndFoodFor_one": "Plan and food targets rebuilt: {{goal}}, {{count}} day a week.",
+    "planAndFoodFor_other": "Plan and food targets rebuilt: {{goal}}, {{count}} days a week."
   }
 }
