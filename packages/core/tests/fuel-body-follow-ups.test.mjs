@@ -11,7 +11,10 @@ import { flOzToMl } from "../src/units.ts";
 import { metricNote, METRICS, SCALES_VARY, TAPE_VARIES } from "../src/body-metrics.ts";
 import { trendSpan } from "../src/body-units.ts";
 import { liftErrorsAfterChange } from "../src/muscle-map.ts";
-import { CUSTOM_KINDS, customExerciseFromRow, equipmentForKind } from "../src/custom-exercises.ts";
+import { CUSTOM_KINDS, customExerciseFromRow, customKindHint, equipmentForKind } from "../src/custom-exercises.ts";
+import { liveCores } from "../src/fuel.ts";
+import { dayHydrationMl } from "../src/cores.ts";
+import { JAKE_PROFILE } from "../src/goals.ts";
 import { EQUIPMENT_TYPES } from "../src/exercises.ts";
 import { isAssistedExercise } from "../src/tracking.ts";
 import { checkInGoalWords, checkInTrendLine, checkInTrendWords, weeklyCheckIn } from "../src/nutrition-checkin.ts";
@@ -28,7 +31,7 @@ describe("1. the water toast keeps clear of the buttons that showed it", () => {
   // An iPhone 17: 874 pt tall. The toast's usual place: 34 pt of safe area plus TOAST_LIFT.
   const H = 874;
   const usual = 34 + 96;
-  const at = (clearOf) => toastBottomClearOf({ windowHeight: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf, topLimit: 62, gap: 8 });
+  const at = (clearOf) => toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf, topLimit: 62, gap: 8 });
 
   it("buttons under the toast's usual place: it goes just above them", () => {
     // The toast covers 692 to 744. Buttons at 700 to 744 are under it.
@@ -53,15 +56,31 @@ describe("1. the water toast keeps clear of the buttons that showed it", () => {
     expect(at(undefined)).toBe(usual);
     expect(at(null)).toBe(usual);
     expect(at({ top: 0, bottom: 0 })).toBe(usual);
-    expect(toastBottomClearOf({ windowHeight: 0, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf: { top: 700, bottom: 744 } })).toBe(usual);
+    expect(toastBottomClearOf({ containerBottom: 0, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf: { top: 700, bottom: 744 } })).toBe(usual);
     // A toast taller than the room above the buttons stays put rather than going under the status bar.
-    expect(toastBottomClearOf({ windowHeight: H, bottom: usual, toastHeight: 700, clearOf: { top: 100, bottom: 800 }, topLimit: 62 })).toBe(usual);
+    expect(toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: 700, clearOf: { top: 100, bottom: 800 }, topLimit: 62 })).toBe(usual);
   });
 
   it("a taller toast (large text) still ends above the buttons", () => {
-    const lifted = toastBottomClearOf({ windowHeight: H, bottom: usual, toastHeight: 120, clearOf: { top: 700, bottom: 744 }, topLimit: 62, gap: 8 });
+    const lifted = toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: 120, clearOf: { top: 700, bottom: 744 }, topLimit: 62, gap: 8 });
     expect(H - lifted).toBe(692);
     expect(H - lifted - 120).toBeGreaterThanOrEqual(62);
+  });
+
+  it("a toast view that ends above the window's bottom (Android, 3-button navigation) still lands above the buttons", () => {
+    // The toast's view ends 48 pt above the window's bottom; the buttons are measured in the window. Placed from the
+    // view's own bottom edge, the toast's window edges are (containerBottom - bottom - height) to (containerBottom - bottom).
+    for (const navBar of [0, 24, 48, 56]) {
+      const containerBottom = H - navBar;
+      for (let top = 300; top <= 800; top += 7) {
+        const clearOf = { top, bottom: top + 44 };
+        const placed = toastBottomClearOf({ containerBottom, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf, topLimit: 62, gap: 8 });
+        const toastTop = containerBottom - placed - TOAST_HEIGHT;
+        const toastBottom = containerBottom - placed;
+        // Never over the buttons: wholly above them or wholly below them.
+        expect(toastBottom <= clearOf.top || toastTop >= clearOf.bottom).toBe(true);
+      }
+    }
   });
 });
 
@@ -74,7 +93,7 @@ describe("2. the water percentage agrees with the figure beside it", () => {
     }
   });
 
-  it("the reviews' cases: 96 of 100 is 96%, 85 of 100 is 85%", () => {
+  it("the reviews' cases: 96 of 100 fl oz is 96%, 85 of 100 is 85%", () => {
     const target = flOzToMl(100);
     for (const oz of [95.6, 96, 96.4, 85.2, 84.6]) {
       const ml = flOzToMl(oz);
@@ -82,18 +101,35 @@ describe("2. the water percentage agrees with the figure beside it", () => {
     }
   });
 
+  it("2,080 of 2,950 ml is 70%: rounded down, never to the nearest (71)", () => {
+    expect(waterPercent(2080, 2950, "ml")).toBe(70);
+    expect(waterPercent(2870, 3000, "ml")).toBe(95);
+    expect(waterPercent(1500, 3000, "ml")).toBe(50);
+    expect(waterPercent(250, 2950, "ml")).toBe(8);
+  });
+
+  it("in fl oz it follows the figure shown, where the raw millilitres would say one less", () => {
+    // 95.6 fl oz of 100 is written “96 fl oz / 100 fl oz”. The raw millilitres are 95.6% (95 rounded down); the line
+    // reads 96%, as the figure beside it.
+    const target = flOzToMl(100);
+    const ml = flOzToMl(95.6);
+    expect(Math.floor((ml / target) * 100)).toBe(95);
+    expect(waterPercent(ml, target, "fl-oz")).toBe(96);
+  });
+
   it("never 100% under the target, as the figure never reads as met; 100% at and over it", () => {
     expect(waterPercent(flOzToMl(99.8), flOzToMl(100), "fl-oz")).toBe(99);
+    expect(waterPercent(flOzToMl(99), flOzToMl(100), "fl-oz")).toBe(99);
     expect(waterPercent(2995, 3000, "ml")).toBe(99);
+    expect(waterPercent(2999, 3000, "ml")).toBe(99);
     expect(waterPercent(3000, 3000, "ml")).toBe(100);
     expect(waterPercent(4500, 3000, "ml")).toBe(100);
+    expect(waterPercent(flOzToMl(100), flOzToMl(100), "fl-oz")).toBe(100);
     expect(waterPercent(flOzToMl(120), flOzToMl(100), "fl-oz")).toBe(100);
   });
 
-  it("in ml, the nearest whole percentage", () => {
-    expect(waterPercent(1500, 3000, "ml")).toBe(50);
-    expect(waterPercent(2870, 3000, "ml")).toBe(96);
-    expect(waterPercent(250, 2950, "ml")).toBe(8);
+  it("never more than has been done: at most the raw share, in ml, for every amount", () => {
+    for (let ml = 0; ml <= 2950; ml += 5) expect(waterPercent(ml, 2950, "ml")).toBeLessThanOrEqual((ml / 2950) * 100 + 1e-9);
   });
 
   it("nothing yet, no target, or nonsense: 0", () => {
@@ -101,6 +137,38 @@ describe("2. the water percentage agrees with the figure beside it", () => {
     expect(waterPercent(500, 0, "ml")).toBe(0);
     expect(waterPercent(Number.NaN, 3000, "ml")).toBe(0);
     expect(waterPercent(-50, 3000, "fl-oz")).toBe(0);
+  });
+});
+
+describe("2b. Fuel, Today's Hydration tile and the Hydration core screen show one percentage", () => {
+  const base = { profile: JAKE_PROFILE, age: 30, entries: [], waterMl: 0, trainingDay: false, workoutLoggedToday: false, fallbackRecovery: 64 };
+  const target = liveCores(base).targets.waterMl;
+  const can = { id: "c1", date: "2026-12-10", time: "15:00", meal: "snack", kind: "4core", name: "The Citrus One", servingLabel: "1 can", qty: 1, nutrients: { kcal: 0, protein: 0, carbs: 0, sugar: 0, fat: 0, satFat: 0, fibre: 0, sodium: 0, potassium: 0, caffeine: 0, creatine: 0 }, source: "scan", pts: 0 };
+
+  it("hydrationShown is waterPercent of the water and cans Fuel shows, against the same target, in the member's unit", () => {
+    for (const unit of ["ml", "fl-oz"]) {
+      for (const waterMl of [0, 250, 1000, Math.round(target * 0.705), target - 1, target, target + 500]) {
+        for (const entries of [[], [can]]) {
+          const live = liveCores({ ...base, waterMl, entries, liquidUnit: unit });
+          const fuelTotal = dayHydrationMl([{ amount_ml: waterMl }], entries);
+          expect(live.hydrationShown).toBe(waterPercent(fuelTotal, live.targets.waterMl, unit));
+        }
+      }
+    }
+  });
+
+  it("the core's progress is unchanged: still the raw share rounded down, closing only at the target", () => {
+    const live = liveCores({ ...base, waterMl: Math.round(target * 0.705) });
+    expect(live.hydration).toBe(Math.floor((Math.round(target * 0.705) / target) * 100));
+    expect(liveCores({ ...base, waterMl: target - 1 }).hydration).toBe(99);
+    expect(liveCores({ ...base, waterMl: target }).hydration).toBe(100);
+  });
+
+  it("in ml the words and the core's progress agree; in fl oz the words follow the figure shown", () => {
+    for (let waterMl = 0; waterMl <= target + 100; waterMl += 13) {
+      const live = liveCores({ ...base, waterMl });
+      expect(live.hydrationShown).toBe(live.hydration);
+    }
   });
 });
 
@@ -144,11 +212,18 @@ describe("4. best lifts: a lift's mistake goes when its own row changes, never a
   });
 });
 
-describe("5. New exercise: Assisted takes a machine or cable", () => {
-  it("choosing Assisted moves any other equipment to Machine", () => {
+describe("5. New exercise: Assisted takes a machine, cable or band", () => {
+  it("choosing Assisted keeps Machine, Cable or Band and moves any other equipment to Machine", () => {
     for (const e of EQUIPMENT_TYPES.map((x) => x.id)) {
-      expect(equipmentForKind("assisted", e)).toBe(e === "machine" || e === "cable" ? e : "machine");
+      expect(equipmentForKind("assisted", e)).toBe(e === "machine" || e === "cable" || e === "band" ? e : "machine");
     }
+  });
+
+  it("an assisted band exercise still logs as assisted, so the hint names the band too", () => {
+    const ex = customExerciseFromRow({ id: "1", name: "Band pull-up", primary_muscles: ["lats"], secondary_muscles: [], equipment: equipmentForKind("assisted", "band"), kind: "assisted" });
+    expect(ex.equipment).toBe("band");
+    expect(isAssistedExercise(ex)).toBe(true);
+    expect(customKindHint("assisted", "kg")).toBe("Log reps, and how much the machine or band helps, in kg. Your bodyweight minus that help is the load.");
   });
 
   it("every other kind keeps what was chosen", () => {
@@ -156,10 +231,10 @@ describe("5. New exercise: Assisted takes a machine or cable", () => {
       for (const e of EQUIPMENT_TYPES.map((x) => x.id)) expect(equipmentForKind(k, e)).toBe(e);
   });
 
-  it("matches how core reads an assisted exercise: a machine or cable", () => {
-    for (const e of ["dumbbell", "barbell", "machine", "cable"]) {
+  it("matches how core reads an assisted exercise", () => {
+    for (const e of ["dumbbell", "barbell", "machine", "cable", "band"]) {
       const ex = customExerciseFromRow({ id: "1", name: "Assisted dip", primary_muscles: ["triceps"], secondary_muscles: [], equipment: equipmentForKind("assisted", e), kind: "assisted" });
-      expect(["machine", "cable"]).toContain(ex.equipment);
+      expect(["machine", "cable", "band"]).toContain(ex.equipment);
       expect(isAssistedExercise(ex)).toBe(true);
     }
   });

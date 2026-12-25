@@ -120,8 +120,15 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     hide();
   };
 
+  // The bottom edge of the view the toast is drawn in, measured in the window as the buttons are, so both are in one
+  // frame. On iOS it is the window; on Android it can end above it (3-button navigation). Until measured, the window.
+  const host = useRef<ComponentRef<typeof View> | null>(null);
+  const [hostBottom, setHostBottom] = useState<number | null>(null);
+  const measureHost = useCallback(() => {
+    host.current?.measureInWindow((_x, y, _w, h) => { if (h > 0) setHostBottom(y + h); });
+  }, []);
   const usual = keyboard > 0 ? keyboard + space.md : insets.bottom + TOAST_LIFT;
-  const bottom = toast ? toastBottomClearOf({ windowHeight, bottom: usual, toastHeight, clearOf: toast.clearOf ?? null, topLimit: insets.top, gap: space.sm }) : (shield?.bottom ?? usual);
+  const bottom = toast ? toastBottomClearOf({ containerBottom: hostBottom ?? windowHeight, bottom: usual, toastHeight, clearOf: toast.clearOf ?? null, topLimit: insets.top, gap: space.sm }) : (shield?.bottom ?? usual);
   if (toast) placed.current = bottom;
 
   return (
@@ -130,6 +137,7 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
       <ShownContext.Provider value={{ toast, act, dismiss }}>
       {children}
       <Overlay>
+        <View ref={host} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={measureHost} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
         <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom, alignItems: "center" }}>
           {toast ? (
             <Animated.View

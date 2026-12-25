@@ -1,7 +1,8 @@
 // Fuel: the rules behind the + Log sheet and the Fuel tab. Slots, day totals, food drafts that can be edited before
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
 import { FALLBACK_LANGUAGE, t as tx, locale, translate } from "./i18n.ts";
-import { buildCores, type CoreId } from "./cores.ts";
+import { buildCores, hydrationTotalMl, type CoreId } from "./cores.ts";
+import { waterPercent } from "./water-units.ts";
 import { EXERCISES } from "./exercises.ts";
 import { importedKcalAdded, type DailyTargets, type UserProfile } from "./goals.ts";
 import { profileDayTargets } from "./plan-nutrition.ts";
@@ -631,6 +632,11 @@ export type LiveCores = {
   energy: number;
   performance: number;
   hydration: number;
+  /**
+   * The Hydration percentage as written on screen (waterPercent): the same figure as Fuel's water card, from the same
+   * water and target in the member's unit. Display only; `hydration` stays the core's progress.
+   */
+  hydrationShown: number;
   recovery: number;
   targets: DailyTargets;
   /** What was eaten today, for the Energy core's two parts. */
@@ -686,6 +692,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     energy: value("energy"),
     performance: value("performance"),
     hydration: value("hydration"),
+    hydrationShown: waterPercent(hydrationTotalMl(input.waterMl, canCount), targets.waterMl, input.liquidUnit ?? "ml"),
     recovery: input.sleep ? value("recovery") : (input.fallbackRecovery ?? 0),
     targets,
     eaten: { kcal: total.kcal, protein: total.protein },

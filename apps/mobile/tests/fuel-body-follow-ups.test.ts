@@ -11,7 +11,7 @@ describe("a quick second tap on Glass or Bottle lands", () => {
   test("the toast takes the edges of the buttons it must keep clear of, and is placed through core", () => {
     const toast = read("ui/Toast.tsx");
     expect(toast).toContain("clearOf?: Clear");
-    expect(toast).toContain("toastBottomClearOf({ windowHeight, bottom: usual, toastHeight, clearOf: toast.clearOf ?? null");
+    expect(toast).toContain("toastBottomClearOf({ containerBottom: hostBottom ?? windowHeight, bottom: usual, toastHeight, clearOf: toast.clearOf ?? null");
     // The tap hold after it goes stays where the toast was, so it never sits over the buttons it was lifted off.
     expect(toast).toContain("setShield({ ...frame.current, bottom: placed.current });");
     // A toast with no edges is drawn where it always was.
@@ -43,6 +43,35 @@ test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%
   const src = read(file);
   expect(src).toContain('t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })');
   expect(src).not.toContain("Math.floor(waterPct)");
+});
+
+describe("Fuel, Today's Hydration tile and the Hydration core screen call the one rule (waterPercent)", () => {
+  test("Fuel's water card calls waterPercent through useFormat", () => {
+    expect(read("lib/units.ts")).toContain("waterPercent: (totalMl: number, targetMl: number) => waterPercent(totalMl, targetMl, u.liquid)");
+  });
+
+  test("Today's tile writes hydrationShown (waterPercent in liveCores); the rings keep the core's progress", () => {
+    const src = read("app/(tabs)/(today)/index.tsx");
+    expect(src).toContain("const shown: Record<CoreKey, number> = { ...values, hydration: cores?.hydrationShown ?? 0 };");
+    expect(src).toContain("<CountUp value={shown[key]} format=\"percent\"");
+    expect(src).toContain("value: Math.round(shown[key]) })}");
+    expect(src).toContain("<CoreRings values={values}");
+  });
+
+  test("the Hydration core screen writes hydrationShown", () => {
+    expect(read("app/core/[id].tsx")).toContain('const pct = id === "hydration" ? (today.cores?.hydrationShown ?? 0) : clampCorePct(today.cores?.[id] ?? 0);');
+  });
+
+  test("hydrationShown is waterPercent, in core", () => {
+    const core = readFileSync(join(import.meta.dir, "../../../packages/core/src/fuel.ts"), "utf8");
+    expect(core).toContain('hydrationShown: waterPercent(hydrationTotalMl(input.waterMl, canCount), targets.waterMl, input.liquidUnit ?? "ml"),');
+  });
+});
+
+test("the toast is placed from its own view's bottom edge in the window, measured as the buttons are", () => {
+  const toast = read("ui/Toast.tsx");
+  expect(toast).toContain("host.current?.measureInWindow((_x, y, _w, h) => { if (h > 0) setHostBottom(y + h); });");
+  expect(toast).toContain("<View ref={host} pointerEvents=\"none\"");
 });
 
 test("each body chart has the note that applies to it", () => {

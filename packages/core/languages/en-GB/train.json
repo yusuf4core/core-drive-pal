@@ -218,7 +218,7 @@
     "dayAWeekAboutMinA_one": "{{count}} day a week, about {{avgMinutes}} min a session.",
     "dayAWeekAboutMinA_other": "{{count}} days a week, about {{avgMinutes}} min a session.",
     "dayAWeekAboutMinStrength_other": "{{count}} days a week, about {{avgMinutes}} min a strength session.",
-    "dayAWeekNone_one":"{{count}} day a week.",
+    "dayAWeekNone_one": "{{count}} day a week.",
     "dayAWeekNone_other": "{{count}} days a week.",
     "muscles": {
       "chest": "Chest",
@@ -387,7 +387,7 @@
     "bodyweight": "Bodyweight",
     "logReps": "Log reps",
     "assisted": "Assisted",
-    "logTheHelpIn": "Log reps, and how much the machine helps, in {{unit}}. Your bodyweight minus that help is the load.",
+    "logTheHelpIn": "Log reps, and how much the machine or band helps, in {{unit}}. Your bodyweight minus that help is the load.",
     "time": "Time",
     "logSeconds": "Log seconds",
     "distance": "Distance",

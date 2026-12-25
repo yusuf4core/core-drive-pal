@@ -300,7 +300,7 @@ describe("9. the best lifts form", () => {
   });
 
   it("the Assisted hint says how much the machine helps (New exercise, Progress and Train settings)", () => {
-    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine helps, in lb. Your bodyweight minus that help is the load.");
+    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine or band helps, in lb. Your bodyweight minus that help is the load.");
     const assisted = LIFT_SWAPS["pull-up"].find((s) => s.exerciseId === "assisted-pullup");
     expect(revisedSwapWords(assisted, "lb")).toEqual({ hint: "How much the machine helps, in lb", estimate: "Your bodyweight minus that help is the load you pull." });
     expect(t("screens:progress.bestLiftsForm.aRoughGuideNotA", { line: revisedSwapWords(assisted, "lb").estimate })).toBe("Your bodyweight minus that help is the load you pull. A rough guide, not a test.");

@@ -66,10 +66,12 @@ export function shownWaterTotal(totalMl: number, targetMl: number, unit: LiquidU
 }
 
 /**
- * The day's water as a percentage of its target, for “96% of target” beside “96 fl oz / 100 fl oz”. Worked out from
- * the figures as they are shown (shownWaterTotal, whole fl oz for a member on fl oz) and rounded to the nearest whole
- * number, so the percentage and the figure beside it agree. Under the target it never reads 100%, as the figure never
- * reads as met; at or over the target it is 100. Display only: what closes the core is the core's own rule.
+ * The day's water as a percentage of its target: the one percentage a member sees for water, on Fuel's water card,
+ * Today's Hydration tile and the Hydration core screen (LiveCores.hydrationShown). “96% of target” beside
+ * “96 fl oz / 100 fl oz”. Worked out from the figures as they are shown (shownWaterTotal, whole fl oz for a member on
+ * fl oz) and rounded down, never to the nearest, so it never shows more than has been done and agrees with the figure
+ * beside it. Under the target it never reads 100%; at or over the target it is 100. Display only: the core's progress
+ * and when it closes are the core's own rule (buildCores).
  */
 export function waterPercent(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): number {
   const total = safeMl(totalMl);
@@ -79,7 +81,8 @@ export function waterPercent(totalMl: number, targetMl: number, unit: LiquidUnit
   const shown = shownWaterTotal(total, target, unit);
   const [part, whole] = unit === "fl-oz" ? [Math.round(mlToFlOz(shown)), Math.round(mlToFlOz(target))] : [shown, target];
   if (whole <= 0) return 0;
-  return Math.max(0, Math.min(99, Math.round((part / whole) * 100)));
+  // A hair over a whole number in floating point (96 / 100 * 100 = 96.00000000000001) must not lose a point.
+  return Math.max(0, Math.min(99, Math.floor((part / whole) * 100 + 1e-9)));
 }
 
 /** The day so far against its target: "250 ml of 3 L". Under the target it never reads as met (shownWaterTotal). */

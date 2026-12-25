@@ -262,13 +262,16 @@ export function toastClearPadding(padding: number, screenSafeBottom: number, tab
 }
 
 /**
- * Where a toast sits (its distance from the bottom of the window) when it must keep clear of the buttons that showed
- * it, such as Fuel's Glass and Bottle, so a quick second tap lands on the button, not the toast. `bottom` is the usual
- * place, `clearOf` the buttons' top and bottom edges in the window. If the toast there would cover them it goes just
- * above them, `gap` clear; if they are so near the top that it would not fit above them, it stays where it is.
+ * Where a toast sits (its distance from the bottom of the view it is drawn in) when it must keep clear of the buttons
+ * that showed it, such as Fuel's Glass and Bottle, so a quick second tap lands on the button, not the toast. `bottom`
+ * is the usual place, `clearOf` the buttons' top and bottom edges in the window, and `containerBottom` the bottom edge
+ * of the toast's own view, measured in the window the same way. On iOS that view is the whole window; on Android it
+ * can end above the window's bottom (3-button navigation), and measuring it keeps the two in one frame, so the toast
+ * still lands above the buttons. If the toast there would cover them it goes just above them, `gap` clear; if they are
+ * so near the top that it would not fit above them, it stays where it is.
  */
-export function toastBottomClearOf(p: { windowHeight: number; bottom: number; toastHeight: number; clearOf?: { top: number; bottom: number } | null; topLimit?: number; gap?: number }): number {
-  const { windowHeight: h, bottom, toastHeight, clearOf } = p;
+export function toastBottomClearOf(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf?: { top: number; bottom: number } | null; topLimit?: number; gap?: number }): number {
+  const { containerBottom: h, bottom, toastHeight, clearOf } = p;
   if (!clearOf || !(h > 0) || !(clearOf.bottom > clearOf.top)) return bottom;
   const toastTop = h - bottom - toastHeight;
   const toastBottom = h - bottom;
