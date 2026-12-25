@@ -73,6 +73,17 @@ export function performanceLine(credit: Pick<WorkoutCredit, "closes" | "share" |
     : { title: t("train:workoutCredit.performanceNotClosed"), detail: t(saving ? "train:workoutCredit.savingLogAtLeastHalfYour" : "train:workoutCredit.logAtLeastHalfYour") };
 }
 
+/**
+ * The finish confirmation's plain line about sets not ticked (setsNotSaved): “2 sets aren’t ticked, so they won’t be
+ * saved.” Only ticked sets are saved, so a set filled in or started but never ticked is left out; the line says so
+ * rather than the member finding it gone. Null when there are none.
+ */
+export function finishUntickedLine(notSaved: number): string | null {
+  const n = Math.max(0, Math.floor(notSaved));
+  if (n === 0) return null;
+  return t("train:workoutCredit.notTickedNotSaved", { count: n });
+}
+
 /** Finishing with sets left: "19 sets left. Finish anyway?". Null when nothing is left. */
 export function finishAnywayTitle(setsLeft: number): string | null {
   const n = Math.max(0, Math.floor(setsLeft));

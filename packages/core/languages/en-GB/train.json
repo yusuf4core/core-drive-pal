@@ -334,7 +334,9 @@
     "performanceNotClosed": "Performance not closed",
     "logAtLeastHalfYour": "Log at least half your sets to close it.",
     "setLeftFinishAnyway_one": "{{count}} set left. Finish anyway?",
-    "setLeftFinishAnyway_other": "{{count}} sets left. Finish anyway?"
+    "setLeftFinishAnyway_other": "{{count}} sets left. Finish anyway?",
+    "notTickedNotSaved_one": "{{count}} set isn’t ticked, so it won’t be saved.",
+    "notTickedNotSaved_other": "{{count}} sets aren’t ticked, so they won’t be saved."
   },
   "workoutSession": {
     "assist": "Assist {{unit}}",

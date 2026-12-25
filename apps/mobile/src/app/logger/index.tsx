@@ -32,6 +32,7 @@ import {
   setText,
   setView,
   setsLeft,
+  setsNotSaved,
   skipRest,
   pressStartOrDone,
   startSet,
@@ -53,7 +54,7 @@ import type { SessionFeeling } from "@4core/core/session-feedback";
 import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library";
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
-import { finishAnywayTitle, finishSaveState, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
+import { finishAnywayTitle, finishSaveState, finishUntickedLine, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
 import { addSetButton, allDoneHeading, completeWithoutTimingLabel, restChips, setTimeCaption, setTimerLabel, startButtonLabel, startLabel, tickLabel, tickPress } from "@4core/core/set-row-labels";
 import { finishSetsValue } from "@4core/core/train";
 import { LoggerTogether } from "@/components/together/TogetherStrip";
@@ -79,13 +80,14 @@ import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { belowTheBar, formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightValue } from "@4core/core/units";
-import { fieldValue, noteFigure, refusedFigureText, refusedLimitText, refusedNoteMs, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
+import { afterKey, fieldValue, noteFigure, noteHeld, refusedFigureText, refusedKeeps, refusedLimitText, refusedNoteMs, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, typingFrom, type Refused, type Typed, type TypingFrom } from "@4core/core/typed-field";
 import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, useNumberPadCover, type Chained, type KeyboardScrollRef } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
 import { noteArea, notePlace, noteStays, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
-import { openedExerciseScroll, openedExerciseScrollWhen } from "@4core/core/logger-scroll";
+import { clearOfRestBar, openedExerciseScroll, openedExerciseScrollWhen, scrollOffsetOf } from "@4core/core/logger-scroll";
+import { useReduceMotion } from "@/lib/motion";
 import { afterKeyboardCloses, keyboardIsUp } from "@/ui/keyboard";
 import { DotLine } from "@/ui/DotLine";
 
@@ -124,8 +126,11 @@ function useNow(): number {
 
 const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
 
-/** What bounds the note on screen: the scrolling area, the row pinned over its top and the rest bar (noteArea in core). */
-type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null> };
+/**
+ * What bounds the note on screen: the scrolling area, the row pinned over its top and the rest bar (noteArea in core).
+ * `startRow` is the set's Start set row, kept clear of the rest bar when it comes up (clearOfRestBar in core).
+ */
+type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null>; startRow: RefObject<ComponentRef<typeof View> | null> };
 const LoggerScroll = createContext<NoteBounds | null>(null);
 
 /**
@@ -190,7 +195,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const scroll = useRef<KeyboardScrollRef | null>(null);
   const pinned = useRef<ComponentRef<typeof View> | null>(null);
   const restBar = useRef<ComponentRef<typeof View> | null>(null);
-  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar }).current;
+  const startRow = useRef<ComponentRef<typeof View> | null>(null);
+  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar, startRow }).current;
 
   const confirmDiscard = () =>
     Alert.alert(tx("screens:logger.index.discardWorkout"), tx("screens:logger.index.yourUnfinishedSetsAndNotes"), [
@@ -212,7 +218,10 @@ function Logger({ w }: { w: LiveWorkout }) {
     const title = finishAnywayTitle(left);
     if (!title) return end();
     const credit = workoutCredit(w.plannedSets, workingSetsDone(w.exercises));
-    Alert.alert(title, credit.closes ? tx("screens:logger.index.setsNotDoneAreLeft") : tx("screens:logger.index.performanceClosesAtHalfYour"), [
+    // One plain line on what is not saved: sets not ticked, the one under way included (setsNotSaved, finishUntickedLine
+    // in core). Without enough sets for Performance, that line comes after the one about Performance.
+    const unticked = finishUntickedLine(setsNotSaved(w)) ?? tx("screens:logger.index.setsNotDoneAreLeft");
+    Alert.alert(title, credit.closes ? unticked : `${tx("screens:logger.index.performanceClosesAtHalfYour")}\n\n${unticked}`, [
       { text: tx("screens:logger.index.keepGoing"), style: "cancel" },
       { text: tx("screens:logger.index.finish"), onPress: end },
     ], { cancelable: true });
@@ -332,6 +341,36 @@ function FocusView({ w, now, onFinish }: { w: LiveWorkout; now: number; onFinish
       cancelAnimationFrame(frame);
     };
   }, [exKey, bounds]);
+  // When the rest bar comes up over Start set (a large text size makes the bar tall), the list scrolls up just enough
+  // for Start set and the tick to sit clear above it, once, as the bar arrives (clearOfRestBar in core). With the
+  // keypad up the bar is under the keyboard, so nothing scrolls. Reduce Motion: no animation.
+  const restOn = Boolean(w.rest);
+  const reduceMotion = useReduceMotion();
+  useEffect(() => {
+    if (!restOn) return;
+    let frame = requestAnimationFrame(() => {
+      // A second frame: the bar and the next set's row have been laid out by then.
+      frame = requestAnimationFrame(() => {
+        if (keyboardIsUp()) return;
+        const scroller = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
+        void Promise.all([inWindow(scroller?.getNativeScrollRef?.() ?? scroller), inWindow(bounds?.pinned.current ?? null), inWindow(bounds?.restBar.current ?? null), inWindow(bounds?.startRow.current ?? null), inWindow(card.current)]).then(([area, pinnedArea, bar, row, top]) => {
+          if (!area || !bar || !row || !top) return;
+          const y = clearOfRestBar({
+            buttonsTop: row.top,
+            buttonsBottom: row.bottom,
+            restTop: bar.top,
+            visibleTop: Math.max(area.top, pinnedArea?.bottom ?? area.top),
+            offset: scrollOffsetOf({ y: cardY.current, top: top.top, listTop: area.top }),
+            gap: space.md,
+          });
+          if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: !reduceMotion });
+        });
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+    // Only as the bar arrives: never again while it shows, so nothing moves under the member's finger after that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restOn, bounds]);
   if (!ex) {
     return (
       <Card style={{ alignItems: "center", gap: space.sm }}>
@@ -680,7 +719,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           as it is now (pressStartOrDone in core), so a tap on Done that lands before the screen redraws is still Done,
           never the set row that used to sit where Done appears. For half a second after Start set the same button
           ignores presses (DONE_GUARD_MS), so a double tap never finishes the set; it looks the same throughout. */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+      <View ref={bounds?.startRow} collapsable={false} style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Button
             label={active ? tx("screens:logger.index.done") : startButtonLabel(e.exerciseId)}
@@ -767,8 +806,9 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  * (held in a ref, so a render the live workout forces never carries an older text), and the
  * app never reads or sets the cursor (selectTextOnFocus is the platform's own). Each report saves what its text saves
  * (savedFrom), at once, so the tick, Start set, + and −, Finish, Back or the app going away always find the latest
- * typing; text that saves nothing puts back the figure held when the field was last tapped (`onRestore` for the exact
- * stored value, `onHold` to note it), read through `current` from the live workout. The app sets the text itself only for the saved value, after + or −, and on blur.
+ * typing; an empty field puts back the figure held when the field was last tapped (`onRestore` for the exact stored
+ * value, `onHold` to note it), read through `current` from the live workout, and refused text keeps the last figure
+ * typed over it, or else that held figure (refusedKeeps). The app sets the text itself only for the saved value, after + or −, and on blur.
  */
 function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, current, onRestore, onRefuse, onEdited, onMoved, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; current: () => number; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused, figure: number | null, held: number, off: () => boolean) => void; onEdited?: () => void; onMoved?: () => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
@@ -785,23 +825,28 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
   // The figure the set held when the field was last tapped: taken from the live workout (`current`) on every focus and
   // every touch, and moved by + and −. Text that saves nothing goes back to it (report in core).
   const held = useRef(saved);
-  const hold = (figure: number) => {
-    held.current = figure;
-    onHold?.();
-  };
   // An empty weight shows the placeholder, never a made-up number.
   const savedText = placeholder ? "" : String(saved);
   const shown = fieldValue(typed.current, owner, savedText);
+  // How the typing since that tap began: over the figure, or beside it (typingFrom, afterKey in core).
+  const from = useRef<TypingFrom>(typingFrom(savedText));
+  const hold = (figure: number, text: string) => {
+    held.current = figure;
+    from.current = typingFrom(text);
+    onHold?.();
+  };
   const type = (raw: string) => {
     typed.current = { owner, text: raw };
-    const next = report(owner, raw, decimals, max, held.current);
+    from.current = afterKey(from.current, raw);
+    // Refused text keeps the last figure typed over the old one, or else the held figure (refusedKeeps in core).
+    const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current, current()));
     keep(next.typed);
     if (next.restored && onRestore) onRestore();
     else onChange(next.commit);
-    // The note ends with what the set now holds, and whether that is the held figure (noteFigure, refusedText in core).
-    // `stillOff` lets it stay past its time while this field still shows text the set does not hold (noteStays). It
-    // only reads the field's text and the set; it never sets either.
-    if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current, stillOff);
+    // The note ends with what the set now holds, and whether it was kept or saved (noteFigure, noteHeld, refusedText
+    // in core). `stillOff` lets it stay past its time while this field still shows text the set does not hold
+    // (noteStays). It only reads the field's text and the set; it never sets either.
+    if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), noteHeld(next, held.current), stillOff);
     else onEdited?.();
   };
   const stillOff = () => noteStays({ text: editing.current && typed.current?.owner === owner ? typed.current.text : null, decimals, max, holds: current() });
@@ -822,7 +867,7 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
         keep(editing.current ? next.typed : null);
         if (!onStep) onChange(next.commit);
         // The member's own change: text that saves nothing now goes back to this.
-        hold(next.commit);
+        hold(next.commit, next.typed.text);
         // A note about the figure before this one would now be out of date.
         onMoved?.();
       }}
@@ -846,10 +891,10 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
           value={shown}
           onChangeText={type}
           // Selecting the number on focus is the platform's own (selectTextOnFocus): the app never sets the cursor.
-          onFocus={() => { editing.current = true; hold(current()); }}
+          onFocus={() => { editing.current = true; hold(current(), shown); }}
           // A touch on the field takes the held figure again: a platform may move the cursor in a field it never reported
           // losing (Android), and the member means the figure the set had when they tapped.
-          onPressIn={() => hold(current())}
+          onPressIn={() => hold(current(), shown)}
           // Already saved key by key: leaving the field shows the saved figure (“110.” shows as 110, 110.25 lb as 110.2).
           onEndEditing={() => { editing.current = false; keep(null); onEdited?.(); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}

@@ -14,30 +14,34 @@ const input = stepper.slice(stepper.indexOf("<TextInput"), stepper.indexOf("/>",
 describe("the logger saves what the member types", () => {
   test("each report from the field goes through report() and is saved at once", () => {
     expect(input).toContain("onChangeText={type}");
-    expect(stepper).toContain("const next = report(owner, raw, decimals, max, held.current);");
+    expect(stepper).toContain("const next = report(owner, raw, decimals, max, held.current, refusedKeeps(from.current, held.current, current()));");
+    // How the typing began (over the figure, or beside it) is read at every key (afterKey in core).
+    expect(stepper).toContain("from.current = afterKey(from.current, raw);");
     expect(stepper).toContain("keep(next.typed);");
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");
     // Every note starts with what the set now holds, “Kept” or “Saved” (refusedText in core).
     // Logger leftovers: with a way to ask whether the field still shows text the set does not hold (noteStays), and
     // any other report tells the note so it can go once held over.
-    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current, stillOff);\n    else onEdited?.();");
+    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), noteHeld(next, held.current), stillOff);\n    else onEdited?.();");
     // It only reads the field's text and the set: it never sets either.
     expect(stepper).toContain("const stillOff = () => noteStays({ text: editing.current && typed.current?.owner === owner ? typed.current.text : null, decimals, max, holds: current() });");
   });
 
-  test("text that saves nothing goes back to the figure held at the last tap (moved only by + and −), never a typed prefix", () => {
+  test("an empty field goes back to the figure held at the last tap (moved only by + and −); refused text never keeps a figure only passed through", () => {
     expect(stepper).toContain("const held = useRef(saved);");
     // Each field takes the held figure in its own onFocus, every time, and on every touch, from the live workout:
     // never a render's copy (Android: weight 200, type 1, reps, weight, 1351 went back to 200).
-    expect(input).toContain("onFocus={() => { editing.current = true; hold(current()); }}");
-    expect(input).toContain("onPressIn={() => hold(current())}");
+    expect(input).toContain("onFocus={() => { editing.current = true; hold(current(), shown); }}");
+    expect(input).toContain("onPressIn={() => hold(current(), shown)}");
+    // Each tap starts the typing afresh from the text the field shows (typingFrom in core).
+    expect(stepper).toContain("from.current = typingFrom(text);");
     expect(stepper).not.toContain("hold(saved)");
     expect(logger).toContain("current={weightNow}");
     expect(logger).toContain("current={repsNow}");
     expect(logger).toContain("return liftWeightValue(live ? kgNow(live) : s.weightKg, unit);");
     expect(logger).toContain("return (live ? findSet(live, s.id)?.set.reps : undefined) ?? s.reps;");
-    expect(stepper).toContain("hold(next.commit);");
+    expect(stepper).toContain("hold(next.commit, next.typed.text);");
     // The weight puts back the exact kilos it held, read from the live workout at focus or after + and −.
     expect(logger).toContain("onHold={holdWeight} current={weightNow} onRestore={restoreWeight}");
     expect(logger).toContain("focusKg.current = live ? kgNow(live) : s.weightKg;");
@@ -250,7 +254,7 @@ describe("logger follow-ups 3", () => {
 
   test("the note goes as soon as + or − changes the figure it names", () => {
     // Stepper calls onMoved after its own + or − change; both fields pass dropNote.
-    expect(logger).toContain("hold(next.commit);\n        // A note about the figure before this one would now be out of date.\n        onMoved?.();");
+    expect(logger).toContain("hold(next.commit, next.typed.text);\n        // A note about the figure before this one would now be out of date.\n        onMoved?.();");
     expect(logger.match(/onMoved=\{dropNote\}/g)?.length).toBe(2);
   });
 
@@ -263,8 +267,8 @@ describe("logger follow-ups 3", () => {
   test("round 3: nothing scrolls or moves for the note; when the whole note fits nowhere, its figure sentence shows", () => {
     expect(logger).not.toContain("notePlan");
     // Logger leftovers: the one scroll is FocusView's, once, when an exercise is opened from Up next; the note and its
-    // controls never scroll.
-    expect(logger.match(/scrollTo\(/g)?.length).toBe(1);
+    // controls never scroll. Batch 7 adds the second, also FocusView's: once, as the rest bar arrives over Start set.
+    expect(logger.match(/scrollTo\(/g)?.length).toBe(2);
     const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
     expect(controls).not.toContain("scrollTo(");
     expect(logger).not.toContain("onScroll=");

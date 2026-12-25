@@ -9,9 +9,11 @@
 //    - a number in range at the unit's precision is saved exactly;
 //    - more decimals than the unit shows are ignored (110.25 lb saves 110.2), and a note says why and what was saved
 //      (“Kept” when that is the figure the set already had);
-//    - more than a set holds, or not a number, is not saved: the set goes back to the figure it held when the field
-//      was last tapped (moved only by the member's own + or −), never to a typed prefix, and a note says why and what
-//      the set kept;
+//    - more than a set holds, or not a number, is not saved, and a note says why and what the set kept. When the
+//      member typed over the figure (the field selects it on focus), the set keeps the last figure they typed that
+//      was saved: 105, then 110, then 1100 keeps 110. When their keys went in beside the old figure (no select-all),
+//      the set goes back to the figure it held when the field was last tapped (moved only by the member's own + or −),
+//      never to a figure only passed through on the way (refusedKeeps);
 //    - an empty field, or a lone point, goes back to that held figure without a note.
 //    The held figure is taken afresh from the set as it is stored now (the live workout, never a render's copy) each
 //    time the field takes focus or is touched, and after + or −. A touch counts as well as a focus: a platform may
@@ -77,9 +79,45 @@ export function savedFrom(raw: string, decimals: number, max: number): { value: 
  * 110 with 225 typed on the end passes through 1102 on its way to 110225, and must end at 110, not 1102.
  * `restored` says the commit is the held figure, so the app can put back the exact stored value it stood for.
  */
-export function report(owner: string, raw: string, decimals: number, max: number, held: number): { typed: Typed; commit: number; restored: boolean; why: Refused | null } {
+export function report(owner: string, raw: string, decimals: number, max: number, held: number, kept: number = held): { typed: Typed; commit: number; restored: boolean; why: Refused | null } {
   const saved = savedFrom(raw, decimals, max);
-  return { typed: { owner, text: raw }, commit: saved.value ?? held, restored: saved.value === null, why: saved.why };
+  if (saved.value !== null) return { typed: { owner, text: raw }, commit: saved.value, restored: false, why: saved.why };
+  // Refused text leaves the set at `kept` (refusedKeeps); an empty field or a lone point goes back to the held figure.
+  const commit = saved.why === null ? held : kept;
+  return { typed: { owner, text: raw }, commit, restored: commit === held, why: saved.why };
+}
+
+/**
+ * How the member's typing began since the field was last tapped: `text` is what the field showed then; `replaced` is
+ * null until the first key, then whether that key replaced the figure (the field selects it on focus, or the member
+ * deleted into it) rather than going in beside it (no select-all).
+ */
+export type TypingFrom = { text: string; replaced: boolean | null };
+
+/** The field has just been tapped (or + or − pressed): typing starts afresh from the text it shows. */
+export function typingFrom(text: string): TypingFrom {
+  return { text, replaced: null };
+}
+
+/**
+ * After a report: the first key decides, and nothing after it changes that. The old figure was replaced when the
+ * field showed nothing, or when the first text no longer holds the old text whole (“105” selected and “1” typed, or a
+ * digit deleted). Text that still holds it (“110” then “1102”, or “1” then “11”) went in beside the old figure.
+ */
+export function afterKey(from: TypingFrom, raw: string): TypingFrom {
+  if (from.replaced !== null) return from;
+  return { text: from.text, replaced: from.text === "" || !raw.includes(from.text) };
+}
+
+/**
+ * What refused text (more than a set holds, or not a number) leaves the set holding. When the member replaced the
+ * figure: the last figure they typed that was saved, which is what the set `holds` now (every accepted key is saved at
+ * once, and an emptied field goes back to the held figure). 105, then 110 typed over it, then 1100: the set keeps 110,
+ * not 105. When their keys went in beside the old figure (no select-all): the `held` figure, so a figure only passed
+ * through on the way is never kept. 110 lb with 225 added on the end passes 1102 and keeps 110, never 1102.
+ */
+export function refusedKeeps(from: TypingFrom, held: number, holds: number): number {
+  return from.replaced === true ? holds : held;
 }
 
 /** The line for a point typed into a whole-number field, in the words of the field's own label. */
@@ -166,6 +204,15 @@ export function refusedFigureText(field: WeightUnit | SetCount, figure: number |
  */
 export function noteFigure(next: { commit: number; restored: boolean }, held: number, placeholder: boolean): number | null {
   return next.restored && placeholder && held <= 0 ? null : next.commit;
+}
+
+/**
+ * The figure a note weighs “Kept” against “Saved” with (refusedText's `held`). Text that saves nothing (over the
+ * ceiling, not a number) changes nothing, so its figure was kept, even when that is the last figure typed rather than
+ * the one held at the tap (refusedKeeps): “Kept 110 kg.” Otherwise the figure held at the tap.
+ */
+export function noteHeld(next: { commit: number; why: Refused | null }, held: number): number {
+  return next.why === "max" || next.why === "number" ? next.commit : held;
 }
 
 const roundTo = (n: number, decimals: number) => {

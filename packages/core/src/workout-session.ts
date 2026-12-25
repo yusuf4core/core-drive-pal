@@ -1070,6 +1070,18 @@ export function setsLeft(w: LiveWorkout): number {
   return w.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done && s.setType !== "warmup").length, 0);
 }
 
+/**
+ * The sets a finish now leaves out: only ticked sets are saved (liveEntry), so every working set not ticked, the one
+ * under way included (Start set pressed, Done not), whatever figures it holds. A warm-up not ticked is left out too,
+ * but counted here only while it is under way: a planned warm-up the member skipped is not news, one they started is.
+ * Nothing is saved or counted for any of them: this only says so (finishUntickedLine).
+ */
+export function setsNotSaved(w: LiveWorkout): number {
+  const running = w.activeSetId ? findSet(w, w.activeSetId) : null;
+  const warmUpRunning = running && !running.set.done && running.set.setType === "warmup" ? 1 : 0;
+  return setsLeft(w) + warmUpRunning;
+}
+
 /** A set on an exercise with no weight picked yet, about to be ticked at 0 kg. */
 /** "Choose a weight you could lift about 8 times, then tick the set.": the set's reps plus the target RIR. */
 export function pickWeightPrompt(w: LiveWorkout, setId: string): string {
