@@ -110,7 +110,7 @@ function TakeDown() {
             onError: () => toast(t("screens:settings.moderation.takeDownFailed"), "error"),
           }),
       },
-    ]);
+    ], { cancelable: true });
   return (
     <Card style={{ padding: space.lg, gap: space.md }}>
       <Text variant="bodyStrong">{t("screens:settings.moderation.takeDownTitle")}</Text>
@@ -149,7 +149,7 @@ function Item({ x }: { x: QueueItem }) {
     Alert.alert(ask.title, ask.body, [
       { text: t("screens:settings.moderation.cancel"), style: "cancel" },
       { text: ask.button, style: "destructive", onPress: go },
-    ]);
+    ], { cancelable: true });
   };
   const text = itemWords(x.content);
   const canDelete = x.source === "report" && x.kind !== "member";

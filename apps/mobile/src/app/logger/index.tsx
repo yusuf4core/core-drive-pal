@@ -1,5 +1,6 @@
 import { listParts, t as tx } from "@/lib/i18n";
 import { describeComparison } from "@4core/core/share";
+import { prInUnit } from "@4core/core/share-cards";
 import {
   exerciseMeta,
   activeSetElapsedSec,
@@ -59,7 +60,7 @@ import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, ActionSheetIOS, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Alert, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
@@ -69,9 +70,11 @@ import { useCelebrations } from "@/lib/celebrations";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
-import { formatTonnage, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
+import { formatTonnage, liftWeightValue, plateLeftoverText, platesPerSide, weightToKg, weightValue } from "@4core/core/units";
 import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
+import { askText, showOptions } from "@/ui/OptionSheet";
+import { fitDigitsSize, STEPPER } from "@/ui/fit-digits";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -149,7 +152,7 @@ function Logger({ w }: { w: LiveWorkout }) {
     Alert.alert(tx("screens:logger.index.discardWorkout"), tx("screens:logger.index.yourUnfinishedSetsAndNotes"), [
       { text: tx("screens:logger.index.keepTraining"), style: "cancel" },
       { text: tx("screens:logger.index.discardWorkout2"), style: "destructive", onPress: () => { discard(); router.back(); } },
-    ]);
+    ], { cancelable: true });
 
   const end = () => {
     if (finish() === "finished") haptic.success();
@@ -159,7 +162,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       Alert.alert(tx("screens:logger.index.completeAtLeastOneSet"), tx("screens:logger.index.orDiscardTheWorkoutIf"), [
         { text: tx("screens:logger.index.keepTraining"), style: "cancel" },
         { text: tx("screens:logger.index.discardWorkout2"), style: "destructive", onPress: () => { discard(); router.back(); } },
-      ]);
+      ], { cancelable: true });
       return;
     }
     const title = finishAnywayTitle(left);
@@ -168,19 +171,20 @@ function Logger({ w }: { w: LiveWorkout }) {
     Alert.alert(title, credit.closes ? tx("screens:logger.index.setsNotDoneAreLeft") : tx("screens:logger.index.performanceClosesAtHalfYour"), [
       { text: tx("screens:logger.index.keepGoing"), style: "cancel" },
       { text: tx("screens:logger.index.finish"), onPress: end },
-    ]);
+    ], { cancelable: true });
   };
 
+  // The phone's own action sheet on iOS, our sheet on Android (ui/OptionSheet.tsx): the iOS one is missing there.
   const options = () =>
-    ActionSheetIOS.showActionSheetWithOptions(
-      { options: [w.view === "focus" ? tx("screens:logger.index.listView") : tx("screens:logger.index.focusView"), tx("screens:logger.index.addExercise"), tx("screens:logger.index.saveAsTemplate"), tx("screens:logger.index.discardWorkout2"), tx("screens:lib.choose.cancel")], destructiveButtonIndex: 3, cancelButtonIndex: 4, title: w.title },
-      (i) => {
-        if (i === 0) apply((x) => setView(x, x.view === "focus" ? "list" : "focus"));
-        if (i === 1) router.push("/logger/add");
-        if (i === 2) router.push("/templates/save");
-        if (i === 3) confirmDiscard();
-      },
-    );
+    showOptions({
+      title: w.title,
+      options: [
+        { label: w.view === "focus" ? tx("screens:logger.index.listView") : tx("screens:logger.index.focusView"), onPress: () => apply((x) => setView(x, x.view === "focus" ? "list" : "focus")) },
+        { label: tx("screens:logger.index.addExercise"), onPress: () => router.push("/logger/add") },
+        { label: tx("screens:logger.index.saveAsTemplate"), onPress: () => router.push("/templates/save") },
+        { label: tx("screens:logger.index.discardWorkout2"), onPress: confirmDiscard, destructive: true },
+      ],
+    });
 
   const time = (
     <Text variant="data" numberOfLines={1} adjustsFontSizeToFit style={{ color: DARK.muted, fontSize: 14 }} accessibilityRole="timer" accessibilityLabel={timeOnly ? tx("screens:logger.index.elapsedOnly", { clock: restDurationWords(elapsedSec(w, now)) }) : tx("screens:logger.index.elapsed", { clock: restDurationWords(elapsedSec(w, now)), setsDone: formatSetsDone(shown) })}>
@@ -330,45 +334,39 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
 function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
   // The menu's order and its "How to do it" row (only for a move with a page) come from core.
   const menu = liveExerciseMenu(e.exerciseId, e.name, !!e.note);
-  ActionSheetIOS.showActionSheetWithOptions(
-    { title: e.name, options: [...menu.map((m) => m.label), tx("screens:lib.choose.cancel")], destructiveButtonIndex: menu.findIndex((m) => m.action === "remove"), cancelButtonIndex: menu.length },
-    (i) => {
-      const pick = menu[i];
-      if (!pick) return;
-      // The exercise page opens over the logger: the workout and its rest clock keep running underneath.
-      if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId, from: PAGE_FROM_LOGGER } });
-      if (pick.action === "swap") router.push({ pathname: "/logger/swap", params: { key: e.key } });
-      if (pick.action === "add-set") apply((x) => addSet(x, e.key));
-      if (pick.action === "add-warm-up") apply((x) => addWarmupSet(x, e.key));
-      if (pick.action === "note") editNote(e);
-      if (pick.action === "remove") {
-        const done = e.sets.some((s) => s.done);
-        if (!done) return void apply((x) => removeExercise(x, e.key));
-        Alert.alert(tx("screens:logger.index.remove", { name: e.name }), tx("screens:logger.index.itsDoneSetsGoWith"), [
-          { text: tx("screens:logger.index.cancel"), style: "cancel" },
-          { text: tx("screens:logger.index.remove2"), style: "destructive", onPress: () => apply((x) => removeExercise(x, e.key)) },
-        ]);
-      }
-    },
-  );
+  const run = (pick: (typeof menu)[number]) => {
+    // The exercise page opens over the logger: the workout and its rest clock keep running underneath.
+    if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId, from: PAGE_FROM_LOGGER } });
+    if (pick.action === "swap") router.push({ pathname: "/logger/swap", params: { key: e.key } });
+    if (pick.action === "add-set") apply((x) => addSet(x, e.key));
+    if (pick.action === "add-warm-up") apply((x) => addWarmupSet(x, e.key));
+    if (pick.action === "note") editNote(e);
+    if (pick.action === "remove") {
+      const done = e.sets.some((s) => s.done);
+      if (!done) return void apply((x) => removeExercise(x, e.key));
+      Alert.alert(tx("screens:logger.index.remove", { name: e.name }), tx("screens:logger.index.itsDoneSetsGoWith"), [
+        { text: tx("screens:logger.index.cancel"), style: "cancel" },
+        { text: tx("screens:logger.index.remove2"), style: "destructive", onPress: () => apply((x) => removeExercise(x, e.key)) },
+      ], { cancelable: true });
+    }
+  };
+  showOptions({ title: e.name, options: menu.map((pick) => ({ label: pick.label, onPress: () => run(pick), destructive: pick.action === "remove" })) });
   void w;
 }
 
+// iOS's text prompt, or our sheet with a field on Android, where the iOS prompt does nothing (ui/OptionSheet.tsx).
 function editNote(e: LiveExercise) {
-  Alert.prompt(e.name, tx("screens:logger.index.aNoteForThisExercise"), [
-    { text: tx("screens:logger.index.cancel"), style: "cancel" },
-    { text: tx("screens:logger.index.save"), onPress: (text?: string) => apply((x) => setNote(x, e.key, text ?? "")) },
-  ], "plain-text", e.note ?? "");
+  askText({ title: e.name, message: tx("screens:logger.index.aNoteForThisExercise"), value: e.note ?? "", saveLabel: tx("screens:logger.index.save"), onSave: (text) => apply((x) => setNote(x, e.key, text)) });
 }
 
 function setOptions(e: LiveExercise, s: LiveSet) {
-  ActionSheetIOS.showActionSheetWithOptions(
-    { options: [s.setType === "warmup" ? tx("screens:logger.index.makeItAWorkingSet") : tx("screens:logger.index.markAsWarmUp"), tx("screens:logger.index.removeSet"), tx("screens:lib.choose.cancel")], destructiveButtonIndex: 1, cancelButtonIndex: 2, title: e.name },
-    (i) => {
-      if (i === 0) apply((x) => toggleWarmup(x, s.id));
-      if (i === 1) apply((x) => removeSet(x, s.id));
-    },
-  );
+  showOptions({
+    title: e.name,
+    options: [
+      { label: s.setType === "warmup" ? tx("screens:logger.index.makeItAWorkingSet") : tx("screens:logger.index.markAsWarmUp"), onPress: () => apply((x) => toggleWarmup(x, s.id)) },
+      { label: tx("screens:logger.index.removeSet"), onPress: () => apply((x) => removeSet(x, s.id)), destructive: true },
+    ],
+  });
 }
 
 /** "W" for warm-ups; working sets count from 1 without them. */
@@ -392,11 +390,15 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const shownWeight = weightValue(s.weightKg, unit, 2);
   const plates = barbell && s.weightKg > 0 && s.setType !== "warmup" ? platesPerSide(weightValue(s.weightKg, unit, 2), prefs.barWeight, unit) : null;
   const platesText = plates ? (plates.plates.length ? tx("screens:logger.index.eachSide", { plates: plates.plates.join(" + "), unit }) : tx("screens:logger.index.justTheBar", { barWeight: prefs.barWeight, unit })) : "";
+  // At the lift rounding, as the field above it (plateLeftoverText in core).
+  const leftover = plates ? plateLeftoverText(plates.leftover, unit) : null;
   const rStep = repStep(e.exerciseId, e.name);
   const active = w.activeSetId === s.id;
   const index = e.sets.findIndex((x) => x.id === s.id);
   const working = e.sets.filter((x) => x.setType !== "warmup").length;
   const resting = !w.rest && w.restFrom ? restElapsedSec(w, now) : null;
+  // Reps are never drawn larger than the weight beside them: if the weight has to shrink, they shrink together.
+  const [weightSize, setWeightSize] = useState<number | undefined>(undefined);
   return (
     <View style={{ gap: space.md }}>
       <Text variant="label" tone="accent">
@@ -405,20 +407,20 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
           resting !== null && tx(w.restFrom?.endedAt !== undefined ? "screens:logger.index.restedFor" : "screens:logger.index.restingFor", { clock: formatClock(resting) }),
         ])}
       </Text>
-      <View style={{ flexDirection: "row", gap: space.md }}>
+      <View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper label={labels.weight} value={shownWeight} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} label={labels.weight} value={shownWeight} shownText={String(liftWeightValue(s.weightKg, unit))} step={wStep} decimals placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={(v) => apply((x) => updateSet(x, s.id, { weightKg: weightToKg(v, unit) }))} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} chain={field(labels.weight ? 1 : 0)} />
+        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} label={labels.reps} value={s.reps} step={rStep} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} chain={field(labels.weight ? 1 : 0)} />
       </View>
       {plates ? (
         <Text variant="caption" tone="muted" align="center">
-          {plates.leftover > 0 ? tx("screens:logger.index.short", { plates: platesText, leftover: plates.leftover, unit }) : platesText}
+          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}
         </Text>
       ) : null}
       {active ? (
@@ -445,12 +447,22 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   );
 }
 
-function Stepper({ label, value, step, decimals = false, placeholder, onChange, chain }: { label: string; value: number; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void; chain?: Chained }) {
+/** `shownText` is the value as the set rows show it (liftWeightValue in core); + and - step from the exact `value`. */
+function Stepper({ label, value, shownText, step, decimals = false, placeholder, onChange, chain, share = 1, maxSize, onSize }: { label: string; value: number; shownText?: string; step: number; decimals?: boolean; placeholder?: string | undefined; onChange: (v: number) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
   const [text, setText] = useState<string | null>(null);
   // An empty weight shows the placeholder, never a made-up number.
-  const shown = text ?? (placeholder ? "" : String(value));
+  const shown = text ?? (placeholder ? "" : (shownText ?? String(value)));
+  // An iOS field does not grow with its text. The row gives the weight room for 5 characters at 24 pt (STEPPER in
+  // fit-digits.ts); only a longer number gets a smaller size, so it still shows in full.
+  const [room, setRoom] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const fitted = fitDigitsSize(shown || placeholder || "", room, 24, fontScale, 1.5);
+  const fontSize = maxSize === undefined ? fitted : Math.min(fitted, maxSize);
+  useEffect(() => { onSize?.(fontSize); }, [fontSize, onSize]);
   const commit = (raw: string) => {
+    // Left as shown: the exact value stays, so a rounded figure (121.3 for 121.25 lb) never changes what is saved.
+    if (raw === (shownText ?? String(value))) return setText(null);
     const n = Number(raw.replace(",", "."));
     if (Number.isFinite(n) && n >= 0) onChange(decimals ? Math.round(n * 4) / 4 : Math.round(n));
     setText(null);
@@ -460,16 +472,19 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange, 
       onPress={() => { haptic.selection(); onChange(Math.max(0, Math.round((value + dir * step) * 100) / 100)); }}
       accessibilityRole="button"
       accessibilityLabel={(dir < 0 ? tx("screens:logger.index.byDecrease", { label, step }) : tx("screens:logger.index.byIncrease", { label, step }))}
-      hitSlop={6}
-      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 })}
+      // 32 pt drawn, 44 pt to touch.
+      hitSlop={STEPPER.hitSlop}
+      style={({ pressed }) => ({ width: STEPPER.button, height: STEPPER.button, borderRadius: STEPPER.button / 2, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, opacity: pressed ? 0.7 : 1 })}
     >
       {dir < 0 ? <Minus size={18} color={c.text} /> : <Plus size={18} color={c.text} />}
     </Pressable>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.sm, gap: space.xs, alignItems: "center" }}>
-      <Text variant="caption" tone="muted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.xs }}>
+    <View style={{ flex: share, backgroundColor: c.surface2, borderRadius: radius.inner, paddingVertical: STEPPER.padY, gap: space.xs, alignItems: "center" }}>
+      {/* Grows with the text size as far as the number below it does (1.5x), so it is never the larger of the two. */}
+      <Text variant="caption" tone="muted" maxFontSizeMultiplier={1.5} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{label}</Text>
+      {/* Android drops touches outside a parent: the row holds the buttons' whole 44 pt touch area (and its side padding most of it across). */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: STEPPER.gap, alignSelf: "stretch", justifyContent: "center", minHeight: STEPPER.rowMinHeight, paddingHorizontal: STEPPER.padX }}>
         {btn(-1)}
         <TextInput
           value={shown}
@@ -483,7 +498,9 @@ function Stepper({ label, value, step, decimals = false, placeholder, onChange, 
           placeholderTextColor={c.textMuted}
           accessibilityLabel={placeholder ? tx("screens:logger.index.notPickedYet", { label }) : label}
           maxFontSizeMultiplier={1.5}
-          style={{ minWidth: 56, textAlign: "center", fontFamily: "Geist_700Bold", fontSize: 24, color: c.text, paddingVertical: 4 }}
+          onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
+          // The room between − and +, whatever the number: the buttons stay where they are.
+          style={{ flex: 1, minWidth: 0, textAlign: "center", fontFamily: "Geist_700Bold", fontSize, color: c.text, paddingVertical: STEPPER.inputPadY, paddingHorizontal: 0 }}
         />
         {btn(1)}
       </View>
@@ -717,7 +734,7 @@ function FinishSummary({ f }: { f: Finished }) {
             <Trophy size={18} color={immersive.accentSoft} />
             <Text variant="label" accessibilityRole="header" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
           </View>
-          {summary.prs.map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
+          {summary.prs.map((p) => prInUnit(p, units.weight)).map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>
       ) : null}
 
@@ -742,7 +759,7 @@ function FinishSummary({ f }: { f: Finished }) {
       </View>
 
       <View style={{ gap: space.md }}>
-        {summary.volumeKg > 0 || entry.cardio ? <Text style={{ color: DARK.muted }}>{describeComparison(entry).text}</Text> : null}
+        {summary.volumeKg > 0 || entry.cardio ? <Text style={{ color: DARK.muted }}>{describeComparison(entry, units).text}</Text> : null}
         <Button label={tx("screens:logger.index.shareWorkout")} icon={<Share2 size={18} color={c.onAccent} />} onPress={share} />
         {offersPost ? (
           <Pressable onPress={() => router.push({ pathname: "/squad/new-post", params: { workoutId: entry.id } })} accessibilityRole="button" style={({ pressed }) => ({ minHeight: touch, borderRadius: radius.pill, borderWidth: 1, borderColor: immersive.hairlineStrong, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>

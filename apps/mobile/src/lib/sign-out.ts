@@ -25,5 +25,5 @@ export function confirmSignOut(failed: () => void) {
         if (error) failed();
       },
     },
-  ]);
+  ], { cancelable: true });
 }

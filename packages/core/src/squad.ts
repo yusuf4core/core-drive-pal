@@ -10,6 +10,7 @@ import { sharedPlaces, type Place } from "./league-week.ts";
 import { weightsForExercise } from "./muscle-map.ts";
 import { MUSCLE_REGIONS, type MuscleRegion, type MuscleWeight } from "./muscle-regions.ts";
 import type { WorkoutEntry } from "./programmes.ts";
+import { formatDistance, formatTonnage, METRIC, type Units } from "./units.ts";
 
 export type PostVisibility = "friends" | "groups" | "private";
 export const POST_VISIBILITIES: ReadonlyArray<{ id: PostVisibility; label: string; done: string }> = [
@@ -104,11 +105,11 @@ export function sharedWorkoutFromRows(row: SharedWorkoutRows, muscles: ReadonlyA
   return { ...shared, distanceKm: distanceKm > 0 ? distanceKm : null };
 }
 
-/** The numbers on a post: time, then distance or volume, then personal bests. */
-export function postStats(w: Pick<SharedWorkout, "durationMin" | "volumeKg" | "distanceKm" | "prs">): Array<{ label: string; value: string }> {
+/** The numbers on a post: time, then distance or volume, then personal bests. In the viewer's units, as its sets are. */
+export function postStats(w: Pick<SharedWorkout, "durationMin" | "volumeKg" | "distanceKm" | "prs">, units: Pick<Units, "weight" | "distance"> = METRIC): Array<{ label: string; value: string }> {
   const out = [{ label: t("squad:squad.time"), value: w.durationMin >= 60 ? t("squad:squad.hMin", { value: Math.floor(w.durationMin / 60), value2: w.durationMin % 60 }) : t("squad:squad.min", { durationMin: w.durationMin }) }];
-  if (w.distanceKm) out.push({ label: t("squad:squad.distance"), value: t("squad:squad.km", { value: Math.round(w.distanceKm * 100) / 100 }) });
-  else if (w.volumeKg > 0) out.push({ label: t("squad:squad.volume"), value: t("squad:squad.kg", { volumeKg: w.volumeKg.toLocaleString(locale()) }) });
+  if (w.distanceKm) out.push({ label: t("squad:squad.distance"), value: units.distance === "mi" ? formatDistance(w.distanceKm, "mi") : t("squad:squad.km", { value: Math.round(w.distanceKm * 100) / 100 }) });
+  else if (w.volumeKg > 0) out.push({ label: t("squad:squad.volume"), value: units.weight === "lb" ? formatTonnage(w.volumeKg, "lb") : t("squad:squad.kg", { volumeKg: w.volumeKg.toLocaleString(locale()) }) });
   if (w.prs.length) out.push({ label: t("squad:squad.personalBest", { count: w.prs.length }), value: String(w.prs.length) });
   return out;
 }

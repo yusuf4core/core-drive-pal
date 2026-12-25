@@ -44,7 +44,7 @@ export default function ConnectedAppsScreen() {
         Alert.alert(t("screens:settings.connected.setUpGoogleHealthFirst"), t("screens:settings.connected.yourGoogleAccountIsnT"), [
           { text: t("screens:settings.connected.notNow"), style: "cancel" },
           { text: t("screens:settings.connected.setUpGoogleHealth"), onPress: () => void Linking.openURL(setupUrl ?? "https://fitbit.google.com/auth/signup") },
-        ]);
+        ], { cancelable: true });
       } else if (RESULT_COPY[result]) toast(RESULT_COPY[result]!);
     } catch (e) {
       toast(memberMessage(e, RESULT_COPY.error), "error");
@@ -73,7 +73,7 @@ export default function ConnectedAppsScreen() {
           }
         },
       },
-    ]);
+    ], { cancelable: true });
   }
 
   async function onSync() {

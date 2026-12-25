@@ -86,7 +86,7 @@ export default function CoachScreen() {
     onPress: () => Alert.alert(t("coach:screen.clearTitle"), t("coach:screen.clearBody"), [
       { text: t("coach:consent.notNow"), style: "cancel" },
       { text: t("coach:screen.clear"), style: "destructive", onPress: () => clear.mutate(undefined, { onSuccess: () => toast(t("coach:screen.cleared")), onError: () => toast(t("errors:coach.notSaved"), "error") }) },
-    ]),
+    ], { cancelable: true }),
   }]);
 
   return (
