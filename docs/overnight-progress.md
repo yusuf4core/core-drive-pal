@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 09:50 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 09:51 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,15 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 09:51 UTC: THE TEST PROJECT’S THREE SIMULATOR MEMBERS ARE BACK.** The ops agent confirmed 0 members and failing
+  sign-ins, then remade the three (Jake, Sam, Alex, all friends) on the test project only: 3 members, 3 friendships,
+  each signs in from the shared file, which is owner-only and defines six sign-in variables (names only were read).
+  No value was shown; the seed’s console output (it prints emails) went to a file that was then deleted. The live
+  project was not touched: the script reads only the test settings, refuses unless the project is the test one and
+  no value equals a live one, and strips live variable names from the child process. For testers: the members are
+  new (about 4 weeks of seeded logs, an Upper/Lower plan), earlier leftovers are gone, and ALL THREE ARE ON METRIC
+  (member 2 is no longer on pounds: switch units in the app when needed). The cloud simulator how-to in the
+  scratchpad says so.
 - **25 Dec 09:50 UTC: MISTAKE ON THE TEST PROJECT (NOT LIVE): A REVIEWER DELETED THE THREE SEEDED SIMULATOR MEMBERS; BEING
   REMADE. #214 PASSED CODE AND ON-SCREEN CONFIRMATION; #215 IS BEING REDONE AS AN OVERLAY.**
   - **What happened:** during the #214 on-screen confirmation the reviewer ran `bun run test:sim-user -- --two` to make
