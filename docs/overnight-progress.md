@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 21:29 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 21:32 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 21:32 UTC: main `b8c6f04` passes its full check.** Root tests 8,450, mobile tests 3,501, both typechecks clean, site build ok. GitHub’s check on main and the checks on #205, #206 and #200 at their new heads were still running when read.
 - **25 Dec 21:29 UTC: #230 MERGED (main is `b8c6f04`): the owner’s list, update 8.** Docs only (`WAITING_FOR_YUSUF.md`). It adds #229, the new heads, two new questions, (y) the add that reads as failed when only the score update failed and (z) the “Challenge winner” badge name, the usage figures, and one pointer sentence to the integrity audit with no details. Docs review: changes needed on two lines (8076786181: an attribution that was the lead’s mistake in the brief, and the in-progress line), then PASS at `788dff5` (8076852581). CI passed; merged at 21:29 UTC. #205, #206 and #200 brought up to date again (`ba71187`, `712a7cc`, `401248c`); #205’s native files are still identical to `b062d76`. The full check of `b8c6f04` is running. Still running: integrity fix round 2 (local, unpushed) and the seventh small batch.
 - **25 Dec 21:20 UTC: the local review of the integrity fix asked for changes; round 2 started.** Both commits were sent back (one remaining gap, one wording fault, and decisions for the owner). The builder is on round 2, still local and unpushed; the details stay out of the repository. The reviewer ran the local suites it needed and released the local stack lock. #200’s check passed (`17f9a5a`).
 - **25 Dec 21:18 UTC: seventh small batch started; owner’s list update 8 started.** A builder is on three logger follow-ups (the rest bar over Start set at the largest text size, a valid figure lost when a refused one follows, the unticked set left behind at finish), branch `claude/logger-small-batch-7`, JS and tests only, no PR yet. The docs writer is on update 8 of the owner’s list (#229, new heads, usage). The local review of the integrity fix is still running. All three shared locks were free when read.
