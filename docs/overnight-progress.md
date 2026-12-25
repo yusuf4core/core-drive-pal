@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 13:49 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:12 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,39 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 14:12 UTC: A SECOND SAFETY GAP ON MAIN, FOUND BY #220’S FIRST-TIME RUN: the eating-support check misses
+  “have not eaten”.** The word filter’s pattern for a member who has gone days without eating matches only the
+  contraction (“haven’t eaten for … days”). The same sentence with “have not” in full, typed on Describe a meal
+  with a weight-loss reason, got a food result (“Not in our database”, with a Search button) and spent a use,
+  instead of the support reply with Beat and Samaritans. Seen on both back ends (local, and the test project);
+  confirmed by the lead in `packages/core/src/safety-words.ts` on main. The filter is shared by the coach, Describe
+  a meal and Squad. Separate from the gap #220 fixes (the screen dropping a support reply it was sent).
+  - **Fix started, its own PR** (branch `claude/safety-words-spelled-out`, core and tests only): the spelled-out and
+    typed variants of that pattern, an audit of every pattern in the file for the same gap in both directions
+    (contractions, apostrophes, the “don’t” guards against false alarms), and tests for what must be caught and
+    what must not (“since breakfast”, hours, a normal fast). No new topics or broader meanings: those are the
+    owner’s. The filter runs on the server, so it reaches members only with a function deploy (held; the owner’s).
+    For the owner’s list, at the top, with the first gap.
+  - **#220, first-time run on iPhone and Android: CHANGES NEEDED (8068349382)**, for that gap alone, which is outside
+    the PR’s files. The PR’s own changes worked on both: eggs first and a log in 4 taps; Search on an unmatched
+    food lands on search with Quick add and no Describe offer; Quick add carries the name; the uses line plain and
+    true; “It didn’t count.” true (the count stayed the same); the support replies calm, in dark and at the
+    largest text, with no uses line; one body reading says “Add one more reading to see your trend”. The lead asked
+    the tester whether its verdict on the PR’s own changes is a pass with the filter tracked separately; #220 is
+    not merged over a failing verdict. Screenshots retaken by the builder (`d398f40`, no code).
+  - Other findings from that run, for the list: on a fresh Android phone a tap on a help line opened the browser’s
+    first-run screen instead of the charity (the “Call …” follow-up after #200 matters more than rated); while a
+    support reply shows, the screen still reads as a meal logger (“Type or say what you ate…”, “Find the foods”);
+    Android Back from Describe’s results throws the found foods away with no warning after the use is spent;
+    Describe a meal is the last item on + Log, two scrolls down; Quick add’s “450” placeholder looks filled in;
+    Close on the food sheet goes back to + Log (2 taps to leave); the cost of Describe is learnt only after the
+    first Find; brand-only matches (“Greggs” for “egg”) still list, last; on Body metrics the trend line ends above
+    the latest dot; fast typing lost characters in search on the simulator (check on a phone); unconfirmed: on
+    Android the support reply was gone after a help tap and a text-size change.
+  - Test project: test member 1 has 5 of today’s 10 coach uses spent, and a consent record that was given and then
+    withdrawn. About 15 cloud minutes (Android, stopped). Cloud minutes on 25 December: about 189.
+  - #219: the short code check of its last three fixes PASSED (8067961543: English byte for byte across 4,095
+    comparisons, saved figures identical to main, clean with #200). Its first-time run is queued.
 - **25 Dec 13:49 UTC: main `5412754` checked (root 8,052, mobile 3,412, typechecks clean, site build ok). #219 and
   #220 have passed code and UX review and are in their first-time runs (iPhone and Android).**
   - **#220 (`81b896a`):** UX confirmation PASS at `524ea38` (8067699606), seen on screen: Search on one unmatched
