@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (07:35 UTC, 25 December)
+## Yusuf: 10 minutes (07:37 UTC, 25 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -290,25 +290,27 @@ What testers changed on the seeded test members (test project only, never live):
 
 - **In review, not merged: #209, “Logger: a typed weight is the weight saved”** (JavaScript only). On main, a weight
   typed and ticked with the keyboard up saved the old weight, Android Back lost it, and typed text carried to the next
-  set. What happened overnight: two reviews passed an earlier version; then the first-time member run and an
-  on-screen look found the weight field could look frozen and, with the app controlling the cursor, save a wrong
-  weight when typed fast. The lead cut the field back to the simplest safe form: the app no longer controls the
-  cursor or rewrites typing, and a number that cannot be saved sends the set back to the weight it held. That version
-  (head `64d0b7c`) passed its builder’s on-screen tries
+  set. What happened overnight: two reviews passed an earlier version; then the first-time member run and an on-screen
+  look found the weight field could look frozen and, with the app controlling the cursor, save a wrong weight when
+  typed fast. The lead cut the field back to the simplest safe form: the app no longer controls the cursor or rewrites
+  typing, and a number that cannot be saved is meant to send the set back to the weight it held when the field was
+  tapped. That version (head `64d0b7c`) passed its builder’s on-screen tries
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8058930657)) and a code review
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059052665)). The on-screen look on
   both phones has now been done and did not pass yet
-  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059739981)). On iPhone every try at
-  a person’s typing speed was clean (12 of 12), and each tick saved what the row showed. It found one bug on Android:
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/209#issuecomment-8059739981)). On iPhone every try at a
+  person’s typing speed was clean (12 of 12), and each tick saved what the row showed. It found one bug on Android:
   after moving between the two fields, a number that could not be saved sent the set back to a weight from an earlier
-  tap, not the one it had. That is being fixed. On iPhone, keys pressed in the first third of a second after the tap,
-  before the keypad is up, were lost or replaced; that is being compared with main at the same timings, to see
-  whether it is the phone or the app. Still to come after the fix: the on-screen look again and the first-time member
-  run; the lead merges it only if both pass. One known
-  behaviour: when the weight field is tapped within about 150 ms of another field taking focus, the phone may not
-  select the number, so typed keys are added to it; main also adds the keys there, and in one very quick case main
-  saved a wrong weight (500 kg) where this version keeps the weight the set held. Its own follow-ups: the set options
-  hint (design question (j)), and plan screens that still write “150 s rest”.
+  tap, not the one it had. That is being fixed. On iPhone, keys pressed within about a third of a second of the tap
+  were lost (225 gave 5); the reviewer thinks the keypad may still be sliding in. That is being compared with main at
+  the same timings, to see whether it is the phone or the app. Still to come after the fix: the on-screen look again
+  and the first-time member run; the lead merges it only if both pass. One known behaviour: when the weight field is
+  tapped within about 150 ms of another field taking focus, the phone may not select the number, so typed keys are
+  added to it; main also adds the keys there, and in one very quick case main saved a wrong weight (500 kg) where this
+  version kept the weight the set held (the builder’s comparison, on iPhone). Its own follow-ups: the set options hint
+  (design question (j)); plan screens that still write “150 s rest”; and three small points from the on-screen look
+  (typing after + or − adds to the number; on Android the text is selected after the maximum note, which the builder
+  is looking at now; Delete to empty, then a tick, keeps the old figure with no note).
 - **In review (code review passed): #212, stray taps while a screen slides in** (design question (m)); opened at 07:19 UTC.
 - **Units leftovers** (the screens that showed kilos are fixed by #210): the kilo progression hints (“Up 5 kg after
   10 reps”) over pound fields wait for your answer to (n);
