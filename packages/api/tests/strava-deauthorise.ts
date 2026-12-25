@@ -561,15 +561,28 @@ export async function stravaDeauthoriseChecks(url: string, publishable: string, 
       await forgedAfterLoss(m, owner, "a run stopped before the save");
     }
 
-    // 24. The same stop, but before the refresh reached Strava (the token still good): the next refresh works and clears the mark.
+    // 24. The same stop, but before the refresh reached Strava (the token still good): the next refresh works and is
+    // saved. It clears the mark only if the stopped send was marked at least 15 minutes earlier (no call of ours can
+    // still be on its way); a stop that recent keeps the mark.
     {
       const m = await member("stopped-early");
       const owner = athlete();
       await seed(m, owner, { access: `live-old-${run}`, refresh: await rotating(m), expiresAt: hourAgo() });
       await markSent(m);
+      const r = await admin.from("health_tokens").update({ refresh_sent_at: new Date(Date.now() - 16 * 60_000).toISOString() }).eq("user_id", m).eq("provider", "strava");
+      if (r.error) throw new Error(r.error.message);
       await deauthorise(owner);
       const after = await settle(m, checked);
-      check("Strava token marked by a run that stopped before Strava saw it: the next refresh works, is saved and clears the mark", untouched(after, DEAUTHORISE_RECHECK) && !(await unsure(m)) && (await isCurrent(m, after.tokens?.refresh_token)), after);
+      check("Strava token marked by a run that stopped 16 minutes ago before Strava saw it: the next refresh works, is saved and clears the mark", untouched(after, DEAUTHORISE_RECHECK) && !(await unsure(m)) && (await isCurrent(m, after.tokens?.refresh_token)), after);
+      const m2 = await member("stopped-early-recent");
+      const owner2 = athlete();
+      await seed(m2, owner2, { access: `live-old-${run}`, refresh: await rotating(m2), expiresAt: hourAgo() });
+      await markSent(m2);
+      const r2 = await admin.from("health_tokens").update({ refresh_sent_at: new Date().toISOString() }).eq("user_id", m2).eq("provider", "strava");
+      if (r2.error) throw new Error(r2.error.message);
+      await deauthorise(owner2);
+      const after2 = await settle(m2, checked);
+      check("Strava token marked by a run that stopped a moment ago: the next refresh works and is saved, rotated, but the mark stays", untouched(after2, DEAUTHORISE_RECHECK) && (await unsure(m2)) && (await isCurrent(m2, after2.tokens?.refresh_token)), after2);
     }
 
     // 25. A genuine revoke. With the token not marked, Strava's refusal of its first send counts (case 2 removes it after
