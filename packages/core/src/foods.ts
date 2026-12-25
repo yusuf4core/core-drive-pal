@@ -218,8 +218,49 @@ export function searchLocalFoods(query: string): FoodItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return UK_FOODS.slice(0, 16);
   const terms = q.split(/\s+/);
-  return UK_FOODS.filter((f) => {
+  return rankFoodsByName(q, UK_FOODS.filter((f) => {
     const hay = `${f.name} ${f.brand ?? ""} ${f.barcode ?? ""}`.toLowerCase();
     return terms.every((t) => hay.includes(t));
-  });
+  }));
+}
+
+/** A name or a search as plain lower-case words: accents, punctuation and "&" dropped. */
+export function searchWords(text: string): string[] {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/** The same word, allowing one to be the plural of the other: "egg" and "eggs", "tomato" and "tomatoes". */
+export function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return long === `${short}s` || long === `${short}es`;
+}
+
+/**
+ * How closely a food's name answers a search, best first:
+ * 0. the name starts with the first word searched for ("Eggs, free range" for "egg");
+ * 1. every word searched for is a whole word in the name ("Free Range Eggs" for "egg");
+ * 2. every word is somewhere in the name ("Eggnog" for "egg");
+ * 3. anything else, such as a match on the brand alone ("Bacon Roll" from Greggs for "egg").
+ */
+export function foodNameRank(query: string, name: string): 0 | 1 | 2 | 3 {
+  const terms = searchWords(query);
+  if (!terms.length) return 3;
+  const words = searchWords(name);
+  const whole = terms.every((t) => words.some((w) => sameWord(w, t)));
+  if (whole && words[0] !== undefined && sameWord(words[0], terms[0]!)) return 0;
+  if (whole) return 1;
+  const joined = words.join(" ");
+  return terms.every((t) => joined.includes(t)) ? 2 : 3;
+}
+
+/**
+ * Search results with the names that answer the search first (foodNameRank). Within each rank the order given is kept,
+ * so whatever ordered the list before (the catalogue's A to Z, our foods before Open Food Facts) still breaks ties.
+ */
+export function rankFoodsByName<T extends { name: string }>(query: string, items: readonly T[]): T[] {
+  return items
+    .map((item, i) => ({ item, i, rank: foodNameRank(query, item.name) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map((x) => x.item);
 }

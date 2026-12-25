@@ -97,6 +97,38 @@ export function confidenceOf(model: number, score: number): Confidence {
 
 export const confidenceLabel = (c: Confidence): string => t(`coach:confidence.${c}`);
 
+/**
+ * Uses left today on Describe a meal, a photo of a meal and Describe a workout. The number is the one shared daily
+ * allowance (AI_DAILY_CAP in coach.ts, across the coach, describe and photo), which the app names "coach messages"
+ * everywhere (the limit line: "You’ve used today’s 10 coach messages"; plus-offers.test keeps "AI uses" out of every
+ * language file). Here it says "coach messages", not a bare "messages", so it is plain that describing a meal uses one.
+ */
+export const aiUsesLeftText = (left: number): string => t("fuel:aiLog.usesLeft", { count: left });
+
+/**
+ * Whether food search, finding nothing, points to Describe a meal: only for a search of several words ("two eggs on
+ * toast" is a meal, not a food), only once the search has finished with no results at all, and only where Describe a
+ * meal is switched on. Consent and the daily allowance are asked about on the way, as from + Log.
+ */
+export function describeFromSearch(i: { query: string; results: number; searching: boolean; describeOn: boolean }): boolean {
+  return i.describeOn && !i.searching && i.results === 0 && i.query.trim().split(/\s+/).filter(Boolean).length >= 2;
+}
+
+export type DescribeKind = "meal" | "photo" | "workout";
+
+/** In this step's own voice: it could not be read just now, and the way on (try again, or search or log it yourself). */
+export const describeUnavailableText = (kind: DescribeKind): string => t(`fuel:aiLog.${kind}Unavailable`);
+
+/**
+ * Whether a refusal from the coach function is shown in its own words on Describe or a photo: yes for one it chose to
+ * explain (the daily allowance, too long, words it will not read, consent). No for "unavailable" (the coach's voice),
+ * for no code at all (a network failure) and for "empty": the screen only sends words it has, so an "empty" refusal
+ * means the server could not read them, and "Write something first." would be untrue. Those get describeUnavailableText.
+ */
+export function describeKeepsRefusal(code: string | null | undefined): boolean {
+  return !!code && code !== "empty" && code !== "unavailable";
+}
+
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
 
 /** The model's items, made safe: names trimmed, nonsense portions dropped, at most MAX_ITEMS. */

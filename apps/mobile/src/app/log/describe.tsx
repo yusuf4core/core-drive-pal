@@ -2,9 +2,9 @@
 // server matches every food to our database, so calories and macros come from the database, never the model. Each
 // item shows how sure the match is. Foods go on to the confirm sheet to check portions before saving; anything not
 // found goes to search. A photo is shrunk, sent once and never stored.
-import { describedStrengthEntry, confidenceLabel, draftFromMatch, type Confidence, type FoodMatch } from "@4core/core/ai-logging";
+import { aiUsesLeftText, describedStrengthEntry, describeKeepsRefusal, describeUnavailableText, confidenceLabel, draftFromMatch, type Confidence, type FoodMatch } from "@4core/core/ai-logging";
 import { activityEntry, activityKcal } from "@4core/core/activities";
-import { DESCRIBE_MAX, usesLeftText } from "@4core/core/coach";
+import { DESCRIBE_MAX } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
 import { draftNutrients, portionLabel, slotForHour } from "@4core/core/fuel";
 import type { MealType } from "@4core/core/log";
@@ -12,7 +12,7 @@ import type { WorkoutEntry } from "@4core/core/programmes";
 import { planWeek } from "@4core/core/train";
 import { exampleLift } from "@4core/core/units";
 import type { DescribedWorkout } from "@4core/api";
-import { memberMessage } from "@4core/api";
+import { CoachRefused, memberMessage } from "@4core/api";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -49,14 +49,15 @@ async function mealPhoto(uri: string): Promise<string> {
 }
 
 export default function DescribeSheet() {
-  const params = useLocalSearchParams<{ kind?: string; meal?: string }>();
+  // text: words carried over from a food search that found nothing (describeFromSearch), ready to send.
+  const params = useLocalSearchParams<{ kind?: string; meal?: string; text?: string }>();
   const kind: Kind = params.kind === "workout" ? "workout" : params.kind === "photo" ? "photo" : "meal";
   const meal = (params.meal as MealType | undefined) ?? slotForHour(new Date().getHours());
   const toast = useToast();
   const describe = useDescribe();
   const weightUnit = useFormat().units.weight;
   const photo = usePhotoLog();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => (typeof params.text === "string" ? params.text.slice(0, DESCRIBE_MAX) : ""));
   const [foods, setFoods] = useState<FoodMatch[] | null>(null);
   const [workout, setWorkout] = useState<WorkoutItem[] | null>(null);
   const [left, setLeft] = useState<number | null>(null);
@@ -67,8 +68,12 @@ export default function DescribeSheet() {
     if (dictation.error) toast(dictation.error, "error");
   }, [dictation.error, toast]);
 
-  // A coach refusal is a MemberError, so its words show; anything else gets the coach's own line.
-  const refused = (e: unknown) => toast(memberMessage(e, t("errors:coach.unavailable")), "error");
+  // A refusal the coach function explains (the day's allowance, too long) shows as it is; anything else says, in this
+  // step's own voice, that it could not be read just now (describeProblemText).
+  const refused = (e: unknown) => {
+    const own = describeUnavailableText(kind);
+    toast(describeKeepsRefusal(e instanceof CoachRefused ? e.code : null) ? memberMessage(e, own) : own, "error");
+  };
   const find = () => {
     const words = text.trim();
     if (!words) return toast(t("errors:coach.writeSomething"), "error");
@@ -103,7 +108,7 @@ export default function DescribeSheet() {
   const again = () => { setFoods(null); setWorkout(null); setNote(null); };
   const busy = describe.isPending || photo.isPending;
   const title = kind === "workout" ? t("coach:describe.workoutSheetTitle") : kind === "photo" ? t("coach:photo.title") : t("coach:describe.mealTitle");
-  const subtitle = left !== null ? usesLeftText(left) : kind === "workout" ? t("coach:describe.workoutSubtitle") : kind === "photo" ? t("coach:photo.subtitle") : t("coach:describe.mealSubtitle");
+  const subtitle = left !== null ? aiUsesLeftText(left) : kind === "workout" ? t("coach:describe.workoutSubtitle") : kind === "photo" ? t("coach:photo.subtitle") : t("coach:describe.mealSubtitle");
 
   if (foods) return <FoodResults title={title} subtitle={subtitle} items={foods} meal={meal} source={kind === "photo" ? "photo" : "describe"} onAgain={again} />;
   if (workout) return <WorkoutResults title={title} subtitle={subtitle} items={workout} note={note} onAgain={again} />;
@@ -178,8 +183,9 @@ function FoodResults({ title, subtitle, items, meal, source, onAgain }: { title:
       subtitle={subtitle}
       footer={found.length ? <Button label={t("coach:describe.check")} onPress={check} /> : <Button label={t("coach:describe.tryAgain")} variant="secondary" onPress={onAgain} />}
     >
-      <SectionLabel>{t("coach:describe.found")}</SectionLabel>
-      <Text variant="caption" tone="muted">{t("coach:describe.foundHint")}</Text>
+      {/* The heading and its note only over foods it found: with none, "Not in our database" (or "Nothing matched") leads. */}
+      {found.length ? <SectionLabel>{t("coach:describe.found")}</SectionLabel> : null}
+      {found.length ? <Text variant="caption" tone="muted">{t("coach:describe.foundHint")}</Text> : null}
       {found.map(({ match, draft }) => (
         <View key={draft.key} style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>
           <View style={{ flex: 1, minWidth: 0 }}>

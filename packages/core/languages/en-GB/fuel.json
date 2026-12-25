@@ -21,6 +21,18 @@
     "beforeTraining": "Before training",
     "afterTraining": "After training"
   },
+  "aiLog": {
+    "usesLeft_one": "{{count}} coach message left today",
+    "usesLeft_other": "{{count}} coach messages left today",
+    "mealUnavailable": "We couldn’t read that meal just now. Try again, or search for it instead.",
+    "photoUnavailable": "We couldn’t read that photo just now. Try again, or search for the foods instead.",
+    "workoutUnavailable": "We couldn’t read that workout just now. Try again, or log it yourself."
+  },
+  "foodSearch": {
+    "protein": "{{grams}} g protein",
+    "describeInstead": "Nothing matched all of those words. For a whole meal, describe it and we’ll find each food.",
+    "describeButton": "Describe a meal"
+  },
   "cores": {
     "sessionDone": "Session done",
     "ofASession": "{{performance}}% of a session",

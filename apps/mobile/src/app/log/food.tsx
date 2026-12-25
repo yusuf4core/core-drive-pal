@@ -5,7 +5,8 @@ import { isBodyResponse } from "@4core/core/body-response";
 import { mealIdeasShown } from "@4core/core/diet";
 import { userProfileFromRow } from "@4core/core/game-replay";
 import { mealIdeas } from "@4core/core/meal-ideas";
-import { UK_FOODS, nutrientsForItem, searchLocalFoods, type FoodItem } from "@4core/core/foods";
+import { describeFromSearch } from "@4core/core/ai-logging";
+import { UK_FOODS, nutrientsForItem, rankFoodsByName, searchLocalFoods, type FoodItem } from "@4core/core/foods";
 import { spaceUnits } from "@4core/core/portion";
 import { clockTime, draftFromEntry, entryPortion, draftFromFood, draftToEntry, draftsFromEntries, mealTotals, quickAddDraft, quickAddErrors, recentEntries, slotLabel, slotOf } from "@4core/core/fuel";
 import type { LogEntry, MealType, SavedMeal } from "@4core/core/log";
@@ -20,6 +21,7 @@ import { LogDayTag, PastDayMealHint } from "@/components/fuel/DaySelector";
 import { MealChips } from "@/components/fuel/MealChips";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useFoodLoggedToast } from "@/components/fuel/useKeepStreakLine";
+import { useAiGate } from "@/data/coach";
 import { useFoodLog, useFuelActions, useSavedFoods, useSavedMeals } from "@/data/fuel";
 import { useProfile } from "@/data/queries";
 import { useLogDay, useLoggedTo, useWriteDay, writeAllowed } from "@/lib/fuel-day";
@@ -81,7 +83,7 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
     const hits: Hit[] = [];
     for (const e of recents) if (!q || match(`${e.name} ${e.brand ?? ""}`)) hits.push({ entry: e, shared: false, food: { id: e.foodId ?? e.id, name: e.name, ...(e.brand ? { brand: e.brand } : {}), servingLabel: e.servingLabel, servingGrams: 100, per100g: e.nutrients } });
     for (const f of savedFoods.data ?? []) if (!q || match(`${f.name} ${f.brand ?? ""} ${f.barcode ?? ""}`)) hits.push({ food: f, shared: false });
-    return hits.slice(0, q ? 12 : 8);
+    return q ? rankFoodsByName(q, hits.map((h) => ({ ...h, name: h.food.name }))).slice(0, 12) : hits.slice(0, 8);
   }, [q, recents, savedFoods.data]);
 
   useEffect(() => {
@@ -91,9 +93,11 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
     const t = setTimeout(async () => {
       const names = new Set(local.map((h) => h.food.name.toLowerCase()));
       const fresh = (list: FoodItem[]) => list.filter((f) => !names.has(f.name.toLowerCase()) && (names.add(f.name.toLowerCase()), true));
+      // Names that answer the search come first (rankFoodsByName): a wider page of the catalogue is read so a brand
+      // match ("Greggs" for "egg") does not crowd out the foods themselves, then the best 12 are kept.
       let catalogue: FoodItem[];
       try {
-        catalogue = await searchCatalogue(db, q, 12);
+        catalogue = rankFoodsByName(q, await searchCatalogue(db, q, 40)).slice(0, 12);
       } catch {
         catalogue = searchLocalFoods(q).slice(0, 12);
       }
@@ -102,7 +106,7 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
       setRemote({ q, items: ours, state: "loading" });
       try {
         const off = await searchOff(q, { signal: ctrl.signal, timeoutMs: 6000 });
-        if (!ctrl.signal.aborted) setRemote({ q, items: [...ours, ...fresh(off)].slice(0, 30), state: "done" });
+        if (!ctrl.signal.aborted) setRemote({ q, items: rankFoodsByName(q, [...ours, ...fresh(off)]).slice(0, 30), state: "done" });
       } catch {
         if (!ctrl.signal.aborted) setRemote({ q, items: ours, state: "offline" });
       }
@@ -119,6 +123,8 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
   const ideas = useMemo(() => (response && mealIdeasShown(response) && profile ? mealIdeas(response, userProfileFromRow(profile).diet) : null), [response, profile]);
   const staples = UK_FOODS.slice(0, 12).map((f): Hit => ({ food: f, shared: true }));
   const results: Hit[] = q ? (remote.q === q ? remote.items.map((f) => ({ food: f, shared: !f.id.startsWith("saved:") })) : []) : staples;
+  const ai = useAiGate();
+  const offerDescribe = !!q && describeFromSearch({ query: q, results: results.length + local.length, searching: remote.state === "loading", describeOn: FEATURES.describeMeal });
 
   return (
     <View style={{ gap: space.md }}>
@@ -144,7 +150,15 @@ function SearchTab({ meal, initial, day }: { meal: MealType; initial: string; da
         <SectionLabel right={q ? <Chip label={remote.state === "offline" ? tx("screens:log.food.ourFoodsOnly") : tx("screens:log.food.openFoodFactsUk")} /> : undefined}>{q ? tx("screens:log.food.results") : tx("screens:log.food.ukStaples")}</SectionLabel>
         {results.map((h) => <FoodHit key={`r-${h.food.id}`} hit={h} onPress={() => open(h)} />)}
         {q && remote.state === "loading" ? <ActivityIndicator color={c.accentText} style={{ paddingVertical: space.md }} /> : null}
-        {q && remote.state !== "loading" && results.length === 0 && local.length === 0 ? <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text> : null}
+        {q && remote.state !== "loading" && results.length === 0 && local.length === 0 ? (
+          offerDescribe ? (
+            // A few words that match no one food read as a meal: Describe a meal finds each food in it, words carried over.
+            <View style={{ gap: space.sm }}>
+              <Text tone="muted">{tx("fuel:foodSearch.describeInstead")}</Text>
+              <Button label={tx("fuel:foodSearch.describeButton")} variant="secondary" onPress={() => ai(`/log/describe?kind=meal&meal=${meal}&text=${encodeURIComponent(query.trim())}`)} />
+            </View>
+          ) : <Text tone="muted">{tx("screens:log.food.noMatchesTryABroader")}</Text>
+        ) : null}
         {remote.state === "offline" ? <Text variant="caption" tone="muted">{tx("screens:log.food.openFoodFactsDidNot")}</Text> : null}
       </View>
     </View>
@@ -164,7 +178,7 @@ function FoodHit({ hit, onPress }: { hit: Hit; onPress: () => void }) {
       </View>
       <View style={{ alignItems: "flex-end" }}>
         <Text variant="data" style={{ fontSize: 14 }}>{fmt.energy(n.kcal)}</Text>
-        <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{n.protein} g P</Text>
+        <Text variant="data" tone="accent" style={{ fontSize: 14 }}>{tx("fuel:foodSearch.protein", { grams: n.protein })}</Text>
       </View>
     </Pressable>
   );
