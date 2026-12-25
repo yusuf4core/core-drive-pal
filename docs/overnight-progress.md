@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 09:51 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 10:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 10:22 UTC: HOURLY CHECK. #214 AND #215 ARE EACH ONE SMALL STEP FROM THEIR FIRST-TIME RUNS.** #205 `393b8e7`,
+  #206 `00a9379` and #200 `ec72496` are mergeable, clean and green. Meshy session idle, no render; animation-lead
+  held. No new PRs without reviews; no lane free (both open PRs share the one local simulator).
+  - **#214** fix round 2 at `953fe7c` (8063075758): Today’s Body card shows the short trend line (“Trend: down 0.8 lb a
+    week”), one line, the card back to its height on main; the full line with its span stays on Body metrics, with
+    no-break spaces. Code confirmation PASS (8063149302: the short line equals the start of the full line in 76,928
+    cases; nothing else on Today changed). The UX look at Today’s card is running (the builder could only estimate
+    large text: the short line may wrap from about 1.7 times the default, where main’s held to about 2.8).
+  - **#215** as an overlay at `e2be8a5` (8063011248): the note takes no layout space, sits just under the buttons over
+    the top of the set list (under the fields it sat on Start set; above them it went under the Focus/List bar at
+    the largest size), lets taps through, wraps at the member’s text size, figure first. Code confirmation PASS
+    (8063096998: at rest identical to main on every kind of set; while typing it no longer adds main’s empty line,
+    so nothing jumps on focus). UX confirmation PASS (8063273502: 11 of 11 taps landed, at rest a 23 pt gap as on
+    main, “component polish with no layout change”). Two polish items being applied: rounded corners, a hairline
+    and padding so the note looks deliberate; a 4 second hold at large text sizes. No fade was added. Accepted weak
+    case: at the largest accessibility size on a plate or timed set only the note’s first line shows above the
+    keypad (it carries the figure; VoiceOver reads all).
 - **25 Dec 09:51 UTC: THE TEST PROJECT’S THREE SIMULATOR MEMBERS ARE BACK.** The ops agent confirmed 0 members and failing
   sign-ins, then remade the three (Jake, Sam, Alex, all friends) on the test project only: 3 members, 3 friendships,
   each signs in from the shared file, which is owner-only and defines six sign-in variables (names only were read).
