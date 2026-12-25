@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 22:07 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 22:10 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 22:10 UTC: #231 round 2 built (`5dc7186`); both re-reviews started.** A typed figure now counts as accepted only if it stood for a second before the next key or the field was left with it, so fast digits go back to the old figure as on main (the builder reran the code reviewer’s sequences with times: none differs from main when keys are under a second apart). The finish alert keeps main’s message and adds one line only for sets started or changed but not ticked (“Set 2 of Machine hack squat isn’t ticked, so it won’t be saved.”). The rest bar move also covers a rest that replaces another and the first rest of a short list. The note now shows figures as the row does, with no thousands separator. Builder’s counts: root 8,484, mobile 3,503, both typechecks clean, build ok. List view at the largest text is a follow-up. Locks released, stack stopped.
 - **25 Dec 22:07 UTC: integrity fix, third local review: one part passes unchanged, the other needs a one-line fix and more tests; round 4 started.** Still local and not on GitHub (checked again). The reviewer reran the tests, typechecks, build and seven local suites, stopped the stack and released the lock. Noted: the separate local functions server did not start for the reviewer (its address was in use); no suite needed it.
 - **25 Dec 21:58 UTC: integrity fix round 3 built; its third local review started.** Still local and not on GitHub (checked again). The builder reran the root and mobile tests, both typechecks, the build and eight local suites (all pass), stopped the stack and released the lock. #231’s builder is still on round 2.
 - **25 Dec 21:48 UTC: integrity fix, second local review: one part passes, the other needs one small change; round 3 started.** Still local and not on GitHub (checked again); details stay out of the repository. The reviewer ran the root and mobile tests, both typechecks, the build and six local suites, then stopped the stack and released the lock. GitHub’s check on main `b8c6f04` is green; #205 (`ba71187`), #206 (`712a7cc`) and #200 (`401248c`) are green and up to date.
