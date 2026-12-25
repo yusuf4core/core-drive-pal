@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 02:54 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 03:19 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,41 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 03:19 UTC: #200 PASSED BOTH REVIEWS AT ITS FINAL HEAD (`17d4d27`), A FIRST-TIME MEMBER RE-RUN IS CONFIRMING; #205
+  BROUGHT UP TO DATE WITH MAIN (`29e8b9f`); #209 (TYPED WEIGHT) OPEN, CODE PASS; THE OWNER’S LIST IS PR #208, IN REVIEW.**
+  - Correction to the entry below: GitHub records #207’s merge at 02:52 UTC, not 03:05.
+  - **#205** conflicted with main after #207 merged (one file, the run screen’s Finish? alert). A builder merged main in
+    with a normal merge commit: head `29e8b9f` (comment 8054263803). Checked by the lead: the conflicted file is
+    byte-for-byte the reviewed one; the app config, EAS config, native modules, lockfile and every `package.json`
+    are identical to `b062d76`, so the two finished builds still match; builder root 7,893, mobile 3,381, typechecks
+    clean; CI pass; mergeable and clean. No separate review: nothing reviewed changed, and the two PRs had been run
+    together on the Android emulator three times. **#205 is ready for the owner again.**
+  - **#200 round 12 at `17d4d27`** (comment 8054090260): the editor’s scroll and card slot are back to the round 9 form
+    with only the spoken-cue changes re-applied; the round 11 anchoring and off-screen fitting are gone; everything
+    else from rounds 10 and 11 stays. Code confirmation PASS (8054338894; grid identical to four earlier heads; root
+    7,942, mobile 3,306; CI pass; functions not rerun, no coach string changed). UX confirmation PASS (8054398565;
+    light and dark: the stepper never moves, the card is never pushed under the header, a cut is never named; the gap
+    under Ready to save is about 120 pt, as in round 9). The scroll setting `minIndexForVisible: 0` has been in this
+    PR since round 6 (it stopped rows jumping about 340 pt) and stays. Its side effect, now written down from what was
+    seen: an adult scrolled to the bottom of a full plan who taps Add a session sees nothing change; the session is
+    added about two screens up. Accepted with the fix queued as the first follow-up (scroll the new session into
+    view). A first-time member re-run at `17d4d27` is running (local, free); then #200 is ready for the owner.
+  - **#209 “Logger: a typed weight is the weight saved”** (`claude/logger-typed-weight`, head `496cd4a`, JavaScript
+    only). Root cause: the field kept typed text to itself and saved on blur, and was shared between sets. Now each
+    keystroke that forms a number is saved to that set, each set has its own field, the quarter-pound snap is gone
+    (lb 1 decimal, kg 2), rests read “2 min 30 s rest”, the after-rest line reads “Rested … so far”, the Discard
+    question says ticked sets go too. Builder root 7,831, mobile 3,333; seen on iPhone in light. Code review PASS
+    (8054313404): a typo cannot reach scoring (a ticked set has no field; live saves carry only ticked sets; an
+    unfinished workout scores nothing); 61,025 values round-trip exactly; an empty field then a tick keeps the
+    previous weight (main saved 0). The UX check (Android cloud capped at 12 minutes, iPhone dark) is running; then
+    a first-time member run; then the lead merges. Not done: a hint for the long-press set options (design question).
+  - **Owner’s list: PR #208** (`claude/owner-list-25-dec`, head `7eb96cf`; only `WAITING_FOR_YUSUF.md` and
+    `docs/review/DESIGN_PROPOSALS.md`). Top: merge #205; merge #206 then say deploy or hold; the Strava follow-up’s
+    three decisions; #200; ten design questions; questions still open. The writer corrected three things from the
+    facts: #205’s conflict (since fixed), Health Connect wording is not on the privacy page (so the Play declaration
+    still waits), and adults do get one change from #200 (a benchmark added in the editor starts at one go). A
+    separate docs reviewer is checking every claim; then the lead merges it and tells the owner.
+  - All five open PRs in hand (#200, #205, #206, #208, #209) have green CI at 03:15 UTC. EAS builds 34. Meshy 0.
 - **25 Dec 02:54 UTC: #207 MERGED (main is `7db7b02`); MAIN CHECKED: ALL PASS. #200 ROUND 11 PASSED CODE BUT ITS FIX HAD
   SIDE EFFECTS: ROUND 12 TAKES THE STABLE SLOT. NEW PR STARTED: A TYPED WEIGHT IS NEVER LOST.**
   - **#207 merged by the lead at 03:05 UTC** (Android options sheet, pickers, pounds display, the weight row). Gates:
