@@ -8,3 +8,9 @@ test("the exercise figures and the app's muscle map share regions, shapes and co
   expect(r.stderr.toString()).toBe("");
   expect(r.exitCode).toBe(0);
 });
+
+test("primary is the stronger highlight and secondary the lighter one, in light and dark", () => {
+  const r = Bun.spawnSync(["python3", join(import.meta.dir, "test_figure_colours.py")]);
+  expect(r.stderr.toString()).toBe("");
+  expect(r.exitCode).toBe(0);
+});

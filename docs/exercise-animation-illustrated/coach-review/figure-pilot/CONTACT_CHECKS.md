@@ -16,7 +16,7 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 9.5 (shaft, frame 81) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 9.4 (shaft, frame 81) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
@@ -32,9 +32,9 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 6.3 (shaft, frame 9) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 6.0 (shaft, frame 80) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (trunk in shaft, frame 31) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (trunk in shaft, frame 80) | at most 1.0 |
 
 ## bench-press.female
 
@@ -43,14 +43,14 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Foot stays put, left: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, left heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
-| Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
+| Full foot contact, left heel: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
+| Full foot contact, left forefoot: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
-| Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 27.4 (shaft, frame 60) | at least 2.0 |
+| Full foot contact, right heel: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
+| Full foot contact, right forefoot: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 29.2 (shaft, frame 60) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (trunk in bench_pad, frame 0) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (bench_pad in upperarm, frame 60) | at most 1.0 |
 
 ## bench-press.male
 
@@ -64,9 +64,9 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 21.9 (shaft, frame 60) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 21.8 (shaft, frame 60) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (bench_pad in trunk, frame 4) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (bench_pad in trunk, frame 107) | at most 1.0 |
 
 ## lat-pulldown.female
 
@@ -80,9 +80,9 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.0 (latbar, frame 33) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 3.0 (latbar, frame 22) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.6 (trunk in seat_pad, frame 45) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.6 (trunk in seat_pad, frame 32) | at most 1.0 |
 
 ## lat-pulldown.male
 
@@ -96,9 +96,9 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.0 (latbar, frame 57) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.0 (latbar, frame 58) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.7 (trunk in seat_pad, frame 2) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.7 (leg in seat_pad, frame 0) | at most 1.0 |
 
 ## lateral-raise.female
 
@@ -123,11 +123,11 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Foot stays put, left: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, left heel: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
-| Full foot contact, left forefoot: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
+| Full foot contact, left heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
+| Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, right heel: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
-| Full foot contact, right forefoot: gap to the floor (cm) | pass | 0.0 to 0.0 | -1.0 to 1.5 |
+| Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
+| Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
@@ -139,13 +139,13 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Foot stays put, left: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.4 to -0.4 | -1.0 to 1.5 |
+| Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.1 to -0.1 | -1.0 to 1.5 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.5 to -0.5 | -1.0 to 1.5 |
+| Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.1 to -0.1 | -1.0 to 1.5 |
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (foot in mat, frame 0) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
 ## push-up.male
 
@@ -154,13 +154,13 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Foot stays put, left: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.3 to -0.3 | -1.0 to 1.5 |
+| Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.1 to -0.1 | -1.0 to 1.5 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.4 to -0.4 | -1.0 to 1.5 |
+| Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.1 to -0.1 | -1.0 to 1.5 |
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (foot in mat, frame 3) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
 ## romanian-deadlift.female
 
@@ -192,4 +192,4 @@ Pass.
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (leg in shaft, frame 116) | at most 1.0 |

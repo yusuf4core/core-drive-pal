@@ -54,7 +54,7 @@ High for start position, depth definition, stance and faults. Medium for the bot
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Sagittal plane lift: depth, trunk lean, shin angle, spine shape and bar over midfoot all read from the side."},
-  "figure_camera": {"view": "three-quarter", "azimuth": 34, "azimuth_male": 38, "elevation": 8, "whole": ["plate", "sleeve"], "why": "From the side the near plate hid the trunk, head and hands. Three-quarter from the front shows the quads, the knees over the toes and both hands on the bar."},
+  "figure_camera": {"view": "three-quarter", "azimuth": 38, "azimuth_male": 40, "elevation": 8, "whole": ["plate", "sleeve"], "why": "From the side the near plate hid the trunk and hands, and nearly face on the abs were the most coloured part. With the core in a softer colour the quads and glutes lead, and both hands and sleeves still show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],

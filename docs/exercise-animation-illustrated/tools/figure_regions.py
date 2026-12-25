@@ -23,12 +23,14 @@ toolenv.require()
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 import svg_shapes  # noqa: E402
+import figure_head  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 CHAR = os.path.join(ROOT, "characters", "figure")
 MAP = json.load(open(os.path.join(HERE, "muscle-map.json")))
 K = 3              # map raster, pixels per map unit
 GAP = 4.0          # the line between two muscles, map units (about 5 mm on the body)
+HAIR = 120         # the label of the painted hair
 GROW = 8.0         # a shape grows at most this far (map units) to meet its neighbour
 CENTRE = {"male-front": 362, "male-back": 1085, "female-front": 319, "female-back": 1143}
 PLAIN = ("hands", "feet", "head", "hair", "ankles", "knees")   # parts of the map that are not muscles
@@ -177,6 +179,9 @@ class Body:
         self.hand_w = w("hand_", "thumb", "index", "middle", "ring", "pinky")
         self.leg_w = w("thigh", "calf", "foot", "ball")
         self.head_w = w("head")
+        self.name = name
+        hd = self.co[self.co[:, 2] > h["head"][2] + 0.05]
+        self.head_box = hd[:, 2].max(), hd[:, 1].min(), hd[:, 1].max()
         hip, sh = h["thigh_l"][2], h["upperarm_l"][2]
         mid = self.co[(np.abs(self.co[:, 0]) < 0.01) & (self.co[:, 2] > h["calf_l"][2] + 0.1)]
         self.crotch = float(mid[:, 2].min())
@@ -231,8 +236,8 @@ def sweep(front, lateral):
 
 
 LINE_MM = 4.2       # the line between two muscles, on the body
-SCRAP_MM = 36.0     # plain skin narrower than about this between muscles is a scrap, not a place
-SMOOTH_MM = 5.0     # borders are smoothed over this distance
+SCRAP_MM = 50.0     # plain skin narrower than about this between muscles is a scrap, not a place
+SMOOTH_MM = 14.0     # borders are smoothed over this distance
 
 
 def blur(a, r):
@@ -247,14 +252,14 @@ def blur(a, r):
     return a
 
 
-def tidy(raw, right, solid, dens):
+def tidy(raw, right, solid, dens, quiet, keep_line):
     """Smooth the borders between regions and draw the lines again, all of one width. The skin's triangles put small
     kinks in the wrapped shapes; here each border is eased over a few millimetres on the texture. raw: labels with
     their lines; right: the body's right side (the drawing is mirrored, so both sides carry the same numbers); solid:
-    texels that belong to the skin; dens: texels per metre at each of them."""
+    texels that belong to the skin; dens: texels per metre at each of them; quiet: where no line is drawn."""
     med = float(np.median(dens[solid]))
     side = np.where(right, 128, 0)
-    seed = np.where(solid & (raw > 0), raw + np.where(raw > 1, side, 0), -1).astype(np.int32)
+    seed = np.where(solid & (raw > 0), raw + np.where((raw > 1) & (raw != HAIR), side, 0), -1).astype(np.int32)
     full, _ = flood(seed, 32)
     full = np.where(solid & (full > 0), full, 0)
     # Scraps of plain skin left where three shapes meet go to the muscles beside them.
@@ -286,17 +291,22 @@ def tidy(raw, right, solid, dens):
         edge[a] |= d
         edge[b] |= d
     _, far = flood(np.where(edge, 1, -1).astype(np.int32), 32)
-    line = far < LINE_MM / 2000 * dens
+    # The abs keep their outline there: coloured, they would end in a ragged edge.
+    _, off = flood(np.where(np.isin(win, keep_line), 1, -1).astype(np.int32), 32)
+    line = (far < LINE_MM / 2000 * dens) & (~quiet | (off < LINE_MM / 1000 * dens))
     out = np.where(win > 128, win - 128, win)
     out = np.where(line | (keep & (raw == 0)), 0, out)
-    return np.where(solid, out, 0).astype(np.uint8)
+    # Past the edge of the skin's texture, the nearest skin: the closed eyes and mouth sampled the empty texels there and
+    # left faint ghosts of a face.
+    near, _ = flood(np.where(solid, out, -1).astype(np.int32), 64)
+    return np.maximum(near, 0).astype(np.uint8)
 
 
 def main():
     name = sys.argv[1]
     size = int(sys.argv[2]) if len(sys.argv) > 2 else 4096
     B = Body(name)
-    views, legend, first = {}, {"0": {"part": "line"}, "1": {"part": "skin"}}, 2
+    views, legend, first = {}, {"0": {"part": "line"}, "1": {"part": "skin"}, str(HAIR): {"part": "hair"}}, 2
     for side in ("front", "back"):
         v = f"{name}-{side}"
         sh = half_shapes(v)
@@ -346,6 +356,8 @@ def main():
     print("texels", len(ys))
     out = np.zeros((N, N), np.uint8)
     right = np.zeros((N, N), bool)
+    armw, fold = np.zeros((N, N), np.float32), np.zeros((N, N), bool)
+    quiet = np.zeros((N, N), bool)      # the groin fold itself: bent, the skin draws that line, and a painted one doubled it
     q3 = B.co[B.tv]
     a3 = np.linalg.norm(np.cross(q3[:, 1] - q3[:, 0], q3[:, 2] - q3[:, 0]), axis=1)
     a2 = np.abs((P[:, 1, 0] - P[:, 0, 0]) * (P[:, 2, 1] - P[:, 0, 1]) - (P[:, 2, 0] - P[:, 0, 0]) * (P[:, 1, 1] - P[:, 0, 1]))
@@ -357,15 +369,26 @@ def main():
         mix = lambda A: (A[t[:, 0]].T * (1 - v - w)[:, 0] + A[t[:, 1]].T * v[:, 0] + A[t[:, 2]].T * w[:, 0]).T
         at = mix(B.co)
         right[y, x] = at[:, 0] < 0
+        lw = mix(B.leg_w)
+        armw[y, x] = mix(B.arm_w)
+        quiet[y, x] = (lw > 0.4) & (lw < 0.8) & (at[:, 1] < B.head["thigh_l"][1] - 0.02) & (at[:, 2] > B.crotch)
+        fold[y, x] = (lw > 0.25) & (lw < 0.75) & (at[:, 1] < B.head["thigh_l"][1] - 0.02) & (at[:, 2] > B.crotch)
         out[y, x] = label(B, views, at, {q: mix(getattr(B, q)) for q in ("arm_w", "hand_w", "leg_w", "head_w")})
     solid = tri >= 0
+    armw, fold = np.where(solid, armw, 0), fold & solid
     # On the man's flat map a sliver of neck shows beside the collarbone; wrapped, it is an island on top of the shoulder.
     m2 = lambda i: float((1.0 / np.maximum(per_m[tri[out == i]], 1.0) ** 2).sum())
     for i in [int(k) for k, v in legend.items() if v["part"] == "neck"]:
         if 0 < m2(i) < 0.0022:
             print("dropped a neck sliver of", round(m2(i) * 1e4, 1), "cm2")
             out[out == i] = 0
-    out = tidy(out, right, solid, np.where(solid, per_m[np.maximum(tri, 0)], 0))
+    # Each muscle stays on its own limb: the wrap ran the chest in a spike down the inner arm and left chips of
+    # shoulder on the ribs. And at the hip the two drawings' shapes made rings where the thigh folds: there the muscles
+    # above and below grow to meet in one line.
+    ids = lambda *parts: [int(k) for k, v in legend.items() if v["part"] in parts]
+    out[(np.isin(out, ids(*ARM_PARTS)) & (armw < 0.12)) | (np.isin(out, ids("chest", "obliques", "abs", "upper-back")) & (armw > 0.55))] = 0
+    out[fold] = 0
+    out = tidy(out, right, solid, np.where(solid, per_m[np.maximum(tri, 0)], 0), quiet & solid, [i + k for i in ids("abs", "quadriceps") for k in (0, 128)])
     os.makedirs(CHAR, exist_ok=True)
     Image.fromarray(out).save(os.path.join(CHAR, f"{name}.regions.png"), optimize=True)
     json.dump({"map_sha": MAP["sha"], "labels": legend}, open(os.path.join(CHAR, f"{name}.regions.json"), "w"), indent=1)
@@ -461,7 +484,9 @@ def label(B, views, P, w):
     radius = wa * 0.045 + wl * 0.07 + wt * ((y1 - y0) / 2)
     seam = np.abs(round_ - 1) * (np.pi / 2) * radius < 0.0022
     lab = np.where(seam, 0, lab)
-    lab = np.where((w["head_w"] > 0.5) | (w["hand_w"] > 0.5), 1, lab)
+    lab = np.where((w["head_w"] > 0.3) | (w["hand_w"] > 0.5), 1, lab)
+    # Hair, painted like a muscle: a flat region with the same line round it.
+    lab = np.where((P[:, 2] > h["head"][2] - 0.03) & (w["arm_w"] < 0.01) & (figure_head.above(P, B.name, h["head"], *B.head_box) > 0), HAIR, lab)
     return lab
 
 

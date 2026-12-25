@@ -107,6 +107,7 @@ SQUAT_SHIN_REACH = None
 # How far outside the shoulder joints the hands take the bar (m).
 SQUAT_GRIP = {"male": 0.17, "female": 0.15}
 SQUAT_ELBOW = 0.35      # how far out the elbows point
+SQUAT_STANCE = {"male": 1.85, "female": 1.85}   # ankles apart, times the hip joints
 SQUAT_FADE = 40.0       # knee bend by which the standing rule has handed over
 
 
@@ -134,7 +135,7 @@ def settled_hand(P, side, g, r, hint=Vector((0, -1, 0.5))):
 
 def solve_back_squat_standing(P, B, kf, bar, female):
     toe_out = 15
-    half = B.hip.x * 1.85
+    half = B.hip.x * SQUAT_STANCE["female" if female else "male"]
     al, ar, _ = p.stance(B, half, toe_out)
     al.y = ar.y = 0.0
     mid_y = p.midfoot_y(B, al.y)

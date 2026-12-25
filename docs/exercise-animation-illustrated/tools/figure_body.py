@@ -7,7 +7,7 @@ What it makes, and why it is not the Meshy body any more:
   <body>.rig    MakeHuman's game_engine skeleton (the names and rolls the solver expects), with twist and scapula bones
   <body>.body   skin and hands in one mesh, about 13,000 vertices in clean loops, MakeHuman's own weights shared out
                 over the twist bones, "Preserve Volume" (dual quaternion) on the armature
-  <body>.hair   a plain cap of hair (and a bun for the woman) grown from the scalp: one shape, no strands
+  <body>.hair   the woman's bun only: the rest of the hair is painted on the head, as a muscle is on the body
   <body>.shoes  plain trainers, flat soles
 The muscle regions are not here: tools/figure_regions.py paints them from the app's own muscle map.
 """
@@ -20,6 +20,7 @@ import addon_utils
 import bmesh
 import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree  # noqa: E402
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,12 +41,15 @@ BODIES = {
                         "l-upperarm-muscle-incr": 0.35, "r-upperarm-muscle-incr": 0.35,
                         "l-lowerarm-muscle-incr": 0.3, "r-lowerarm-muscle-incr": 0.3,
                         "l-lowerleg-muscle-incr": 0.4, "r-lowerleg-muscle-incr": 0.4,
-                        "buttocks-volume-incr": 0.35, "nipple-size-decr": 1.0, "nipple-point-decr": 1.0}},
-    "female": {"macros": {"gender": 0.0, "age": 0.5, "muscle": 0.8, "weight": 0.46, "proportions": 0.9, "height": 0.52,
-                          "cupsize": 0.3, "firmness": 0.9, "race": {"asian": .33, "caucasian": .34, "african": .33}},
-               "detail": {"l-upperarm-shoulder-muscle-incr": 0.3, "r-upperarm-shoulder-muscle-incr": 0.3,
+                        "buttocks-volume-incr": 0.2, "measure-shoulder-dist-incr": 0.35, "torso-vshape-incr": 0.35,
+                        "torso-muscle-pectoral-incr": 0.35, "hip-scale-horiz-decr": 0.3, "measure-neck-circ-incr": 0.3,
+                        "nipple-size-decr": 1.0, "nipple-point-decr": 1.0}},
+    "female": {"macros": {"gender": 0.0, "age": 0.5, "muscle": 0.68, "weight": 0.47, "proportions": 0.9, "height": 0.52,
+                          "cupsize": 0.60, "firmness": 0.9, "race": {"asian": .33, "caucasian": .34, "african": .33}},
+               "detail": {"measure-shoulder-dist-decr": 0.6, "hip-scale-horiz-incr": 0.12, "measure-hips-circ-incr": 0.0,
+                          "measure-waist-circ-decr": 0.25, "torso-vshape-decr": 0.3, "measure-neck-circ-decr": 0.3,
                           "l-lowerleg-muscle-incr": 0.25, "r-lowerleg-muscle-incr": 0.25,
-                          "buttocks-volume-incr": 0.3, "nipple-size-decr": 1.0, "nipple-point-decr": 1.0}},
+                          "buttocks-volume-incr": 0.05, "nipple-size-decr": 1.0, "nipple-point-decr": 1.0}},
 }
 SHOES = "clothes/shoes06/shoes06.mhclo"
 SHOE_TOP = 0.118   # m above the sole
@@ -95,89 +99,177 @@ def target_path(name):
     raise FileNotFoundError(name)
 
 
-def hair(name, body, rig):
-    """A cap grown from the scalp: the head's own faces above a hairline, pushed out and smoothed, closed round the
-    edge; a bun for the woman, high enough to stay off a bench."""
-    h = rig.matrix_world @ rig.data.bones["head"].head_local
-    co = world(body)
-    head = co[co[:, 2] > h.z + 0.02]
-    top, front, back = head[:, 2].max(), head[:, 1].min(), head[:, 1].max()
-    H = top - h.z
-    mid = (front + back) / 2
-    # Hairline height by where round the head: 0 at the forehead, 1 at the back.
-    def line(p):
-        t = np.clip((p[:, 1] - (front + 0.012)) / (back - front - 0.02), 0, 1)
-        return h.z + H * np.interp(t, [0.0, 0.18, 0.40, 0.52, 0.66, 1.0], [0.80, 0.78, 0.60, 0.50, 0.24, 0.16])
-    half = np.abs(co[:, 0])
-    ear = (half > 0.92 * np.quantile(np.abs(head[:, 0]), 0.985)) & (co[:, 2] < h.z + 0.58 * H)
-    keep = (co[:, 2] > line(co)) & ~ear & (co[:, 2] > h.z)
-    o = body.copy()
-    o.data = body.data.copy()
-    o.name = f"{name}.hair"
-    bpy.context.scene.collection.objects.link(o)
-    o.modifiers.clear()
-    delete(o, ~keep)
-    # Only the piece on the outside (the base mesh has a mouth and eye bags inside the head).
+def simple_head(name, body, rig):
+    """The head as plain as the rest of the map: one smooth form, with the nose, chin and ears only suggested. No eyes,
+    mouth or nostrils. Short hair is a few millimetres of the head itself, easing in from the hairline, so there is no
+    edge to read as a cap; tools/figure_regions.py paints it (figure_head.py holds the hairline for both)."""
+    import figure_head
+    hb = body.matrix_world.inverted() @ rig.matrix_world @ rig.data.bones["head"].head_local
+    co = np.array([v.co[:] for v in body.data.vertices])
+    H = co[:, 2].max() - hb.z
+    centre = Vector((0, float(np.median(co[co[:, 2] > hb.z + 0.4 * H][:, 1])), hb.z + 0.45 * H))
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.normal_update()
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromBMesh(bm)
+    inside = []
+    for v in bm.verts:       # the mouth, the eye sockets and the nostrils: skin that cannot see out
+        if v.co.z < hb.z - 0.05 or abs(v.co.x) > 0.055 or v.co.y > centre.y:
+            continue
+        out = (v.co - centre).normalized()
+        seen = 0
+        for dx in (-0.5, 0, 0.5):
+            for dz in (-0.5, 0, 0.5):
+                d = (out + Vector((dx, 0, dz))).normalized()
+                seen += tree.ray_cast(v.co + d * 0.0012, d, 0.3)[0] is None
+        if seen <= 3:
+            inside.append(v)
+    bmesh.ops.delete(bm, geom=list(inside), context="VERTS")
+    uv = bm.loops.layers.uv.active
+    rim = [e for e in bm.edges if len(e.link_faces) == 1 and all(v.co.z > hb.z - 0.06 for v in e.verts)]
+    new = bmesh.ops.holes_fill(bm, edges=rim, sides=0)["faces"]
+    new = bmesh.ops.triangulate(bm, faces=new)["faces"]
+    for f in new:
+        f.smooth = True
+        for l in f.loops:
+            o_ = next((q for q in l.vert.link_loops if q.face not in new), None)
+            if o_:
+                l[uv].uv = o_[uv].uv
+    bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
+    P = np.array([v.co[:] for v in bm.verts])
+    half = np.quantile(np.abs(P[P[:, 2] > hb.z + 0.6 * H][:, 0]), 0.98)
+    front = np.clip((centre.y - 0.02 - P[:, 1]) / 0.02, 0, 1)      # in front down to the lip, behind to the skull's base
+    w = np.clip((P[:, 2] - (hb.z + 0.02 - (0.095 if name == "male" else 0.078) * front)) / 0.03, 0, 1)
+    w *= 1 - np.clip((np.abs(P[:, 0]) - half * 1.02) / 0.006, 0, 1) * (np.abs(P[:, 2] - centre.z) < 0.06)   # ears
+    E = np.array([[e.verts[0].index, e.verts[1].index] for e in bm.edges])
+    deg = np.bincount(E.ravel(), minlength=len(P)).astype(float)
+    # The head's own size in every direction from its middle, eased over: each point is slid along that smooth form and
+    # evened out among its neighbours, so the folds of lips and lids open flat.
+    c = np.array(centre)
+    nt, nf = 90, 180
+    R = np.zeros((nt, nf))
+    th, ph = (np.arange(nt) + 0.5) / nt * np.pi, np.arange(nf) / nf * 2 * np.pi
+    bm.normal_update()
+    tree = BVHTree.FromBMesh(bm)
+    for i in range(nt):
+        for j in range(nf):
+            d = Vector((math.sin(th[i]) * math.sin(ph[j]), -math.sin(th[i]) * math.cos(ph[j]), math.cos(th[i])))
+            hit = tree.ray_cast(centre + d * 0.4, -d, 0.4)[0]
+            R[i, j] = (hit - centre).length if hit else 0.09
+    side = np.abs(np.sin(ph)) > 0.75          # the ears are not part of the skull: taken off its sides
+    low = R.copy()
+    for op in (np.minimum, np.maximum):
+        for _ in range(9):
+            low = op.reduce([low] + [np.roll(low, k, 1) for k in (-1, 1)] + [np.roll(np.pad(low, ((1, 1), (0, 0)), mode="edge"), k, 0)[1:-1] for k in (-1, 1)])
+    R = np.where(side[None, :] & (np.abs(np.degrees(th) - 95) < 45)[:, None], low, R)
+    for _ in range(9):
+        R = (R + np.roll(R, 1, 1) + np.roll(R, -1, 1)) / 3
+        q = np.pad(R, ((1, 1), (0, 0)), mode="edge")
+        R = (q[:-2] + q[1:-1] + q[2:]) / 3
+    def on(P):
+        q = P - c
+        r = np.linalg.norm(q, axis=1)
+        a = np.clip(np.arccos(np.clip(q[:, 2] / r, -1, 1)) / np.pi * nt - 0.5, 0, nt - 1.001)
+        f = (np.arctan2(q[:, 0], -q[:, 1]) / (2 * np.pi) * nf) % nf
+        i, j = a.astype(int), f.astype(int) % nf
+        x, y = a - i, f - f.astype(int)
+        k = (j + 1) % nf
+        rr = R[i, j] * (1 - x) * (1 - y) + R[i + 1, j] * x * (1 - y) + R[i, k] * (1 - x) * y + R[i + 1, k] * x * y
+        return c + q / r[:, None] * rr[:, None]
+    for _ in range(90):
+        A = np.zeros_like(P)
+        np.add.at(A, E[:, 0], P[E[:, 1]])
+        np.add.at(A, E[:, 1], P[E[:, 0]])
+        Q = P + (0.6 * w)[:, None] * (A / np.maximum(deg, 1)[:, None] - P)
+        P = P + w[:, None] * (on(Q) - P)
+    for v, q in zip(bm.verts, P):
+        v.co = q
+    bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if w[v.index] > 0.99 and v.co.y < centre.y and abs(v.co.x) < 0.06], dist=0.0016)
+    bm.normal_update()
+    bm.verts.index_update()
+    P, w = np.array([v.co[:] for v in bm.verts]), np.array([float(v.co.z > hb.z - 0.03) for v in bm.verts])
+    grow = figure_head.depth(P, name, np.array(hb), w)
+    for v, g in zip(bm.verts, grow):
+        v.co += v.normal * float(g)
+    bm.to_mesh(body.data)
+    bm.free()
+    print("FIGURE head", len(inside), "inner points out,", len(new), "faces closed")
+
+
+def plain_chest(o, rig, body_male):
+    """The front of the chest as one plain rounded form: the map marks no nipples, and two cones came to points in every
+    bent-over view. The chest's depth is read on a grid from in front, blurred, and the skin laid on it."""
+    sh = rig.data.bones["upperarm_l"].head_local
     bm = bmesh.new()
     bm.from_mesh(o.data)
-    seen, best = set(), []
-    for v in bm.verts:
-        if v in seen:
-            continue
-        comp, st = [], [v]
-        seen.add(v)
-        while st:
-            u = st.pop()
-            comp.append(u)
-            for e in u.link_edges:
-                w = e.other_vert(u)
-                if w not in seen:
-                    seen.add(w)
-                    st.append(w)
-        if len(comp) > len(best):
-            best = comp
-    bs = set(best)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in bs], context="VERTS")
-    for _ in range(12):   # an even hairline
-        rim = {v for e in bm.edges if len(e.link_faces) == 1 for v in e.verts}
-        new = {}
-        for v in rim:
-            nb = [e.other_vert(v) for e in v.link_edges if len(e.link_faces) == 1]
-            if len(nb) == 2:
-                new[v] = v.co * 0.4 + (nb[0].co + nb[1].co) * 0.3
-        for v, c in new.items():
-            v.co = c
-    bm.normal_update()
-    t = 0.013 if name == "male" else 0.010
-    rim = {v for e in bm.edges if len(e.link_faces) == 1 for v in e.verts}
-    for v in bm.verts:
-        v.co += v.normal * (0.004 if v in rim else t)
-    for _ in range(6):
-        bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if v not in rim], factor=0.5, use_axis_x=True,
-                              use_axis_y=True, use_axis_z=True)
-    bm.to_mesh(o.data)
+    tree = BVHTree.FromBMesh(bm)
+    step, X, Z = 0.004, sh.x * 1.25, (sh.z - 0.36, sh.z + 0.06)
+    xs, zs = np.arange(-X, X, step), np.arange(*Z, step)
+    D = np.full((len(zs), len(xs)), np.nan)
+    for i, z in enumerate(zs):
+        for j, x in enumerate(xs):
+            hit = tree.ray_cast(Vector((x, -1.0, z)), Vector((0, 1, 0)), 2.0)[0]
+            D[i, j] = hit.y if hit else np.nan
     bm.free()
-    parts = [o]
-    if name == "female":
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=0.036,
-                                             location=(0, back - 0.012, h.z + H * 0.83))
-        b = bpy.context.object
-        b.scale = (1.0, 0.86, 0.95)
-        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-        parts.append(b)
-    for q in parts:
-        q.vertex_groups.clear()
-        q.vertex_groups.new(name="head").add(range(len(q.data.vertices)), 1.0, "REPLACE")
-    if len(parts) > 1:
-        activate(o)
-        parts[1].select_set(True)
-        bpy.ops.object.join()
-    m = o.modifiers.new("Armature", "ARMATURE")
+    D = np.where(np.isnan(D) | (D > sh.y + 0.04), sh.y + 0.04, D)
+    k = np.exp(-0.5 * (np.arange(-30, 31) * step / (0.017 if body_male else 0.024)) ** 2)
+    k /= k.sum()
+    B = D
+    for ax in (0, 1):
+        B = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 30, mode="edge"), k, "valid"), ax, B)
+    co = np.array([v.co[:] for v in o.data.vertices])
+    fx, fz = (co[:, 0] + X) / step, (co[:, 2] - Z[0]) / step
+    j, i = np.clip(fx.astype(int), 0, len(xs) - 2), np.clip(fz.astype(int), 0, len(zs) - 2)
+    u, v = np.clip(fx - j, 0, 1), np.clip(fz - i, 0, 1)
+    at = lambda M: (M[i, j] * (1 - u) + M[i, j + 1] * u) * (1 - v) + (M[i + 1, j] * (1 - u) + M[i + 1, j + 1] * u) * v
+    ease = lambda q, lo, hi: np.clip((q - lo) / (hi - lo), 0, 1)
+    w = (ease(co[:, 2], sh.z - 0.31, sh.z - 0.25) * (1 - ease(co[:, 2], sh.z - 0.06, sh.z))
+         * (1 - ease(np.abs(co[:, 0]), sh.x * 0.8, sh.x * 1.05)) * (1 - ease(co[:, 1], sh.y - 0.04, sh.y)))
+    front = 1 - ease(np.abs(co[:, 1] - at(D)), 0.01, 0.05)       # skin seen from in front, and the fold just under it
+    w = w * front
+    co[:, 1] += w * (at(B) - co[:, 1])
+    # And the small dense ring of the nipple is spread out among its neighbours.
+    E = np.array([e.vertices[:] for e in o.data.edges])
+    deg = np.maximum(np.bincount(E.ravel(), minlength=len(co)), 1)
+    near = (co[:, 0] > 0.04) & (co[:, 0] < sh.x) & (co[:, 2] < sh.z) & (co[:, 2] > sh.z - 0.28)
+    tip = co[near][co[near][:, 1].argmin()]
+    w = np.clip(1.6 - np.linalg.norm(np.abs(co) * [1, 0, 1] - tip * [1, 0, 1], axis=1) / 0.045, 0, 1) * (co[:, 1] < sh.y - 0.04)
+    for _ in range(60):
+        A = np.zeros_like(co)
+        np.add.at(A, E[:, 0], co[E[:, 1]])
+        np.add.at(A, E[:, 1], co[E[:, 0]])
+        co += (0.5 * w)[:, None] * (A / deg[:, None] - co)
+    o.data.vertices.foreach_set("co", co.ravel())
+
+
+def bun(name, body, rig):
+    """The woman's hair: a neat low-profile bun set into the back of the crown, above where a bench meets the head."""
+    h = rig.matrix_world @ rig.data.bones["head"].head_local
+    co = world(body)
+    head = co[co[:, 2] > h.z + 0.03]
+    H = head[:, 2].max() - h.z
+    up, back = math.sin(math.radians(BUN[0])), math.cos(math.radians(BUN[0]))
+    mid = Vector((0, (head[:, 1].min() + head[:, 1].max()) / 2, h.z + 0.55 * H))
+    d = Vector((0, back, up))
+    q = head[np.abs(head[:, 0]) < 0.02] - np.array(mid)
+    r = float((q @ np.array(d)).max())
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=BUN[1], location=(0, 0, 0))
+    b = bpy.context.object
+    b.data.transform(Matrix.Diagonal((1.0, 1.0, BUN[2], 1)))
+    b.data.transform(Matrix.Translation(mid + d * (r + BUN[1] * BUN[2] * 0.45)) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4())
+    b.name = f"{name}.hair"
+    b.vertex_groups.new(name="head").add(range(len(b.data.vertices)), 1.0, "REPLACE")
+    m = b.modifiers.new("Armature", "ARMATURE")
     m.object = rig
-    o.parent = rig
-    for p in o.data.polygons:
+    b.parent = rig
+    for p in b.data.polygons:
         p.use_smooth = True
-    return o
+    return b
+
+
+BUN = (44.0, 0.035, 0.80)     # degrees above the horizontal, radius (m), flattened to this share
 
 
 def square_hands(rig):
@@ -203,17 +295,35 @@ def square_hands(rig):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def rigid_shoes(o):
-    """A shoe moves with the foot alone, bending only at the ball, and stands on a flat sole."""
-    names = {g.index: g.name for g in o.vertex_groups}
-    for v in o.data.vertices:
-        ball = sum(g.weight for g in v.groups if names[g.group].startswith("ball_"))
-        s = "l" if v.co.x > 0 else "r"
-        for g in list(v.groups):
-            o.vertex_groups[g.group].remove([v.index])
-        for n, w in ((f"foot_{s}", 1 - ball), (f"ball_{s}", ball)):
-            if w > 1e-3:
-                (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([v.index], w, "REPLACE")
+def rigid_shoes(o, rig):
+    """A slim trainer that moves with the foot and bends only at the ball, over a few centimetres, on a flat sole. The
+    asset's own weights bent it all along its length, and on the toes it curled up like a club."""
+    co = np.array([v.co[:] for v in o.data.vertices])
+    for s in "lr":
+        ball = np.array(rig.data.bones[f"ball_{s}"].head_local[:])
+        ank = np.array(rig.data.bones[f"foot_{s}"].head_local[:])
+        fwd = (ball - ank) * [1, 1, 0]
+        fwd /= np.linalg.norm(fwd)
+        mine = (co[:, 0] > 0) == (s == "l")
+        side = np.array([fwd[1], -fwd[0], 0])
+        a = (co - ball) @ fwd
+        c = float(np.median(((co - ball) @ side)[mine]))
+        # Slimmer: the toe box lower, the sides in.
+        t = np.clip((a + 0.09) / 0.09, 0, 1)
+        z = co[:, 2]
+        co[mine, 2] = np.where(z > 0.026, 0.026 + (z - 0.026) * (1 - 0.28 * t), z)[mine]
+        co[mine] -= (np.outer(((co - ball) @ side - c) * 0.10, side))[mine]
+        bend = np.clip((a + 0.004) / 0.030 + 0.5, 0, 1)
+        bend = bend * bend * (3 - 2 * bend)
+        for v in o.data.vertices:
+            if not mine[v.index]:
+                continue
+            v.co = co[v.index]
+            for g in list(v.groups):
+                o.vertex_groups[g.group].remove([v.index])
+            for n, w in ((f"foot_{s}", 1 - bend[v.index]), (f"ball_{s}", bend[v.index])):
+                if w > 1e-3:
+                    (o.vertex_groups.get(n) or o.vertex_groups.new(name=n)).add([v.index], float(w), "REPLACE")
     z = world(o)[:, 2]
     for v in o.data.vertices:
         if v.co.z < 0.026:
@@ -269,7 +379,8 @@ def main():
         for p in o.data.polygons:
             p.use_smooth = True
         o.data.materials.clear()
-    cap = hair(name, body, rig)
+    simple_head(name, body, rig)
+    cap = [bun(name, body, rig)] if name == "female" else []
     # Feet on the floor.
     dz = min(world(o)[:, 2].min() for o in (body, shoes))
     rig.location.z -= dz
@@ -277,19 +388,20 @@ def main():
     activate(rig)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     bpy.context.view_layer.update()
-    for o in (body, shoes, cap):
+    for o in (body, shoes, *cap):
         activate(o)
         mw = o.matrix_world.copy()
         o.parent = None
         o.matrix_world = mw
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         o.parent = rig
+    plain_chest(body, rig, name == "male")
     square_hands(rig)
-    rigid_shoes(shoes)
+    rigid_shoes(shoes, rig)
     import meshy_rig
     meshy_rig.add_bones(rig)
     meshy_rig.reweigh(rig)
-    for o in (body, shoes, cap):
+    for o in (body, shoes, *cap):
         m = next(m for m in o.modifiers if m.type == "ARMATURE")
         m.use_deform_preserve_volume = True
     import figure_joints
@@ -299,7 +411,7 @@ def main():
     print("FIGURE hands", {s: {k: round(v * 1000, 1) for k, v in hands[s].items() if "_back" not in k} for s in "l"})
     body["figure"] = 1   # tools/flat_stills.py draws the app's muscle map on this body
     print("FIGURE", name, {o.name: (len(o.data.vertices), [round(x, 3) for x in (world(o).min(0)[2], world(o).max(0)[2])])
-                           for o in (body, shoes, cap)})
+                           for o in (body, shoes, *cap)})
     os.makedirs(os.path.dirname(out), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=out)
 

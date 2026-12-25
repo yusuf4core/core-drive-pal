@@ -45,7 +45,7 @@ High for the end height and posture; medium for the exact elbow bend range.
 ```pose-rules
 {
   "camera": {"view": "front", "azimuth": 0, "elevation": 5, "why": "Abduction is in the frontal plane: arm angle, symmetry, shrug and elbow-above-hand read clearly from the front."},
-  "figure_camera": {"view": "front three-quarter", "azimuth": 32, "elevation": 3, "why": "Straight on, the dumbbells were seen end-on and hid the hands. Turned a little, the grip and the shoulder show and both arms still read."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 14, "elevation": 14, "why": "Straight on, the dumbbells were seen end-on and hid the hands. Turned a little and from slightly above, the shoulders and both arms read. At the top the hands sit behind the weights."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lateral deltoid"],

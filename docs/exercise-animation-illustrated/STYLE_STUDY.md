@@ -16,10 +16,10 @@ General points about what makes an exercise picture easy to read. The drawing is
 | What reads well there | What we do |
 | --- | --- |
 | A pale, neutral body with clear lines between muscles | Every muscle is a flat region in the muscle map’s own neutral, with one line width everywhere |
-| One strong accent, on worked muscles only | The muscle map’s purples: strong for primary, lighter for secondary |
+| One strong accent, on worked muscles only | The muscle map’s “trained” purple for primary; its light lilac, softened towards resting muscle, for secondary. The same meaning in light and dark |
 | Fingers visibly closed round the bar | A grip worked out from each hand’s own size: four fingers one way, the thumb the other |
 | Plain, dark equipment on an empty background | Flat charcoal equipment (light grey in dark mode), no scenery |
-| Three-quarter views when the side view hides the muscle | All six have a camera of their own for these figures. The lat pulldown is seen from behind, so the lats show |
+| Three-quarter views when the side view hides the muscle | All six have a camera of their own for these figures. The lat pulldown is seen from behind and to the side, so the lats and the bar both show |
 | Start and end both shown | Unchanged: our two stills and the crossfade |
 
 ## What we do not take
@@ -42,8 +42,12 @@ The in-app muscle map is the only source. `tools/muscle_map_export.ts` reads it 
 `tools/tests/muscle-map.test.ts` runs with `bun test` and fails if the app’s map and the figures ever differ.
 
 The map is a flat front and back drawing. `tools/figure_regions.py` wraps those shapes round the body by landmarks
-(collarbone, chest, navel, knee, elbow, wrist), eases the borders over 5 mm and draws the lines again at 4 mm. Down the
+(collarbone, chest, navel, knee, elbow, wrist), eases the borders over 14 mm and draws the lines again at 4 mm. Down the
 sides, where the front and back drawings meet, the shapes are only as exact as a flat map allows.
+
+Heads are one smooth form with the hair painted on as a flat shape (`tools/figure_head.py`), in the same style as the
+muscles. The app’s map has no colour for hair, so its grey is ours. Traps and inner thighs have no zone of their own in the
+app, so they are coloured only where the map gives them full weight.
 
 ## Every source, with its licence
 

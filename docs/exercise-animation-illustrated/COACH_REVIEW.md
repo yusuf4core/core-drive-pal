@@ -37,13 +37,50 @@ Pictures: `coach-review/figure-pilot/<exercise>-<male|female>-<start|end>-<light
 
 The man’s back squat is drawn from 38 degrees and the woman’s from 34, because each passed at that angle and not at the other’s.
 
+### Second round, 25 December 2026
+
+Yusuf approved the style in principle and asked for changes to the same six. Not approved yet. The table above is the first round’s and is kept as it was.
+
+| Asked for | Done |
+| --- | --- |
+| Simple heads | One smooth head, no eyes, nose creases or mouth. Hair is a flat shape painted on it with a short hairline; hers has a small bun. No cap |
+| Clearly different man and woman | Him: wider shoulders, more taper, narrower hips. Her: narrower shoulders and neck, a waist, slightly wider hips, a rounded chest. Yusuf then found her hips too wide and her chest pointed, so the hips were narrowed and the chest is now one rounded form. Both use the same regions, each from the app’s own male or female drawing |
+| Same meaning in light and dark | Primary is always the map’s “trained” purple, secondary always a softer, lighter lilac. `tools/tests/test_figure_colours.py` checks it for every exercise and runs in `bun test` |
+| Primary leads | New check, `tools/balance_checks.py`: in every still, primary must put down at least 1.25 times the colour (area times colourfulness) of all secondary muscles together. 48 of 48 pass. The lowest are the push-up (1.3) and the lat pulldown (1.7); the back squat is 1.8 or more |
+| Push-up | Heels lower and toes bent, so the shoes read as shoes. Her trunk is braced and her shoulder blades draw together at the bottom, as his already did |
+| Lateral raise | Elbows bent about 20 degrees (man) and 17 (woman), measured. Seen more from the front, so no loose fingertips show, but the hands are now hidden behind the weights at the top |
+| Bench press | Each muscle’s colour stays on its own limb, so the spike is gone. One line fewer at the hip fold |
+| Romanian deadlift | Seen from further behind: the near hand is clear of the plate |
+| Lat pulldown | Seen from further round: the bar shows at the bottom, with both hands |
+
+In the back squat the abs still cover a similar area to the quads and glutes when standing, because the app’s map draws them large. They are now much paler, so they come second. By plain area they would not.
+
+**Checks.** The new builds first broke several placements: knees, grips, head height and elbows. The poses were refitted to the bodies. No limit was changed. All 12 clips pass the frame (258 of 258), pose, contact, and joint and hand checks. The 71 older exercises are untouched: the same six rebuilt on the old bodies gave exactly the same joints.
+
+**Independent review, 25 December 2026, final pictures.** By a separate Claude reviewer from the pictures alone. Not a coach, and not a sign-off.
+
+| Exercise | Man | Woman | What it found |
+| --- | --- | --- | --- |
+| Back squat | Pass | Minor | Her: only the far fingertips show at the bottom. His glute is a thin rim beside the hamstring |
+| Bench press | Pass | Minor | Her: a double line at the near hip looks like a seam. The bar looks high on the chest for both |
+| Romanian deadlift | Pass | Pass | Small marks only |
+| Push-up | Minor | Minor | His upper chest edge is scalloped and the chest band is thin at the bottom. Her near elbow sits behind the wrist |
+| Lateral raise | Minor | Minor | At the top both hands are hidden, so the weights look stuck to the wrists. Worse than before. The elbow bend is barely visible |
+| Lat pulldown | Minor | Minor | The bar stops at chin or neck height and the cable runs along the face. Her lats fill the lower back, his do not |
+
+In the round before, her push-up was a Fail for a pointed chest. That is fixed. It found her hips and chest natural, and the two bodies clearly different at small size, least so in the push-up. It still sees a mild cap look in the hairline. It would fix the lateral raise hands first.
+
+The lats differ because the app’s male and female drawings differ there.
+
+The conventional deadlift has not been tried on the new bodies. It waits until these six are approved.
+
 ### Meshy credits, pilot
 
 | Date | What | Why | Credits |
 | --- | --- | --- | --- |
 | 25 December 2026 | nothing bought | The faults were in the joints, weights and grips. The CC0 body bends better than a generated one and has separate fingers | 0 |
 
-The balance is still 935.
+Nothing was bought for the second round either. The balance is still 935.
 
 ### Why the conventional deadlift has no picture
 

@@ -380,6 +380,16 @@ CLIP_SET=figure ./py tools/contact_checks.py back-squat
 CLIP_SET=figure ./py tools/render_stills.py back-squat
 ```
 
+Do the primary muscles lead in every still, and do the colours mean the same in light and dark:
+
+```bash
+CLIP_SET=figure ./py tools/balance_checks.py back-squat
+```
+
+```bash
+python3 tools/tests/test_figure_colours.py
+```
+
 - `tools/figure_joints.py`: evened-out weights at the groin and armpits, corrective shapes for elbows, knees and hips,
   and a corrective smooth at the shoulders and hips. The armature preserves volume.
 - `tools/figure_grip.py`: fingers and thumb closed round a bar from each hand’s own sizes.

@@ -48,7 +48,7 @@ Medium. Start, trunk lean and grip are well sourced. End elbow and shoulder numb
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 108, "elevation": -9, "why": "From slightly below, the whole bar runs under the chin. The bar in front of the face and chest shows on both bodies, with the lats."},
-  "figure_camera": {"view": "rear three-quarter", "azimuth": 145, "elevation": 12, "why": "From the side the bar seemed to pass through the neck and the far hand was lost. From behind and a little above, the lats, both hands, the bar in front of the head and both feet show."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 138, "azimuth_male": 130, "elevation": 10, "why": "From behind, the head hid the bar at the bottom. Turned towards the side, the bar shows in front of the face with both hands on it, and the lats still lead."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back"],

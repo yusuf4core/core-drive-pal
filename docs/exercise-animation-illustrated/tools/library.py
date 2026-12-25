@@ -375,10 +375,11 @@ def make_bench_press(c, grip=1.8, touch=0.20,   # decision 1: was 1.58 and 0.13 
     # The back of the skull under its hair, as a point in the head's frame: where a head this size rests on a pad.
     # (The woman's ponytail hangs further back than that; it is flattened onto the pad below.)
     occiput = P.rest["head"].inverted() @ (P.rest["head"].translation + Vector((0, 0.0633, 0.0444)) * B.height)
-    if c.figure and not c.female:
+    if c.figure:
         # The figure's own hair, at its furthest back: what touches the pad.
-        hc_ = next(o for o in B.meshes if o.name.endswith(".hair"))
-        occiput = P.rest["head"].inverted() @ (max((v.co for v in hc_.data.vertices), key=lambda q: q.y) - Vector((0, 0.004, 0)))
+        hc_ = next(o for o in B.meshes if o.name.endswith(".body"))
+        hz_ = P.rest["head"].translation.z + 0.03
+        occiput = P.rest["head"].inverted() @ (max((v.co for v in hc_.data.vertices if v.co.z > hz_), key=lambda q: q.y) - Vector((0, 0.004, 0)))
 
     def trunk():
         P.reset()
@@ -1012,7 +1013,9 @@ def prone(c, theta, balls, pitch, neck=-8.0, lean=None):
     dx = abs(ank["l"].x) - B.hip.x
     Ls = math.sqrt(max(L * L - dx * dx, 0.01))
     hc = Vector((0, a.y - math.cos(D(theta)) * Ls, a.z + math.sin(D(theta)) * Ls))
-    p.trunk_pose(P, B, hc, 90.0 - theta if lean is None else lean, neck=neck, head=neck * 0.4)
+    # A braced trunk: the woman's figure stands with a deeper curve in the lower back, which face down read as sagging.
+    brace = (0.05, 0.05, 0.0) if c.figure and c.female else (0.0, 0.0, 0.0)
+    p.trunk_pose(P, B, hc, 90.0 - theta if lean is None else lean, neck=neck, head=neck * 0.4, spine_share=brace)
     for s in "lr":
         p.leg_ik(P, s, ank[s], Vector((0, -0.2, -1)))
     return ank
@@ -1038,7 +1041,7 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
     hand_frames(c)
     plain = hand_h == 0.0 and foot_h == 0.0 and not diamond
     hand_x = B.shoulder.x * hands
-    balls, PITCH = even_toes(c, B.hip.x * 1.1, 62.0)
+    balls, PITCH = even_toes(c, B.hip.x * 1.1, 50.0 if c.figure else 62.0)   # the figures' shoes looked like clubs stood on end
     for s in "lr":
         balls[s].z += foot_h
     wz = {s: c.palm[s][2] - 0.001 + hand_h for s in "lr"}
@@ -2148,10 +2151,10 @@ def make_lat_pulldown(c):
     UP, DOWN, FOREARM, ELBOW, DEPRESS = -4.0, -14.0, 23.0, 138.0, 7.0   # DOWN -18 changed nothing (bar 1.5 under the chin on the woman)
     # Her elbows may bend 2 degrees further, to 40 inside, the coach's limit (21 December 2026, second pass: a 2.0 grip
     # tripped the grip check).
-    ELBOW = 140.0 if c.female else ELBOW
+    ELBOW = (139.0 if c.figure else 140.0) if c.female else ELBOW
     # Her bar stopped at chin height: her shoulders go further down and her chin lifts a little as the bar comes in, so it
     # finishes clearly below the chin (third-pass review, 22 December 2026, page 10).
-    DEPRESS, CHIN_UP = (12.0, 12.0) if c.female else (DEPRESS, 0.0)
+    DEPRESS, CHIN_UP = (12.0, 6.0 if c.figure else 12.0) if c.female else (DEPRESS, 0.0)
     UNDER_CHIN = 0.06
     d = straight_reach(c, 166.0)
     face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
@@ -2222,7 +2225,7 @@ def make_lat_pulldown(c):
     # stays close to the chest if it can.
     best = None
     for away in (0.0, 0.01, 0.02) if c.figure else (0.0, 0.01, 0.02, 0.025):
-        for mult in (1.6, 1.7, 1.8, 1.88 if c.figure and c.female else 1.9):
+        for mult in (1.6, 1.7, 1.8, 1.88 if c.figure else 1.9):
             st["grip_x"] = B.shoulder.x * mult
             z = lowest(away)
             if os.environ.get("LIB_DEBUG"):
@@ -7588,7 +7591,7 @@ def make_front_raise(c, lateral=False, hinge=False):
         # the frame check wants 3 to 20 degrees of bend).
         LEAN, BEND = 66.0, 164.0
     if c.figure and lateral:
-        BEND = 162.0     # a soft bend that shows (independent review, 25 December 2026: 170 looked locked)
+        BEND = 160.0 if c.female else 157.0     # a soft bend that shows (independent review, 25 December 2026: 170 looked locked, 162 barely bent)
     d_arm = straight_reach(c, BEND)
     grip_x = max(B.shoulder.x, reach_in + 0.015)
     st = {"low": 0.0}
@@ -9308,7 +9311,7 @@ EXERCISES = {
     "bench-press": {
         # The man's figure has longer forearms for his chest: a slightly wider grip gives the same 70 to 105 elbow.
         "make": lambda c: make_bench_press(c, retract=BENCH_RETRACT - (6.0 if c.female or c.figure else 0.0),
-                                           **(dict(grip=2.12, touch=0.17) if c.figure and not c.female else {})),
+                                           **(dict(grip=1.86 if c.female else 1.90, touch=0.17 if not c.female else 0.20) if c.figure else {})),
         "steps": [("descent", 2.0, "eccentric", 1.0), ("bottom", 0.3, "hold", 1.0), ("press", 1.3, "concentric", 0.0),
                   ("top", 0.5, "hold", 0.0)],
         "camera": (60, 14, 3.9, 50), "target": (0, 0.30, 0.66), "poster": 0.5,
@@ -9349,7 +9352,7 @@ EXERCISES.update({
         # With the longer arms (19 December 2026) the chest 5 cm off the floor bent the elbows to 52 (spec 70 to 100).
         # The chest stops about a fist off the floor (7.5 cm; the frame check allows 2 to 8), the hands a little wider
         # and nearer the hips, which also keeps the upper arms nearer the trunk (spec 5 to 40).
-        "make": lambda c: make_push_up(c, hands=1.58, back=0.058, draw=12.0 if c.figure and not c.female else 0.0, gap=0.079, pole=(0.4, 0.7, 0.3)),
+        "make": lambda c: make_push_up(c, hands=1.58, back=0.058, draw=12.0 if c.figure else 0.0, gap=0.079, pole=(0.4, 0.7, 0.3)),
         "steps": [("descent", 1.6, "eccentric", 1.0), ("bottom", 0.2, "hold", 1.0), ("press", 1.1, "concentric", 0.0),
                   ("top", 0.4, "hold", 0.0)],
         "camera": (62, 12, 3.9, 50), "target": (0, -0.72, 0.30), "poster": 0.5,

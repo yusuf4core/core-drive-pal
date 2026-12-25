@@ -254,6 +254,10 @@ def build(body, exercise, source):
         # (25 December 2026), this is where the forearms run straightest into the hands.
         meshy_solver.SQUAT_ELBOW = 0.85
         meshy_solver.SQUAT_GRIP = {"male": 0.15, "female": 0.115}
+        # Her hips are wide for her shoulders: the old stance, counted in hip widths, had her knees swing at the top,
+        # and the deadlift grip, counted from the shoulders, came out wide.
+        meshy_solver.SQUAT_STANCE = {"male": 1.85, "female": 1.6}
+        p.RDL_GRIP_OUT = {"male": 0.150, "female": 0.1475}
     import clip_set
     p.ROOT = clip_set.root()  # measures go to <root>/out/measures: another set of bodies has its own root
     p.BUILD = os.path.join(p.ROOT, "build", "textured")
@@ -268,7 +272,9 @@ def build(body, exercise, source):
     # Still a 2.5 cm step at the top (frame 97, a full rebuild on 22 December 2026): with no pole that puts the
     # nearly straight knee on the foot line, the nearer end of the search swapped between frames. Blend from the
     # pilot's knee (along the foot) under 3 degrees of bend to tracking by 20 (meshy_solver, 12).
-    meshy_solver.TRACK_BLEND = (3.0, 20.0) if exercise == "back-squat" else None
+    # The figures' longer legs and wide hips need the blend spread over more of the bend.
+    blend = (3.0, 40.0) if rig.get("figure_hands") else (3.0, 20.0)
+    meshy_solver.TRACK_BLEND = blend if exercise == "back-squat" else None
     if exercise in library.EXERCISES:
         library.build_clip(body, exercise, source)
     else:
