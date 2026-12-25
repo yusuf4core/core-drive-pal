@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `d75f3e3`, healthy** (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `d8ef5e0`, healthy** (the owner’s list update, one document, on top of `d75f3e3`) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:35 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:41 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,29 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 11:41 UTC: OWNER’S LIST UPDATED ON MAIN (#216 merged at 11:41 UTC, main is `d8ef5e0`); #218 OPEN AND IN REVIEW.**
+  - #216, `WAITING_FOR_YUSUF.md` only: the merges since 07:37 UTC (#212, #209, #214, #215, #217), main’s failed-then-
+    green check, eighteen design and product questions ((o) the most reps in a set, the most pressing; (p) whether +
+    and − end typing; (q) the glass size for fluid-ounce members; (r) whether a personal best far above the usual
+    asks first), the onboarding wordings question, the site build test’s limit, the author on agent commits, the
+    test members remade, the unanswered permission prompt, usage, and the end-of-day run. Docs review: changes
+    needed twice (8064556579, 8064607499), then pass (8064688543) and a final pass after the last refresh
+    (8064940941). Merged by the lead. The offer in it to set a no-reply address for agent worktrees is the lead’s,
+    and only on the owner’s yes.
+  - Correction to the entry below: GitHub’s check on main at `d75f3e3` passed at 11:31 UTC (the lead read it at
+    11:33). The list has the right time.
+  - After the merge: #205 (`6f935b8`), #206 (`c50b8ad`) and #200 (`e764268`) brought up to date
+    (#205’s native files identical to `b062d76`); the full check of `d8ef5e0` is running (the merge changed one
+    document).
+  - **#218 “Fuel and body follow-ups”** (JavaScript only; now `fd7d99a` after the lead brought it up to date;
+    the code is `1311ed9`): eight of nine items. The water toast sits above Glass and Bottle when it would cover
+    them (two quick taps logged 250 and 500, once each); one percentage rule for water; the Waist tab has its own
+    tape note; a best lift’s 0 message stays until that lift’s own row changes (not onboarding); Assisted switches
+    equipment to Machine unless Machine or Cable is picked; the check-in’s trend and goal as one sentence, numbers
+    unchanged; plans with a cardio day read “about 57 min a strength session”; three unreachable plural keys
+    removed. Left out: the Chats back label from a link did not reproduce (#214 had set it). Builder’s counts: root
+    8,040, mobile 3,407. It edits `plan.json` and `screens.json`, which #200 also edits: the code review checks
+    trial merges. Code review and UX review started.
 - **25 Dec 11:35 UTC: main `d75f3e3` checked and green everywhere; END-OF-DAY FIRST-TIME RUN ON MAIN: NO STOPPERS.**
   - Main at `d75f3e3`: the lead’s check passes (root 7,991, mobile 3,394, both typechecks clean, site build ok) and
     GitHub’s check on main passed at 11:33 UTC. #205 (`ee514ec`), #206 (`d063845`) and #200 (`a0de541`) are up to
