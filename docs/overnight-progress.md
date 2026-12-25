@@ -175,7 +175,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 06:19 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 06:23 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -353,6 +353,13 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 06:23 UTC: HOURLY CHECK; A BUILDER STARTED ON STRAY TAPS DURING A SCREEN SLIDE.** Meshy session idle, no render;
+  animation-lead held. No new PRs without reviews. #205 `d6dfb3f` and #206 `54756b6` mergeable, clean, CI pass; #200
+  `cd4c2e9` mergeable, CI still running on the update. The JavaScript lane had one builder free, so a new small PR
+  from main is started (`claude/taps-during-slide`): the AI consent sheet opening from a Back tap that falls through
+  to Today’s Coach button while Profile slides in; the header avatar stacking two Profiles on a double tap (the
+  earlier “lost Back” there was a stale bundle); and a measured comparison, before and after #211, of the tester’s
+  “a tap just after coming back to Profile is ignored”. Still running: the #209 rework.
 - **25 Dec 06:19 UTC: #211 MERGED (main is `5e8c148`); MAIN CHECKED: ALL PASS. #209: THE SIMPLIFIED FIELD FAILED ITS OWN
   ON-SCREEN TRIES BEFORE PUSHING; THE LEAD CHANGED ONE RULE; THE BUILDER CARRIES ON.**
   - **#211 merged by the lead at 06:16 UTC** (`claude/follow-ups-21`, JavaScript only, no deploy): water buttons say Glass
