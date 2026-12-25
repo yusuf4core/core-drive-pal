@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 04:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 04:37 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 04:37 UTC: #210 MERGED (main is `38dbd88`); MAIN CHECKED: ALL PASS.** Units leftovers: a member on pounds now
+  sees pounds on progress photo comparisons, the weekly check-in, the e1RM lines, the library’s best set, the body
+  weight range messages, the volume badge and the best-lifts and custom exercise hints. Display only; no deploy.
+  - Gates: CI pass; code confirmation PASS at `2d2cc48` (8055246957); UX check PASS (8055697606); first-time member run
+    PASS (8056003961; a newcomer thinking in pounds; every screen in pounds; nothing big). Merged by the lead at 04:34
+    UTC. **Main at `38dbd88`: root tests 7,843, mobile 3,334, typechecks clean, site build ok.**
+  - After the merge the lead brought #205 (`812f3f7`), #206 (`ba804d8`), #200 (`960d61f`) and #209 (`d991536`) up to
+    date; #205’s native files still identical to `b062d76`; CI pass on #205, rerunning on the other three.
+  - From the first-time run, for the follow-up list (all small): three wordings for the one weight-range rule, and no
+    unit on the kilo version (“Between 30 and 300.”); one idea under three names (“est. 1RM”, “Estimated 1RM”,
+    “e1RM”), explained in one place only; weights that cannot be loaded (a best set of 176.4 lb, targets such as
+    286.6 lb); two different weekly trends on Body metrics; best lifts with 0 lb says “Enter a weight in lb.”; “the
+    help” on the new exercise hint is not explained there; first taps with the keyboard up only close it; waist in cm
+    beside height in feet and inches. Still kilos or kilometres, known: the progression hints, the Units row “lb,
+    km”, distances.
+  - A tester stopped a functions server an earlier run had left listening (offset 400); it was blocking the local stack.
+  - Still running: the #209 first-time member run, the follow-ups builder (`claude/follow-ups-14`). EAS builds 34.
 - **25 Dec 04:23 UTC: HOURLY CHECK. #209 AND #210 HAVE EACH PASSED CODE AND UX REVIEW; THEIR FIRST-TIME MEMBER RUNS ARE
   RUNNING; A BUILDER STARTED ON A SMALL FOLLOW-UPS BATCH.**
   - **#209 at `462a9eb`** (three small rounds since `8317ed4`): + and − while typing show what the row shows; typing the
