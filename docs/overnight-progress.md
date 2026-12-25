@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 02:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 02:54 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,35 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 02:54 UTC: #207 MERGED (main is `7db7b02`); MAIN CHECKED: ALL PASS. #200 ROUND 11 PASSED CODE BUT ITS FIX HAD
+  SIDE EFFECTS: ROUND 12 TAKES THE STABLE SLOT. NEW PR STARTED: A TYPED WEIGHT IS NEVER LOST.**
+  - **#207 merged by the lead at 03:05 UTC** (Android options sheet, pickers, pounds display, the weight row). Gates:
+    CI pass; code confirmation PASS at `5d4a52f` (8053161006); UX confirmation PASS at `5d4a52f` (8053365375: Android
+    taps above, below and beside the buttons respond; Workout options opens as a sheet and Back closes it; iPhone
+    row unchanged, Start set no longer moves while typing); first-time member run PASS on Android and iPhone
+    (8053915640, about 11 cloud minutes); nothing in `supabase/`, `apps/site`, native config or the lockfile; no
+    deploy needed. **Main at `7db7b02` after the merge: root tests 7,811 pass, mobile 3,327 pass, mobile and API
+    typechecks clean, site build ok.**
+  - **Found by that first-time run, on main before #207, the next fix:** a typed weight can be saved wrong. On iPhone,
+    typing 235 and ticking the set while the field is focused saved 231.5 lb; on Android, typing and pressing Back
+    lost it; switching exercise mid-edit carries the number across. A builder is on a new JavaScript-only PR from
+    main (`claude/logger-typed-weight`): commit the typed value at the root, typed pounds no longer snapping to a
+    quarter pound if that is display and input only, and small logger wording (the after-rest line, “150 s” against
+    “2 min 30 s”, the Discard question, a hint for set options if a pattern exists). Other findings for the
+    follow-up list: set options open only by long press with no hint; the kilo progression hint over pound fields;
+    a warm-up set stays in the middle of the list; “List view” appears twice; Train’s “4 days a week” beside “2 of
+    5 done”.
+  - **#200 round 11 at `ab4a077`** (comment 8053543419): the list kept its place from the first day card so the stepper
+    never moved (measured in six cases). Code confirmation PASS (8053671395; grid identical; functions 263 of 263;
+    Android expected to behave the same from the React Native source, unseen). UX confirmation CHANGES NEEDED
+    (8053817459): the stepper held still everywhere, but the Ready card’s text could sit under the header with about
+    130 pt of blank space, and “Add a session” showed no visible change, for adults too. **Lead’s decision, round
+    12:** go back to the round 9 slot (it keeps its height, nothing moves, the gap under the Ready card returns) and
+    remove the scroll anchoring; keep every other passed change from rounds 10 and 11. Reasons: each fix to the slot
+    made a new side effect, the anchoring changed the editor for adults, and Android was unseen. Follow-ups: the
+    gap needs a design decision (for example a pinned bar for the save state: the owner’s); “Add a session” can land
+    out of view (on main already).
+  - Cloud simulator minutes on 25 December: about 38. EAS builds 34. Meshy 0. No deploy. No EAS update.
 - **25 Dec 02:22 UTC: #207 ROUND 3 PASSED ON IPHONE, ONE ANDROID TOUCH FIX PUSHED (`5d4a52f`), CODE PASS, TAP TEST
   RUNNING; #200 ROUND 10 UX: ONE NEW PROBLEM, ROUND 11 RUNNING.**
   - **#207 round 3 UX look at `c5b15fc`** (comment 8053009996; iPhone light and dark, default and largest text, kilos
