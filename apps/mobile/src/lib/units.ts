@@ -1,6 +1,6 @@
 // The member's units as small formatters for screens. Values are always stored in metric.
 import { energyLabel, formatEnergy, formatWeight } from "@4core/core/units";
-import { formatWater, formatWaterProgress, shownWaterTotal, spokenWater, spokenWaterProgress } from "@4core/core/water-units";
+import { formatWater, formatWaterProgress, shownWaterTotal, spokenWater, spokenWaterProgress, waterPercent } from "@4core/core/water-units";
 import { useMemo } from "react";
 import { usePrefs } from "./prefs";
 
@@ -30,6 +30,8 @@ export function useFormat() {
       waterTotalOf: (totalMl: number, targetMl: number) => formatWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid),
       /** The same, for screen readers. */
       waterTotalOfSpoken: (totalMl: number, targetMl: number) => spokenWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid),
+      /** The percentage beside waterTotalOf, rounded from the same figures so the two agree (waterPercent in core). */
+      waterPercent: (totalMl: number, targetMl: number) => waterPercent(totalMl, targetMl, u.liquid),
       /** "250 ml of 3 L". */
       waterOf: (totalMl: number, targetMl: number) => formatWaterProgress(totalMl, targetMl, u.liquid),
       /** For screen readers: "250 millilitres", "8 fluid ounces". */

@@ -261,6 +261,22 @@ export function toastClearPadding(padding: number, screenSafeBottom: number, tab
   return Math.max(padding, Math.ceil(screenSafeBottom + TOAST_LIFT + TOAST_HEIGHT + gap - tabSafeBottom));
 }
 
+/**
+ * Where a toast sits (its distance from the bottom of the window) when it must keep clear of the buttons that showed
+ * it, such as Fuel's Glass and Bottle, so a quick second tap lands on the button, not the toast. `bottom` is the usual
+ * place, `clearOf` the buttons' top and bottom edges in the window. If the toast there would cover them it goes just
+ * above them, `gap` clear; if they are so near the top that it would not fit above them, it stays where it is.
+ */
+export function toastBottomClearOf(p: { windowHeight: number; bottom: number; toastHeight: number; clearOf?: { top: number; bottom: number } | null; topLimit?: number; gap?: number }): number {
+  const { windowHeight: h, bottom, toastHeight, clearOf } = p;
+  if (!clearOf || !(h > 0) || !(clearOf.bottom > clearOf.top)) return bottom;
+  const toastTop = h - bottom - toastHeight;
+  const toastBottom = h - bottom;
+  if (clearOf.bottom <= toastTop || clearOf.top >= toastBottom) return bottom;
+  const above = h - clearOf.top + (p.gap ?? 8);
+  return h - above - toastHeight < (p.topLimit ?? 0) ? bottom : above;
+}
+
 // ---------------------------------------------------------------- Macro boxes
 
 /** How many macro boxes (calories, protein, carbs, fat) share a row at this text size: 4, then 2, then 1. */

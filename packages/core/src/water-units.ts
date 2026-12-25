@@ -65,6 +65,23 @@ export function shownWaterTotal(totalMl: number, targetMl: number, unit: LiquidU
   return Math.max(0, Math.min(Math.floor(total / step) * step, targetShown - step));
 }
 
+/**
+ * The day's water as a percentage of its target, for “96% of target” beside “96 fl oz / 100 fl oz”. Worked out from
+ * the figures as they are shown (shownWaterTotal, whole fl oz for a member on fl oz) and rounded to the nearest whole
+ * number, so the percentage and the figure beside it agree. Under the target it never reads 100%, as the figure never
+ * reads as met; at or over the target it is 100. Display only: what closes the core is the core's own rule.
+ */
+export function waterPercent(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): number {
+  const total = safeMl(totalMl);
+  const target = safeMl(targetMl);
+  if (target <= 0) return 0;
+  if (total >= target) return 100;
+  const shown = shownWaterTotal(total, target, unit);
+  const [part, whole] = unit === "fl-oz" ? [Math.round(mlToFlOz(shown)), Math.round(mlToFlOz(target))] : [shown, target];
+  if (whole <= 0) return 0;
+  return Math.max(0, Math.min(99, Math.round((part / whole) * 100)));
+}
+
 /** The day so far against its target: "250 ml of 3 L". Under the target it never reads as met (shownWaterTotal). */
 export function formatWaterProgress(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): string {
   return t("common:units.waterOf", { total: formatWater(shownWaterTotal(totalMl, targetMl, unit), unit), target: formatWater(targetMl, unit) });

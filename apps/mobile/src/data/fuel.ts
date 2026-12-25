@@ -481,8 +481,8 @@ export function useFuelActions() {
       toast(removedFromDay(entry.date) ?? t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(entry.date) && saveOrSay(addFood.mutateAsync, { uid, entries: [entry] }, say(t("screens:data.fuel.restoreThat"))) } });
       return true;
     },
-    /** `day`: the day it counts for (Fuel past day); today when left out. */
-    addWater: (ml: number, day?: string) => {
+    /** `day`: the day it counts for (Fuel past day); today when left out. `clearOf`: the window edges of the buttons tapped, which its toast keeps clear of, so a quick second tap lands. */
+    addWater: (ml: number, day?: string, clearOf?: { top: number; bottom: number }) => {
       if (day !== undefined && !ok(day)) return false;
       crumbSave("water");
       const now = new Date().toISOString();
@@ -493,7 +493,7 @@ export function useFuelActions() {
       saveOrSay(addWaterM.mutateAsync, { uid, row }, () => toast(waterNotAdded(), "error"));
       void track("log_water");
       haptic.tap();
-      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
+      toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
       return true;
     },
     removeWater: (row: WaterRow) => {

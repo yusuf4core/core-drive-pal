@@ -217,7 +217,8 @@
     "set_other": "{{count}} sets",
     "dayAWeekAboutMinA_one": "{{count}} day a week, about {{avgMinutes}} min a session.",
     "dayAWeekAboutMinA_other": "{{count}} days a week, about {{avgMinutes}} min a session.",
-    "dayAWeekNone_one": "{{count}} day a week.",
+    "dayAWeekAboutMinStrength_other": "{{count}} days a week, about {{avgMinutes}} min a strength session.",
+    "dayAWeekNone_one":"{{count}} day a week.",
     "dayAWeekNone_other": "{{count}} days a week.",
     "muscles": {
       "chest": "Chest",

@@ -23,6 +23,16 @@ export function customKindHint(kind: CustomExerciseKind, unit: WeightUnit = "kg"
   return CUSTOM_KINDS.find((k) => k.id === kind)?.hint ?? "";
 }
 
+/**
+ * The equipment once a kind is chosen on New exercise. An assisted exercise is done on a machine or a cable stack (the
+ * library's assisted pull-up is a machine, and isAssisted counts only those two), so choosing Assisted moves any
+ * other equipment to Machine and keeps Machine or Cable. Every other kind keeps what was chosen. Form state only.
+ */
+export function equipmentForKind(kind: CustomExerciseKind, equipment: EquipmentType): EquipmentType {
+  if (kind !== "assisted") return equipment;
+  return equipment === "machine" || equipment === "cable" ? equipment : "machine";
+}
+
 /** Muscles are body regions (muscle-regions.ts), the same names the muscle map uses. */
 export type CustomExerciseInput = {
   name: string;
