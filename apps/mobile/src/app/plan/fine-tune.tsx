@@ -4,7 +4,7 @@
 // are packages/core (getting-started.ts).
 import { t } from "@/lib/i18n";
 import { fineTuneSessionLengths, type OnboardingAnswers } from "@4core/core/onboarding-flow";
-import { knownLiftsFromForm, type KnownLiftForm } from "@4core/core/muscle-map";
+import { knownLiftsFromForm, liftErrorsAfterChange, type KnownLiftForm } from "@4core/core/muscle-map";
 import { bestLiftMinRepsForAge, bestLiftsFormForAge, bestLiftsHeld, bestLiftsYouthNote, checkBestLiftsForAge } from "@4core/core/under-18-rules";
 import { INJURIES, INJURY_LABELS, type Injury } from "@4core/core/plan-engine";
 import { router, Stack } from "expo-router";
@@ -160,7 +160,7 @@ export default function FineTuneScreen() {
           <Text variant="caption" tone="muted">{t("screens:plan.fineTune.aRecentBestSetsYour", { value: value("lifts", liftsAdded ? t("screens:plan.fineTune.added") : t("screens:plan.fineTune.noneAdded")) })}</Text>
         </View>
         {youthNote ? <Text variant="caption" tone="muted">{youthNote}</Text> : null}
-        <BestLiftsForm value={liftsShown} onChange={(v) => { setLiftErrors({}); setRepsErrors({}); setLifts(v); }} errors={liftErrors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(state.age)} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} revised />
+        <BestLiftsForm value={liftsShown} onChange={(v) => { setLiftErrors((e) => liftErrorsAfterChange(liftsShown, v, e)); setRepsErrors((e) => liftErrorsAfterChange(liftsShown, v, e)); setLifts(v); }} errors={liftErrors} repsErrors={repsErrors} minReps={bestLiftMinRepsForAge(state.age)} bodyweightKg={Number(profile.data?.weight_kg ?? 0) || 0} revised />
         {heldNote ? <Text variant="caption" tone="muted">{heldNote}</Text> : null}
         <Button label={t("screens:plan.fineTune.saveAndRebuild")} variant="secondary" loading={busy === "lifts"} disabled={busy !== null || lifts === null} onPress={saveLifts} />
       </Card>

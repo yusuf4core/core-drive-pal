@@ -165,7 +165,7 @@ describe("one figure for how long the plan’s sessions are", () => {
   }, 60_000);
 
   it("in the app, the length note under the plan line uses the same figure, in every engine plan", () => {
-    const minutes = (line) => line?.match(/about (\d+) min a session/)?.[1] ?? null;
+    const minutes = (line) => line?.match(/about (\d+) min a (?:strength )?session/)?.[1] ?? null;
     let together = 0;
     for (const goal of ["build", "lean", "perform", "maintain", "lose"]) for (const experience of ["beginner", "intermediate", "advanced"]) for (const days of [1, 2, 3, 4, 5, 6]) for (const sessionMinutes of [30, 45, 60, 75, 90]) for (const equipment of ["gym", "dumbbells", "bodyweight"]) for (const age of [16, 30]) {
       const p = buildEnginePlan({ ...defaultPlanAnswers(), goal, experience, days, sessionMinutes, equipment, age, sessionMinutesChosen: true }, { today: "2026-12-14" });
@@ -183,7 +183,7 @@ describe("one figure for how long the plan’s sessions are", () => {
   it("shows the same figure on Getting started as on Train’s plan card", () => {
     const days = [walkDay, strengthDay(43)];
     const card = planReasoning({ name: "Starter plan", daysPerWeek: 2, deloadEvery: 4, days, summary: "" }, { age: 33 });
-    expect(card.days).toContain("about 43 min a session");
+    expect(card.days).toContain("about 43 min a strength session");
     expect(sessionLengthLabel(plannedStrengthMinutes(days), 45)).toBe("About 43 min (up to 45)");
     const g = gettingStarted({ answers: savedEngineAnswers({ ...defaultOnboardingAnswers(), skipped: ["goal"] }), age: 33, plannedMinutes: plannedStrengthMinutes(days), waterLogged: true, state: { dismissed: [], usernameLater: false } });
     expect(g.items.find((i) => i.id === "session-length")?.value).toContain("43 min");

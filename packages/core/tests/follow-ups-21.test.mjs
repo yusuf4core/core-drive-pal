@@ -30,7 +30,8 @@ describe("water quick adds name a glass and a bottle", () => {
 });
 
 // Main's plan line counted daysPerWeek. This one counts the sessions. Where they are the same the line is unchanged.
-const mainShape = (count) => new RegExp(`^${count} days? a week(, about \\d+ min a session)?\\.$`);
+// Since the fuel and body follow-ups, a plan with runs or rides says the figure is for its strength sessions (planDaysLine).
+const mainShape = (count) => new RegExp(`^${count} days? a week(, about \\d+ min a (strength )?session)?\\.$`);
 
 describe("where a plan's sessions equal its days a week, the plan line is what main showed", () => {
   const today = "2027-01-06";
@@ -91,8 +92,9 @@ describe("where they differ, the plan line counts the sessions, as This week doe
     expect(planDays({ daysPerWeek: 3, days: [] })).toBe(3);
   });
 
-  it("never names strength or cardio", () => {
-    expect(planReasoning(demoJakePlan(), { age: 32 }).days).not.toMatch(/strength|cardio/);
+  it("never names cardio; with a run in the plan it says the figure is a strength session's (fuel and body follow-ups)", () => {
+    expect(planReasoning(demoJakePlan(), { age: 32 }).days).not.toMatch(/cardio/);
+    expect(planReasoning(demoJakePlan(), { age: 32 }).days).toMatch(/min a strength session\.$/);
   });
 });
 

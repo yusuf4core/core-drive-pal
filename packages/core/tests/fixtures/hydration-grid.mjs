@@ -23,7 +23,10 @@ export function hydrationGridHash() {
       for (const liquidUnit of ["ml", "fl-oz"]) {
         for (const trainingDay of [false, true]) {
           out.push(buildCores({ kcal: 300, kcalTarget: 2500, protein: 0, proteinTarget: 150, waterMl, waterTargetMl: 3000, canCount: cans, trainingDay, workoutLoggedToday: false, restDayLogged: false, sessionTime: null, sleepHours: 7, readinessScore: 60, liquidUnit }));
-          out.push(liveCores({ profile: JAKE_PROFILE, age: 30, entries: foodWith(cans), waterMl, trainingDay, workoutLoggedToday: false, liquidUnit }));
+          // hydrationShown (the Hydration percentage as written, added by the fuel and body follow-ups) is display only
+          // and is tested on its own in fuel-body-follow-ups.test.mjs; everything that was there on main is still pinned.
+          const { hydrationShown: _shown, ...live } = liveCores({ profile: JAKE_PROFILE, age: 30, entries: foodWith(cans), waterMl, trainingDay, workoutLoggedToday: false, liquidUnit });
+          out.push(live);
         }
       }
     }

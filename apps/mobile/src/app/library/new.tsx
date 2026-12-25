@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { isUniqueViolation, memberMessage } from "@4core/api";
-import { CUSTOM_KINDS, customKindHint, cuesFromText, MAX_CUES, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
+import { CUSTOM_KINDS, customKindHint, cuesFromText, equipmentForKind, MAX_CUES, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
 import { EQUIPMENT_TYPES, exerciseById, type EquipmentType } from "@4core/core/exercises";
 import { MUSCLE_REGIONS, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { addPlanExercise } from "@4core/core/plan-editor";
@@ -62,7 +62,7 @@ export default function CustomExerciseSheet() {
       <View style={{ gap: space.sm }}>
         <SectionLabel>{t("screens:library.new.howYouLogIt")}</SectionLabel>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-          {CUSTOM_KINDS.map((k) => <Chip key={k.id} label={k.label} selected={kind === k.id} onPress={() => setKind(k.id)} />)}
+          {CUSTOM_KINDS.map((k) => <Chip key={k.id} label={k.label} selected={kind === k.id} onPress={() => { setKind(k.id); setEquipment((e) => equipmentForKind(k.id, e)); }} />)}
         </View>
         <Text variant="caption" tone="muted">{customKindHint(kind, weightUnit)}</Text>
       </View>

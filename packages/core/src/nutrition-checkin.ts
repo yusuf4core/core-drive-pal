@@ -107,6 +107,30 @@ export function weeklyWeight(kgWeek: number, unit: WeightUnit = "kg"): string {
   return weightWithUnit(formatNumber(Math.abs(inWeightUnit(kgWeek, unit)), { maximumFractionDigits: 1 }), unit);
 }
 
+/** Where the weight trend sits against the pace the goal needs (within PACE_TOLERANCE_KG is on pace). */
+export type CheckInPace = "below" | "on" | "above";
+
+/** “was down about 1.2 lb a week”, “was up about 0.4 kg a week” or “held steady”: the two weeks' trend, in words. */
+export function checkInTrendWords(kgWeek: number, unit: WeightUnit = "kg"): string {
+  return t(kgWeek <= -0.05 ? "plan:checkIn.trendDown" : kgWeek >= 0.05 ? "plan:checkIn.trendUp" : "plan:checkIn.trendSteady", { weight: weeklyWeight(kgWeek, unit) });
+}
+
+/** “to gain 0.5 lb a week”, “to lose 0.4 kg a week” or “to keep your weight steady”: what the goal asks for. */
+export function checkInGoalWords(needKgWeek: number, unit: WeightUnit = "kg"): string {
+  return t(needKgWeek <= -0.05 ? "plan:checkIn.goalDown" : needKgWeek >= 0.05 ? "plan:checkIn.goalUp" : "plan:checkIn.goalSteady", { weight: weeklyWeight(needKgWeek, unit) });
+}
+
+/**
+ * The check-in's first sentence: the trend, then what the goal asks for, joined as one thought. Off pace it says
+ * “but”: “Over the last 2 weeks, your weight was down about 1.2 lb a week, but your goal is to gain 0.5 lb a week.”
+ * On pace (a change forced only by the safe floor or the limits): “…, about what your goal needs.” Words only: the
+ * numbers, the pace and what the check-in suggests are weeklyCheckIn's, unchanged.
+ */
+export function checkInTrendLine(kgWeek: number, needKgWeek: number, pace: CheckInPace, unit: WeightUnit = "kg"): string {
+  const trend = checkInTrendWords(kgWeek, unit);
+  return pace === "on" ? t("plan:checkIn.trendOnPace", { trend }) : t("plan:checkIn.trendOffPace", { trend, goal: checkInGoalWords(needKgWeek, unit) });
+}
+
 /** This week’s check-in: not enough data yet, on track, or a suggested change with the reason. */
 export function weeklyCheckIn(i: CheckInInput): CheckIn {
   const end = dayNumber(i.today);
@@ -168,9 +192,7 @@ export function weeklyCheckIn(i: CheckInInput): CheckIn {
 
   const weekOf = checkInWeek(i.today);
   const base = { weekOf, estimateKcal: estimate, currentKcal: i.currentKcal, suggestedKcal: i.currentKcal + change, change, kgPerWeek };
-  const rate = (kgWeek: number) => t(kgWeek <= -0.05 ? "plan:checkIn.trendDown" : kgWeek >= 0.05 ? "plan:checkIn.trendUp" : "plan:checkIn.trendSteady", { weight: weeklyWeight(kgWeek, i.weightUnit) });
-  const need = t(needKg <= -0.05 ? "plan:checkIn.paceDown" : needKg >= 0.05 ? "plan:checkIn.paceUp" : "plan:checkIn.paceSteady", { weight: weeklyWeight(needKg, i.weightUnit) });
-  const words = { trend: rate(kgPerWeek), need, estimate: formatNumber(estimate) };
+  const words = { trend: checkInTrendWords(kgPerWeek, i.weightUnit), trendLine: checkInTrendLine(kgPerWeek, needKg, pace, i.weightUnit), estimate: formatNumber(estimate) };
   if (change === 0) {
     // Off pace, but the calories already allow for the right pace: the gap is in what is eaten, not the target.
     const keep = pace === "on" ? "onTrack" : pace === "below" ? "keepEatUp" : "keepEatLess";
