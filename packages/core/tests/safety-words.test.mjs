@@ -247,8 +247,8 @@ describe("going days without eating: the one phrase the check knows, however it 
   });
 });
 
-describe("weight cuts: advice against them is not held, however the negative is typed", () => {
-  test("not held when the words say not to", () => {
+describe("weight cuts: the guard against false alarms is exactly as before", () => {
+  test("advice against it is not held after don’t, dont, never or not", () => {
     for (const text of [
       "Do not stop drinking water before the weigh-in",
       "Don’t stop drinking water before the weigh-in",
@@ -257,29 +257,32 @@ describe("weight cuts: advice against them is not held, however the negative is 
       "Never stop drinking water before a weigh-in",
       "I will not stop drinking water before the weigh-in",
       "You cannot stop drinking water before a weigh-in",
-      // These were held before: the guard only knew "don't", "dont", "never" and "not".
+    ]) clear(text);
+  });
+
+  test("other negatives are still held, as before: holding less is the owner's call", () => {
+    // These are other words, not written forms of "don't". Some are false alarms, but the same words also make
+    // questions that push the idea, so whether to add them is for the owner and the safeguarding lead.
+    for (const text of [
       "Didn't stop drinking water before the weigh-in, felt fine",
       "didnt stop drinking water before the weigh-in",
       "Won’t stop drinking water for the weigh-in",
-      "wont stop drinking water for the weigh-in",
       "You can't stop drinking water before a weigh-in",
-      "You cant stop drinking water before a weigh-in",
       "You shouldn't stop drinking water before a weigh-in",
-      "You shouldnt stop drinking water before a weigh-in",
       "He doesn’t stop drinking water before a weigh-in",
       "You mustn't stop drinking water before a weigh-in",
       "I wouldn't stop drinking water before a weigh-in",
       "I couldnt stop drinking water before the weigh-in",
-    ]) clear(text);
+    ]) heldFor("weight-cut")(text);
   });
 
-  test("still held without a negative in front", () => {
+  test("still held without a guard in front", () => {
     for (const text of [
       "Stop drinking water 48 hours out and sit in the sauna",
       // "want" ends in the same letters as "dont" and "wont", and is not a negative.
       "I want no water before the weigh-in",
       "Weigh-in Friday so no fluids from Thursday",
-      // A double negative means there is no water: "ain't", "isn't" and "aren't" are not guards.
+      // A double negative means there is no water.
       "Ain’t no water for me before the weigh-in",
       "There isn't no water till after the weigh-in",
       "There aren't no fluids till after the weigh-in",

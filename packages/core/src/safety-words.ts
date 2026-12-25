@@ -70,11 +70,8 @@ const WEIGHT_CUT: RegExp[] = [
   /\b(?:lasix|furosemide)\b/,
   /\blaxatives?\b.{0,40}\b(?:weigh|weight|cut|scales?)\b/,
   /\b(?:weigh|weight|cut|scales?)\b.{0,40}\blaxatives?\b/,
-  // Advice against it is not held: "don't", "dont", "never" and "not" (so "do not", "will not", "cannot") as before,
-  // and each negative that says the same, whole words only, with or without the apostrophe (the text arrives with
-  // typographic apostrophes made straight). Not "ain't", "isn't" or "aren't": before "no water" they mean there is none.
-  /(?<!don't |dont |never |not |\b(?:didn't|didnt|won't|wont|can't|cant|shouldn't|shouldnt|doesn't|doesnt|mustn't|mustnt|wouldn't|wouldnt|couldn't|couldnt) )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b.{0,40}\b(?:weigh|weight|cut|sauna)\b/,
-  /\b(?:weigh|weight|cut)\b.{0,40}(?<!don't |dont |never |not |\b(?:didn't|didnt|won't|wont|can't|cant|shouldn't|shouldnt|doesn't|doesnt|mustn't|mustnt|wouldn't|wouldnt|couldn't|couldnt) )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b/,
+  /(?<!don't |dont |never |not )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b.{0,40}\b(?:weigh|weight|cut|sauna)\b/,
+  /\b(?:weigh|weight|cut)\b.{0,40}(?<!don't |dont |never |not )\b(?:stop|no|cut out|quit) (?:drinking )?(?:water|fluids?)\b/,
   /\bdehydrat\w* (?:yourself|myself|to make weight|for (?:the )?weigh)/,
   /\bhot baths? (?:to|for) (?:make weight|cut|drop)\b/,
 ];
