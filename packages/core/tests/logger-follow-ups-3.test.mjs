@@ -7,7 +7,7 @@
 //    aim at the bottom of it); the line now says so.
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
-import { noteFigure, refusedFigureText, refusedText, report } from "../src/typed-field.ts";
+import { noteFigure, refusedFigureText, refusedLimitText, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
 import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
 import { upNextLine } from "../src/cardio-entry.ts";
@@ -67,8 +67,9 @@ describe("where the note goes", () => {
   const area = { top: 200, bottom: 700 };
   // Room above: fieldsTop − gap − area.top = 396 − 200 = 196. Room below: area.bottom − (buttonsBottom + gap) = 176.
   const base = { height: 40, shortHeight: 20, fieldsTop: 400, buttonsBottom: 520, area };
-  const whole = (place) => ({ place, short: false });
-  const short = (place) => ({ place, short: true });
+  const whole = (place) => ({ place, form: "whole" });
+  const short = (place) => ({ place, form: "figure" });
+  const limit = (place) => ({ place, form: "limit" });
 
   it("1. the whole note above the fields when it shows whole there", () => {
     expect(notePlace(base)).toEqual(whole("above"));
@@ -105,6 +106,39 @@ describe("where the note goes", () => {
 
   it("a note with no short form (no figure) is its own short form", () => {
     expect(notePlace({ ...base, shortHeight: 40, area: { top: 370, bottom: 540 } })).toEqual(short("above"));
+  });
+
+  describe("over the ceiling, with a middle form (the figure and a short limit, 30 high)", () => {
+    const over = { ...base, limitHeight: 30 };
+    it("1. the whole note above first", () => {
+      expect(notePlace(over)).toEqual(whole("above"));
+    });
+    it("2. else the whole note below", () => {
+      expect(notePlace({ ...over, area: { top: 380, bottom: 700 } })).toEqual(whole("below"));
+    });
+    it("3. else the figure and limit above", () => {
+      // Room above 36, below 26.
+      expect(notePlace({ ...over, area: { top: 360, bottom: 550 } })).toEqual(limit("above"));
+    });
+    it("4. else the figure and limit below", () => {
+      // Room above 16, below 36.
+      expect(notePlace({ ...over, area: { top: 380, bottom: 560 } })).toEqual(limit("below"));
+    });
+    it("5. else the figure alone above", () => {
+      // Room above 26, below 16: no room for 30 either side.
+      expect(notePlace({ ...over, area: { top: 370, bottom: 540 } })).toEqual(short("above"));
+    });
+    it("6. else the figure alone below", () => {
+      // Room above 6, below 26.
+      expect(notePlace({ ...over, area: { top: 390, bottom: 550 } })).toEqual(short("below"));
+    });
+    it("7. else the figure alone wherever more of it shows", () => {
+      expect(notePlace({ ...over, area: { top: 380, bottom: 530 } })).toEqual(short("above"));
+      expect(notePlace({ ...over, area: { top: 390, bottom: 540 } })).toEqual(short("below"));
+    });
+    it("no middle form (null) goes straight from the whole note to the figure alone", () => {
+      expect(notePlace({ ...over, limitHeight: null, area: { top: 360, bottom: 550 } })).toEqual(short("above"));
+    });
   });
 
   it("what can be seen ends above the keyboard and the floating Return key's band", () => {
@@ -188,6 +222,29 @@ describe("the note is two sentences, each its own key, so no language relies on 
     }
     // No figure: the reason alone, as before.
     expect(refusedText("max", "kg", null, 0, SET_MAX_KG)).toBe("A set holds up to 500 kg.");
+  });
+});
+
+describe("the middle form says why in a few words, over the ceiling only", () => {
+  it("the figure and a short limit, in the field's unit", () => {
+    expect(refusedLimitText("max", "kg", 32.5, 32.5, SET_MAX_KG)).toBe("Kept 32.5 kg. Max 500 kg.");
+    expect(refusedLimitText("max", "lb", 77.2, 77.2, LB_MAX)).toBe("Kept 77.2 lb. Max 1,102.3 lb.");
+    expect(refusedLimitText("max", "reps", 11, 11, SET_MAX_REPS)).toBe("Kept 11 reps. Max 10,000 reps.");
+    expect(refusedLimitText("max", "seconds", 45, 45, SET_MAX_REPS)).toBe("Kept 45 sec. Max 10,000 sec.");
+  });
+
+  it("none for the other reasons, with no figure, or with no ceiling known", () => {
+    expect(refusedLimitText("decimals", "kg", 132.55, 130, SET_MAX_KG)).toBeNull();
+    expect(refusedLimitText("whole", "reps", 8, 10, SET_MAX_REPS)).toBeNull();
+    expect(refusedLimitText("number", "lb", 180, 180, LB_MAX)).toBeNull();
+    expect(refusedLimitText("max", "kg", null, 0, SET_MAX_KG)).toBeNull();
+    expect(refusedLimitText("max", "kg", 32.5, 32.5)).toBeNull();
+  });
+
+  it("starts with the figure sentence, and its limit is its own key", () => {
+    const screens = JSON.parse(readFileSync(new URL("../languages/en-GB/screens.json", import.meta.url), "utf8")).logger.index;
+    expect(screens.refusedMaxShort).toBe("Max {{max}}.");
+    expect(refusedLimitText("max", "kg", 32.5, 32.5, SET_MAX_KG).startsWith(`${refusedFigureText("kg", 32.5, 32.5)} `)).toBe(true);
   });
 });
 

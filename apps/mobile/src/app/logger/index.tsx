@@ -79,12 +79,12 @@ import { useTrainingView } from "@/lib/advanced-mode";
 import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { belowTheBar, formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightValue } from "@4core/core/units";
-import { fieldValue, noteFigure, refusedFigureText, refusedNoteMs, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
+import { fieldValue, noteFigure, refusedFigureText, refusedLimitText, refusedNoteMs, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
 import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, useNumberPadCover, type Chained, type KeyboardScrollRef } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
-import { noteArea, notePlace, NOTE_GAP, type NotePlace } from "@4core/core/logger-note";
+import { noteArea, notePlace, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -166,7 +166,7 @@ function Logger({ w }: { w: LiveWorkout }) {
   const finish = useFinishWorkout();
   const discard = useDiscardWorkout();
   const done = doneSets(w);
-  // What the header shows: doneSets as before, warm-ups included, less any block of minutes (time, not a set).
+  // What the header shows: working sets done, as Up next counts them, less any block of minutes (liveSetsDone in core).
   const shown = liveSetsDone(w);
   const left = setsLeft(w);
   // Open from the start for anyone who has picked a music app: it is only a slim bar until tapped.
@@ -484,6 +484,8 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   // keys says it once, and a screen reader hears it once.
   const [note, setNote] = useState<string | null>(null);
   const [noteShort, setNoteShort] = useState<string | null>(null);
+  const [noteLimit, setNoteLimit] = useState<string | null>(null);
+  const noteLimitNow = useRef<string | null>(null);
   const [noteCue, setNoteCue] = useState<Cue | null>(null);
   const noteShown = useRef<string | null>(null);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -506,13 +508,13 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   coverNow.current = cover;
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // The heights of the whole note's text and of its short form's (the figure sentence alone), each laid out unseen at
-  // the note's width. It is placed again whenever the layout, the keyboard or the rest bar changes while it shows (a
-  // text size change reflows everything under it).
-  const noteSizes = useRef({ whole: 0, short: 0 });
-  const [short, setShort] = useState(false);
+  // The heights of the whole note's text, its middle form's (the figure and a short limit, over the ceiling only) and
+  // its figure sentence's, each laid out unseen at the note's width. It is placed again whenever the layout, the
+  // keyboard or the rest bar changes while it shows (a text size change reflows everything under it).
+  const noteSizes = useRef({ whole: 0, limit: 0, figure: 0 });
+  const [form, setForm] = useState<NoteForm>("whole");
   const placeNote = async () => {
-    const { whole, short: shortText } = noteSizes.current;
+    const { whole, limit, figure } = noteSizes.current;
     if (whole <= 0) return;
     const view = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
     const [scrollArea, pinnedArea, restArea, fields, all] = await Promise.all([
@@ -525,28 +527,52 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     if (!fields || !all) return setPlace("below");
     const { keyboard, band } = coverNow.current;
     const area = noteArea({ scrollTop: scrollArea?.top ?? insets.top, pinnedBottom: pinnedArea?.bottom ?? null, windowHeight, keyboardHeight: keyboard, returnBand: band, bottomInset: insets.bottom, restTop: restArea?.top ?? null });
-    // The box around the text: its padding and hairline outline (the short form's padding is slimmer, so one line of
+    // The box around the text: its padding and hairline outline (the shorter forms' padding is slimmer, so one line of
     // the largest text fits over the set's label). Nothing moves: only the note's place and form change.
     const frame = (pad: number) => 2 * pad + 2 * StyleSheet.hairlineWidth;
-    const fit = notePlace({ height: whole + frame(space.sm), shortHeight: (shortText > 0 ? shortText : whole) + frame(space.xs), fieldsTop: fields.top, buttonsBottom: all.bottom, area });
-    setShort(fit.short);
+    const fit = notePlace({
+      height: whole + frame(space.sm),
+      limitHeight: noteLimitNow.current && limit > 0 ? limit + frame(space.xs) : null,
+      shortHeight: (figure > 0 ? figure : whole) + frame(space.xs),
+      fieldsTop: fields.top,
+      buttonsBottom: all.bottom,
+      area,
+    });
+    setForm(fit.form);
     setPlace(fit.place);
+  };
+  // The note about a figure goes as soon as the figure changes another way (+ or −): it would name the old one.
+  const dropNote = () => {
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = null;
+    noteShown.current = null;
+    noteSizes.current = { whole: 0, limit: 0, figure: 0 };
+    noteLimitNow.current = null;
+    setNote(null);
+    setNoteLimit(null);
+    setNoteShort(null);
+    setForm("whole");
+    setPlace(null);
   };
   const restRunning = Boolean(w.rest);
   useEffect(() => {
     if (note && noteSizes.current.whole > 0) void placeNote();
     // Placed again when the keyboard, the window, the rest bar or the set's own layout changes while the note shows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note, noteShort, cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);
+  }, [note, noteLimit, noteShort, cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);
   // The ceiling in the field's own unit, so a note over it can name it (refusedText in core).
   const refuse = (why: Refused, field: "lb" | "kg" | SetCount, figure: number | null, held: number, max: number) => {
     const text = refusedText(why, field, figure, held, max);
     if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => { noteShown.current = null; noteSizes.current = { whole: 0, short: 0 }; setNote(null); setNoteShort(null); setShort(false); setPlace(null); }, refusedNoteMs(fontScale));
+    noteTimer.current = setTimeout(dropNote, refusedNoteMs(fontScale));
     if (noteShown.current === text) return;
     noteShown.current = text;
     setNote(text);
-    // The figure sentence alone, for when the whole note has no room (refusedFigureText in core).
+    // Shorter forms, for when the whole note has no room: the figure and a short limit (over the ceiling only:
+    // refusedLimitText in core), and the figure sentence alone (refusedFigureText).
+    const limitText = refusedLimitText(why, field, figure, held, max);
+    noteLimitNow.current = limitText;
+    setNoteLimit(limitText);
     setNoteShort(refusedFigureText(field, figure, held));
     setNoteCue((last) => ({ text, id: (last?.id ?? 0) + 1 }));
   };
@@ -566,14 +592,14 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View ref={fieldsRow} collapsable={false} onLayout={(e) => setFieldsY(e.nativeEvent.layout.y)} style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onHold={holdWeight} current={weightNow} onRestore={restoreWeight} onRefuse={(why, figure, held) => refuse(why, unit, figure, held, liftWeightValue(SET_MAX_KG, unit))} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onHold={holdWeight} current={weightNow} onRestore={restoreWeight} onRefuse={(why, figure, held) => refuse(why, unit, figure, held, liftWeightValue(SET_MAX_KG, unit))} onMoved={dropNote} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
             <Text variant="bodyStrong">{labels.bodyweight}</Text>
           </View>
         ) : null}
-        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} current={repsNow} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why, figure, held) => refuse(why, count, figure, held, SET_MAX_REPS)} chain={field(labels.weight ? 1 : 0)} />
+        <Stepper share={labels.weight ? STEPPER.repsShare : 1} maxSize={labels.weight ? weightSize : undefined} owner={`${s.id}:reps`} label={labels.reps} value={s.reps} saved={s.reps} step={rStep} decimals={0} max={SET_MAX_REPS} current={repsNow} onChange={(v) => apply((x) => updateSet(x, s.id, { reps: Math.round(v) }))} onRefuse={(why, figure, held) => refuse(why, count, figure, held, SET_MAX_REPS)} onMoved={dropNote} chain={field(labels.weight ? 1 : 0)} />
       </View>
       {/* A barbell lift keeps the plate line's place on every set, the warm-up and an unpicked weight included, at the
           height of its longest plate line (hidden from screen readers), so Start set and the tick sit at the same height
@@ -628,23 +654,23 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
         <View
           pointerEvents="none"
           style={[
-            { position: "absolute", paddingVertical: short ? space.xs : space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 },
+            { position: "absolute", paddingVertical: form === "whole" ? space.sm : space.xs, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 },
             // Above, it spans the set's label line edge to edge, so no letter of the label shows beside it.
             place === "above" ? { start: 0, end: 0, bottom: boxHeight - fieldsY + NOTE_GAP } : { start: space.xs, end: space.xs, top: "100%", marginTop: NOTE_GAP },
           ]}
         >
-          <Text variant="caption" tone="muted" align="center" accessibilityLabel={note}>{short && noteShort ? noteShort : note}</Text>
-          {/* The whole note and its short form laid out unseen and unheard at one width (the narrower, below), to
+          <Text variant="caption" tone="muted" align="center" accessibilityLabel={note}>{form === "limit" && noteLimit ? noteLimit : form === "figure" && noteShort ? noteShort : note}</Text>
+          {/* The whole note and its shorter forms laid out unseen and unheard at one width (the narrower, below), to
               measure each one's height (notePlace in core). */}
-          {[note, noteShort ?? note].map((text, i) => (
+          {([["whole", note], ["limit", noteLimit], ["figure", noteShort ?? note]] as const).map(([key, text]) => text === null ? null : (
             <Text
-              key={i}
+              key={key}
               variant="caption"
               align="center"
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               onLayout={(e) => {
-                noteSizes.current = { ...noteSizes.current, [i === 0 ? "whole" : "short"]: e.nativeEvent.layout.height };
+                noteSizes.current = { ...noteSizes.current, [key]: e.nativeEvent.layout.height };
                 void placeNote();
               }}
               style={{ position: "absolute", opacity: 0, top: 0, start: place === "above" ? space.sm + space.xs : space.sm, end: place === "above" ? space.sm + space.xs : space.sm }}
@@ -668,7 +694,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  * typing; text that saves nothing puts back the figure held when the field was last tapped (`onRestore` for the exact
  * stored value, `onHold` to note it), read through `current` from the live workout. The app sets the text itself only for the saved value, after + or −, and on blur.
  */
-function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, current, onRestore, onRefuse, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; current: () => number; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused, figure: number | null, held: number) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
+function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, current, onRestore, onRefuse, onMoved, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; current: () => number; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused, figure: number | null, held: number) => void; onMoved?: () => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
   // The text the field last reported, while it is being typed into (null: it shows the saved value). A ref, written
   // before anything else in the handler, so any render at any moment (the live workout's own, a parent's, a timer's)
@@ -717,6 +743,8 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
         if (!onStep) onChange(next.commit);
         // The member's own change: text that saves nothing now goes back to this.
         hold(next.commit);
+        // A note about the figure before this one would now be out of date.
+        onMoved?.();
       }}
       accessibilityRole="button"
       accessibilityLabel={(dir < 0 ? tx("screens:logger.index.byDecrease", { label, step }) : tx("screens:logger.index.byIncrease", { label, step }))}

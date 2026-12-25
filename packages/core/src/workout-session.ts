@@ -350,7 +350,7 @@ export function targetWithAim(reps: string, exerciseId: string, name: string, ai
 }
 
 /** Up next's count for an exercise: its working sets and how many are done. A warm-up is not a set here, as on the preview. */
-export function upNextCounts(e: Pick<LiveExercise, "sets">): { done: number; total: number } {
+export function upNextCounts(e: { sets: ReadonlyArray<{ done?: boolean; setType?: string }> }): { done: number; total: number } {
   // With no working sets left (every one turned into a warm-up), every set counts, so it never reads “0 sets”, 0/0.
   const working = e.sets.filter((s) => s.setType !== "warmup");
   const counted = working.length > 0 ? working : e.sets;
@@ -984,11 +984,12 @@ export function isMinutesOnly(w: { exercises: ReadonlyArray<{ exerciseId: string
 }
 
 /**
- * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): doneSets, warm-ups
- * included as before, leaving out only blocks of minutes, which are time, not sets. Strength-only reads as it did.
+ * The set count a workout under way shows (the logger's header, Train's “Workout in progress”): working sets done,
+ * counted as Up next counts them (upNextCounts: warm-ups left out, unless an exercise has only warm-ups), leaving out
+ * blocks of minutes, which are time, not sets. Display only: discarding asks doneSets, which still counts every set.
  */
-export function liveSetsDone(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean }> }> }): number {
-  return w.exercises.filter((e) => !isMinutesCardio(e.exerciseId)).reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+export function liveSetsDone(w: { exercises: ReadonlyArray<{ exerciseId: string; sets: ReadonlyArray<{ done?: boolean; setType?: string }> }> }): number {
+  return w.exercises.filter((e) => !isMinutesCardio(e.exerciseId)).reduce((n, e) => n + upNextCounts(e).done, 0);
 }
 
 /** Working sets not yet done: what "19 sets left" counts. */

@@ -1913,6 +1913,7 @@
       "refusedKeptFigure": "Kept {{figure}}.",
       "refusedSavedFigure": "Saved {{figure}}.",
       "refusedFigureThenWhy": "{{figure}} {{why}}",
+      "refusedMaxShort": "Max {{max}}.",
       "keptWeight": "{{figure}} {{unit}}",
       "keptReps_one": "{{v}} rep",
       "keptReps_other": "{{v}} reps",

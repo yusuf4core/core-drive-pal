@@ -133,6 +133,17 @@ export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: 
 }
 
 /**
+ * The note's middle form, for when the whole note has no room but more than the figure does: the figure sentence and
+ * a short limit, “Kept 32.5 kg. Max 500 kg.”, so the member sees why without the whole reason. Only for a note over
+ * the ceiling with a figure and a known ceiling; null otherwise (decimals, whole numbers and “numbers only” have none).
+ */
+export function refusedLimitText(why: Refused, field: WeightUnit | SetCount, figure: number | null, held: number | null = figure, max?: number): string | null {
+  const figureSentence = refusedFigureText(field, figure, held);
+  if (why !== "max" || figureSentence === null || max === undefined) return null;
+  return tx("screens:logger.index.refusedFigureThenWhy", { figure: figureSentence, why: tx("screens:logger.index.refusedMaxShort", { max: keptText(max, field) }) });
+}
+
+/**
  * The note's figure sentence alone (“Kept 1,000 reps.”, “Saved 132.55 kg.”): what the logger shows when the whole
  * note has no room (the largest text with the keypad up), and the sentence refusedText leads with. Null when the note
  * has no figure (it is then only the reason, already short).

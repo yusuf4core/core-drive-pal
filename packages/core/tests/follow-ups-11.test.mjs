@@ -230,19 +230,24 @@ describe("a block of minutes is never a set on its buttons either", () => {
     expect(tickLabel(walk(2), 1, true)).toBe("Round 2 done, Brisk walk");
     for (const s of [startLabel(walk(1), 0), tickLabel(walk(2), 0, false), startButtonLabel("walk-minutes")]) expect(s).not.toMatch(/\bset\b/i);
   });
-  it("counts a workout under way as main did, less blocks of minutes", () => {
-    // Strength only: a warm-up and a working set read “2 sets”, exactly as on main.
+  it("counts a workout under way as Up next does (working sets), less blocks of minutes", () => {
+    // Logger follow-ups 3: the header counted warm-ups while Up next did not (“1 set” beside 0/3). A warm-up and a
+    // working set done now read “1 set”, as Up next's 1/2; doneSets, which discarding asks, still counts both.
     const strength = { exercises: [{ exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }, { done: false, setType: "working" }] }] };
-    expect(liveSetsDone(strength)).toBe(2);
-    expect(liveSetsDone(strength)).toBe(doneSets(strength));
+    expect(liveSetsDone(strength)).toBe(1);
+    expect(doneSets(strength)).toBe(2);
     // Bench press and a walk: the walk is not a set.
     const live = { exercises: [{ exerciseId: "walk-minutes", sets: [{ done: true, setType: "working" }] }, ...strength.exercises] };
-    expect(liveSetsDone(live)).toBe(2);
+    expect(liveSetsDone(live)).toBe(1);
     expect(doneSets(live)).toBe(3);
-    // Every non-minutes exercise counts as main did.
+    // Only a warm-up done: 0, as Up next's 0 of its working sets.
+    expect(liveSetsDone({ exercises: [{ exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }, { done: false, setType: "working" }] }] })).toBe(0);
+    // An exercise with only warm-ups counts them, as Up next does.
+    expect(liveSetsDone({ exercises: [{ exerciseId: "bench-press", sets: [{ done: true, setType: "warmup" }] }] })).toBe(1);
+    // Every non-minutes exercise counts its working sets.
     for (const ex of EXERCISES.filter((e) => !isMinutesCardio(e.id))) {
       const w = { exercises: [{ exerciseId: ex.id, sets: [{ done: true, setType: "warmup" }, { done: true, setType: "working" }] }] };
-      expect(liveSetsDone(w)).toBe(doneSets(w));
+      expect(liveSetsDone(w)).toBe(1);
     }
   });
   it("leaves strength exactly as it was", () => {

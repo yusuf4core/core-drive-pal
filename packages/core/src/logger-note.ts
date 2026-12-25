@@ -4,8 +4,9 @@
 // fields being typed in and off the buttons:
 // - "above": over the set's label line and the exercise heading, its bottom just above the fields;
 // - "below": under Start set and the tick (or the clock and Done), over the top of the set list.
-// When the whole note fits in neither (the largest text with the keypad up), it shows its first sentence alone, the
-// one with the figure (“Kept 1,000 reps.”: refusedFigureText in core). A screen reader always hears the whole note.
+// When the whole note fits in neither (the largest text with the keypad up), it shows less: over the ceiling, the
+// figure and a short limit (“Kept 32.5 kg. Max 500 kg.”: refusedLimitText); else, or when that does not fit either,
+// the figure sentence alone (“Kept 1,000 reps.”: refusedFigureText). A screen reader always hears the whole note.
 //
 // What can be seen (noteArea): from the bottom of whatever is pinned over the top of the scrolling area (the logger's
 // Focus view and List view row, the music panel) to the top of whatever covers its bottom: the keyboard with, from
@@ -43,15 +44,22 @@ export function noteArea(o: {
 }
 
 /**
- * Where the note goes and whether it shows its short form. In order: the whole note above if it shows whole there;
- * else the whole note below if it shows whole there; else the short form above if it shows whole there; else the short
- * form below if it shows whole there; else the short form wherever more of it shows (above on a tie, as it covers no
- * set row).
+ * What the note shows: the whole note; the middle form, the figure and a short limit (“Kept 32.5 kg. Max 500 kg.”:
+ * refusedLimitText, only for a note over the ceiling); or the figure alone (“Kept 32.5 kg.”: refusedFigureText).
+ */
+export type NoteForm = "whole" | "limit" | "figure";
+
+/**
+ * Where the note goes and how much of it shows, the most that shows whole. In order: the whole note above, else below;
+ * the middle form (when the note has one) above, else below; the figure alone above, else below; else the figure alone
+ * wherever more of it shows (above on a tie, as it covers no set row).
  */
 export function notePlace(o: {
   /** The whole note's height, at the member's text size. */
   height: number;
-  /** The short form's height (the figure sentence alone); the whole note's when it has no short form. */
+  /** The middle form's height, or null when the note has none (any reason but the ceiling). */
+  limitHeight?: number | null;
+  /** The figure sentence's height; the whole note's when it has no figure. */
   shortHeight: number;
   /** The top of the fields row. */
   fieldsTop: number;
@@ -59,13 +67,15 @@ export function notePlace(o: {
   buttonsBottom: number;
   /** What can be seen (noteArea). */
   area: NoteArea;
-}): { place: NotePlace; short: boolean } {
+}): { place: NotePlace; form: NoteForm } {
   const roomAbove = o.fieldsTop - NOTE_GAP - o.area.top;
   const roomBelow = o.area.bottom - (o.buttonsBottom + NOTE_GAP);
-  if (roomAbove >= o.height) return { place: "above", short: false };
-  if (roomBelow >= o.height) return { place: "below", short: false };
-  if (roomAbove >= o.shortHeight) return { place: "above", short: true };
-  if (roomBelow >= o.shortHeight) return { place: "below", short: true };
+  const tries: [NoteForm, number | null | undefined][] = [["whole", o.height], ["limit", o.limitHeight], ["figure", o.shortHeight]];
+  for (const [form, height] of tries) {
+    if (height === null || height === undefined) continue;
+    if (roomAbove >= height) return { place: "above", form };
+    if (roomBelow >= height) return { place: "below", form };
+  }
   const shown = (room: number) => Math.max(0, Math.min(room, o.shortHeight));
-  return { place: shown(roomAbove) >= shown(roomBelow) ? "above" : "below", short: true };
+  return { place: shown(roomAbove) >= shown(roomBelow) ? "above" : "below", form: "figure" };
 }
