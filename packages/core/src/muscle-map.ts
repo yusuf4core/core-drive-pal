@@ -586,6 +586,19 @@ export function liftChipSwap(memory: LiftChipMemory, lift: StandardLift, row: Kn
 }
 
 /**
+ * The line under a lift whose other exercise chips hold numbers typed while the form is open (liftChipSwap keeps them
+ * aside), so the member knows before Save that only the selected exercise is saved and where the other numbers are.
+ * Null when no other chip of the lift holds a weight or reps. `row` is the lift's row as shown (its chip selected).
+ */
+export function liftNumbersAsideLine(memory: LiftChipMemory, lift: StandardLift, row: KnownLiftForm[StandardLift]): string | null {
+  const swaps = (LIFT_SWAPS as Partial<Record<StandardLift, readonly LiftSwap[]>>)[lift] ?? [];
+  const selected = row?.exerciseId ?? swaps[0]?.exerciseId;
+  const aside = swaps.filter((s) => s.exerciseId !== selected && (memory[`${lift}:${s.exerciseId}`]?.weight.trim() || memory[`${lift}:${s.exerciseId}`]?.reps.trim()));
+  if (!aside.length) return null;
+  return tx("train:muscleMap.onlySelectedIsSaved", { count: aside.length, exercise: aside[0]!.label });
+}
+
+/**
  * Whether the best lifts form has anything to save: a weight or reps typed on a selected chip. Numbers typed on a chip
  * that is not selected are not sent (liftChipSwap keeps them aside), so with every selected row empty Save would send
  * nothing, and it stays off rather than saying the map was updated.

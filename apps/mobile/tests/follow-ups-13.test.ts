@@ -46,7 +46,7 @@ describe("follow-ups 13", () => {
       "saveOrSay(addFood.mutateAsync, { uid, entries, ownFoods }, say(",
       "saveOrSay(updateFood.mutateAsync, { uid, entry }, say(",
       "saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(",
-      "saveOrSay(addWaterM.mutateAsync, { uid, row }, say(",
+      "saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true }, say(",
       "saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(",
     ])
       expect(actions).toContain(call);

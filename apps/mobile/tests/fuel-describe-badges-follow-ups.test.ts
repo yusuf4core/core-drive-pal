@@ -26,11 +26,13 @@ describe("1 and 2. water messages keep clear of what was tapped", () => {
     expect(read("components/fuel/FuelDayLayout.tsx")).toContain("<View ref={waterTotal} style={{ gap: space.md }}>");
   });
 
-  test("Custom carries Glass and Bottle's edges, and the water sheet's toast keeps clear of them", () => {
-    expect(read("app/(tabs)/fuel/index.tsx")).toContain('router.push({ pathname: "/log/water", params: clearOfParams(edgesInWindow(waterRow.current)) })');
-    expect(read("components/fuel/FuelDayLayout.tsx")).toContain("on.customWater(edgesInWindow(waterRow.current))");
+  // Since the fuel, badges and forms follow-ups round 2, Custom carries the same clearOf as Glass and Bottle (the
+  // buttons, the entries and the total): tests/fuel-badges-forms-follow-ups.test.ts.
+  test("Custom carries what the Added message keeps clear of, and the water sheet's toast keeps clear of it", () => {
+    expect(read("app/(tabs)/fuel/index.tsx")).toContain('router.push({ pathname: "/log/water", params: waterSheetParams(clearOfAdded()) })');
+    expect(read("components/fuel/FuelDayLayout.tsx")).toContain("on.customWater(clearOfAdded())");
     const water = read("app/log/water.tsx");
-    expect(water).toContain("return clearOfFromParams(params.clearTop, params.clearBottom);");
+    expect(water).toContain("return waterSheetClearOf(params);");
     expect(water).toContain("actions.addWater(amount, undefined, clearOf);");
     expect(water).toContain("actions.addWater(amount, to, clearOf);");
     // + Log's own Custom passes nothing: its toast stays where it was.
