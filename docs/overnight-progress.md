@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `82f83e8`** (the owner’s list update at 20:13 UTC; #225 at 20:00 UTC; #227 at 19:44 UTC; the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `5d44c47`** (#229 at 21:12 UTC; the owner’s list update at 20:13 UTC; #225 at 20:00 UTC; #227 at 19:44 UTC; the owner’s list update at 18:31 UTC; #219 at 17:58 UTC; the owner’s list update at 17:37 UTC; #223 at 17:27 UTC; #221 at 16:46 UTC; the owner’s list update at 14:34 UTC; #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 20:54 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 21:13 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,31 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 21:13 UTC: #229 MERGED (main is `5d44c47`): the sixth small batch.** JavaScript only, no deploy. Undo brings a
+  removed water entry back with its own time (the add in the api package takes an optional logged time, sent only
+  by Undo; nothing competitive reads it); the “Added” message after Glass, Bottle or a Custom amount lands in one
+  place, clear of the chips, the water buttons and the total, on the first glass of the day too; best lifts says
+  “Only the selected exercise is saved. …” when another exercise of the same lift holds numbers, and fine-tune’s
+  “Save and rebuild” is off with nothing typed; badge spoken labels read once and clearly; the badge celebration
+  uses the member’s weight unit; the first tap on a best-lifts chip with the keyboard up selects it.
+  - Gates: CI pass; code review PASS (8075802449) and confirmation PASS at `5ebcb2a` (8076182102); UX review CHANGES
+    NEEDED (8075836975: Custom’s message still on the chips), confirmation PASS (8076182094); **first-time member
+    run PASS on iPhone and Android (8076467941)**: every tap acted once; the three ways of adding land in the same
+    place; Undo kept the time on both platforms and through a relaunch. Brought up to date with main, CI green,
+    merged by the lead at 21:12 UTC. About 5 cloud minutes; cloud minutes on 25 December: about 244. Not tested:
+    Android with 3-button navigation.
+  - From the run, for the list (there before): fl oz totals drift by 1 to 2 when adding (70 + 8 showed 79); “Two weeks
+    strong: not earned yet” beside a 28-day streak on a seeded member. From this PR, cosmetic: the Added message
+    briefly covers the “Tap a water entry to remove it.” hint.
+  - After the merge: #205 (`19aa94a`), #206 (`acb1925`) and #200 (`17f9a5a`) brought up to date (#205’s
+    native files identical to `b062d76`). The full check of `5d44c47` is running.
+  - **The integrity work (details kept out of this repository):** the fix is built on a local branch that is not on
+    GitHub, as two separate commits (a database migration; a forward-only scoring version), with every test and the
+    seven local back end suites passing and the audit’s probes closed. A second agent is reviewing it locally. It
+    waits for the owner: both parts are his by the standing rules, and so is whether to publish it as a public PR.
+    The builder’s notes and the review are in git-ignored files in the lead’s worktree.
+  - Fifteen fix PRs merged by the lead on 25 December (#209, #210, #211, #212, #214, #215, #217, #218, #219, #220,
+    #221, #223, #225, #227, #229) and the owner’s list seven times. Open and waiting for the owner: #205, #206, #200.
 - **25 Dec 20:54 UTC: #229 has passed code and UX review and is in its first-time run.** Main `82f83e8` green; #205, #206
   and #200 up to date and green.
   - **#229, round 2 (`5ebcb2a`, code in `a5fa754`):** Glass, Bottle and Custom go through one placement rule (clear of
