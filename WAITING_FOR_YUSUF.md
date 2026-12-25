@@ -299,8 +299,8 @@ Times and main heads from GitHub.
   (“split”, “Upper / lower”, “Hybrid”, “small surplus”), and a 17 year old who chose home dumbbells was still asked
   for barbell lifts.
 - **Small fixes being built now:** describe a meal and food search; logger follow-ups.
-- **Design questions from the run** (a Goal row, the + Log sheet’s about 15 choices, the summary’s buttons) come in the
-  next update.
+- **Design questions from the run** (a Goal row, the + Log sheet’s about 15 choices, the summary’s buttons) come in
+  the next update.
 
 ### Corrections to what this file said
 
