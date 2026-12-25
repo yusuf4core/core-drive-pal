@@ -24,6 +24,7 @@ import { EmptyState } from "@/ui/EmptyState";
 import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
 import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
+import { clearOfRows } from "@4core/core/display";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -64,8 +65,10 @@ export type FuelDayLayoutProps<W extends DayWater> = {
     remove: (e: LogEntry) => void;
     /** `clearOf`: the Glass and Bottle row's window edges, which the toast keeps clear of. */
     addWater: (ml: number, clearOf?: { top: number; bottom: number }) => void;
-    customWater: () => void;
-    removeWater: (w: W) => void;
+    /** `clearOf`: the Glass and Bottle row, for the toast after the water sheet closes. */
+    customWater: (clearOf?: { top: number; bottom: number }) => void;
+    /** `clearOf`: the water entries and Glass and Bottle, which the Removed message keeps clear of. */
+    removeWater: (w: W, clearOf?: { top: number; bottom: number }) => void;
     /** A tap on a row or glass on a day that can only be looked at: says why nothing happens. */
     readOnlyTap: (line: string) => void;
     retry: () => void;
@@ -100,6 +103,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
+  const waterChips = useRef<ComponentRef<typeof View> | null>(null);
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -220,7 +224,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
               <View ref={waterRow} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                 <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250, edgesInWindow(waterRow.current))} />
                 <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500, edgesInWindow(waterRow.current))} />
-                <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={on.customWater} />
+                <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => on.customWater(edgesInWindow(waterRow.current))} />
               </View>
             ) : null}
             {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
@@ -241,7 +245,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             {water.length ? (
               <View style={{ gap: space.sm }}>
                 {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text> : null}
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                <View ref={waterChips} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {
                     const time = new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
                     const label = glassLater(w) ? fmt.water(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time });
@@ -249,7 +253,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <Chip key={w.id} label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w)} />
+                      <Chip key={w.id} label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, clearOfRows(edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)))} />
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>

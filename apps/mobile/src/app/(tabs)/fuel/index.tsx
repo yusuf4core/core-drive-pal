@@ -21,6 +21,7 @@ import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast, edgesInWindow } from "@/ui";
+import { clearOfParams, clearOfRows } from "@4core/core/display";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -63,6 +64,9 @@ function ClassicFuelScreen() {
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
   const addWater = (ml: number) => actions.addWater(ml, undefined, edgesInWindow(waterRow.current));
+  // The water entries: the Removed message goes above them and Glass and Bottle, so the next tap removes, never undoes.
+  const waterChips = useRef<ComponentRef<typeof View> | null>(null);
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, clearOfRows(edgesInWindow(waterRow.current), edgesInWindow(waterChips.current)));
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -195,7 +199,7 @@ function ClassicFuelScreen() {
           {/* A glass and a bottle, said on the button, so the amounts read the same in ml and fl oz. */}
           <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => addWater(250)} />
           <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => addWater(500)} />
-          <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push("/log/water")} />
+          <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push({ pathname: "/log/water", params: clearOfParams(edgesInWindow(waterRow.current)) })} />
         </View>
         {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
         {drinks.length ? (
@@ -214,9 +218,9 @@ function ClassicFuelScreen() {
         {(water.data ?? []).length ? (
           <View style={{ gap: space.sm }}>
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            <View ref={waterChips} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => actions.removeWater(w)} />
+                <Chip key={w.id} label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => removeWater(w)} />
               ))}
             </View>
           </View>

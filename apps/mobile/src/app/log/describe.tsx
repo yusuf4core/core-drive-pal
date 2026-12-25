@@ -2,7 +2,7 @@
 // server matches every food to our database, so calories and macros come from the database, never the model. Each
 // item shows how sure the match is. Foods go on to the confirm sheet to check portions before saving; anything not
 // found goes to search. A photo is shrunk, sent once and never stored.
-import { describedStrengthEntry, describeRefusalText, describeSearchStep, describedSearchParams, describeSubtitle, confidenceLabel, draftFromMatch, openedFrom, readDescribeReply, type Confidence, type DescribeSupport, type FoodMatch } from "@4core/core/ai-logging";
+import { describeAsksBeforeLeaving, describedStrengthEntry, describeRefusalText, describeSearchStep, describedSearchParams, describeSubtitle, confidenceLabel, draftFromMatch, openedFrom, readDescribeReply, type Confidence, type DescribeSupport, type FoodMatch } from "@4core/core/ai-logging";
 import { activityEntry, activityKcal } from "@4core/core/activities";
 import { DESCRIBE_MAX } from "@4core/core/coach";
 import { localDateKey } from "@4core/core/data";
@@ -17,11 +17,12 @@ import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { stackBesideFigure } from "@4core/core/display";
+import { router, useIsFocused, useLocalSearchParams, useNavigation, usePreventRemove } from "expo-router";
 import { CommonActions } from "expo-router/react-navigation";
 import { Camera, ImageIcon, Mic, Square, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Alert, Pressable, useWindowDimensions, View } from "react-native";
 import { SupportReply } from "@/components/coach/SupportReply";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useDescribe, usePhotoLog } from "@/data/coach";
@@ -122,7 +123,8 @@ export default function DescribeSheet() {
   const again = () => { setFoods(null); setWorkout(null); setNote(null); setSupport(null); };
   const busy = describe.isPending || photo.isPending;
   const title = kind === "workout" ? t("coach:describe.workoutSheetTitle") : kind === "photo" ? t("coach:photo.title") : t("coach:describe.mealTitle");
-  const subtitle = describeSubtitle(kind, left);
+  // While a support reply shows, no line about logging a meal (the member's words stay in the box).
+  const subtitle = describeSubtitle(kind, left, support !== null);
 
   if (foods) return <FoodResults title={title} subtitle={subtitle} items={foods} meal={meal} source={kind === "photo" ? "photo" : "describe"} note={note} from={from} onAgain={again} />;
   if (workout) return <WorkoutResults title={title} subtitle={subtitle} items={workout} note={note} onAgain={again} />;
@@ -181,11 +183,24 @@ function ConfidencePill({ level }: { level: Confidence }) {
 function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain }: { title: string; subtitle: string; items: FoodMatch[]; meal: MealType; source: "describe" | "photo"; note: string | null; from: "describe" | "search" | null; onAgain: () => void }) {
   const c = useColours();
   const fmt = useFormat();
+  const navigation = useNavigation();
   const found = useMemo(() => items.flatMap((m) => {
     const d = draftFromMatch(m, source);
     return d ? [{ match: m, draft: d }] : [];
   }), [items, source]);
   const missing = items.filter((m) => !m.food);
+  // At accessibility text sizes the match chip goes under the line, so “You said …” keeps the full width.
+  const stacked = stackBesideFigure(useWindowDimensions().fontScale);
+  // A use is spent on these foods: leaving with none logged (Close, Back, a swipe) asks once first. Logging happens on
+  // the confirm sheet above, which closes every sheet as it saves, so it never asks then (describeAsksBeforeLeaving).
+  const onTop = useIsFocused();
+  const [leaving, setLeaving] = useState(false);
+  usePreventRemove(!leaving && describeAsksBeforeLeaving({ found: found.length, onTop }), ({ repeat }) => {
+    Alert.alert(t("fuel:describeLeave.title"), undefined, [
+      { text: t("fuel:describeLeave.stay"), style: "cancel" },
+      { text: t("fuel:describeLeave.leave"), style: "destructive", onPress: () => { setLeaving(true); repeat(); } },
+    ], { cancelable: true });
+  });
   const check = () => openConfirm({
     drafts: found.map((f) => f.draft),
     meal,
@@ -194,7 +209,6 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
   });
   // One of each sheet: opened from food search, Search goes back to it; otherwise it opens search, marked as from here,
   // so that search never offers Describe a meal again (describeFromSearch).
-  const navigation = useNavigation();
   const search = (said: string) => {
     if (describeSearchStep(from) !== "back") return router.push({ pathname: "/log/food", params: { meal, q: said, from: "describe" } });
     // Mark the search below as described first, searching for this food, not the whole meal: it then offers Quick add
@@ -215,11 +229,11 @@ function FoodResults({ title, subtitle, items, meal, source, note, from, onAgain
       {found.length ? <SectionLabel>{t("coach:describe.found")}</SectionLabel> : null}
       {found.length ? <Text variant="caption" tone="muted">{t("coach:describe.foundHint")}</Text> : null}
       {found.map(({ match, draft }) => (
-        <View key={draft.key} style={{ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
+        <View key={draft.key} style={{ flexDirection: stacked ? "column" : "row", alignItems: stacked ? "flex-start" : "center", gap: stacked ? space.sm : space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2 }}>
+          <View style={{ flex: stacked ? undefined : 1, alignSelf: stacked ? "stretch" : "auto", minWidth: 0 }}>
             <Text variant="bodyStrong" numberOfLines={2}>{draft.name}</Text>
             <Text variant="caption" tone="muted">{portionLabel(draft)}{draft.unit === "serving" && draft.amount !== 1 ? ` × ${draft.amount}` : ""} · {fmt.energy(draftNutrients(draft).kcal)}</Text>
-            <Text variant="caption" tone="muted" numberOfLines={1}>{t("coach:describe.said", { said: match.said })}</Text>
+            <Text variant="caption" tone="muted" numberOfLines={stacked ? undefined : 1}>{t("coach:describe.said", { said: match.said })}</Text>
           </View>
           <ConfidencePill level={match.confidence} />
         </View>

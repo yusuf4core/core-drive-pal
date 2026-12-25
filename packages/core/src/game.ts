@@ -106,7 +106,13 @@ export type BadgeDef = {
   id: string;
   name: string;
   family: BadgeFamily;
+  /** How to earn it: an instruction, for a locked badge. */
   how: string;
+  /**
+   * What the member did, for an earned one (“You added your first friend”), on the celebration and the earned row.
+   * Only the badges a first-week member can earn have one; the rest show `how` (badgeDoneLine in badge-list.ts).
+   */
+  done?: string;
 };
 
 export type DailyQuest = {
@@ -255,13 +261,13 @@ export const STREAK_MILESTONES: Array<{
 export const BADGES: BadgeDef[] = [
   { id: "group-leader", get name() { return tx("game:game.groupLeader"); }, family: "Social", get how() { return tx("game:game.earnTheMostGroupXp"); } },
   // Consistency
-  { id: "consistency-7", get name() { return tx("game:game.firstWeek"); }, family: "Consistency", get how() { return tx("game:game.reachA7DayStreak"); } },
+  { id: "consistency-7", get name() { return tx("game:game.firstWeek"); }, family: "Consistency", get how() { return tx("game:game.reachA7DayStreak"); }, get done() { return tx("game:game.reachA7DayStreakDone"); } },
   { id: "consistency-14", get name() { return tx("game:game.twoWeeksStrong"); }, family: "Consistency", get how() { return tx("game:game.reachA14DayStreak"); } },
   { id: "consistency-30", get name() { return tx("game:game.monthLocked"); }, family: "Consistency", get how() { return tx("game:game.reachA30DayStreak"); } },
   { id: "consistency-100", get name() { return tx("game:game.n100Club"); }, family: "Consistency", get how() { return tx("game:game.reachA100DayStreak"); } },
   { id: "consistency-365", get name() { return tx("game:game.yearOf4core"); }, family: "Consistency", get how() { return tx("game:game.reachA365DayStreak"); } },
   // Strength
-  { id: "strength-first", get name() { return tx("game:game.firstSession"); }, family: "Strength", get how() { return tx("game:game.finishYourFirstLoggedWorkout"); } },
+  { id: "strength-first", get name() { return tx("game:game.firstSession"); }, family: "Strength", get how() { return tx("game:game.finishYourFirstLoggedWorkout"); }, get done() { return tx("game:game.finishYourFirstLoggedWorkoutDone"); } },
   { id: "strength-10", get name() { return tx("game:game.tenInTheBank"); }, family: "Strength", get how() { return tx("game:game.finish10Workouts"); } },
   { id: "strength-pr", get name() { return tx("game:game.newCeiling"); }, family: "Strength", get how() { return tx("game:game.set3PersonalRecords"); } },
   { id: "strength-volume", get name() { return tx("game:game.heavyHitter"); }, family: "Strength", get how() { return tx("game:game.lift25000KgTotal"); } },
@@ -269,7 +275,7 @@ export const BADGES: BadgeDef[] = [
   { id: "muscle-advanced", get name() { return tx("game:game.wellBuilt"); }, family: "Strength", get how() { return tx("game:game.reachAdvancedOnAnyMuscle"); } },
   { id: "muscle-elite", get name() { return tx("game:game.elite"); }, family: "Strength", get how() { return tx("game:game.reachEliteOnAnyMuscle"); } },
   // Fuel
-  { id: "fuel-protein-3", get name() { return tx("game:game.proteinRhythm"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget3"); } },
+  { id: "fuel-protein-3", get name() { return tx("game:game.proteinRhythm"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget3"); }, get done() { return tx("game:game.hitYourProteinTarget3Done"); } },
   { id: "fuel-protein-7", get name() { return tx("game:game.proteinWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourProteinTarget7"); } },
   { id: "fuel-water-7", get name() { return tx("game:game.hydratedWeek"); }, family: "Fuel", get how() { return tx("game:game.hitYourWaterTarget7"); } },
   { id: "fuel-perfect", get name() { return tx("game:game.all4Closed"); }, family: "Fuel", get how() { return tx("game:game.closeAll4CoresIn"); } },
@@ -279,14 +285,15 @@ export const BADGES: BadgeDef[] = [
   { id: "explorer-all-prog", get name() { return tx("game:game.fullLibrary"); }, family: "Explorer", get how() { return tx("game:game.tryEveryTrainingProgramme"); } },
   { id: "explorer-coach", get name() { return tx("game:game.coached"); }, family: "Explorer", get how() { return tx("game:game.actOn3CoachSuggestions"); } },
   // Social
-  { id: "social-friend", get name() { return tx("game:game.firstFriend"); }, family: "Social", get how() { return tx("game:game.addYourFirstFriend"); } },
+  { id: "social-friend", get name() { return tx("game:game.firstFriend"); }, family: "Social", get how() { return tx("game:game.addYourFirstFriend"); }, get done() { return tx("game:game.addYourFirstFriendDone"); } },
   { id: "social-challenge", get name() { return tx("game:game.challengeWinner"); }, family: "Social", get how() { return tx("game:game.finishAWeeklyChallenge"); } },
-  // Given out by the Monday league reset, in the database. The same four are in its migration.
+  // Given out by the Monday league reset, in the database. The same four are in its migration. Gold and Diamond come
+  // only with a move up into that league at a week's close (close_league), never for being placed in it.
   { id: "league-winner", get name() { return tx("game:game.leagueWinner"); }, family: "Social", get how() { return tx("game:game.finishFirstInYourWeekly"); } },
   { id: "league-promoted", get name() { return tx("game:game.movingUp"); }, family: "Social", get how() { return tx("game:game.getPromotedToAHigher"); } },
-  { id: "league-gold", get name() { return tx("game:game.goldLeague"); }, family: "Social", get how() { return tx("game:game.reachTheGoldLeague"); } },
-  { id: "league-diamond", get name() { return tx("game:game.diamondLeague"); }, family: "Social", get how() { return tx("game:game.reachTheDiamondLeague"); } },
-  { id: "social-crew", get name() { return tx("game:game.groupStreak"); }, family: "Social", get how() { return tx("game:game.reachGoldLeagueOrHigher"); } },
+  { id: "league-gold", get name() { return tx("game:game.goldLeague"); }, family: "Social", get how() { return tx("game:game.moveUpToGoldLeague"); } },
+  { id: "league-diamond", get name() { return tx("game:game.diamondLeague"); }, family: "Social", get how() { return tx("game:game.moveUpToDiamondLeague"); } },
+  { id: "social-crew", get name() { return tx("game:game.groupStreak"); }, family: "Social", get how() { return tx("game:game.keepAGroupStreak"); } },
 ];
 
 export function dateKeyFrom(nowMs: number, dayOffset = 0, timeZone?: string): string {

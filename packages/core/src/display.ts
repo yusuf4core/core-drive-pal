@@ -280,6 +280,34 @@ export function toastBottomClearOf(p: { containerBottom: number; bottom: number;
   return h - above - toastHeight < (p.topLimit ?? 0) ? bottom : above;
 }
 
+type Edges = { top: number; bottom: number };
+
+/**
+ * One `clearOf` for several rows of buttons, such as Fuel's Glass and Bottle and the water entries under them: from
+ * the highest top to the lowest bottom, so a toast placed clear of it covers none of them. Rows not measured are left
+ * out; with none measured, undefined (the toast shows in its usual place).
+ */
+export function clearOfRows(...rows: Array<Edges | null | undefined>): Edges | undefined {
+  const measured = rows.filter((r): r is Edges => !!r && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.bottom > r.top);
+  if (!measured.length) return undefined;
+  return { top: Math.min(...measured.map((r) => r.top)), bottom: Math.max(...measured.map((r) => r.bottom)) };
+}
+
+/**
+ * A `clearOf` carried to a sheet as two route values (Fuel's Custom opens the water sheet, whose toast shows once it
+ * closes, over Fuel's Glass and Bottle). Anything that is not two numbers, top above bottom, is no `clearOf`.
+ */
+export function clearOfFromParams(top: unknown, bottom: unknown): Edges | undefined {
+  const t = typeof top === "string" && top.trim() !== "" ? Number(top) : NaN;
+  const b = typeof bottom === "string" && bottom.trim() !== "" ? Number(bottom) : NaN;
+  return Number.isFinite(t) && Number.isFinite(b) && b > t ? { top: t, bottom: b } : undefined;
+}
+
+/** The route values for clearOfFromParams, or none when there is nothing to keep clear of. */
+export function clearOfParams(edges: Edges | null | undefined): { clearTop: string; clearBottom: string } | Record<string, never> {
+  return edges && edges.bottom > edges.top ? { clearTop: String(Math.round(edges.top)), clearBottom: String(Math.round(edges.bottom)) } : {};
+}
+
 // ---------------------------------------------------------------- Macro boxes
 
 /** How many macro boxes (calories, protein, carbs, fat) share a row at this text size: 4, then 2, then 1. */
