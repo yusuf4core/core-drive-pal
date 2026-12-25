@@ -23,6 +23,8 @@
   "units": {
     "mph": "{{num}} mph",
     "kmH": "{{num}} km/h",
+    "kg": "{{num}} kg",
+    "lb": "{{num}} lb",
     "cm": "{{cm}} cm",
     "ftIn": "{{ft}} ft {{in}} in",
     "flOz": "{{num}} fl oz",

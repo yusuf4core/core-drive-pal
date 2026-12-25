@@ -83,6 +83,31 @@ export const weightToKg = (value: number, unit: WeightUnit) => (unit === "lb" ? 
 export const formatWeight = (kg: number, unit: WeightUnit, dp = 1) => `${num(unit === "lb" ? kgToLb(kg) : kg, dp)} ${unit}`;
 /** Total weight moved, for summaries: whole numbers. */
 export const formatTonnage = (kg: number, unit: WeightUnit) => formatWeight(kg, unit, 0);
+/** A kg figure in the member's unit, not rounded. Kilos come back untouched. */
+export const inWeightUnit = (kg: number, unit: WeightUnit) => (unit === "lb" ? kgToLb(kg) : kg);
+/**
+ * A number that is already rounded, with the member's weight unit, from the language file ("82.5 kg", "181.9 lb"). The
+ * one place a sentence gets its weight unit: sentences take the whole figure as a {{weight}} slot.
+ */
+export const weightWithUnit = (value: number | string, unit: WeightUnit) => t(unit === "lb" ? "common:units.lb" : "common:units.kg", { num: value });
+/** An estimated one-rep max as shown: whole kilos or whole pounds. */
+export const e1rmValue = (kg: number, unit: WeightUnit) => Math.round(inWeightUnit(kg, unit));
+/** A round example lift for placeholders: 60 kg, or 135 lb (a 45 lb bar and a 45 lb plate each side). */
+export const exampleLift = (unit: WeightUnit) => weightWithUnit(unit === "lb" ? 135 : 60, unit);
+/** "102 kg", "225 lb". */
+export const formatE1rm = (kg: number, unit: WeightUnit) => weightWithUnit(e1rmValue(kg, unit), unit);
+/**
+ * The weights a field accepts, as the member reads them. Kilos as they are; pounds rounded inwards, so every figure
+ * shown is accepted (30 kg is 66.1 lb: 66 would be refused, so it reads 67). The check itself stays in kg.
+ */
+export function weightRangeInUnit(loKg: number, hiKg: number, unit: WeightUnit): [number, number] {
+  return unit === "lb" ? [Math.ceil(kgToLb(loKg) - 1e-9), Math.floor(kgToLb(hiKg) + 1e-9)] : [loKg, hiKg];
+}
+/** The same range as words: "30 kg" and "300 kg", or "67 lb" and "661 lb". */
+export function formatWeightRange(loKg: number, hiKg: number, unit: WeightUnit): [string, string] {
+  const [lo, hi] = weightRangeInUnit(loKg, hiKg, unit);
+  return [weightWithUnit(num(lo, 1), unit), weightWithUnit(num(hi, 1), unit)];
+}
 
 // Distance.
 export const kmToMi = (km: number) => km / KM_PER_MI;

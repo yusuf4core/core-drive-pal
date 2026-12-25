@@ -5,6 +5,7 @@ import { bestLifts, type MapSet } from "./muscle-map.ts";
 import { showsOneRepMax } from "./exercise-library.ts";
 import type { Sex } from "./goals.ts";
 import type { StandardLift } from "./strength-standards.ts";
+import { e1rmValue, inWeightUnit, weightWithUnit, type WeightUnit } from "./units.ts";
 
 export const POSES = ["front", "side", "back"] as const;
 export type Pose = (typeof POSES)[number];
@@ -54,22 +55,35 @@ const COMPARE_LIFTS: StandardLift[] = ["squat", "bench", "deadlift"];
 
 export type CompareRow = { label: string; before: string; after: string; change: string; line: string };
 
-/** One line for a row: both values, or the one there is and which side has none. */
-function compareLine(before: number | null, after: number | null): string {
-  if (before !== null && after !== null) return t("train:progressPhotos.to", { kg: kg(before), kg2: kg(after) });
-  if (after !== null) return t("train:progressPhotos.noEarlierEntry", { kg: kg(after) });
-  return before !== null ? t("train:progressPhotos.noLaterEntry", { kg: kg(before) }) : t("train:progressPhotos.notLogged");
+/** Bodyweight as shown: to 0.1 in either unit. */
+const tenth = (unit: WeightUnit) => (n: number) => Math.round(inWeightUnit(n, unit) * 10) / 10;
+
+/**
+ * The words for one row, in the member's weight unit, from the figure as shown (`shown`: bodyweight to 0.1, an
+ * estimated max in whole kilos or pounds, as the muscle and Advanced lines show it). In pounds the change is the
+ * difference of the two figures shown, so it always adds up. Kilos read exactly as before. Display only: the rows come
+ * from the stored kg.
+ */
+function compareWords(unit: WeightUnit, shown: (kg: number) => number) {
+  const kg = (n: number) => weightWithUnit(shown(n), unit);
+  /** One line for a row: both values, or the one there is and which side has none. */
+  const line = (before: number | null, after: number | null): string => {
+    if (before !== null && after !== null) return t("train:progressPhotos.to", { kg: kg(before), kg2: kg(after) });
+    if (after !== null) return t("train:progressPhotos.noEarlierEntry", { kg: kg(after) });
+    return before !== null ? t("train:progressPhotos.noLaterEntry", { kg: kg(before) }) : t("train:progressPhotos.notLogged");
+  };
+  const change = (a: number | null, b: number | null) => {
+    if (a === null || b === null) return "";
+    const d = Math.round((unit === "kg" ? b - a : shown(b) - shown(a)) * 10) / 10;
+    return d === 0 ? t("train:progressPhotos.noChange") : t("train:progressPhotos.signedWeight", { sign: d > 0 ? "+" : "−", weight: weightWithUnit(Math.abs(d), unit) });
+  };
+  return { kg, line, change };
 }
 
-const kg = (n: number) => t("train:progressPhotos.kg", { value: Math.round(n * 10) / 10 });
-const change = (a: number | null, b: number | null) => {
-  if (a === null || b === null) return "";
-  const d = Math.round((b - a) * 10) / 10;
-  return d === 0 ? t("train:progressPhotos.noChange") : t("train:progressPhotos.kg2", { value: d > 0 ? "+" : "−", d: Math.abs(d) });
-};
-
 /** Numbers under a comparison: bodyweight, then estimated 1RM for squat, bench and deadlift as of each date. */
-export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], who: { sex: Sex; age: number; bodyweightKg: number }): CompareRow[] {
+export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], who: { sex: Sex; age: number; bodyweightKg: number }, unit: WeightUnit = "kg"): CompareRow[] {
+  const { kg, line: compareLine, change } = compareWords(unit, tenth(unit));
+  const lifts = compareWords(unit, (n) => e1rmValue(n, unit));
   const rows: CompareRow[] = [];
   if (before.bodyweightKg !== null || after.bodyweightKg !== null) {
     rows.push({
@@ -89,7 +103,7 @@ export function compareRows(before: PhotoDay, after: PhotoDay, sets: MapSet[], w
     const x = a.get(lift);
     const y = b.get(lift);
     if (!x && !y) continue;
-    rows.push({ label: t("train:progressPhotos.est1rm", { label: (x ?? y)!.label }), before: x ? kg(x.e1rmKg) : t("train:progressPhotos.notLogged"), after: y ? kg(y.e1rmKg) : t("train:progressPhotos.notLogged"), change: change(x?.e1rmKg ?? null, y?.e1rmKg ?? null), line: compareLine(x?.e1rmKg ?? null, y?.e1rmKg ?? null) });
+    rows.push({ label: t("train:progressPhotos.est1rm", { label: (x ?? y)!.label }), before: x ? lifts.kg(x.e1rmKg) : t("train:progressPhotos.notLogged"), after: y ? lifts.kg(y.e1rmKg) : t("train:progressPhotos.notLogged"), change: lifts.change(x?.e1rmKg ?? null, y?.e1rmKg ?? null), line: lifts.line(x?.e1rmKg ?? null, y?.e1rmKg ?? null) });
   }
   return rows;
 }

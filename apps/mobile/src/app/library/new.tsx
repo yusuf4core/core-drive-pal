@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { isUniqueViolation, memberMessage } from "@4core/api";
-import { CUSTOM_KINDS, cuesFromText, MAX_CUES, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
+import { CUSTOM_KINDS, customKindHint, cuesFromText, MAX_CUES, validateCustomExercise, type CustomExerciseErrors, type CustomExerciseKind } from "@4core/core/custom-exercises";
 import { EQUIPMENT_TYPES, exerciseById, type EquipmentType } from "@4core/core/exercises";
 import { MUSCLE_REGIONS, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "@4core/core/muscle-regions";
 import { addPlanExercise } from "@4core/core/plan-editor";
@@ -9,6 +9,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { useSaveCustomExercise } from "@/data/library";
+import { useUnits } from "@/lib/prefs";
 import { haptic } from "@/lib/haptics";
 import { updateDraft } from "@/lib/plan-draft";
 import { Button, Chip, space, Text, TextField, useToast } from "@/ui";
@@ -20,6 +21,7 @@ export default function CustomExerciseSheet() {
   const { id, addTo } = useLocalSearchParams<{ id?: string; addTo?: string }>();
   const editing = id ? exerciseById(id) : undefined;
   const save = useSaveCustomExercise();
+  const weightUnit = useUnits().weight;
   const [name, setName] = useState(editing?.name ?? "");
   const [primary, setPrimary] = useState<MuscleRegion[]>(editing?.regions?.filter((r) => r.weight >= PRIMARY_WEIGHT).map((r) => r.region) ?? []);
   const [secondary, setSecondary] = useState<MuscleRegion[]>(editing?.regions?.filter((r) => r.weight < PRIMARY_WEIGHT).map((r) => r.region) ?? []);
@@ -62,7 +64,7 @@ export default function CustomExerciseSheet() {
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {CUSTOM_KINDS.map((k) => <Chip key={k.id} label={k.label} selected={kind === k.id} onPress={() => setKind(k.id)} />)}
         </View>
-        <Text variant="caption" tone="muted">{CUSTOM_KINDS.find((k) => k.id === kind)?.hint}</Text>
+        <Text variant="caption" tone="muted">{customKindHint(kind, weightUnit)}</Text>
       </View>
 
       <View style={{ gap: space.sm }}>
