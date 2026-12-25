@@ -479,12 +479,13 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       {/* One rule, whenever a set's controls are on screen: the line under the fields is always there, as tall as the
           taller of the plate line and one caption line (an empty one for a set with no plates). The note is laid over
           it, in the plate line's place, so nothing below (the timer, Start set, the tick) ever moves when a note comes
-          or goes. It never depends on which field reported focus, on the order things mount, or on a timer. */}
+          or goes. It never depends on which field reported focus, on the order things mount, or on a timer. The note
+          keeps to one line (shrinking a little at large text sizes) so a long one can never make the line taller. */}
       <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
         <Text variant="caption" tone="muted" align="center" style={{ width: "100%", opacity: note ? 0 : 1 }} accessibilityElementsHidden={!!note || !plates} importantForAccessibility={note || !plates ? "no-hide-descendants" : "auto"}>
           {plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}
         </Text>
-        {note ? <Text variant="caption" tone="muted" align="center" style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}
+        {note ? <Text variant="caption" tone="muted" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}
       </View>
       <SpokenCue cue={noteCue} />
       {active ? (

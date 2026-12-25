@@ -84,7 +84,8 @@ describe("the logger saves what the member types", () => {
     expect(stepper).not.toContain("onTyping");
     expect(logger).toContain(`style={{ width: "100%", opacity: note ? 0 : 1 }}`);
     expect(logger).toContain(`{plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}`);
-    expect(logger).toContain(`{note ? <Text variant="caption" tone="muted" align="center" style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}`);
+    // The note keeps to one line, so a long one at a large text size never makes the line taller than it was.
+    expect(logger).toContain(`{note ? <Text variant="caption" tone="muted" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}`);
   });
 
   test("a weight under the empty bar says so, never “just the bar”", () => {
