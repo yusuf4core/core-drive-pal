@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:41 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 11:56 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,31 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 11:56 UTC: main `d8ef5e0` checked (root 7,991, mobile 3,394, typechecks clean, site build ok). #218 back
+  with its builder; #219 open and in review.**
+  - **#218 “Fuel and body follow-ups”:** code review PASS at `071f418` (8065061351: no rule or number change, plan
+    line compared across 1,440 engine plans, trial merges with #200, #205 and #206 clean; not checked: the lifted
+    toast on Android, where it is measured differently). UX review CHANGES NEEDED (8065190850): with 2.08 L of
+    2.95 L, Fuel says “71% of target” while Today’s Hydration tile and the Hydration core screen say 70% (on main
+    all three said 70%). Round 2 asked for: one display rule in core for all three, rounding down, from the figures
+    shown, display only (the core’s progress, closing and XP untouched); the lb best-lifts 0 message saying 0 is the
+    problem; the Assisted hint true for a band; the toast placed from its own container so Android cannot land it
+    lower; a lost space in `train.json`. Everything else in the UX review passed on screen (toast, Waist note,
+    best lifts, Assisted, check-in sentence, plan line; light and dark, largest text, Reduce Motion, kg and lb, ml
+    and fl oz). The first-time run will include Android with 3-button navigation.
+  - For the follow-up list, from that UX review (on main before): Today’s check-in says “down about 0.6 kg a week”
+    while the Body card under it says “Trend: down 0.4 kg a week” (Body metrics explains the difference; Today
+    does not).
+  - **#219 “Logger follow-ups 3”** (`63009ed`, JavaScript only): the note names the real ceiling (“Kept 1,000 reps.
+    A set holds up to 10,000 reps.”); the note is placed when it shows (above the fields when it fits, else under
+    the buttons), clear of the keypad and the floating Next key; barbell lifts keep the plate line’s place on every
+    set, so the tick and Start set stay put, and exercises without plates are no taller; the number field keeps one
+    height while its font shrinks; the preview reads “6 to 10 reps, aim for 6”. Unchanged on purpose: “0009999” is
+    the field echoing what was typed (our code writes nothing to it); “Post to Squad” already follows the existing
+    rule (adults see it, and with Squad off it opens Turn on Squad; under 18s only after turning on Squad and
+    posting). Builder’s counts: root 8,015, mobile 3,399. Gaps in its on-screen check (mostly the hardware
+    keyboard, no kilos, no small text, no Reduce Motion) are given to the UX reviewer. Code and UX reviews started.
+  - “Describe a meal and food search”: the builder has finished its code and waits for the simulator.
 - **25 Dec 11:41 UTC: OWNER’S LIST UPDATED ON MAIN (#216 merged at 11:41 UTC, main is `d8ef5e0`); #218 OPEN AND IN REVIEW.**
   - #216, `WAITING_FOR_YUSUF.md` only: the merges since 07:37 UTC (#212, #209, #214, #215, #217), main’s failed-then-
     green check, eighteen design and product questions ((o) the most reps in a set, the most pressing; (p) whether +
