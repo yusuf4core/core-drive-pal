@@ -329,11 +329,33 @@ export function exerciseTitle(exerciseId: string, name: string, reps: string): s
   return meta?.unit && meta.type === "cardio" ? `${name} · ${targetText(reps, exerciseId, name)}` : name;
 }
 
-/** "4 sets · 800 m · 2 min rest · Hard". The amount is left out when exerciseTitle already shows it. */
-export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain"): string {
+/**
+ * A plan's rep range with what today's sets aim for, so the two never read as a contradiction: the plan says “6-10”
+ * and today's sets say 6 (double progression starts at the bottom of the range). “6 to 10 reps, aim for 6”, or
+ * “6 to 10 reps, aim for 7 to 8” when the sets differ. The plain amount (targetText) when the plan gives one number, when
+ * today's sets ask for exactly that, when there are no sets, or for anything that is not counted in reps.
+ */
+export function targetWithAim(reps: string, exerciseId: string, name: string, aims: ReadonlyArray<number> = []): string {
+  const plain = targetText(reps, exerciseId, name);
+  const meta = exerciseMeta(exerciseId, name);
+  if (!aims.length || meta?.unit || !showsRepsInput(meta?.trackingType ?? "strength") || !/^\s*\d+\s*-\s*\d+\s*$/.test(reps)) return plain;
+  const [lo, hi] = repRange(reps);
+  const from = Math.min(...aims);
+  const to = Math.max(...aims);
+  if (lo === hi) return plain;
+  return from === to
+    ? tx("train:workoutSession.rangeAimFor", { lo, hi, aim: from })
+    : tx("train:workoutSession.rangeAimForSpread", { lo, hi, from, to });
+}
+
+/**
+ * "4 sets · 800 m · 2 min rest · Hard". The amount is left out when exerciseTitle already shows it. `aims`, today's
+ * reps for each set, words a range with what today aims for (targetWithAim).
+ */
+export function targetSummary(t: Target & { reps: string; sets?: number | undefined; restSec: number }, view: TrainingView = "plain", aims: ReadonlyArray<number> = []): string {
   const titled = exerciseTitle(t.id, t.name, t.reps) !== t.name;
   const rest = t.restSec <= 0 && t.sets === 1 ? null : restText(t.restSec);
-  return [t.sets === undefined ? null : tx("train:workoutSession.set", { count: t.sets }), titled ? null : targetText(t.reps, t.id, t.name), rest, targetHint(t, view)].filter(Boolean).join(" · ");
+  return [t.sets === undefined ? null : tx("train:workoutSession.set", { count: t.sets }), titled ? null : targetWithAim(t.reps, t.id, t.name, aims), rest, targetHint(t, view)].filter(Boolean).join(" · ");
 }
 
 // ---------------------------------------------------------------- History and progression

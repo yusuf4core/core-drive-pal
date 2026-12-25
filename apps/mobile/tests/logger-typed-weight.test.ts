@@ -62,18 +62,18 @@ describe("the logger saves what the member types", () => {
   });
 
   test("a text not saved as typed says why, once, under the buttons, and once to a screen reader", () => {
-    expect(logger).toContain("const text = refusedText(why, field, figure, held);");
+    expect(logger).toContain("const text = refusedText(why, field, figure, held, max);");
     expect(logger).toContain("if (noteShown.current === text) return;");
     // One timer: a new note clears the old one first, unmounting clears it, and how long it holds comes from the
     // phone's text size (refusedNoteMs in core: 4 seconds from 1.35 times the default, where the note wraps).
-    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, refusedNoteMs(fontScale));");
+    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); setPlace(null); }, refusedNoteMs(fontScale));");
     expect(logger).toContain("useEffect(() => () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n  }, []);");
     expect(logger).toContain("const { fontScale } = useWindowDimensions();");
     expect(logger.match(/noteTimer\.current = setTimeout/g)?.length).toBe(1);
     expect(logger).not.toContain("REFUSED_NOTE_MS");
     expect(logger).toContain("<SpokenCue cue={noteCue} />");
-    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, unit, figure, held)}");
-    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, count, figure, held)}");
+    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, unit, figure, held, liftWeightValue(SET_MAX_KG, unit))}");
+    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, count, figure, held, SET_MAX_REPS)}");
     expect(logger).toContain("const count = setCountKind(e.exerciseId, e.name);");
     expect(logger).not.toContain(`refuse(why, "reps")`);
   });
@@ -89,21 +89,27 @@ describe("the logger saves what the member types", () => {
     const overlay = controls.slice(controls.indexOf("{note ? ("), controls.indexOf(") : null}", controls.indexOf("{note ? (")));
     // Its own shape, from theme tokens: the set rows' corners (radius.inner) and outline colour (c.border) in a
     // hairline, padding inside, and inset from the rows' edges, so it reads as a message over the list, not a cut.
-    expect(overlay).toContain(`<View pointerEvents="none" style={{ position: "absolute", top: "100%", start: space.xs, end: space.xs, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface }}>`);
-    expect(overlay).not.toMatch(/Animated|opacity|withTiming|FadeIn/);
+    // Follow-ups 3: placed above the fields or under the buttons, as notePlace in core measures (unseen for the one
+    // frame before that; opacity is only that, never a fade).
+    expect(overlay).toContain(`pointerEvents="none"`);
+    expect(overlay).toContain(`{ position: "absolute", start: space.xs, end: space.xs, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface, opacity: place ? 1 : 0 }`);
+    expect(overlay).toContain(`place === "above" ? { bottom: boxHeight - fieldsY + NOTE_GAP } : { top: "100%", marginTop: NOTE_GAP }`);
+    expect(overlay).not.toMatch(/Animated|withTiming|FadeIn/);
     expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center">{note}</Text>`);
     expect(overlay).not.toMatch(/numberOfLines|adjustsFontSizeToFit|minimumFontScale/);
-    // The controls are drawn above the set list that follows them, so the note over its top is seen.
-    expect(controls).toContain(`<View style={{ gap: space.md, zIndex: 1 }}>`);
+    // The controls are drawn above what is around them, so the note over it is seen.
+    expect(controls).toContain(`style={{ gap: space.md, zIndex: 1 }}>`);
     // The note is the last child of the controls, after the buttons; nothing in the flow knows it.
     expect(controls.indexOf("{note ? (")).toBeGreaterThan(controls.indexOf("completeWithoutTimingLabel(e.exerciseId)"));
     expect(controls.slice(controls.indexOf(") : null}", controls.indexOf("{note ? ("))).trimStart()).toMatch(/^\) : null\}\s*<\/View>\s*\);\s*\}/);
     // In the flow, the controls are main's: the label, the fields row, the plate line only when there are plates (no
     // reserved or empty line), the spoken cue, then the clock and Done or Start set and the tick. Nothing about focus
     // or typing.
-    const row = controls.slice(controls.indexOf(`<View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>`), controls.indexOf("<SpokenCue"));
+    const row = controls.slice(controls.indexOf(`style={{ flexDirection: "row", gap: STEPPER.rowGap }}>`), controls.indexOf("<SpokenCue"));
     expect(row).not.toContain("note");
-    expect(row).toContain(`      </View>\n      {plates ? (\n        <Text variant="caption" tone="muted" align="center">\n          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}\n        </Text>\n      ) : null}`);
+    // Follow-ups 3: a barbell lift keeps the plate line's place on every set (an empty line on a warm-up); other
+    // exercises have none.
+    expect(row).toContain(`      {plates ? (\n        <Text variant="caption" tone="muted" align="center">\n          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}\n        </Text>\n      ) : barbell ? (`);
     expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note|typingNow|setTyping|typingIn|onTyping/);
     expect(stepper).not.toContain("onTyping");
   });
@@ -151,5 +157,18 @@ describe("the logger saves what the member types", () => {
     expect(logger).toContain("weightKg: typedWeightKg(v, unit, kgNow(x), heldKg, focusKg.current)");
     expect(logger).toContain("const [heldKg] = useState(s.weightKg);");
     expect(logger).not.toMatch(/weightToKg\(v, unit\)/);
+  });
+});
+
+describe("logger follow-ups 3", () => {
+  test("a barbell lift keeps the plate line's place on every set; other exercises get no line", () => {
+    expect(logger).toMatch(/\) : barbell \? \(\s*<Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">/);
+  });
+
+  test("the note is placed by notePlace in core, takes no layout space and lets taps through", () => {
+    expect(logger).toContain("setPlace(notePlace({");
+    expect(logger).toContain('pointerEvents="none"');
+    expect(logger).toContain('position: "absolute"');
+    expect(logger).toContain("opacity: place ? 1 : 0");
   });
 });

@@ -36,6 +36,16 @@ export function stepperFieldWidths(rowWidth: number): { weight: number; reps: nu
   return { weight: (boxes * STEPPER.weightShare) / shares - fixed, reps: (boxes * STEPPER.repsShare) / shares - fixed };
 }
 
+/**
+ * The number field's height: its line at the full 24 pt (at the phone's text size, up to `maxScale`) and its padding.
+ * Fixed, so a long figure drawn smaller to fit (fitDigitsSize) never makes the row shorter, and “Start set” and the
+ * tick below it never move while typing.
+ */
+export function stepperFieldHeight(fontScale = 1, maxScale = 1.5, size = 24): number {
+  const scale = Math.min(Math.max(fontScale, 1), maxScale);
+  return Math.ceil(size * scale * LINE_EM + 2 * INPUT_PAD_Y);
+}
+
 /** Width of `text` in em, at its widest. */
 export function digitsWidthEm(text: string): number {
   let em = 0;

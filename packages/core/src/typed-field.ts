@@ -103,11 +103,15 @@ export function keptText(figure: number, field: WeightUnit | SetCount): string {
   return unitAmount(figure, field);
 }
 
-/** Why the text is not saved as typed, on its own: the first sentence of the note. */
-function refusedWhy(why: Refused, field: WeightUnit | SetCount): string {
+/**
+ * Why the text is not saved as typed, on its own: the first sentence of the note. Over the ceiling, “That’s the most one
+ * set holds.” only when the figure the set holds is the ceiling itself (`max`, in the field's unit); otherwise the
+ * sentence names the ceiling, so “Kept 1,000 reps.” is never read as 1,000 being the most.
+ */
+function refusedWhy(why: Refused, field: WeightUnit | SetCount, figure: number | null, max: number | undefined): string {
   if (why === "decimals") return tx(field === "lb" ? "screens:logger.index.refusedLbDecimals" : "screens:logger.index.refusedKgDecimals");
   if (why === "whole") return refusedWhole(field === "lb" || field === "kg" ? "reps" : field);
-  if (why === "max") return tx("screens:logger.index.refusedMax");
+  if (why === "max") return max !== undefined && figure !== max ? tx("train:workoutSession.setHoldsUpTo", { max: keptText(max, field) }) : tx("screens:logger.index.refusedMax");
   return tx("screens:logger.index.refusedNumber");
 }
 
@@ -117,9 +121,11 @@ function refusedWhy(why: Refused, field: WeightUnit | SetCount): string {
  * field's unit; null when the field shows no figure, as an empty weight with its placeholder). Every note means “your
  * typing was not saved as typed”, so each starts with what was (read first): “Kept 231.5 lb.” when the set still holds the figure it had
  * when the field was last tapped (`held`), “Saved 110.2 lb.” when it now holds a new one (extra decimals ignored).
+ * `max`, the most a set holds in the field's unit, lets a note over the ceiling name it: “Kept 1,000 reps. A set holds
+ * up to 10,000 reps.” Without it the reason is the plain “That’s the most one set holds.”
  */
-export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure): string {
-  const first = refusedWhy(why, field);
+export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure, max?: number): string {
+  const first = refusedWhy(why, field, figure, max);
   if (figure === null) return first;
   return tx(figure === held ? "screens:logger.index.refusedKept" : "screens:logger.index.refusedSaved", { why: first, figure: keptText(figure, field) });
 }
