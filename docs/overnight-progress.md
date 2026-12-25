@@ -9,9 +9,9 @@ Short version of the night. The full log, newest first, is under “Latest summa
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December; its top six items are
 the same as “Waiting for the owner” here).
 
-- **Main is `38dbd88`, healthy** (checked after every merge: root tests 7,843, mobile 3,334, typechecks clean, site
-  build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
-- **Merged by the lead overnight (3 app PRs and the list), all JavaScript only, no deploy needed:**
+- **Main is `5e8c148`, healthy** (checked after every merge, last at 06:19 UTC after #211: root tests 7,881, mobile
+  3,355, typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
+- **Merged by the lead overnight (#207, #210, #211 and the list #208), all JavaScript only, no deploy needed:**
   - #207: the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers that showed
     3 of 8 choices on Android, pounds shown as pounds on the summary, and a weight row that no longer cuts the
     number off on iPhone.
@@ -175,7 +175,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 05:43 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 06:19 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -353,6 +353,39 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 06:19 UTC: #211 MERGED (main is `5e8c148`); MAIN CHECKED: ALL PASS. #209: THE SIMPLIFIED FIELD FAILED ITS OWN
+  ON-SCREEN TRIES BEFORE PUSHING; THE LEAD CHANGED ONE RULE; THE BUILDER CARRIES ON.**
+  - **#211 merged by the lead at 06:16 UTC** (`claude/follow-ups-21`, JavaScript only, no deploy): water buttons say Glass
+    and Bottle above the amount; Profile’s rows and the Metrics row ignore a second push while one is under way (the
+    Units and formats “Back does nothing” bug was a double tap stacking the same screen twice); Train’s plan line
+    counts the plan’s sessions; the finish-early alert’s words; the Plus-never-in-push test now covers widgets,
+    phone-built notification words and native module strings. Gates: CI pass; code confirmation PASS at `5c09ac6`
+    (8057608604); UX check PASS at `5c09ac6` (8057780704; bundle proved; every item small; iPhone; Android skipped
+    because the test member’s scripted sign-in was refused and the reviewer did not go round that); first-time
+    member run PASS (8058148727). **Main at `5e8c148`: root tests 7,881, mobile 3,355, typechecks clean, site build
+    ok.** Then #205 `d6dfb3f`, #206 `54756b6`, #200 `cd4c2e9` brought up to date (CI rerunning; #205’s native files
+    still identical to `b062d76`).
+  - Out of #211 on purpose: the adaptive-training change (a rule change; the card is exactly main’s). For the owner’s
+    list: which number “days a week” means on that card when a plan has more sessions than the member chose; the
+    header avatar tapped twice still opens Profile twice; a Back tap during Profile’s slide-in reaches Today’s Coach
+    button and opens the AI consent sheet (seen by a builder and a reviewer on the simulator; on main; wants its own
+    fix and a real-phone check). For the follow-up list: a tap within about half a second of coming back to Profile
+    is ignored (the first-time tester suspected the guard; the UX reviewer saw the same on the unguarded Back
+    button, so probably the platform: compare with main); + Log and Fuel show different water totals (the 4Core
+    can); water sums off by one from rounding; on + Log, Glass is filled and Bottle is not, so Glass looks chosen;
+    “about 57 min a session” beside a 30-minute run; the finish question counts 21 of 22 while the header says 2 sets.
+  - **Rule added for every agent** (`.claude/agents/builder.md`, `shared-brief.md`, commit `65931f0`): Metro started
+    with `CI=1` does not watch files, so an on-screen check must restart Metro from the commit it names and prove
+    the bundle. Found by the #211 builder, whose round 2 avatar try had never been in the app it tested. Reviewers
+    and first-time testers serve a fixed commit from a fresh Metro, so the merge gates stand.
+  - **#209:** the simplified field (no cursor control, never rewrite typing) is committed locally as `b43a533`, NOT
+    pushed: in 13 on-screen tries, when the weight field was tapped within about 150 ms of reps taking focus the
+    platform did not select the number, keys were appended (“110225”), and the lead’s rule “keep the last valid
+    figure” left the typed prefix 1102 lb saved. Lead’s correction: text that cannot be saved sends the set back to
+    the weight it held when the field took focus (a + or − press moves that), never to a prefix. Stop rule restated:
+    a key lost or reordered inside the field, or the set saving anything but the field’s savable reading or the
+    held figure. The platform not selecting on a very fast focus move is recorded, not a failure (main relies on the
+    same `selectTextOnFocus`; the builder compares with main if it can). Then the full gates again.
 - **25 Dec 05:43 UTC: #209: THE ON-SCREEN LOOK AT `9424a1a` FOUND A WRONG WEIGHT SAVED AGAIN; THE LEAD CUT THE FIELD BACK TO THE
   SIMPLEST SAFE FORM. #211: THE DOUBLE-TAP GUARD CAN DROP A REAL TAP; ONE SMALL FIX RUNNING.**
   - **#209 UX look at `9424a1a`: CHANGES NEEDED** (comment 8057418388; iPhone with the keypad up, pounds and kilos, light
