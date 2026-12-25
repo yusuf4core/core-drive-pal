@@ -7,7 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { formatNumber, t } from "../src/i18n.ts";
 import { e1rmValue, exampleLift, formatE1rm, formatWeight, formatWeightRange, kgToLb, lbToKg, weightRangeInUnit, weightToKg, weightWithUnit } from "../src/units.ts";
 import { compareRows } from "../src/progress-photos.ts";
-import { weeklyCheckIn, weeklyWeight } from "../src/nutrition-checkin.ts";
+import { checkInToShowAndSave, weeklyCheckIn, weeklyWeight } from "../src/nutrition-checkin.ts";
 import { e1rmLine } from "../src/advanced-training.ts";
 import { exerciseStats } from "../src/exercise-library.ts";
 import { exerciseById } from "../src/exercises.ts";
@@ -93,9 +93,39 @@ describe("progress photo comparisons", () => {
     const squat = (rows) => rows.find((r) => r.label.toLowerCase().includes("squat"));
     expect(squat(kg)).toBeDefined();
     const [a, b] = [squat(kg).before, squat(kg).after].map((s) => Number(s.replace(" kg", "")));
-    expect(squat(lb)).toMatchObject({ before: `${Math.round(kgToLb(a) * 10) / 10} lb`, after: `${Math.round(kgToLb(b) * 10) / 10} lb` });
-    expect(squat(lb).change).toMatch(/^\+[\d.]+ lb$/);
+    // Whole pounds, as the muscle region and Advanced lines show the same max (formatE1rm).
+    expect(squat(lb)).toMatchObject({ before: formatE1rm(a, "lb"), after: formatE1rm(b, "lb"), change: `+${e1rmValue(b, "lb") - e1rmValue(a, "lb")} lb` });
     for (const r of lb) expect(`${r.before} ${r.after} ${r.change} ${r.line}`).not.toMatch(/\bkg\b/);
+  });
+
+  test("pounds: the change is always the difference of the two figures shown", () => {
+    const shown = (s) => Number(s.replace(/[^\d.]/g, ""));
+    const signed = (c) => (c === "No change" ? 0 : (c.startsWith("−") ? -1 : 1) * shown(c));
+    // Stored bodyweights are to 0.1 kg: every pair from 40 to 160 kg up to 3 kg apart.
+    let pairs = 0;
+    for (const a of range(40, 160, 0.1)) {
+      for (const step of range(-3, 3, 0.1)) {
+        const b = Math.round((a + step) * 10) / 10;
+        const [row] = compareRows(day("2026-01-01", a), day("2026-06-01", b), [], who, "lb");
+        expect(Math.round((shown(row.after) - shown(row.before)) * 10) / 10).toBe(signed(row.change));
+        pairs++;
+      }
+    }
+    expect(pairs).toBeGreaterThan(70_000);
+    // The reviewer's case: 40.0 kg to 38.3 kg.
+    expect(compareRows(day("2026-01-01", 40), day("2026-06-01", 38.3), [], who, "lb")[0]).toMatchObject({ line: "88.2 lb to 84.4 lb", change: "−3.8 lb" });
+    // Estimated maxes too, in whole pounds.
+    for (const x of range(40, 300, 1)) {
+      for (const y of [x - 7, x - 1, x, x + 1, x + 4]) {
+        const sets = [
+          { exerciseId: "back-squat", name: "Back squat", date: "2025-12-20", weightKg: x, reps: 1, done: true },
+          { exerciseId: "back-squat", name: "Back squat", date: "2026-05-20", weightKg: y, reps: 1, done: true },
+        ];
+        const row = compareRows(day("2026-01-01", 80), day("2026-06-01", 80), sets, who, "lb").find((r) => r.label.toLowerCase().includes("squat"));
+        expect(shown(row.after) - shown(row.before)).toBe(signed(row.change));
+        expect(row.before).toMatch(/^\d+ lb$/);
+      }
+    }
   });
 });
 
@@ -140,6 +170,27 @@ describe("the weekly check-in", () => {
     const up = run({ weighIns: scales(0.5), goal: "build", intake: intake(2300), weightUnit: "lb" });
     expect(up.reason).toContain(`up ${formatNumber(kgToLb(0.5), { maximumFractionDigits: 1 })} lb a week`);
     expect(weeklyWeight(-0.45, "lb")).toBe("1 lb");
+  });
+
+  test("saved: a member on pounds saves exactly main's words in kilos, and sees pounds", () => {
+    for (const perWeek of range(-1.2, 1.2, 0.1)) {
+      for (const goal of ["lose", "maintain", "build"]) {
+        for (const hideNumbers of [false, true]) {
+          const o = { weighIns: scales(perWeek), goal, intake: intake(2300), hideNumbers };
+          const main = run(o);
+          const pair = checkInToShowAndSave({ weighIns: scales(0), intake: intake(2500), currentKcal: 2500, adjustedSoFar: 0, sex: "male", age: 30, today: TODAY, ...o, weightUnit: "lb" });
+          // What answerNutritionCheckIn gets (plan_checkins.reason) is main's check-in, word for word.
+          expect(pair.saved).toEqual(main);
+          expect(pair.shown).toEqual(run({ ...o, weightUnit: "lb" }));
+          const kilos = checkInToShowAndSave({ weighIns: scales(0), intake: intake(2500), currentKcal: 2500, adjustedSoFar: 0, sex: "male", age: 30, today: TODAY, ...o, weightUnit: "kg" });
+          expect(kilos.saved).toEqual(main);
+          expect(kilos.shown).toEqual(main);
+        }
+      }
+    }
+    const up = checkInToShowAndSave({ weighIns: scales(0.5), intake: intake(2300), currentKcal: 2500, adjustedSoFar: 0, goal: "build", sex: "male", age: 30, today: TODAY, weightUnit: "lb" });
+    expect(up.saved.reason).toContain("up 0.5 kg a week");
+    expect(up.shown.reason).toContain("up 1.1 lb a week");
     expect(weeklyWeight(0.1, "lb")).toBe("0.2 lb");
   });
 });

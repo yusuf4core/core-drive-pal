@@ -183,6 +183,16 @@ export function weeklyCheckIn(i: CheckInInput): CheckIn {
   return { status: "change", ...base, reason };
 }
 
+/**
+ * This week’s check-in twice: `shown` in the member’s weight unit, for the screen, and `saved` in kilos, for the answer
+ * (plan_checkins.reason, which the coach reads beside body lines in kilos). Only the reason’s words differ.
+ */
+export function checkInToShowAndSave(i: CheckInInput): { shown: CheckIn; saved: CheckIn } {
+  const { weightUnit, ...kilos } = i;
+  const saved = weeklyCheckIn(kilos);
+  return { saved, shown: !weightUnit || weightUnit === "kg" ? saved : weeklyCheckIn(i) };
+}
+
 /** Whether to show this week’s check-in: not yet answered this week. */
 export function checkInDue(answeredWeeks: readonly string[], today: string): boolean {
   return !answeredWeeks.includes(checkInWeek(today));

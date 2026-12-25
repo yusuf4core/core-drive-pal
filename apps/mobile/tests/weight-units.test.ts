@@ -85,6 +85,14 @@ describe("weights in the member's unit", () => {
     expect(found).toEqual([]);
   });
 
+  test("the check-in answer saves the kilo words; only the screen gets the member's unit", () => {
+    // plan_checkins.reason is read by the coach beside body lines in kilos (checkInToShowAndSave in core).
+    const body = readFileSync(join(root, "src/data/body.ts"), "utf8");
+    expect(body).toContain("checkInToShowAndSave(");
+    expect(body).toContain("answerNutritionCheckIn(db, saved, decision, today)");
+    expect(body).not.toMatch(/answerNutritionCheckIn\(db, checkIn\b/);
+  });
+
   test("the guards catch what they are for", () => {
     expect(BESIDE_SLOT.test("e1RM {{kg}} kg")).toBe(true);
     expect(BESIDE_SLOT.test("down {{kg}}kg a week")).toBe(true);
