@@ -62,7 +62,7 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).toContain("if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>");
     expect(edit).toContain("<KeyboardScroll ref={scrollRef} ");
     expect(edit).toContain("useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef })");
-    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout=");
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: fitCard ? 0 : slotMin }} onLayout=");
     expect(edit).toContain("{spoken}");
   });
 
@@ -70,10 +70,11 @@ describe("plan editor under-18 wiring", () => {
     expect(edit).toContain("const card = checks ? topCard(checks, tried, held !== null) : null;");
     expect(edit).toContain("const ready = card === \"ready\" && held && checks ? readyToSave(held, checks) : null;");
     // Both lines are in one view, which keeps the tallest height it has had (UX: the form moved up 118 pt).
-    expect(edit).toContain("setSlotMin((m) => Math.max(m, h));");
-    expect(edit.match(/minHeight: slotMin/g)?.length).toBe(2);
-    // The place keeps its height; Ready to save is only as tall as its words (round 9).
-    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }}");
+    expect(edit).toContain("setSlotMin((m) => (fitCard ? h : Math.max(m, h)));");
+    expect(edit).toContain("backgroundColor: c.dangerBg, minHeight: slotMin }}");
+    // Ready to save is only as tall as its words (round 9), and so is the place around it (round 10): no empty band.
+    expect(edit).toContain('const fitCard = card === "ready";');
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: fitCard ? 0 : slotMin }}");
     expect(edit).toContain("<Card style={{ gap: space.xs }}>");
     // Let go only by a Save that goes ahead: after both checks, before the save call.
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
@@ -126,7 +127,14 @@ describe("plan editor under-18 wiring", () => {
     // One quiet line from youthLimitLine, which is null from 18 (tested in core): no age check of the screen's own.
     expect(edit).toContain("const youthLine = youthLimitLine(age);");
     expect(edit).toContain('{youthLine ? <Text variant="caption" tone="muted">{youthLine}</Text> : null}');
-    expect(edit).toContain("setFitAt(fitsNow(was, time) ? items : null);");
+    expect(edit).toContain("const fits = fitsNow(was, time);");
+    expect(edit).toContain("setFitAt(fits ? items : null);");
+    // Said once through SpokenCue so VoiceOver hears it (round 10); not while Ready to save, whose cue says it, and the
+    // note is a live region only for a reason, so it is never said twice.
+    expect(edit).toContain("if (fits) onFits();");
+    expect(edit).toContain('if (card !== "ready") setFitCue(');
+    expect(edit).toContain("<SpokenCue cue={fitCue} />");
+    expect(edit).toContain('accessibilityLiveRegion={time.note ? "polite" : "none"}');
     // “Fewer sets”, never “Less sets”; only rest is “Less rest”. A plank's amount is seconds, not reps.
     expect(editing).toContain('"screens:train.planEditing.fewer"');
     expect(editing).toContain('label={t("screens:train.planEditing.rest")} less ');

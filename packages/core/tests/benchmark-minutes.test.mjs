@@ -258,7 +258,7 @@ describe("the review’s three cases, at 16", () => {
       prog = r.programme;
     }
     const ten = applyPlanChange(prog, at({ kind: "sets", sets: 10 }), 16);
-    expect(ten).toEqual({ ok: false, reason: "This would take Wednesday’s session over 60 min. At your age, sessions stay within 60 min. Ask for a shorter version, or to swap one exercise for another.", youthTime: true });
+    expect(ten).toEqual({ ok: false, reason: "This would take Wednesday’s session over 60 min. At your age, sessions stay within 60 min. Take something out of Wednesday first, or ask me to swap one exercise for another.", youthTime: true });
     expect(usablePlanChanges(prog, [at({ kind: "sets", sets: 10 })], 16)).toEqual([]);
     // An adult’s goes through, counted as ten goes of five minutes with a minute between, and the thrusters.
     const adult = applyPlanChange(prog, at({ kind: "sets", sets: 10 }), 30);

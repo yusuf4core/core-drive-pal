@@ -116,7 +116,7 @@ export type SessionLine = { minutes: number; tooLong: boolean; caption: string; 
 function sessionLine(day: TimedDay, age: number | null, opened: Programme | null): SessionLine {
   const count = day.exercises.reduce((n, e) => n + e.sets, 0);
   const minutes = sessionMinutes(day, opened);
-  const reason = youthPlan(age) ? youthTimeError(day, opened) : null;
+  const reason = youthPlan(age) ? youthTimeError(day, opened, age) : null;
   const tooLong = reason !== null;
   const caption = tooLong
     ? t("plan:planEditor.setsAboutMinOver", { count, min: minutes, max: YOUTH_MAX_MINUTES })
@@ -155,7 +155,7 @@ export function editorChecks(p: Programme, age: number | null, opened: Programme
     ageKnown: age !== null,
     errors: planErrors(p, age, opened ?? null),
     youthErrors: youthPlanErrors(p, age, opened ?? null),
-    youthTimeErrors: youthPlan(age) ? p.days.map((d) => youthTimeError(d, opened ?? null)).filter((e): e is string => e !== null) : [],
+    youthTimeErrors: youthPlan(age) ? p.days.map((d) => youthTimeError(d, opened ?? null, age)).filter((e): e is string => e !== null) : [],
     youthOver: p.days.some((d) => sessionTooLong(d, age, opened ?? null)),
     warnings: planWarnings(p, age, opened ?? null),
     session: (day) => sessionLine(day, age, opened ?? null),
@@ -246,7 +246,7 @@ export function youthPlanErrors(p: Programme, age: number | null = null, opened:
   const errors: string[] = [];
   for (const d of p.days) {
     const day = weekdayName(weekdayOf(d));
-    const time = youthTimeError(d, opened);
+    const time = youthTimeError(d, opened, age);
     if (time) errors.push(time);
     const lifts = d.exercises.filter((e) => countsReps(e.id, e.name));
     const fewReps = lifts.filter((e) => repRange(e.reps)[0] < YOUTH_MIN_PLAN_REPS).map((e) => e.name);
@@ -263,7 +263,7 @@ export function youthPlanErrors(p: Programme, age: number | null = null, opened:
  * read names it; one made over 60 and longer than it was names what was changed, and says so if it was over 60
  * already; a new session says to take something out.
  */
-function youthTimeError(d: TimedDay, opened: Programme | null): string | null {
+function youthTimeError(d: TimedDay, opened: Programme | null, age: number | null): string | null {
   const day = weekdayName(weekdayOf(d));
   const { before, fresh } = openedSession(d, opened);
   const block: YouthBlock | null = youthSessionBlock(d, before, fresh);
@@ -272,7 +272,7 @@ function youthTimeError(d: TimedDay, opened: Programme | null): string | null {
   if (!block.changed.length) return t("plan:planEditor.youthSessionLong", { day, min: block.minutes, max: YOUTH_MAX_MINUTES });
   const already = !fresh && before !== null && sessionTotalMinutes(before, before) > YOUTH_MAX_MINUTES;
   const at = { day, min: block.minutes, max: YOUTH_MAX_MINUTES };
-  if (!already && block.addedOnly) return addedLine(d, block.changed, at);
+  if (!already && block.addedOnly) return addedLine(block.items, at, age);
   const key = already ? "plan:planEditor.youthSessionAlreadyLong" : "plan:planEditor.youthSessionLonger";
   return t(key, { ...at, names: keepWhole(nameList(block.changed)), count: block.changed.length });
 }
@@ -283,15 +283,13 @@ function youthTimeError(d: TimedDay, opened: Programme | null): string | null {
  * 9): it names only those that can be made shorter; a benchmark alone says it always takes its minutes, and what to
  * do to keep it; exercises at their fewest sets say they are as short as they go.
  */
-function addedLine(d: TimedDay, changed: readonly string[], at: { day: string; min: number; max: number }): string {
-  const added = d.exercises.filter((e) => changed.includes(e.name));
+function addedLine(added: readonly ExerciseTemplate[], at: { day: string; min: number; max: number }, age: number | null): string {
   // A benchmark by its own name (“Five-minute bike”), not the library’s “Benchmark: five-minute bike” mid-sentence.
   const own = (e: ExerciseTemplate) => benchmarkName(e.id) ?? e.name;
-  const shorter = [...new Set(added.filter((e) => shortestAlready(e, LIMITS.sets[0]) === null).map(own))];
-  if (shorter.length || !added.length) {
-    const names = shorter.length ? shorter : changed;
-    return t("plan:planEditor.youthSessionAdded", { ...at, names: keepWhole(nameList(names)), count: names.length });
-  }
+  // At the floor the row’s own steppers stop at (a 1-minute ride, a 1-metre row), nothing can come down.
+  const floor = (e: ExerciseTemplate) => stepperBounds(e, exerciseLimits(e, age)).reps[0];
+  const shorter = [...new Set(added.filter((e) => shortestAlready(e, LIMITS.sets[0], floor(e)) === null).map(own))];
+  if (shorter.length) return t("plan:planEditor.youthSessionAdded", { ...at, names: keepWhole(nameList(shorter)), count: shorter.length });
   const only = added.length === 1 ? added[0]! : null;
   const fixed = only ? benchmarkMinutes(only.id) : null;
   if (only && fixed !== null) return t("plan:planEditor.youthSessionFixed", { ...at, name: keepWhole(own(only)), minutes: fixed });

@@ -14,8 +14,8 @@ const prog = { id: "p", goal: "perform", name: "P", daysPerWeek: 1, deloadEvery:
 const tooLong = { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 10, why: "x" };
 const moved = { ...tooLong, from: "bench-press" };
 
-const YOUTH = "That would take a session over 60 min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.";
-const PLAIN = "That change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself in Edit plan.";
+const YOUTH = "That would take a session over 60 min, so there’s nothing to apply. To make room, take something out of your plan (Train, then Edit or switch plan), then ask again.";
+const PLAIN = "That change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself: Train, then Edit or switch plan.";
 const youth = (reply, eating = false) => replyWithNoChanges(reply, prog, [tooLong], 0, 16, { eating });
 const adult = (reply, eating = false) => replyWithNoChanges(reply, prog, [moved], 0, 30, { eating });
 

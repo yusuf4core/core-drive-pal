@@ -3,7 +3,7 @@
 // its under-18 check, coach Apply’s under-18 check (and so what the coach function offers), the minutes a saved plan
 // keeps (finalisePlan, which the session screen shows) and the coach’s view of the plan. Pure. Edge functions import
 // it (coach.ts): explicit `.ts` paths only.
-import { benchmarkMinutes } from "./benchmarks.ts";
+import { benchmarkMinutes, benchmarkName } from "./benchmarks.ts";
 import { exerciseById } from "./exercises.ts";
 import { t } from "./i18n.ts";
 import type { ExerciseTemplate, ProgrammeDay } from "./programmes.ts";
@@ -178,15 +178,23 @@ export function timedItemMinutes(e: Pick<Item, "id" | "reps">): number | null {
  * - `shortest`: at its fewest sets (`minSets`) with nothing else that counts: a lift’s reps and a short hold do not
  *   change the lifting estimate, and rest only counts between sets;
  * - null when it can be made shorter: more sets than the fewest, rest between sets, or measured work (time, distance,
- *   calories) or a long hold whose amount can come down.
+ *   calories) or a long hold whose amount is above the amount steppers’ floor (`minAmount`, the reps floor the editor
+ *   gives the row). Measured work at one set and at that floor (a 1-minute ride) is `shortest`: no stepper goes lower.
  */
-export function shortestAlready(e: Item, minSets = 1): "fixed" | "shortest" | null {
+export function shortestAlready(e: Item, minSets = 1, minAmount = 1): "fixed" | "shortest" | null {
   if (e.sets > minSets || (e.sets > 1 && e.restSec > 0)) return null;
   if (benchmarkMinutes(e.id) !== null) return "fixed";
   const r = readRound(e);
-  if (r.kind === "timed") return null;
-  if (r.kind === "lift" && r.minutes && r.minutes > HOLD_IN_ESTIMATE_MINUTES) return null;
+  const above = topAmount(e.reps) > minAmount;
+  if (r.kind === "timed") return above ? null : "shortest";
+  if (r.kind === "lift" && r.minutes && r.minutes > HOLD_IN_ESTIMATE_MINUTES && above) return null;
   return "shortest";
+}
+
+/** The higher figure of an amount as the steppers read it: “20-30 min” is 30, “45 s” is 45, none is 0. */
+function topAmount(reps: string): number {
+  const nums = (reps.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0);
+  return nums.length ? Math.max(nums[0]!, nums[1] ?? 0) : 0;
 }
 
 // ---------------------------------------------------------------- The warm-up
@@ -351,9 +359,10 @@ export const YOUTH_SESSION_MINUTES = 60;
 /**
  * Why an under 18 may not keep a change to a session, or null when they may.
  * - `long`: the session would run over 60 minutes, and longer than it was. `minutes` is its length; `changed` the
- *   items added or changed since it was saved (by name), to say what to undo, and empty for a new session;
- *   `addedOnly` when every one of them was added in this edit (no exercise of that kind was there before), so the
- *   words say to make it shorter, not to undo a change.
+ *   items added or changed since it was saved that made it longer (by name, a benchmark by its own name), to say what
+ *   to undo, and empty for a new session; `items` those items; an item made shorter is never among them; `addedOnly`
+ *   when every one of them was added in this edit (no exercise of that kind was there before), so the words say to
+ *   make it shorter, not to undo a change.
  * - `untimed`: the session would get longer, and it holds an item whose amount cannot be read (`names`), so it cannot
  *   be shown to stay within 60. The app never writes such an amount: only one stored some other way.
  *
@@ -364,7 +373,7 @@ export const YOUTH_SESSION_MINUTES = 60;
  * `before` is the session as saved, as for sessionTotalMinutes. A new session (`fresh`: a copy, counted from the
  * session it copies) or one with no `before` counts as longer than nothing.
  */
-export type YouthBlock = { kind: "long"; minutes: number; changed: string[]; addedOnly: boolean } | { kind: "untimed"; names: string[] };
+export type YouthBlock = { kind: "long"; minutes: number; changed: string[]; items: ExerciseTemplate[]; addedOnly: boolean } | { kind: "untimed"; names: string[] };
 
 export function youthSessionBlock(day: Day, before: Day | null | undefined, fresh = false): YouthBlock | null {
   const was = fresh ? null : before;
@@ -383,8 +392,18 @@ export function youthSessionBlock(day: Day, before: Day | null | undefined, fres
     if (i >= 0) left.splice(i, 1);
     else unmatched.push(e);
   }
-  // Added: no exercise of its kind was left unmatched in the session as it was (an edited one would be).
-  const addedOnly = unmatched.length > 0 && unmatched.every((e) => !left.some((b) => b.id === e.id));
-  const changed = unmatched.map((e) => e.name);
-  return { kind: "long", minutes, changed: [...new Set(changed)], addedOnly };
+  // Only what made it longer is named (UX look, round 9): an item cut back to save time is never something to undo.
+  // Each changed item is paired with an unmatched one of its kind as it was; with none it was added.
+  const grew: ExerciseTemplate[] = [];
+  let addedOnly = true;
+  for (const e of unmatched) {
+    const i = left.findIndex((b) => b.id === e.id);
+    const prior = i >= 0 ? left.splice(i, 1)[0]! : null;
+    if (rawItemMinutes([e]) <= (prior ? rawItemMinutes([prior]) : 0) + 1e-9) continue;
+    grew.push(e);
+    if (prior) addedOnly = false;
+  }
+  // A benchmark by its own name (“Five-minute bike”), not the library’s “Benchmark: five-minute bike”.
+  const changed = grew.map((e) => benchmarkName(e.id) ?? e.name);
+  return { kind: "long", minutes, changed: [...new Set(changed)], items: grew, addedOnly: grew.length > 0 && addedOnly };
 }

@@ -164,7 +164,7 @@ describe("the case the review found", () => {
       expect(sessionMinutes(prog.days.find((d) => d.id === day.id), plan.programme)).toBeLessThanOrEqual(YOUTH_MAX_MINUTES);
     });
     expect(refused.length).toBeGreaterThan(0);
-    expect(new Set(refused)).toEqual(new Set(["This would take Saturday’s session over 60 min. At your age, sessions stay within 60 min. Ask for a shorter version, or to swap one exercise for another."]));
+    expect(new Set(refused)).toEqual(new Set(["This would take Saturday’s session over 60 min. At your age, sessions stay within 60 min. Take something out of Saturday first, or ask me to swap one exercise for another."]));
     // The coach function only offers changes that pass the same check.
     const offered = usablePlanChanges(plan.programme, day.exercises.map((e, i) => ({ kind: "sets", dayId: day.id, index: i, from: e.id, sets: 4, why: "More work." })), 16);
     expect(offered).toEqual([]);
@@ -471,7 +471,7 @@ describe("distance and calorie work counts its minutes, never as a lifting set",
     const swapped = applyPlanChange(build.programme, swap, 16);
     expect(swapped.ok).toBe(true);
     const far = { kind: "reps", dayId: full.id, index, from: "run-distance", low: 10000, high: 10000, why: "x" };
-    expect(applyPlanChange(swapped.programme, far, 16)).toEqual({ ok: false, reason: "This would take Monday’s session over 60 min. At your age, sessions stay within 60 min. Ask for a shorter version, or to swap one exercise for another.", youthTime: true });
+    expect(applyPlanChange(swapped.programme, far, 16)).toEqual({ ok: false, reason: "This would take Monday’s session over 60 min. At your age, sessions stay within 60 min. Take something out of Monday first, or ask me to swap one exercise for another.", youthTime: true });
     expect(usablePlanChanges(swapped.programme, [far], 16)).toEqual([]);
     // The review’s walk to 100 km, step by step: never past 60.
     let prog = swapped.programme;
@@ -961,7 +961,7 @@ describe("a session already over 60 (review 4, UX)", () => {
     expect(reasonsShown(checks, false)).toBe(false);
     expect(reasonsShown(checks, true)).toBe(true);
     // The coach, the same: a next step, not just the rule.
-    expect(applyPlanChange(opened, { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 5, why: "x" }, 16)).toEqual({ ok: false, reason: "Monday’s session is already over 60 min, so it can’t get longer. Ask for a shorter version, or to swap one exercise for another.", youthTime: true });
+    expect(applyPlanChange(opened, { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 5, why: "x" }, 16)).toEqual({ ok: false, reason: "Monday’s session is already over 60 min, so it can’t get longer. Take something out of Monday first, or ask me to swap one exercise for another.", youthTime: true });
   });
   it("Before you save stays steady after Save: shown until the problem is gone, then not again until the next Save (review 5)", () => {
     // The screen's own steps: Save sets tried, each edit runs stillTried and keeps what it says.
@@ -1000,12 +1000,12 @@ describe("when every suggested change is dropped, the coach does not promise one
   const more = { kind: "sets", dayId: "d", index: 0, from: "back-squat", sets: 8, why: "x" };
   it("under 18, too long: the announcement and the Apply sentence go (review 7), and a plain line says why", () => {
     expect(usablePlanChanges(prog, [more], 16)).toEqual([]);
-    expect(replyWithNoChanges("Here is one change to try. Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("That would take a session over 60 min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.");
-    expect(replyWithNoChanges("Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("That would take a session over 60 min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.");
+    expect(replyWithNoChanges("Here is one change to try. Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("That would take a session over 60 min, so there’s nothing to apply. To make room, take something out of your plan (Train, then Edit or switch plan), then ask again.");
+    expect(replyWithNoChanges("Nothing changes until you tap Apply.", prog, [more], 0, 16)).toBe("That would take a session over 60 min, so there’s nothing to apply. To make room, take something out of your plan (Train, then Edit or switch plan), then ask again.");
   });
   it("otherwise a general line; nothing when a change is shown or none was suggested", () => {
     const moved = { ...more, from: "bench-press" };
-    expect(replyWithNoChanges("Try this. Nothing changes until you tap Apply.", prog, [moved], 0, 30)).toBe("Try this.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself in Edit plan.");
+    expect(replyWithNoChanges("Try this. Nothing changes until you tap Apply.", prog, [moved], 0, 30)).toBe("Try this.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself: Train, then Edit or switch plan.");
     expect(replyWithNoChanges("Try this.", prog, [more], 1, 30)).toBeNull();
     expect(replyWithNoChanges("Try this.", prog, [], 0, 16)).toBeNull();
   });

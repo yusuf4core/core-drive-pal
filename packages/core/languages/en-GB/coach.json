@@ -76,8 +76,8 @@
     "unknownExercise": "That exercise isn’t in the library.",
     "lastExercise": "A session needs at least one exercise.",
     "youthReps": "Under 18s keep strength sets at {{min}} reps or more.",
-    "youthLong": "This would take {{day}}’s session over {{max}} min. At your age, sessions stay within {{max}} min. Ask for a shorter version, or to swap one exercise for another.",
-    "youthAlreadyLong": "{{day}}’s session is already over {{max}} min, so it can’t get longer. Ask for a shorter version, or to swap one exercise for another.",
+    "youthLong": "This would take {{day}}’s session over {{max}} min. At your age, sessions stay within {{max}} min. Take something out of {{day}} first, or ask me to swap one exercise for another.",
+    "youthAlreadyLong": "{{day}}’s session is already over {{max}} min, so it can’t get longer. Take something out of {{day}} first, or ask me to swap one exercise for another.",
     "youthUntimed": "We can’t work out how long {{name}} takes, so this session can’t get longer.",
     "eventPlan": "Event plans are rebuilt each week, so change this one in Train settings.",
     "swapTitle": "Swap {{from}} for {{to}} on {{day}}",
@@ -95,8 +95,8 @@
     "nothingChanges": "Nothing changes until you tap Apply.",
     "changesShown_one": "Here’s a change to try. Nothing changes until you tap Apply.",
     "changesShown_other": "Here are some changes to try. Nothing changes until you tap Apply.",
-    "noneToApplyYouth": "That would take a session over {{max}} min, so there’s nothing to apply. To make room, take something out in Edit plan, then ask again.",
-    "noneToApply": "That change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself in Edit plan."
+    "noneToApplyYouth": "That would take a session over {{max}} min, so there’s nothing to apply. To make room, take something out of your plan (Train, then Edit or switch plan), then ask again.",
+    "noneToApply": "That change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself: Train, then Edit or switch plan."
   },
   "starters": {
     "week": "How did my week go?",

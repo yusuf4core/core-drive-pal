@@ -244,7 +244,7 @@ async function coachChecks() {
   await coolDown(d.id);
   // Every suggestion dropped: only the promise to tap Apply goes, the GP advice stays, and the plain line is added.
   const gone = await ask(d, "fake-plan-gone can you change my plan?");
-  const goneText = "Before you Apply this, check with a GP if your knee still hurts.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself in Edit plan.";
+  const goneText = "Before you Apply this, check with a GP if your knee still hurts.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself: Train, then Edit or switch plan.";
   const goneSaved = (await listCoachMessages(d.client)).at(-1);
   check("coach: with every change dropped, only the Apply promise goes and safety advice stays", !gone.events.some((e) => e.type === "plan") && gone.events.some((e) => e.type === "replace" && e.text === goneText) && goneSaved?.body === goneText, gone.events);
   // That use is taken back, so the checks below still fit in the day's 10.

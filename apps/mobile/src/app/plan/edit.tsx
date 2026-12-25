@@ -69,6 +69,9 @@ export default function PlanEditorScreen() {
   const warnings = checks?.warnings ?? [];
   const card = checks ? topCard(checks, tried, held !== null) : null;
   const showReasons = card === "reasons";
+  // Ready to save takes its own height, with no empty band under it (UX look, round 9): the place shrinks once, with
+  // the member's own change that made the plan fit. Before you save keeps the tallest the place has been.
+  const fitCard = card === "ready";
   const ready = card === "ready" && held && checks ? readyToSave(held, checks) : null;
   // What Before you save lists is kept while it shows, so Ready to save knows what was fixed.
   const listed = checks ? `${checks.errors.join("\n")}|${checks.youthTimeErrors.join("\n")}` : "";
@@ -81,6 +84,12 @@ export default function PlanEditorScreen() {
   useEffect(() => {
     if (readyWords) setReadyCue((last) => ({ text: readyWords, id: (last?.id ?? 0) + 1 }));
   }, [readyWords]);
+  // “That fits now.” by a session is said once through SpokenCue (VoiceOver on iOS). Not when Ready to save is showing:
+  // its own cue starts with the same words.
+  const [fitCue, setFitCue] = useState<Cue | null>(null);
+  const sayFits = () => {
+    if (card !== "ready") setFitCue((last) => ({ text: tx("plan:planEditor.fitsNow"), id: (last?.id ?? 0) + 1 }));
+  };
   // Before you save stays from the first stopped Save until nothing stops Save, then waits for the next Save: a time
   // line made later while editing shows by its session, never by bringing the card back at the top (stillTried).
   useEffect(() => {
@@ -159,15 +168,15 @@ export default function PlanEditorScreen() {
 
         {card ? (
           // One place for both lines, at least as tall as it has been since it first showed (topCard).
-          <View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => Math.max(m, h)); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
+          <View ref={reasonsRef} accessible style={{ minHeight: fitCard ? 0 : slotMin }} onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => (fitCard ? h : Math.max(m, h))); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
             {showReasons ? (
               <Card style={{ gap: space.xs, backgroundColor: c.dangerBg, minHeight: slotMin }}>
                 <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
                 {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
               </Card>
             ) : ready ? (
-              // As tall as its words, with no empty box under them (first-time member run, round 9); the place keeps
-              // its height around it, so nothing under the member’s finger moves.
+              // As tall as its words, with no empty box under them (first-time member run, round 9), and the place
+              // around it too (fitCard).
               <Card style={{ gap: space.xs }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                   <Check size={18} color={c.accentText} />
@@ -180,7 +189,7 @@ export default function PlanEditorScreen() {
         ) : null}
 
         {prog.days.map((day) => (
-          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, opened, age, scroll: scrollRef }} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
+          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, opened, age, scroll: scrollRef }} onFits={sayFits} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
         {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1, opened))} /> : null}
@@ -203,11 +212,12 @@ export default function PlanEditorScreen() {
       </KeyboardScroll>
       {spoken}
       <SpokenCue cue={readyCue} />
+      <SpokenCue cue={fitCue} />
     </View>
   );
 }
 
-function DayCard({ day, checks, extras, onDragging, canRemove }: { day: ProgrammeDay; checks: EditorChecks; extras: PlanExtrasEditor; onDragging: (d: boolean) => void; canRemove: boolean }) {
+function DayCard({ day, checks, extras, onFits, onDragging, canRemove }: { day: ProgrammeDay; checks: EditorChecks; extras: PlanExtrasEditor; onFits: () => void; onDragging: (d: boolean) => void; canRemove: boolean }) {
   const c = useColours();
   const { weekStart } = useWeekSetting();
   const time = checks.session(day);
@@ -218,7 +228,11 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
   const [fitAt, setFitAt] = useState<string | null>(null);
   useEffect(() => {
     const was = last.current;
-    if (was && was.items !== items) setFitAt(fitsNow(was, time) ? items : null);
+    if (was && was.items !== items) {
+      const fits = fitsNow(was, time);
+      setFitAt(fits ? items : null);
+      if (fits) onFits();
+    }
     last.current = { tooLong: time.tooLong, items };
   }, [items, time.tooLong]);
   const note = time.note ?? (fitAt === items ? tx("plan:planEditor.fitsNow") : null);
@@ -264,7 +278,8 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
       <CopyDay editor={extras} day={day} />
       {/* Under 18: why this change stops Save (red), or that a session saved over 60 cannot get longer (muted). Last in
           the card, so nothing the member is tapping moves when it appears. */}
-      {note ? <Text variant="caption" tone={noteTone === "danger" ? "danger" : "muted"} accessibilityLiveRegion="polite">{note}</Text> : null}
+      {/* A reason is a live region; “That fits now.” is said through SpokenCue instead, so it is never said twice. */}
+      {note ? <Text variant="caption" tone={noteTone === "danger" ? "danger" : "muted"} accessibilityLiveRegion={time.note ? "polite" : "none"}>{note}</Text> : null}
     </Card>
   );
 }
