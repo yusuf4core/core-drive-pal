@@ -173,10 +173,29 @@ describe("logger follow-ups 3", () => {
     expect(logger).toMatch(/\) : barbell \? \(\s*<Text variant="caption" align="center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">/);
   });
 
-  test("the note is placed by notePlace in core, takes no layout space and lets taps through", () => {
-    expect(logger).toContain("setPlace(notePlace({");
+  test("the note is placed by notePlan in core, takes no layout space and lets taps through", () => {
+    expect(logger).toContain("const plan = notePlan({");
+    expect(logger).toContain("setPlace(plan.place);");
     expect(logger).toContain('pointerEvents="none"');
     expect(logger).toContain('position: "absolute"');
     expect(logger).toContain("opacity: place ? 1 : 0");
+  });
+
+  test("round 2: what can be seen is measured from the pinned row to the keyboard or the rest bar (noteArea in core)", () => {
+    expect(logger).toContain("const area = noteArea({ scrollTop: scrollArea?.top ?? insets.top, pinnedBottom: pinnedArea?.bottom ?? null,");
+    expect(logger).toContain("restTop: restArea?.top ?? null });");
+    // The Focus view and List view row and the music panel are wrapped in the view measured as pinned.
+    expect(logger).toContain("<View ref={pinned} collapsable={false}>");
+    expect(logger).toContain("<RestBar ref={restBar}");
+  });
+
+  test("round 2: placed again when the layout, keyboard or rest bar changes while it shows", () => {
+    expect(logger).toContain("if (note && noteHeight.current > 0) void placeNote(noteHeight.current);");
+    expect(logger).toContain("}, [cover.keyboard, cover.band, windowHeight, fontScale, restRunning, boxHeight, fieldsY]);");
+  });
+
+  test("round 2: when neither place shows it whole, the list scrolls back just enough, without motion under Reduce Motion", () => {
+    expect(logger).toContain("if (plan.scrollBy > 0) bounds?.scroll.current?.scrollTo({ y: Math.max(0, (bounds.scrolled.current ?? 0) - plan.scrollBy), animated: !reduceMotion });");
+    expect(logger).toContain("onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }}");
   });
 });

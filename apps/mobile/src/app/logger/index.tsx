@@ -84,7 +84,8 @@ import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type 
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, useNumberPadCover, type Chained, type KeyboardScrollRef } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
-import { noteArea, notePlace, NOTE_GAP, type NotePlace } from "@4core/core/logger-note";
+import { noteArea, notePlan, NOTE_GAP, type NotePlace } from "@4core/core/logger-note";
+import { useReduceMotion } from "@/lib/motion";
 
 const DARK = { bg: immersive.bg, surface: immersive.surface, text: immersive.text, muted: immersive.muted, accent: immersive.accent };
 
@@ -122,7 +123,7 @@ function useNow(): number {
 const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
 
 /** What bounds the note on screen: the scrolling area, the row pinned over its top and the rest bar (noteArea in core). */
-type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null> };
+type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null>; scrolled: RefObject<number> };
 const LoggerScroll = createContext<NoteBounds | null>(null);
 
 /**
@@ -187,7 +188,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const scroll = useRef<KeyboardScrollRef | null>(null);
   const pinned = useRef<ComponentRef<typeof View> | null>(null);
   const restBar = useRef<ComponentRef<typeof View> | null>(null);
-  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar }).current;
+  const scrolled = useRef(0);
+  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar, scrolled }).current;
 
   const confirmDiscard = () =>
     Alert.alert(tx("screens:logger.index.discardWorkout"), tx("screens:logger.index.yourUnfinishedSetsAndNotes"), [
@@ -277,7 +279,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       </View>
 
       <LoggerScroll.Provider value={bounds}>
-      <KeyboardScroll ref={scroll} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
+      <KeyboardScroll ref={scroll} onScroll={(e) => { scrolled.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={16} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {/* Training together: everyone in the session, in the theme's colours, above the sets. */}
         <LoggerTogether workoutId={w.id} exercise={focused(w).exercise?.name ?? null} sets={workingSetsDone(w.exercises)} weight={lastWeight === null ? null : fmt.weight(lastWeight)} restEndsAt={w.rest?.endsAt ?? null} />
         {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
@@ -510,6 +512,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const noteHeight = useRef(0);
   // Its first line, which holds the figure: when neither place shows the note whole, it goes where that line shows.
   const firstLine = useRef(0);
+  const reduceMotion = useReduceMotion();
   const placeNote = async (height: number) => {
     noteHeight.current = height;
     const view = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
@@ -523,8 +526,11 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
     if (!fields || !all) return setPlace("below");
     const { keyboard, band } = coverNow.current;
     const area = noteArea({ scrollTop: scrollArea?.top ?? insets.top, pinnedBottom: pinnedArea?.bottom ?? null, windowHeight, keyboardHeight: keyboard, returnBand: band, bottomInset: insets.bottom, restTop: restArea?.top ?? null });
-    // The note's padding sits above its first line.
-    setPlace(notePlace({ height, fieldsTop: fields.top, buttonsBottom: all.bottom, area, firstLine: firstLine.current + space.sm }));
+    // The note's padding sits above its first line. When neither place shows it whole, the list is scrolled back just
+    // enough for it to fit above, if it can be (notePlan in core).
+    const plan = notePlan({ height, fieldsTop: fields.top, fieldsBottom: fields.bottom, buttonsBottom: all.bottom, area, firstLine: firstLine.current + space.sm, scrolled: bounds?.scrolled.current ?? 0 });
+    if (plan.scrollBy > 0) bounds?.scroll.current?.scrollTo({ y: Math.max(0, (bounds.scrolled.current ?? 0) - plan.scrollBy), animated: !reduceMotion });
+    setPlace(plan.place);
   };
   const restRunning = Boolean(w.rest);
   useEffect(() => {

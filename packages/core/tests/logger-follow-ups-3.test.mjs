@@ -9,7 +9,7 @@ import { noteFigure, refusedText, report } from "../src/typed-field.ts";
 import { liftWeightValue } from "../src/units.ts";
 import { keepDotWithNext, liveExerciseLine, SET_MAX_KG, SET_MAX_REPS, targetSummary, targetText, targetWithAim, upNextCounts } from "../src/workout-session.ts";
 import { upNextLine } from "../src/cardio-entry.ts";
-import { NOTE_GAP, noteArea, notePlace } from "../src/logger-note.ts";
+import { NOTE_GAP, noteArea, notePlace, notePlan } from "../src/logger-note.ts";
 
 const LB_MAX = liftWeightValue(SET_MAX_KG, "lb");
 
@@ -119,6 +119,24 @@ describe("where the note goes", () => {
     expect(notePlace({ ...note, area: noteArea({ ...at, restTop: 640 }) })).toBe("below");
     // The rest bar starts at 620: not even the first line shows below; above shows more.
     expect(notePlace({ ...note, area: noteArea({ ...at, restTop: 620 }) })).toBe("above");
+  });
+
+  it("measured on screen (largest text, keypad up): the list scrolls back just enough for the note to read whole above", () => {
+    // The figures the logger measured: the note 89 high, 46 points above the fields under the Focus view row, the
+    // buttons under the keypad's floating key, the list scrolled 300 down.
+    const area = { top: 228.3, bottom: 460 };
+    const at = { height: 89, fieldsTop: 278.3, fieldsBottom: 376, buttonsBottom: 530.7, area, firstLine: 44 };
+    expect(notePlace(at)).toBe("above");
+    expect(notePlan({ ...at, scrolled: 300 })).toEqual({ place: "above", scrollBy: 43 });
+    // Not scrolled that far: it cannot make room, and notePlace decides.
+    expect(notePlan({ ...at, scrolled: 20 })).toEqual({ place: notePlace(at), scrollBy: 0 });
+    // Scrolling would push the field being typed in under the keyboard: no scroll.
+    expect(notePlan({ ...at, fieldsBottom: 440, scrolled: 300 }).scrollBy).toBe(0);
+  });
+
+  it("never scrolls when a place already shows the note whole", () => {
+    expect(notePlan({ ...base, fieldsBottom: 470, scrolled: 500 })).toEqual({ place: "above", scrollBy: 0 });
+    expect(notePlan({ ...base, area: { ...area, top: 380 }, fieldsBottom: 470, scrolled: 500 })).toEqual({ place: "below", scrollBy: 0 });
   });
 
   it("the tester's case: a plate lift with the clock running, keypad up, goes above", () => {

@@ -5,7 +5,8 @@
 // - "below": under Start set and the tick (or the clock and Done), over the top of the set list.
 // Above is first: it covers neither the fields nor a set row, so never the row being typed in. It goes below when above
 // would not show it whole. The note leads with the figure (“Kept 1,000 reps.”), so when neither place shows it whole
-// it goes below as long as its first line shows there: placed above, the part cut off would be that start.
+// it goes below as long as its first line shows there: placed above, the part cut off would be that start. Before
+// that, if scrolling the list back a little makes room above, it does (notePlan).
 //
 // What can be seen (noteArea): from the bottom of whatever is pinned over the top of the scrolling area (the logger's
 // Focus view and List view row, the music panel) to the top of whatever covers its bottom: the keyboard with, from
@@ -62,4 +63,25 @@ export function notePlace(o: {
   // Above, the top is what is cut off, so only if below shows nothing of it and above shows more.
   if (roomBelow >= Math.max(1, o.firstLine ?? 0)) return "below";
   return roomAbove > roomBelow ? "above" : "below";
+}
+
+/**
+ * Where the note goes, and how far to scroll the list back first (0 when not at all). When neither place shows it
+ * whole (the largest text with the keypad up: the Focus view row over the top, the keypad over the buttons), the list
+ * is scrolled back just enough for it to fit above, as long as the list was scrolled at least that far and the fields
+ * stay clear of the keyboard: then it reads whole, figure first, and covers neither the fields nor the buttons.
+ * Otherwise as notePlace.
+ */
+export function notePlan(o: Parameters<typeof notePlace>[0] & {
+  /** The bottom of the fields row. */
+  fieldsBottom: number;
+  /** How far the list is scrolled down now. */
+  scrolled: number;
+}): { place: NotePlace; scrollBy: number } {
+  const roomAbove = o.fieldsTop - NOTE_GAP - o.area.top;
+  const roomBelow = o.area.bottom - (o.buttonsBottom + NOTE_GAP);
+  if (roomAbove >= o.height || roomBelow >= o.height) return { place: notePlace(o), scrollBy: 0 };
+  const need = Math.ceil(o.height - roomAbove);
+  if (need <= o.scrolled && o.fieldsBottom + need <= o.area.bottom) return { place: "above", scrollBy: need };
+  return { place: notePlace(o), scrollBy: 0 };
 }
