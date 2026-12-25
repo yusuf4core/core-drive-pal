@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `b5d8561`, healthy** (checked after every merge, last after #209 at 09:00 UTC: root tests 7,881, mobile 3,355,
+- **Main is `e8be289`, healthy** (checked after every merge, last after #214 at 10:43 UTC: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 10:22 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 10:41 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,25 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 10:41 UTC: #214 MERGED (main is `e8be289`); MAIN CHECKED.** “Follow-ups 22” (JavaScript only, display only, no
+  deploy): one water total on + Log and Fuel (one helper in `cores.ts`, the scoring replay pinned to it, not edited);
+  Glass, Bottle and Custom drawn alike; one weight-range sentence in both units; one name for the estimated one-rep
+  max; its thousands separator; the trend line says its real span and Today shows a short form on one line; a line
+  under Weekly check-in explains the two rates; waist in inches for a feet-and-inches member; the best-lifts 0
+  message and plainer Assisted wording outside onboarding (onboarding keeps main’s words); the Chats back chevron.
+  - Gates: CI pass; code confirmation PASS at `953fe7c` (8063149302); UX confirmation PASS at `953fe7c` (8063389983:
+    Today’s card one line and its height as on main; wraps only from a large accessibility size); first-time member
+    run PASS (8063687715: all seven of its earlier findings fixed). Merged by the lead at 10:38 UTC. Then #205, #206,
+    #200 and #215 brought up to date (#205’s native files identical to `b062d76`; the one shared file the merge
+    touched in #215, `screens.json`, carries exactly #215’s own change).
+  - From that run, for the follow-up list (all on main before this PR): the check-in can read as contradictory (“down
+    about 1.2 lb a week”, then “Your goal needs a gain of 0.5 lb a week. Your calories already allow for that
+    pace”); the water toast covers the Glass and Bottle buttons on Fuel, so a quick second tap is lost; “95% of
+    target” beside 96 of 100 fl oz; the Waist tab shows the home-scales note; on best lifts the 0 error clears when
+    another lift’s chip is tapped; New exercise keeps Dumbbell when Assisted is chosen. For the owner’s list: make a
+    glass exactly 8 fl oz (237 ml) for members on fl oz, so the rows add up?
+  - **#215** polish at `0d8f06c` (8063494864): the note has the set rows’ corner radius, a hairline, padding; 4 seconds at
+    font scale 1.35 or more. Code confirmation PASS (8063566104). The UX look is queued; then the first-time tester.
 - **25 Dec 10:22 UTC: HOURLY CHECK. #214 AND #215 ARE EACH ONE SMALL STEP FROM THEIR FIRST-TIME RUNS.** #205 `393b8e7`,
   #206 `00a9379` and #200 `ec72496` are mergeable, clean and green. Meshy session idle, no render; animation-lead
   held. No new PRs without reviews; no lane free (both open PRs share the one local simulator).
