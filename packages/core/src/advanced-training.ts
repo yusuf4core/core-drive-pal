@@ -1,6 +1,6 @@
 // Advanced mode (Settings, off by default): the numbers behind a plan, each with an explanation. Off, the app says
 // the same things in plain words (plainRir in workout-session.ts). PLAN_ENGINE.md, Advanced mode. Pure.
-import { t as tx } from "./i18n.ts";
+import { formatNumber, t as tx } from "./i18n.ts";
 import { canonicalExerciseId } from "./exercises.ts";
 import { MUSCLE_LABEL } from "./train.ts";
 import { PLAN_MUSCLES, weightedSets, type PlanMuscle } from "./training-plan.ts";
@@ -90,7 +90,8 @@ export function e1rmTrend(history: readonly WorkoutEntry[], exerciseId: string, 
 }
 
 /**
- * "e1RM 102 kg, up 4 kg on the 4 weeks before", in the member's unit: whole kilos or whole pounds. In pounds the change
+ * "Est. 1RM 102 kg, up 4 kg on the 4 weeks before", in the member's unit: whole kilos or whole pounds, with a thousands
+ * separator ("Est. 1RM 1,102 lb"). In pounds the change
  * is the difference of the two figures as shown, so the line always adds up. Display only.
  */
 export function e1rmLine(trend: { kg: number; changeKg: number | null }, unit: WeightUnit = "kg"): string {
@@ -99,7 +100,7 @@ export function e1rmLine(trend: { kg: number; changeKg: number | null }, unit: W
   if (trend.changeKg === null) return tx("plan:advancedTraining.e1rm", { weight });
   const c = unit === "kg" ? trend.changeKg : now - e1rmValue(trend.kg - trend.changeKg, unit);
   if (c === 0) return tx("plan:advancedTraining.e1rmSame", { weight });
-  return tx(c > 0 ? "plan:advancedTraining.e1rmUp" : "plan:advancedTraining.e1rmDown", { weight, change: weightWithUnit(Math.abs(c), unit) });
+  return tx(c > 0 ? "plan:advancedTraining.e1rmUp" : "plan:advancedTraining.e1rmDown", { weight, change: weightWithUnit(formatNumber(Math.abs(c)), unit) });
 }
 
 /**

@@ -26,6 +26,7 @@ import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
 import { useKeepStreakLine } from "@/components/fuel/useKeepStreakLine";
 import { spokenLine } from "@4core/core/spoken-text";
+import { dayHydrationMl } from "@4core/core/cores";
 
 /**
  * What + Log opens. Search across foods, saved meals and exercises, with recents and saved meals at the top.
@@ -61,7 +62,8 @@ export default function LogSheet() {
   const start = useMemo(() => logSheetStart({ log, savedMeals: savedMeals.data ?? [] }), [log, savedMeals.data]);
   const results = useMemo(() => logSheetSearch(query, { log, savedMeals: savedMeals.data ?? [], savedFoods: savedFoods.data ?? [] }), [query, log, savedMeals.data, savedFoods.data]);
   const yesterday = useMemo(() => yesterdaySlots(log, today), [log, today]);
-  const waterMl = (water.data ?? []).reduce((n, w) => n + w.amount_ml, 0);
+  // The day's water as Fuel and the Hydration core count it: glasses and 4Core cans, one total everywhere.
+  const waterMl = useMemo(() => dayHydrationMl(water.data ?? [], log.filter((e) => e.date === today)), [water.data, log, today]);
   // What Start workout does, said on the tile: today’s session, the next one on a rest day, or an empty workout.
   const programme = plan.data?.programme ?? null;
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;
@@ -129,9 +131,9 @@ export default function LogSheet() {
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {/* A glass and a bottle, said on the button, so the amounts read the same in ml and fl oz. */}
-              <Pill label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} accessibilityLabel={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} accessibilityLabel={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} testID="water-250" onPress={() => actions.addWater(250)} />
               <Pill label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} accessibilityLabel={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} testID="water-500" onPress={() => actions.addWater(500)} />
-              <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
+              <Pill label={t("screens:log.index.custom")} accessibilityLabel={t("screens:tabs.fuel.customWaterAmount")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>
 

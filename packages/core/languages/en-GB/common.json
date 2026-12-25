@@ -41,7 +41,10 @@
     "mlSpoken_one": "{{num}} millilitre",
     "mlSpoken_other": "{{num}} millilitres",
     "litresSpoken_one": "{{num}} litre",
-    "litresSpoken_other": "{{num}} litres"
+    "litresSpoken_other": "{{num}} litres",
+    "inches": "{{num}} in",
+    "weightRange": "Enter a weight from {{lo}} to {{hi}}.",
+    "waistRange": "Enter a waist from {{lo}} to {{hi}}."
   },
   "simple": {
     "kj": "{{value}} kJ",
@@ -63,7 +66,7 @@
     "lowLoad": "Low load",
     "effort110": "Effort 1-10",
     "bestLift": "Best lift",
-    "estimated1rm": "Estimated 1RM",
+    "estimated1rm": "Estimated one-rep max",
     "legs": "Legs"
   },
   "gameReplay": {
@@ -182,10 +185,10 @@
     "aGroupOfConsecutiveReps": "A group of consecutive reps followed by a rest period.",
     "totalHardSetsPerWeek": "Total hard sets per week drive strength and muscle growth.",
     "n3X8Means3": "3 x 8 means 3 sets of 8 reps, resting between each set.",
-    "n1rmEstimatedMax": "1RM (Estimated max)",
+    "n1rmEstimatedMax": "Est. 1RM (estimated one-rep max)",
     "anEstimateOfTheHeaviest": "An estimate of the heaviest weight you could lift for one clean rep.",
     "letsYouTrackStrengthGains": "Lets you track strength gains safely without testing true one-rep maxes.",
-    "lifting80KgFor8": "Lifting 80 kg for 8 reps gives an estimated 1RM of about 101 kg.",
+    "lifting80KgFor8": "Lifting 80 kg for 8 reps gives an estimated one-rep max of about 101 kg.",
     "prPersonalRecord": "PR (Personal record)",
     "yourBestLoggedPerformanceOn": "Your best logged performance on an exercise so far.",
     "showsThatYourTrainingFood": "Shows that your training, food and recovery are paying off.",
