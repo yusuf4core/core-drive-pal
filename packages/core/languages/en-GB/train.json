@@ -194,6 +194,7 @@
     "yourPlanStartsTomorrow_one": "Your plan starts tomorrow",
     "yourPlanStartsTomorrow_other": "Your plan starts on {{value}}",
     "ofDone": "{{done}} of {{total}} done",
+    "ofDoneSinceBegan": "{{done}} of {{total}} done since your plan began",
     "yourSessionMin": "Your session · {{estMinutes}} min",
     "outdoorMin": "Outdoor · {{estMinutes}} min",
     "activityMin": "{{activity}} · {{estMinutes}} min",

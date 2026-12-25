@@ -3,7 +3,7 @@ import { t, locale, translatedLabels, weekdayName } from "./i18n.ts";
 import { weekSchedule, type ScheduledSession, type ScheduleStatus } from "./week-schedule.ts";
 import { cardioActivityName, isCardioDay, isMinutesCardio } from "./cardio-entry.ts";
 import { isOwnDay } from "./own-sessions.ts";
-import { MONDAY_WEEK, weekPosition, type WeekSetting } from "./week-start.ts";
+import { MONDAY_WEEK, weekPosition, weekWindow, type WeekSetting } from "./week-start.ts";
 import { dayLabelToWeekday, weekdayNumber, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
 import type { EquipmentType } from "./exercises.ts";
 import { formatTonnage, type WeightUnit } from "./units.ts";
@@ -42,10 +42,15 @@ export function planStartsLine(now: Date, weekday: number, week: WeekSetting = M
  */
 export function trainWeek(prog: Pick<Programme, "id" | "days">, workouts: Array<Pick<WorkoutEntry, "id" | "programmeId" | "dayId" | "date">>, now = new Date(), startedAt: string | null | undefined, week: WeekSetting = MONDAY_WEEK): TrainWeek {
   // Sessions from before the plan began do not count against this week, and are not shown.
-  const items = weekSchedule(prog, workouts, now, startedAt, week).filter((i) => i.status !== "before");
+  const all = weekSchedule(prog, workouts, now, startedAt, week);
+  const items = all.filter((i) => i.status !== "before");
   const done = items.filter((i) => i.status === "done").length;
   const total = items.length;
-  if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? t("train:train.ofDone", { done, total }) : null, starts: null };
+  // In the week a plan begins, the count is of what was left, so it says so beside the plan's full days a week. Only
+  // when the plan began inside the week shown, as weekSchedule's firstLive works it out: a session left out by a
+  // change of week start, months into a plan, is not the plan beginning.
+  const firstWeek = beganThisWeek(startedAt, now, week) && items.length < all.length;
+  if (total > 0 || prog.days.length === 0) return { items, done, total, label: total > 0 ? t(firstWeek ? "train:train.ofDoneSinceBegan" : "train:train.ofDone", { done, total }) : null, starts: null };
   const at = (label: string) => weekPosition(dayLabelToWeekday(label), week.weekStart);
   const first = [...prog.days].sort((a, b) => at(a.dayLabel) - at(b.dayLabel))[0]!;
   return { items, done, total, label: null, starts: { line: planStartsLine(now, dayLabelToWeekday(first.dayLabel), week), day: first } };
@@ -101,7 +106,9 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
   return {
     splitName: split && split.id !== "auto" ? split.label : plan.name,
     splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
-    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: plan.daysPerWeek, avgMinutes }) : t("train:train.dayAWeekNone", { count: plan.daysPerWeek })),
+    // Counted from the sessions on the plan, as This week counts them (trainWeek), so “4 days a week” never sits
+    // beside “2 of 5 done” when a cardio day was added to a 4-day plan, or a saved plan's day count is out of date.
+    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: planDays(plan), avgMinutes }) : t("train:train.dayAWeekNone", { count: planDays(plan) })),
     lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights", true),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
@@ -118,6 +125,23 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     evidence: PLAN_EVIDENCE.map((e) => ({ ...e })),
     disclaimer: t("train:train.researchGuidesThePlanIt"),
   };
+}
+
+/** Whether the plan began inside the week shown (after its first day, as weekSchedule's firstLive), up to today. */
+function beganThisWeek(startedAt: string | null | undefined, now: Date, week: WeekSetting): boolean {
+  if (!startedAt) return false;
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const began = key(new Date(startedAt));
+  const today = key(now);
+  return began > weekWindow(today, week).first && began <= today;
+}
+
+/**
+ * How many days a week the plan trains, counted as This week counts them: one for each session on it. The daysPerWeek
+ * kept with a plan can be out of date. A plan with no sessions yet keeps its own number.
+ */
+export function planDays(plan: Pick<Programme, "daysPerWeek" | "days">): number {
+  return plan.days.length > 0 ? plan.days.length : plan.daysPerWeek;
 }
 
 /** 1st, 2nd, 3rd, 4th, 11th, 22nd. */

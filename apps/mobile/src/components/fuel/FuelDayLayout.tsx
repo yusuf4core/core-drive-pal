@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { canFluidMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState } from "@4core/core/data";
 import { addedLater, dayLine, dayLoad, dayTitle, dayView, emptyLine, laterLast, mealsHeading } from "@4core/core/fuel-past-day";
-import { fuelDay, slotEntries, previousDay, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
+import { fuelDay, slotEntries, previousDay, waterQuickLabel, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
 import { locale } from "@4core/core/i18n";
@@ -216,8 +216,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             <Bar pct={waterPct} colour={c.core.hydration} />
             {editable ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(250) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(250) })} onPress={() => on.addWater(250)} />
-                <WaterButton label={t("screens:tabs.fuel.addAmount", { amount: fmt.liquid(500) })} a11y={t("screens:tabs.fuel.addWater", { label: fmt.waterSpoken(500) })} onPress={() => on.addWater(500)} />
+                <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => on.addWater(250)} />
+                <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => on.addWater(500)} />
                 <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={on.customWater} />
               </View>
             ) : null}
@@ -282,7 +282,7 @@ function ReadOnly({ onTap, children }: { onTap: () => void; children: ReactNode 
 function WaterButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, paddingVertical: space.xs, borderRadius: radius.inner, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <Text variant="label">{label}</Text>
     </Pressable>
   );
