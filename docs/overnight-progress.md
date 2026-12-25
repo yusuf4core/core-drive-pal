@@ -128,7 +128,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 00:18 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 00:36 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -306,6 +306,28 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 00:36 UTC: #207 FIX ROUND PUSHED (`73866ba`), BOTH CONFIRMATIONS RUNNING; STRAVA ROUND 5 PUSHED (`370844a`),
+  CONFIRMATION RUNNING.**
+  - **#207 fix round at `73866ba`** (comment 8050989319; builder root 7,805, mobile 3,321, typechecks clean; still
+    JavaScript only). The iPhone weight field takes the room between − and + and long numbers get a smaller font
+    (never below 12 pt): 115.7, 253.5 and 1102.3 seen in full on the local simulator, light and dark; larger text
+    not seen. The plate line rounds to one decimal on pounds (“3.5 lb short”; kg identical). The Android sheet host
+    is now a request queue (a replaced sheet is cancelled, close runs once). Left for the follow-up, with reasons, in
+    the PR description: the progression hint “Up 5 kg after 10 reps” beside a lb field (the step is worked out in kg,
+    so a clean pound step is a rule change), and a bug that was there before: the weight field keeps what was typed
+    while focused, so switching exercise mid-edit carries the number across. The code reviewer and the UX reviewer
+    (iPhone local with the largest text size; Android cloud, one session capped at 12 minutes, for the queue change)
+    are confirming. If both pass and CI is green, the lead merges.
+  - **Strava round 5 at `370844a`** (no PR, nothing deployed; builder root 7,857, functions 431 of 431, rls 658 of
+    658, delete-account 6 of 6, races R1 to R15 as intended). The reconnect is marked before the code exchange and
+    nothing is sent if the mark fails; all 8 outbound calls to Strava have the 8 s timeout and are listed with
+    whether they can change what Strava accepts; the description states the two assumptions about Strava as
+    assumptions, leaves what the API Agreement requires to the owner, and lists the genuine revokes that are never
+    removed (“until they act” can mean for ever); the clears pin scans all of `supabase/`; the queue cap is one
+    database function (45 at once give exactly 30). The fourth reviewer is confirming, including whether a forged
+    callback could mark other members’ tokens.
+  - Hourly check 00:22 UTC: Meshy session idle, no render; animation-lead held; no new PRs; no lane free. #200 round
+    10 is waiting its turn on the local stack. EAS builds 34. Meshy 0. Nothing merged or deployed.
 - **25 Dec 00:18 UTC: #200 ROUND 9: CODE PASS, UX LOOK CHANGES NEEDED (ONE MUST-FIX); ROUND 10 RUNNING.**
   - **Code confirmation at `37d7424`: PASS** (comment 8050405826; root 7,933, mobile 3,306, typechecks clean, CI pass;
     functions suite not run by the reviewer, the local stack was busy; builder 263 of 263). No rule changed: the grid
