@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `5412754`** (after #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
+- **Main is `014c1dd`** (after #220 at 14:13 UTC, #218 at 13:36 UTC; its full check is recorded in the entries below; before it `d8ef5e0`, the owner’s list update) (checked after every merge, last after #217 at 11:30 UTC; GitHub’s check failed once at `448ed60` on a slow test and passed on a rerun at 11:17 UTC; now root 7,991, mobile 3,394; before that: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:12 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:13 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,28 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 14:13 UTC: #220 MERGED (main is `014c1dd`): Describe a meal and food search.** JavaScript only, no deploy.
+  **It closes the first safety gap in the code: Describe a meal now shows the support reply it is sent** (the
+  server’s message and the “Help is out there” box with the Beat or Samaritans lines, as the coach shows it; never
+  “nothing matched”, never behind a tap). Also: Describe’s own line when it cannot answer, saying the use did not
+  count when it was given back; a photo that cannot be read keeps the server’s words; “What we found” only when
+  something matched; the uses line “… coach messages left today. Each meal you describe uses one.”; search ranks by
+  name, so “egg” finds eggs first; a search of several words that finds nothing points to Describe a meal with the
+  words filled in; Describe and Search cannot open each other without end, and Search on one unmatched food lands
+  on that food with Quick add, which opens with its name; late Open Food Facts rows go under rows already shown;
+  body metrics draws no chart until two readings, and the scales or tape note shows only with a chart.
+  - Gates: CI pass; code review CHANGES NEEDED (8065660340), confirmation CHANGES NEEDED (8066882365), confirmation 2
+    PASS at `81b896a` (8067792483); UX review PASS with fixes (8066168100), confirmation PASS (8067699606);
+    first-time member run on iPhone and Android: CHANGES NEEDED for the filter gap outside the PR (8068349382), then,
+    scoped to the PR’s own changes, PASS in the tester’s own words (8068388436). Merged by the lead at 14:13 UTC at
+    `d398f40` (screenshots only since the reviewed code).
+  - Reaches phones only with a build or an update (the owner’s). The second gap (the filter missing “have not
+    eaten”) is not fixed by this: its own PR is being built; it needs a function deploy.
+  - Still open from it, scheduled: “Call …” and “Text …” lines open a website (after #200, with `tel:` and `sms:`,
+    for the coach and Describe); the Open Food Facts wording (after #200); the smaller findings listed in the
+    entry below.
+  - After the merge: #205 (`c35132e`), #206 (`9b7d648`), #200 (`2e86e96`) and #219 (`c6d7577`)
+    brought up to date (#205’s native files identical to `b062d76`). The full check of `014c1dd` is running.
 - **25 Dec 14:12 UTC: A SECOND SAFETY GAP ON MAIN, FOUND BY #220’S FIRST-TIME RUN: the eating-support check misses
   “have not eaten”.** The word filter’s pattern for a member who has gone days without eating matches only the
   contraction (“haven’t eaten for … days”). The same sentence with “have not” in full, typed on Describe a meal
