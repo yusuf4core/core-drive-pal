@@ -175,7 +175,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 05:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 05:43 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -353,6 +353,30 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 05:43 UTC: #209: THE ON-SCREEN LOOK AT `9424a1a` FOUND A WRONG WEIGHT SAVED AGAIN; THE LEAD CUT THE FIELD BACK TO THE
+  SIMPLEST SAFE FORM. #211: THE DOUBLE-TAP GUARD CAN DROP A REAL TAP; ONE SMALL FIX RUNNING.**
+  - **#209 UX look at `9424a1a`: CHANGES NEEDED** (comment 8057418388; iPhone with the keypad up, pounds and kilos, light
+    and dark; Android one commit behind; about 6 cloud minutes). The code confirmation had passed (8057094577), but on
+    screen, typing within about half a second of tapping the field went wrong 7 times in 9: 225 became 5; a double
+    tap then 180 became 80 and was saved; 237 was saved as “7 lb, done”. With a pause it worked 4 of 4. Cause: the
+    app’s whole-number selection outlived the first key, so each early key replaced the one before. Everything else
+    held (notes right, nothing moves, “Rest over” reads as go, no tap landed on the wrong thing).
+  - **Lead’s decision (as said at round 5):** stop patching the cursor. The fields now never control the selection and
+    never rewrite what the member types. The platform selects the number on focus; the field shows the keys pressed;
+    what is saved is a pure function of that text (extra decimals ignored; over the maximum or not a number is not
+    saved and a note says why); the set row always shows the saved figure; on blur the field takes it. One field per
+    set, the + ladder, the notes, the reserved caption line and the copy all stay. The builder must do fifty
+    on-screen tries with the keypad up, typing at once, before pushing, and stop if one key is lost. Then a full
+    code review, an on-screen look on both phones and the first-time tester again.
+  - **#211:** fix round 2 `9a51280` (comment 8057172777): `useOnePush` on Profile’s rows and the Metrics row (push only
+    while the screen is in front); ten double taps opened one screen each; the header avatar still stacks two
+    Profiles on a double tap (the guard there lost the next Back tap, so it was taken out: for the owner); water
+    buttons padded at the largest text. Code confirmation CHANGES NEEDED (8057268382): a tap straight after coming
+    back was ignored for 800 ms; the pushing screen loses focus at the start of a push, so clearing the gate on
+    focus loses no protection; the reviewer’s view: small. The builder is applying that; the UX re-look follows.
+    Seen in passing on the simulator: a Back tap during Profile’s slide-in reached Today’s Coach button underneath
+    (needs a real-phone check). For the follow-up list: “Just the 45 lb bar” shows for 5 lb (being fixed in #209).
+  - Cloud simulator minutes on 25 December: about 107. EAS builds 34. Meshy 0. Nothing merged since #210.
 - **25 Dec 05:23 UTC: HOURLY CHECK AND MORNING SUMMARY.** The morning summary for 25 December is at the top of this
   file. Meshy session idle, no render; animation-lead held. No new PRs without reviews. #205 `812f3f7`, #206
   `ba804d8` and #200 `960d61f` are mergeable, clean and green.
