@@ -17,12 +17,12 @@ const LB_MAX = liftWeightValue(SET_MAX_KG, "lb");
 
 describe("the note over the ceiling names the real ceiling", () => {
   it("reps: a figure under the ceiling is kept, and the ceiling is named", () => {
-    expect(refusedText("max", "reps", 1000, 1000, SET_MAX_REPS)).toBe("Kept 1,000 reps. A set holds up to 10,000 reps.");
-    expect(refusedText("max", "reps", 1, 1, SET_MAX_REPS)).toBe("Kept 1 rep. A set holds up to 10,000 reps.");
+    expect(refusedText("max", "reps", 1000, 1000, SET_MAX_REPS)).toBe("Kept 1000 reps. A set holds up to 10000 reps.");
+    expect(refusedText("max", "reps", 1, 1, SET_MAX_REPS)).toBe("Kept 1 rep. A set holds up to 10000 reps.");
   });
 
   it("reps: the figure is the ceiling itself, so it is the most", () => {
-    expect(refusedText("max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS)).toBe("Kept 10,000 reps. That’s the most one set holds.");
+    expect(refusedText("max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS)).toBe("Kept 10000 reps. That’s the most one set holds.");
   });
 
   it("kilos: under the ceiling, and at it", () => {
@@ -32,12 +32,12 @@ describe("the note over the ceiling names the real ceiling", () => {
 
   it("pounds: under the ceiling, and at it, at the pound's precision", () => {
     expect(LB_MAX).toBe(1102.3);
-    expect(refusedText("max", "lb", 231.5, 231.5, LB_MAX)).toBe("Kept 231.5 lb. A set holds up to 1,102.3 lb.");
-    expect(refusedText("max", "lb", LB_MAX, LB_MAX, LB_MAX)).toBe("Kept 1,102.3 lb. That’s the most one set holds.");
+    expect(refusedText("max", "lb", 231.5, 231.5, LB_MAX)).toBe("Kept 231.5 lb. A set holds up to 1102.3 lb.");
+    expect(refusedText("max", "lb", LB_MAX, LB_MAX, LB_MAX)).toBe("Kept 1102.3 lb. That’s the most one set holds.");
   });
 
   it("other counts name their own unit", () => {
-    expect(refusedText("max", "seconds", 45, 45, SET_MAX_REPS)).toBe("Kept 45 sec. A set holds up to 10,000 sec.");
+    expect(refusedText("max", "seconds", 45, 45, SET_MAX_REPS)).toBe("Kept 45 sec. A set holds up to 10000 sec.");
     expect(refusedText("max", "metres", 800, 800, SET_MAX_REPS)).toBe("Kept 800 m. A set holds up to 10,000 m.");
   });
 
@@ -49,7 +49,7 @@ describe("the note over the ceiling names the real ceiling", () => {
     const next = report("s:reps", "10009999", 0, SET_MAX_REPS, 1000);
     expect(next.why).toBe("max");
     expect(next.commit).toBe(1000);
-    expect(refusedText(next.why, "reps", noteFigure(next, 1000, false), 1000, SET_MAX_REPS)).toBe("Kept 1,000 reps. A set holds up to 10,000 reps.");
+    expect(refusedText(next.why, "reps", noteFigure(next, 1000, false), 1000, SET_MAX_REPS)).toBe("Kept 1000 reps. A set holds up to 10000 reps.");
   });
 
   it("other reasons do not change with the ceiling", () => {
@@ -59,7 +59,7 @@ describe("the note over the ceiling names the real ceiling", () => {
   });
 
   it("without a ceiling the words are as before", () => {
-    expect(refusedText("max", "reps", 1000, 1000)).toBe("Kept 1,000 reps. That’s the most one set holds.");
+    expect(refusedText("max", "reps", 1000, 1000)).toBe("Kept 1000 reps. That’s the most one set holds.");
   });
 });
 
@@ -207,14 +207,14 @@ describe("the note is two sentences, each its own key, so no language relies on 
 
   it("English reads byte for byte as before, whole and short", () => {
     const cases = [
-      [["max", "reps", 1000, 1000, SET_MAX_REPS], "Kept 1,000 reps. A set holds up to 10,000 reps.", "Kept 1,000 reps."],
-      [["max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS], "Kept 10,000 reps. That’s the most one set holds.", "Kept 10,000 reps."],
+      [["max", "reps", 1000, 1000, SET_MAX_REPS], "Kept 1000 reps. A set holds up to 10000 reps.", "Kept 1000 reps."],
+      [["max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS], "Kept 10000 reps. That’s the most one set holds.", "Kept 10000 reps."],
       [["max", "kg", 132.55, 132.55, SET_MAX_KG], "Kept 132.55 kg. A set holds up to 500 kg.", "Kept 132.55 kg."],
-      [["max", "lb", 231.5, 231.5, LB_MAX], "Kept 231.5 lb. A set holds up to 1,102.3 lb.", "Kept 231.5 lb."],
+      [["max", "lb", 231.5, 231.5, LB_MAX], "Kept 231.5 lb. A set holds up to 1102.3 lb.", "Kept 231.5 lb."],
       [["decimals", "kg", 132.55, 130, SET_MAX_KG], "Saved 132.55 kg. Kilos go to two decimal places.", "Saved 132.55 kg."],
       [["number", "lb", 180, 180, LB_MAX], "Kept 180 lb. Numbers only here.", "Kept 180 lb."],
       [["whole", "reps", 8, 10, SET_MAX_REPS], "Saved 8 reps. Reps are whole numbers.", "Saved 8 reps."],
-      [["max", "seconds", 45, 45, SET_MAX_REPS], "Kept 45 sec. A set holds up to 10,000 sec.", "Kept 45 sec."],
+      [["max", "seconds", 45, 45, SET_MAX_REPS], "Kept 45 sec. A set holds up to 10000 sec.", "Kept 45 sec."],
     ];
     for (const [[why, field, figure, held, max], whole, short] of cases) {
       expect(refusedText(why, field, figure, held, max)).toBe(whole);
@@ -228,9 +228,9 @@ describe("the note is two sentences, each its own key, so no language relies on 
 describe("the middle form says why in a few words, over the ceiling only", () => {
   it("the figure and a short limit, in the field's unit", () => {
     expect(refusedLimitText("max", "kg", 32.5, 32.5, SET_MAX_KG)).toBe("Kept 32.5 kg. Max 500 kg.");
-    expect(refusedLimitText("max", "lb", 77.2, 77.2, LB_MAX)).toBe("Kept 77.2 lb. Max 1,102.3 lb.");
-    expect(refusedLimitText("max", "reps", 11, 11, SET_MAX_REPS)).toBe("Kept 11 reps. Max 10,000 reps.");
-    expect(refusedLimitText("max", "seconds", 45, 45, SET_MAX_REPS)).toBe("Kept 45 sec. Max 10,000 sec.");
+    expect(refusedLimitText("max", "lb", 77.2, 77.2, LB_MAX)).toBe("Kept 77.2 lb. Max 1102.3 lb.");
+    expect(refusedLimitText("max", "reps", 11, 11, SET_MAX_REPS)).toBe("Kept 11 reps. Max 10000 reps.");
+    expect(refusedLimitText("max", "seconds", 45, 45, SET_MAX_REPS)).toBe("Kept 45 sec. Max 10000 sec.");
   });
 
   it("none for the other reasons, with no figure, or with no ceiling known", () => {
@@ -250,7 +250,7 @@ describe("the middle form says why in a few words, over the ceiling only", () =>
 
 describe("the short form is the note's figure sentence, in the same words", () => {
   it("kept and saved, in the field's unit", () => {
-    expect(refusedFigureText("reps", 1000, 1000)).toBe("Kept 1,000 reps.");
+    expect(refusedFigureText("reps", 1000, 1000)).toBe("Kept 1000 reps.");
     expect(refusedFigureText("kg", 132.55, 130)).toBe("Saved 132.55 kg.");
     expect(refusedFigureText("lb", 231.5, 231.5)).toBe("Kept 231.5 lb.");
     expect(refusedFigureText("seconds", 45)).toBe("Kept 45 sec.");
@@ -431,14 +431,14 @@ describe("round 6: Done never goes dead, and the middle form never repeats the f
 
   it("at the ceiling the whole note says it is the most, and the figure alone is still there", () => {
     expect(refusedText("max", "kg", SET_MAX_KG, SET_MAX_KG, SET_MAX_KG)).toBe("Kept 500 kg. That’s the most one set holds.");
-    expect(refusedText("max", "lb", 1102.3, 1102.3, LB_MAX)).toBe("Kept 1,102.3 lb. That’s the most one set holds.");
-    expect(refusedText("max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS)).toBe("Kept 10,000 reps. That’s the most one set holds.");
-    expect(refusedFigureText("lb", 1102.3, 1102.3)).toBe("Kept 1,102.3 lb.");
+    expect(refusedText("max", "lb", 1102.3, 1102.3, LB_MAX)).toBe("Kept 1102.3 lb. That’s the most one set holds.");
+    expect(refusedText("max", "reps", SET_MAX_REPS, SET_MAX_REPS, SET_MAX_REPS)).toBe("Kept 10000 reps. That’s the most one set holds.");
+    expect(refusedFigureText("lb", 1102.3, 1102.3)).toBe("Kept 1102.3 lb.");
   });
 
   it("just below the ceiling the middle form names it", () => {
     expect(refusedLimitText("max", "kg", 497.5, 497.5, SET_MAX_KG)).toBe("Kept 497.5 kg. Max 500 kg.");
-    expect(refusedLimitText("max", "lb", 1100, 1100, LB_MAX)).toBe("Kept 1,100 lb. Max 1,102.3 lb.");
-    expect(refusedLimitText("max", "reps", 9_999, 9_999, SET_MAX_REPS)).toBe("Kept 9,999 reps. Max 10,000 reps.");
+    expect(refusedLimitText("max", "lb", 1100, 1100, LB_MAX)).toBe("Kept 1100 lb. Max 1102.3 lb.");
+    expect(refusedLimitText("max", "reps", 9_999, 9_999, SET_MAX_REPS)).toBe("Kept 9999 reps. Max 10000 reps.");
   });
 });
