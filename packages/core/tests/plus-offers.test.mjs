@@ -1,6 +1,6 @@
 // Where and when 4Core Plus may be offered (plus-offers.ts): the owner's rules of 24 December 2026.
 import { describe, expect, it } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CATALOGUE_MONEY, decideAndRecord, entryKind, holdsTodaysPrompt, plusKnown, STREAK_FREEZE_LINE_EVERY_DAYS, coachLimitOffer, comparisonRows, dismissPlusPrompt, featurePreview, formatMoney, isUnrequested, mayShowPlus, parsePromptHistory,
@@ -473,5 +473,95 @@ describe("never in a push notification or an email", () => {
     const text = readFileSync(join(root, file), "utf8");
     expect(text.match(SELLS)).toBeNull();
     expect(text).not.toMatch(/plus-offers|["']plus:/);
+  });
+});
+
+// The same rule for every other word that reaches a member outside the app: the home screen and lock screen widgets,
+// notifications the phone builds itself (push permission and channel, rest alerts, the run's spoken splits) and our own
+// native modules. Code names such as `subscribe` are not words a member sees, so only text is read: the strings in
+// each file (comments left out), and the language lines each file reads by key.
+describe("never in a widget, a notification made on the phone or a native module", () => {
+  const root = join(import.meta.dir, "..", "..", "..");
+  const SELLS = /4 ?core ?plus|\bplus\b|upgrad|subscri|premium|paywall|£|\bprice/i;
+  const walk = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])) : []);
+  const TEXT_FILE = /\.(ts|tsx|kt|swift|xml|json)$/;
+  const FILES = [
+    ...walk(join(root, "apps/mobile/src/widgets")),
+    ...walk(join(root, "apps/mobile/modules")),
+    ...[
+      "apps/mobile/src/lib/push.ts",
+      "apps/mobile/src/lib/rest-timer.ts",
+      "apps/mobile/src/lib/run-cues.ts",
+      "apps/mobile/src/lib/home-widget.ts",
+      "apps/mobile/src/lib/outside-alerts.ts",
+      "apps/mobile/src/lib/outside-app.ts",
+      "packages/core/src/run-cues.ts",
+      "packages/core/src/home-widget.ts",
+      "packages/core/src/outside-app.ts",
+      "packages/core/languages/en-GB/cues.json",
+    ].map((f) => join(root, f)),
+  ].filter((f) => TEXT_FILE.test(f) && existsSync(f) && !f.includes("node_modules"));
+
+  /** The string literals in a source file, with // and block comments (and XML comments) left out. */
+  const stringsIn = (text, xml) => {
+    if (xml) return [text.replace(/<!--[\s\S]*?-->/g, "")];
+    const out = [];
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === "/" && text[i + 1] === "/") { while (i < text.length && text[i] !== "\n") i++; continue; }
+      if (ch === "/" && text[i + 1] === "*") { const end = text.indexOf("*/", i + 2); i = end < 0 ? text.length : end + 1; continue; }
+      if (ch === '"' || ch === "'" || ch === "`") {
+        let s = "";
+        for (i++; i < text.length && text[i] !== ch; i++) {
+          if (text[i] === "\\") { s += text[i + 1] ?? ""; i++; } else s += text[i];
+          if (ch !== "`" && text[i] === "\n") break;
+        }
+        out.push(s);
+      }
+    }
+    return out;
+  };
+
+  const lines = RESOURCES["en-GB"];
+  const leavesOf = (node, path) => (typeof node === "string" ? [[path, node]] : node && typeof node === "object" ? Object.entries(node).flatMap(([k, v]) => leavesOf(v, `${path}.${k}`)) : []);
+  /** The language lines a key in the source reads: "ns:a.b", its _one and _other forms, or every line under a `ns:a.${x}` prefix. */
+  const linesFor = (key) => {
+    const m = /^([a-zA-Z]+):([\w.]*)(\$\{)?/.exec(key);
+    if (!m || !lines[m[1]]) return [];
+    const parts = m[2].replace(/\.$/, "").split(".").filter(Boolean);
+    const last = parts.pop();
+    let node = lines[m[1]];
+    for (const p of parts) node = node?.[p];
+    if (!node || typeof node !== "object") return [];
+    const at = `${m[1]}:${parts.join(".")}`;
+    if (m[3]) return leavesOf(last === undefined ? node : node[last], `${at}.${last ?? ""}`);
+    return Object.entries(node).filter(([k]) => k === last || k === `${last}_one` || k === `${last}_other`).flatMap(([k, v]) => leavesOf(v, `${at}.${k}`));
+  };
+
+  it("finds the files: widgets, native modules and the phone's own notifications", () => {
+    const names = FILES.map((f) => f.slice(root.length + 1));
+    for (const f of ["apps/mobile/src/widgets/TodayCores.tsx", "apps/mobile/src/widgets/RestActivity.tsx", "apps/mobile/src/lib/push.ts", "apps/mobile/src/lib/rest-timer.ts", "packages/core/src/run-cues.ts"]) expect(names).toContain(f);
+    expect(names.some((f) => f.startsWith("apps/mobile/modules/") && f.endsWith(".kt"))).toBe(true);
+    expect(names.some((f) => f.startsWith("apps/mobile/modules/") && f.endsWith(".swift"))).toBe(true);
+  });
+
+  it("no string in them, and no language line they read, mentions Plus, a price or upgrading", () => {
+    const hits = [];
+    let read = 0;
+    for (const file of FILES) {
+      const name = file.slice(root.length + 1);
+      const text = readFileSync(file, "utf8");
+      const strings = file.endsWith(".json") ? leavesOf(JSON.parse(text), "").map(([, v]) => v) : stringsIn(text, file.endsWith(".xml"));
+      for (const s of strings) {
+        if (SELLS.test(s) || /plus-offers|^plus:/.test(s)) hits.push(`${name}: ${s}`);
+        for (const [key, line] of linesFor(s)) {
+          read++;
+          if (SELLS.test(line)) hits.push(`${name} reads ${key}: ${line}`);
+        }
+      }
+    }
+    expect(hits).toEqual([]);
+    // The keys are really followed: rest alerts, run splits and the widget's own lines.
+    expect(read).toBeGreaterThan(10);
   });
 });

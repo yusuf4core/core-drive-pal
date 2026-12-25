@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { localDateKey } from "@4core/core/data";
-import { draftFromEntry, draftFromFood, draftsFromEntries, logResultLine, logResultSpoken, logSheetSearch, logSheetStart, slotForHour, yesterdaySlots, type LogResult } from "@4core/core/fuel";
+import { draftFromEntry, draftFromFood, draftsFromEntries, logResultLine, logResultSpoken, logSheetSearch, logSheetStart, slotForHour, waterQuickLabel, yesterdaySlots, type LogResult } from "@4core/core/fuel";
 import { fmtInt } from "@4core/core/simple";
 import { logWorkoutTile, nextUpSession } from "@4core/core/next-up";
 import { todaysIntervalsDay } from "@4core/core/intervals";
@@ -128,8 +128,9 @@ export default function LogSheet() {
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(250) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(250) })} primary testID="water-250" onPress={() => actions.addWater(250)} />
-              <Pill label={t("screens:log.index.addAmount", { amount: fmt.liquid(500) })} accessibilityLabel={t("screens:log.index.addAmount", { amount: fmt.waterSpoken(500) })} testID="water-500" onPress={() => actions.addWater(500)} />
+              {/* A glass and a bottle, said on the button, so the amounts read the same in ml and fl oz. */}
+              <Pill label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} accessibilityLabel={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} primary testID="water-250" onPress={() => actions.addWater(250)} />
+              <Pill label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} accessibilityLabel={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} testID="water-500" onPress={() => actions.addWater(500)} />
               <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>

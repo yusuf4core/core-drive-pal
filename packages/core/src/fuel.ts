@@ -521,6 +521,23 @@ export function quickAddDraft(input: QuickAddInput): FoodDraft | null {
 
 export const WATER_QUICK_ML = [250, 500] as const;
 
+/** The two quick adds by what they are: a glass (250 ml) and a bottle (500 ml), the same in ml and fl oz. */
+export const WATER_QUICK_ADDS = [
+  { ml: WATER_QUICK_ML[0], kind: "glass" },
+  { ml: WATER_QUICK_ML[1], kind: "bottle" },
+] as const;
+export type WaterQuickKind = (typeof WATER_QUICK_ADDS)[number]["kind"];
+
+/**
+ * A quick add button's words, so a newcomer knows which is a glass: “+250 ml glass”, “+8 fl oz glass”. `amount` is the
+ * amount as the member's unit shows it; `spoken` is the same amount in spoken words, for the screen reader's line.
+ */
+export function waterQuickLabel(kind: WaterQuickKind, amount: string, spoken: string): { label: string; spoken: string } {
+  return kind === "glass"
+    ? { label: tx("fuel:fuel.waterGlass", { amount }), spoken: tx("fuel:fuel.waterGlassSpoken", { amount: spoken }) }
+    : { label: tx("fuel:fuel.waterBottle", { amount }), spoken: tx("fuel:fuel.waterBottleSpoken", { amount: spoken }) };
+}
+
 export const WATER_MIN_ML = 50;
 export const WATER_MAX_ML = 2000;
 

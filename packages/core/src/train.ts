@@ -101,7 +101,9 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
   return {
     splitName: split && split.id !== "auto" ? split.label : plan.name,
     splitWhy: split?.explanation ?? t("train:train.balancesYourAvailableDaysAnd"),
-    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: plan.daysPerWeek, avgMinutes }) : t("train:train.dayAWeekNone", { count: plan.daysPerWeek })),
+    // Counted from the sessions on the plan, as This week counts them (trainWeek), so “4 days a week” never sits
+    // beside “2 of 5 done” when a cardio day was added to a 4-day plan, or a saved plan's day count is out of date.
+    days: (avgMinutes ? t("train:train.dayAWeekAboutMinA", { count: planDays(plan), avgMinutes }) : t("train:train.dayAWeekNone", { count: planDays(plan) })),
     lengthNote: sessionLengthNote(plan.days, chosen, plan.summary === "Lighter week: fewer sets, same weights", true),
     muscles: PLAN_MUSCLES.filter((m) => (sets[m] ?? 0) > 0).map((m) => ({ muscle: m, label: MUSCLE_LABEL[m], sets: Math.round((sets[m] ?? 0) * 10) / 10 })),
     targetBand: band,
@@ -118,6 +120,14 @@ export function planReasoning(plan: Pick<Programme, "name" | "daysPerWeek" | "de
     evidence: PLAN_EVIDENCE.map((e) => ({ ...e })),
     disclaimer: t("train:train.researchGuidesThePlanIt"),
   };
+}
+
+/**
+ * How many days a week the plan trains, counted as This week counts them: one for each session on it. The daysPerWeek
+ * kept with a plan can be out of date. A plan with no sessions yet keeps its own number.
+ */
+export function planDays(plan: Pick<Programme, "daysPerWeek" | "days">): number {
+  return plan.days.length > 0 ? plan.days.length : plan.daysPerWeek;
 }
 
 /** 1st, 2nd, 3rd, 4th, 11th, 22nd. */
