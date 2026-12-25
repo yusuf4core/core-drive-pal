@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:23 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 14:29 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,38 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 14:29 UTC: #221 OPEN (the safety filter fix); THE SAME GAP EXISTS IN THE SELF-HARM CHECK, now in #221’s
+  scope; owner’s list update 4 (#222) in review.**
+  - **#221 “Safety words: catch the spelled-out forms, not only the contractions”** (`3ca6289`, only
+    `packages/core/src/safety-words.ts` and its tests): the days-without-eating pattern now catches “have not” and
+    the other written forms (about oneself only; days or weeks, in digits or words), and does not fire for hours,
+    a normal fast, “since breakfast”, “all day”, someone else or a pet; the weight-cut patterns’ guards against
+    false alarms now also skip “didn’t”, “won’t”, “shouldn’t” and “cannot” (those were held wrongly before). The
+    reproduced sentence now returns eating support at 30 and at 16. 79 tests in the file (11 before), with a
+    table of all 62 earlier examples keeping their verdicts. Builder’s counts: root 8,120, mobile 3,412. The
+    end-to-end local call was not run (the stack was in use).
+  - **Found by the builder while auditing, and the same kind of gap in more serious wording:** the word filter’s
+    self-harm check in `packages/core/src/moderation.ts` also matches contractions only: “I do not want to live”
+    and “dont wanna be here” get no self-harm support from the word filter. The functions’ second step (OpenAI
+    moderation) is the only backstop for those today. Threat and name-calling patterns have the same gap (“im
+    going to …”, “youre so …” are not held by the word filter). **The lead has put both into #221** (written
+    variants of what each pattern already means, nothing broader, with false-alarm tests such as not wanting to
+    live in a place or be at an event). Like the rest of #221 it reaches members only with a function deploy
+    after #221 merges; the deploy is held and is the owner’s call. For the owner’s list, at the top.
+  - Left for the owner, questions of meaning rather than spelling (not changed): the held list catches “no food /
+    not eating N days” with digits only (number words now show eating support but are not held); slang and tense
+    variants (“cutting out water”, “dehydrate urself”); “why not stop drinking water before the weigh-in” passes
+    the guard; “since Monday” and “a day” are not days without eating (“1 day” in digits is, as before).
+  - **#222, owner’s list update 4:** docs review CHANGES NEEDED (8068702986): say that the filter is shared by the
+    coach, Describe a meal and Squad; say the deploy must come after #221 merges; do not suggest merging #200
+    itself fixes the help lines; attach the end-of-day evidence to the questions already on the list (the Today
+    brief, the Goal row, onboarding) instead of asking them again; ask the two new design questions plainly
+    without proposing designs the record does not hold; give the pound ceiling its own question. Back with the
+    writer, with the self-harm finding added.
+  - The lead’s positions for the two new design questions, so the list may carry them as recommendations: the
+    + Log sheet (about 15 choices, 6 for food): fewer choices on first view, with the less used ones one tap
+    further; the workout summary (5 buttons, 2 filled): one filled button, the way back to Today. Both are the
+    owner’s to decide; nothing was built.
 - **25 Dec 14:23 UTC: hourly check. Main `014c1dd` checked and green (root 8,103, mobile 3,428, typechecks clean,
   site build ok; GitHub’s check passed). #219’s first-time run found one thing to settle.** The Meshy session is
   idle (last active 13:16 UTC 24 Dec), no render: the animation work stays held. No new PR without reviews. #205
