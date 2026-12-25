@@ -314,6 +314,15 @@ export function keepNumberWithUnit(text: string): string {
   return text.replace(/(\d) (?=\p{L})/gu, "$1 ");
 }
 
+/**
+ * A line of parts set apart with a middle dot, for a narrow row: each dot is kept with the part after it (a no-break
+ * space after the dot), so when a part wraps the dot goes with it and never sits alone at the end of the line above:
+ * “6-10 reps · Stop with 2 reps left” then “· Rest 2 min 30 s”.
+ */
+export function keepDotWithNext(text: string): string {
+  return text.replaceAll(" · ", " · ");
+}
+
 /** An exercise with its amount beside it: "Run · 800 m", "Ski erg · 1,000 m". Lifts are just their name. */
 export function exerciseTitle(exerciseId: string, name: string, reps: string): string {
   const meta = exerciseMeta(exerciseId, name);

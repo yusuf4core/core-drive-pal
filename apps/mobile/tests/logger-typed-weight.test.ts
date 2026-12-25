@@ -18,14 +18,15 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("keep(next.typed);");
     expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
     expect(stepper).toContain("else onChange(next.commit);");
-    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, next.restored && !(placeholder && held.current <= 0) ? held.current : null);");
+    // Every note starts with what the set now holds, “Kept” or “Saved” (refusedText in core).
+    expect(stepper).toContain("if (next.why) onRefuse?.(next.why, noteFigure(next, held.current, !!placeholder), held.current);");
   });
 
   test("text that saves nothing goes back to the figure held at the last tap (moved only by + and −), never a typed prefix", () => {
     expect(stepper).toContain("const held = useRef(saved);");
     // Each field takes the held figure in its own onFocus, every time, and on every touch, from the live workout:
     // never a render's copy (Android: weight 200, type 1, reps, weight, 1351 went back to 200).
-    expect(input).toContain("onFocus={() => { editing.current = true; hold(current()); onTyping?.(true); }}");
+    expect(input).toContain("onFocus={() => { editing.current = true; hold(current()); }}");
     expect(input).toContain("onPressIn={() => hold(current())}");
     expect(stepper).not.toContain("hold(saved)");
     expect(logger).toContain("current={weightNow}");
@@ -55,33 +56,56 @@ describe("the logger saves what the member types", () => {
   });
 
   test("on blur the field shows the saved figure; nothing waits for blur to save", () => {
-    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); onTyping?.(false); }}");
+    expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); }}");
     expect(logger).not.toMatch(/onEndEditing=\{\(e\)/);
     expect(logger).not.toMatch(/onBlur=/);
   });
 
-  test("a text not saved as typed says why, once, in the plate line's place, and once to a screen reader", () => {
-    expect(logger).toContain("const text = refusedText(why, field, kept);");
+  test("a text not saved as typed says why, once, under the buttons, and once to a screen reader", () => {
+    expect(logger).toContain("const text = refusedText(why, field, figure, held);");
     expect(logger).toContain("if (noteShown.current === text) return;");
-    expect(logger).toContain("noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, REFUSED_NOTE_MS);");
+    // One timer: a new note clears the old one first, unmounting clears it, and how long it holds comes from the
+    // phone's text size (refusedNoteMs in core: 4 seconds from 1.35 times the default, where the note wraps).
+    expect(logger).toContain("if (noteTimer.current) clearTimeout(noteTimer.current);\n    noteTimer.current = setTimeout(() => { noteShown.current = null; setNote(null); }, refusedNoteMs(fontScale));");
+    expect(logger).toContain("useEffect(() => () => {\n    if (noteTimer.current) clearTimeout(noteTimer.current);\n  }, []);");
+    expect(logger).toContain("const { fontScale } = useWindowDimensions();");
+    expect(logger.match(/noteTimer\.current = setTimeout/g)?.length).toBe(1);
+    expect(logger).not.toContain("REFUSED_NOTE_MS");
     expect(logger).toContain("<SpokenCue cue={noteCue} />");
-    expect(logger).toContain("onRefuse={(why, kept) => refuse(why, unit, kept)}");
-    expect(logger).toContain("onRefuse={(why, kept) => refuse(why, count, kept)}");
+    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, unit, figure, held)}");
+    expect(logger).toContain("onRefuse={(why, figure, held) => refuse(why, count, figure, held)}");
     expect(logger).toContain("const count = setCountKind(e.exerciseId, e.name);");
     expect(logger).not.toContain(`refuse(why, "reps")`);
   });
 
-  test("the note never moves the row: its line is kept while either field is typed into, on any set", () => {
-    expect(logger).toContain("{note || plates || typing ? (");
-    expect(logger).toContain(`style={{ width: "100%", opacity: note ? 0 : 1 }}`);
-    expect(logger).toContain(`{plates ? (leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText) : " "}`);
-    expect(logger).toContain(`{note ? <Text variant="caption" tone="muted" align="center" style={{ width: "100%", marginStart: "-100%" }}>{note}</Text> : null}`);
-    // Each field says for itself whether it is typed into: Android may send the new field's focus before the old blur.
-    expect(logger).toContain(`onTyping={(on) => typingNow("weight", on)}`);
-    expect(logger).toContain(`onTyping={(on) => typingNow("reps", on)}`);
-    expect(logger).toContain("if (typingIn.current.size > 0) setTyping(true);");
-    expect(logger).toContain("else typingTimer.current = setTimeout(() => setTyping(false), 150);");
-    expect(logger).toContain("if (typingTimer.current) clearTimeout(typingTimer.current);");
+  test("the note never moves what the member is about to tap: it is drawn out of the flow and lets taps through", () => {
+    // A note that took layout space pushed Start set and the tick down when it came (a set ticked with the field
+    // focused mounted the next set's controls without a line for it). Reserving a line for it instead left a blank
+    // band on every set without plates. So the note takes no space at all: absolutely placed just under Start set and
+    // the tick (or the clock and Done), over the top of the set list, on the card's own colour, with pointer events
+    // off, and wrapping at the member's own text size. Under the fields the gap is shorter than a line (it hid Start
+    // set); above them, at the largest sizes the keyboard scrolled it under the top bar.
+    const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
+    const overlay = controls.slice(controls.indexOf("{note ? ("), controls.indexOf(") : null}", controls.indexOf("{note ? (")));
+    // Its own shape, from theme tokens: the set rows' corners (radius.inner) and outline colour (c.border) in a
+    // hairline, padding inside, and inset from the rows' edges, so it reads as a message over the list, not a cut.
+    expect(overlay).toContain(`<View pointerEvents="none" style={{ position: "absolute", top: "100%", start: space.xs, end: space.xs, paddingVertical: space.sm, paddingHorizontal: space.sm, borderRadius: radius.inner, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, backgroundColor: c.surface }}>`);
+    expect(overlay).not.toMatch(/Animated|opacity|withTiming|FadeIn/);
+    expect(overlay).toContain(`<Text variant="caption" tone="muted" align="center">{note}</Text>`);
+    expect(overlay).not.toMatch(/numberOfLines|adjustsFontSizeToFit|minimumFontScale/);
+    // The controls are drawn above the set list that follows them, so the note over its top is seen.
+    expect(controls).toContain(`<View style={{ gap: space.md, zIndex: 1 }}>`);
+    // The note is the last child of the controls, after the buttons; nothing in the flow knows it.
+    expect(controls.indexOf("{note ? (")).toBeGreaterThan(controls.indexOf("completeWithoutTimingLabel(e.exerciseId)"));
+    expect(controls.slice(controls.indexOf(") : null}", controls.indexOf("{note ? ("))).trimStart()).toMatch(/^\) : null\}\s*<\/View>\s*\);\s*\}/);
+    // In the flow, the controls are main's: the label, the fields row, the plate line only when there are plates (no
+    // reserved or empty line), the spoken cue, then the clock and Done or Start set and the tick. Nothing about focus
+    // or typing.
+    const row = controls.slice(controls.indexOf(`<View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>`), controls.indexOf("<SpokenCue"));
+    expect(row).not.toContain("note");
+    expect(row).toContain(`      </View>\n      {plates ? (\n        <Text variant="caption" tone="muted" align="center">\n          {leftover ? tx("screens:logger.index.short", { plates: platesText, leftover, unit }) : platesText}\n        </Text>\n      ) : null}`);
+    expect(controls).not.toMatch(/note \|\| plates|plates \|\| typing|: " "\}|opacity: note|typingNow|setTyping|typingIn|onTyping/);
+    expect(stepper).not.toContain("onTyping");
   });
 
   test("a weight under the empty bar says so, never “just the bar”", () => {
