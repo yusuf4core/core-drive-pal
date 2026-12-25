@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 15:04 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 15:22 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,29 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 15:22 UTC: hourly check. #221 has passed code and UX review and holds less than nothing: it waits only for
+  its end-to-end run. The simulator is the queue.** The Meshy session is idle (last active 13:16 UTC 24 Dec), no
+  render: the animation work stays held. No new PR without reviews. Main `a5bf8e0` green on GitHub and here; #205
+  (`538e2ab`), #206 (`cbc43ca`), #200 (`d09a43e`) up to date and green; #219, #221 and #223 pass CI.
+  - **#221 (`45c443c`):** UX review PASS at `d44030d` (8069425926): nothing a member sees changes; nobody is treated
+    differently from someone who types the contraction. That review noted the weight-cut guard change let
+    rhetorical questions that push cutting water pass, so **the lead took the guard change out of this PR**: both
+    stop-water patterns are main’s, byte for byte. The PR now only gives written variants the verdict their
+    contraction already has. **Code confirmation 2 PASS (8069571326): against main, 747,326 verdicts: 3,936 now show
+    support or are stopped, all written variants (2,104 eating, 864 self-harm, 968 threats and name-calling); no
+    longer held: 0; anything else: 0.** Counts: root 8,172, mobile 3,412. Left for the owner and the safeguarding
+    lead, twelve points in its description, now including: the weight-cut guard holds advice negated with words
+    other than don’t, never and not (1,702 verdicts in the comparison set; adding them also lets rhetorical pushes
+    through); the coach’s crisis reply reads badly on a false alarm such as the gym sense of “gonna die”; “Keep it
+    friendly” tells off a friendly “I’m going to find you a good gym”; a Squad false alarm sends a report to the
+    team’s queue and the help note does not say so. The end-to-end run (local functions and the app, a local merge
+    of main with this branch) is queued for the simulator; the merge waits for it.
+  - **#219:** the builder has held the simulator and the stack since 14:26 UTC for the timed-tap tables, the
+    double-tap guard and the on-screen checks (head now `d1d0af3`); not yet reported.
+  - **#223:** code confirmation passed; the UX review has waited for the simulator since about 14:35 UTC.
+  - Not started on purpose: the next fixes batch (Plan answers keeps Starter after a skipped goal is picked; best
+    lifts loses typed numbers; the “Removed … / Undo” message over the water chips; the smaller items from today’s
+    runs). One simulator serves every on-screen check, and three agents are already waiting for it.
 - **25 Dec 15:04 UTC: #221 passed its safety code confirmation (8069389616); the fast-tap fault in the logger is on
   main, and #219 fixes it.**
   - **#221 (`d44030d`):** the days-without-eating check is back to main’s one phrase in its written forms (“haven’t”
