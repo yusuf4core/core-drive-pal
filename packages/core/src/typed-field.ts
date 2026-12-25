@@ -8,8 +8,9 @@
 //    Finish, Back or the app going away always find the latest typing:
 //    - a number in range at the unit's precision is saved exactly;
 //    - more decimals than the unit shows are ignored (110.25 lb saves 110.2), and a note says why;
-//    - more than a set holds, or not a number, is not saved: the set keeps its last valid figure, and a note says why;
-//    - an empty field, or a lone point, keeps the last valid figure without a note.
+//    - more than a set holds, or not a number, is not saved: the set goes back to the figure it held when the field
+//      took focus (moved only by the member's own + or −), never to a typed prefix, and a note says why;
+//    - an empty field, or a lone point, goes back to that held figure without a note.
 // 3. The set row shows what is saved at every moment; after blur the field shows it too.
 //
 // The typed text belongs to one set and one field (`owner`), so it never shows on, or saves to, another set.
@@ -31,8 +32,9 @@ export const REFUSED_NOTE_MS = 2500;
 /**
  * What a field's text saves. `decimals` is the most digits the unit shows after the point: 1 for pounds, 2 for kilos
  * (liftDecimals), 0 for reps and other counts. `max` is the most a set holds in the field's unit. A comma counts as a
- * point. `value` is the number to save, or null to keep the last valid one; `why` says why the text is not saved as
- * typed (null when it is, and for an empty field or a lone point, which keep the last figure quietly).
+ * point. `value` is the number to save, or null when the text saves nothing (report then goes back to the held figure);
+ * `why` says why the text is not saved as typed (null when it is, and for an empty field or a lone point, which go back
+ * to the held figure quietly).
  */
 export function savedFrom(raw: string, decimals: number, max: number): { value: number | null; why: Refused | null } {
   const normal = raw.replace(",", ".");
@@ -50,12 +52,15 @@ export function savedFrom(raw: string, decimals: number, max: number): { value: 
 }
 
 /**
- * A report from the field: the text it now holds. The field keeps exactly that text; the number to save (null: keep
- * the last valid one) and why it is not saved as typed come from savedFrom.
+ * A report from the field: the text it now holds. The field keeps exactly that text. The set saves what the text saves
+ * (savedFrom); text that saves nothing (more than a set holds, not a number, empty, a lone point) sends the set back to
+ * `held`, the figure it held when the field took focus (or after the member's last + or −), never to a typed prefix:
+ * 110 with 225 typed on the end passes through 1102 on its way to 110225, and must end at 110, not 1102.
+ * `restored` says the commit is the held figure, so the app can put back the exact stored value it stood for.
  */
-export function report(owner: string, raw: string, decimals: number, max: number): { typed: Typed; commit: number | null; why: Refused | null } {
+export function report(owner: string, raw: string, decimals: number, max: number, held: number): { typed: Typed; commit: number; restored: boolean; why: Refused | null } {
   const saved = savedFrom(raw, decimals, max);
-  return { typed: { owner, text: raw }, commit: saved.value, why: saved.why };
+  return { typed: { owner, text: raw }, commit: saved.value ?? held, restored: saved.value === null, why: saved.why };
 }
 
 /** The line for a point typed into a whole-number field, in the words of the field's own label. */
@@ -114,10 +119,12 @@ export function stepWeightKg(storedKg: number, unit: WeightUnit, dir: -1 | 1, st
  * The kilos to store for a weight typed into the field. Typing back the figure a set already shows changes nothing:
  * the kilos it holds now, or held when it opened (`heldKg`, so typing it again key by key also gives them back), are
  * kept. 22.25 kg shows as 49.1 lb; typed back, it stays 22.25 kg rather than 22.27, which would read as the same weight
- * but count as heavier. Any other figure is that figure's own conversion, which always shows the same figure again.
+ * but count as heavier. The kilos the set held when the field took focus (`focusKg`) are kept the same way. Any other
+ * figure is that figure's own conversion, which always shows the same figure again.
  */
-export function typedWeightKg(figure: number, unit: WeightUnit, storedKg: number, heldKg: number | null = null): number {
+export function typedWeightKg(figure: number, unit: WeightUnit, storedKg: number, heldKg: number | null = null, focusKg: number | null = null): number {
   if (liftWeightValue(storedKg, unit) === figure) return storedKg;
+  if (focusKg !== null && liftWeightValue(focusKg, unit) === figure) return focusKg;
   if (heldKg !== null && liftWeightValue(heldKg, unit) === figure) return heldKg;
   return weightToKg(figure, unit);
 }

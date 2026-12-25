@@ -77,7 +77,7 @@ import { haptic } from "@/lib/haptics";
 import { currentPrefs, usePrefs, useUnits } from "@/lib/prefs";
 import { belowTheBar, formatTonnage, liftDecimals, liftWeightValue, plateLeftoverText, platesPerSide, weightValue } from "@4core/core/units";
 import { fieldValue, REFUSED_NOTE_MS, refusedText, report, stepBy, steppedTo, stepWeightKg, typedWeightKg, type Refused, type Typed } from "@4core/core/typed-field";
-import { clearFinished, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
+import { clearFinished, getLive, updateFinished, updateLive, useLiveState, type Finished } from "@/lib/live-workout";
 import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, immersive, ListItem, ListItems, touch, radius, space, useColours, Text, KeyboardScroll, NumberPadToolbar, useFieldChain, type Chained } from "@/ui";
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER } from "@/ui/fit-digits";
@@ -410,7 +410,15 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
   const [heldKg] = useState(s.weightKg);
   // Each change reads the set's kilos from the live workout itself (never a render's copy).
   const kgNow = (x: LiveWorkout) => findSet(x, s.id)?.set.weightKg ?? 0;
-  const typeWeight = (v: number) => apply((x) => updateSet(x, s.id, { weightKg: typedWeightKg(v, unit, kgNow(x), heldKg) }));
+  // The kilos the set held when the weight field took focus (or after the member's last + or −): text that saves
+  // nothing puts exactly these back (report in core), never a typed prefix.
+  const focusKg = useRef(s.weightKg);
+  const holdWeight = () => {
+    const live = getLive();
+    focusKg.current = live ? kgNow(live) : s.weightKg;
+  };
+  const restoreWeight = () => apply((x) => updateSet(x, s.id, { weightKg: focusKg.current }));
+  const typeWeight = (v: number) => apply((x) => updateSet(x, s.id, { weightKg: typedWeightKg(v, unit, kgNow(x), heldKg, focusKg.current) }));
   // + and −: a step from the figure the set shows (stepWeightKg); gives back what the set now shows, for the field.
   const stepWeight = (dir: -1 | 1) => {
     const next = apply((x) => updateSet(x, s.id, { weightKg: stepWeightKg(kgNow(x), unit, dir, wStep, SET_MAX_KG, heldKg) }));
@@ -461,7 +469,7 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
       </Text>
       <View style={{ flexDirection: "row", gap: STEPPER.rowGap }}>
         {labels.weight ? (
-          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onRefuse={(why) => refuse(why, unit)} onTyping={typingNow} chain={field(0)} />
+          <Stepper share={STEPPER.weightShare} onSize={setWeightSize} owner={`${s.id}:weight`} label={labels.weight} value={shownWeight} saved={liftWeightValue(s.weightKg, unit)} step={wStep} decimals={liftDecimals(unit)} max={liftWeightValue(SET_MAX_KG, unit)} placeholder={e.pickWeight && s.weightKg <= 0 ? tx("screens:logger.index.pick") : undefined} onChange={typeWeight} onStep={stepWeight} onHold={holdWeight} onRestore={restoreWeight} onRefuse={(why) => refuse(why, unit)} onTyping={typingNow} chain={field(0)} />
         ) : labels.bodyweight ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: c.surface2, borderRadius: radius.inner, padding: space.md }}>
             <Text variant="caption" tone="muted">{tx("screens:logger.index.load")}</Text>
@@ -512,21 +520,29 @@ function SetControls({ w, e, s, now }: { w: LiveWorkout; e: LiveExercise; s: Liv
  * The rules (typed-field.ts in core): while focused, the field is given back exactly the text it last reported, and the
  * app never reads or sets the cursor (selectTextOnFocus is the platform's own). Each report saves what its text saves
  * (savedFrom), at once, so the tick, Start set, + and −, Finish, Back or the app going away always find the latest
- * typing. The app sets the text itself only for the saved value, after + or −, and on blur.
+ * typing; text that saves nothing puts back the figure held when the field took focus (`onRestore` for the exact stored
+ * value, `onHold` to note it). The app sets the text itself only for the saved value, after + or −, and on blur.
  */
-function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onRefuse, onTyping, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; onStep?: (dir: -1 | 1) => number; onRefuse?: (why: Refused) => void; onTyping?: (on: boolean) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
+function Stepper({ owner, label, value, saved, step, decimals, max, placeholder, onChange, onStep, onHold, onRestore, onRefuse, onTyping, chain, share = 1, maxSize, onSize }: { owner: string; label: string; value: number; saved: number; step: number; decimals: number; max: number; placeholder?: string | undefined; onChange: (v: number) => void; onStep?: (dir: -1 | 1) => number; onHold?: () => void; onRestore?: () => void; onRefuse?: (why: Refused) => void; onTyping?: (on: boolean) => void; chain?: Chained; share?: number; maxSize?: number | undefined; onSize?: (size: number) => void }) {
   const c = useColours();
   // The text the field last reported, while it is being typed into (null: it shows the saved value).
   const [typed, setTyped] = useState<Typed | null>(null);
   const editing = useRef(false);
   const keep = (next: Typed | null) => setTyped(next);
+  // The figure the set held when the field took focus, moved only by + and −.
+  const held = useRef(saved);
+  const hold = (figure: number) => {
+    held.current = figure;
+    onHold?.();
+  };
   // An empty weight shows the placeholder, never a made-up number.
   const savedText = placeholder ? "" : String(saved);
   const shown = fieldValue(typed, owner, savedText);
   const type = (raw: string) => {
-    const next = report(owner, raw, decimals, max);
+    const next = report(owner, raw, decimals, max, held.current);
     keep(next.typed);
-    if (next.commit !== null) onChange(next.commit);
+    if (next.restored && onRestore) onRestore();
+    else onChange(next.commit);
     if (next.why) onRefuse?.(next.why);
   };
   // An iOS field does not grow with its text. The row gives the weight room for 5 characters at 24 pt (STEPPER in
@@ -545,6 +561,8 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
         // While typing, the field shows the new number, at its precision; otherwise the set.
         keep(editing.current ? next.typed : null);
         if (!onStep) onChange(next.commit);
+        // The member's own change: text that saves nothing now goes back to this.
+        hold(next.commit);
       }}
       accessibilityRole="button"
       accessibilityLabel={(dir < 0 ? tx("screens:logger.index.byDecrease", { label, step }) : tx("screens:logger.index.byIncrease", { label, step }))}
@@ -566,7 +584,7 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
           value={shown}
           onChangeText={type}
           // Selecting the number on focus is the platform's own (selectTextOnFocus): the app never sets the cursor.
-          onFocus={() => { editing.current = true; onTyping?.(true); }}
+          onFocus={() => { editing.current = true; hold(saved); onTyping?.(true); }}
           // Already saved key by key: leaving the field shows the saved figure (“110.” shows as 110, 110.25 lb as 110.2).
           onEndEditing={() => { editing.current = false; keep(null); onTyping?.(false); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}

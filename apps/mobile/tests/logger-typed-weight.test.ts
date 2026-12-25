@@ -14,10 +14,21 @@ const input = stepper.slice(stepper.indexOf("<TextInput"), stepper.indexOf("/>",
 describe("the logger saves what the member types", () => {
   test("each report from the field goes through report() and is saved at once", () => {
     expect(input).toContain("onChangeText={type}");
-    expect(stepper).toContain("const next = report(owner, raw, decimals, max);");
+    expect(stepper).toContain("const next = report(owner, raw, decimals, max, held.current);");
     expect(stepper).toContain("keep(next.typed);");
-    expect(stepper).toContain("if (next.commit !== null) onChange(next.commit);");
+    expect(stepper).toContain("if (next.restored && onRestore) onRestore();");
+    expect(stepper).toContain("else onChange(next.commit);");
     expect(stepper).toContain("if (next.why) onRefuse?.(next.why);");
+  });
+
+  test("text that saves nothing goes back to the figure held at focus (moved only by + and −), never a typed prefix", () => {
+    expect(stepper).toContain("const held = useRef(saved);");
+    expect(input).toContain("onFocus={() => { editing.current = true; hold(saved); onTyping?.(true); }}");
+    expect(stepper).toContain("hold(next.commit);");
+    // The weight puts back the exact kilos it held, read from the live workout at focus or after + and −.
+    expect(logger).toContain("onHold={holdWeight} onRestore={restoreWeight}");
+    expect(logger).toContain("focusKg.current = live ? kgNow(live) : s.weightKg;");
+    expect(logger).toContain("const restoreWeight = () => apply((x) => updateSet(x, s.id, { weightKg: focusKg.current }));");
   });
 
   test("the app never sets or reads the cursor: no selection prop, no selection handler, no cursor rules", () => {
@@ -33,7 +44,6 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("const shown = fieldValue(typed, owner, savedText);");
     expect(input.match(/\bvalue=/g)).toHaveLength(1);
     expect(input).not.toContain("defaultValue");
-    expect(input).toContain("onFocus={() => { editing.current = true; onTyping?.(true); }}");
   });
 
   test("on blur the field shows the saved figure; nothing waits for blur to save", () => {
@@ -92,7 +102,7 @@ describe("the logger saves what the member types", () => {
   });
 
   test("typing back the figure a set shows keeps its kilos, read from the live workout, never a render", () => {
-    expect(logger).toContain("weightKg: typedWeightKg(v, unit, kgNow(x), heldKg)");
+    expect(logger).toContain("weightKg: typedWeightKg(v, unit, kgNow(x), heldKg, focusKg.current)");
     expect(logger).toContain("const [heldKg] = useState(s.weightKg);");
     expect(logger).not.toMatch(/weightToKg\(v, unit\)/);
   });

@@ -29,15 +29,18 @@ const figure = (w, setId, unit) => liftWeightValue(setOf(w, setId).weightKg, uni
 
 /**
  * The logger's weight field, as the app runs it: each text the phone's field reports goes through report(), the field
- * keeps exactly that text, and what it saves is saved at once (updateSet). Returns the workout, the field and the notes.
+ * keeps exactly that text, and what it saves is saved at once (updateSet). Text that saves nothing puts back exactly the
+ * kilos the set held when the field took focus (the start of the run, or after the last + or −). Returns the workout,
+ * the field and the notes.
  */
 function reportAll(w, setId, texts, unit, typed = null, held = null) {
   const owner = `${setId}:weight`;
+  const focusKg = setOf(w, setId).weightKg;
   const notes = [];
   for (const raw of texts) {
-    const next = report(owner, raw, liftDecimals(unit), MAX[unit]);
+    const next = report(owner, raw, liftDecimals(unit), MAX[unit], liftWeightValue(focusKg, unit));
     typed = next.typed;
-    if (next.commit !== null) w = updateSet(w, setId, { weightKg: typedWeightKg(next.commit, unit, setOf(w, setId).weightKg, held) });
+    w = updateSet(w, setId, { weightKg: next.restored ? focusKg : typedWeightKg(next.commit, unit, setOf(w, setId).weightKg, held, focusKg) });
     if (next.why) notes.push(next.why);
   }
   return { w, draft: typed, notes };
@@ -55,7 +58,7 @@ const shown = (w, draft, setId, unit) => fieldValue(draft, `${setId}:weight`, sa
 describe("the field shows what the member typed, and the set saves what that text saves", () => {
   it("the cursor is not the app's business: typed-field has no selection rules at all", () => {
     for (const gone of ["fieldSelection", "cursorMoved", "tappedInto", "HOLD_CAP_MS", "HOLD_MS", "readTyped", "whyRefused"]) expect(typedField[gone]).toBeUndefined();
-    const next = report("s:weight", "225", 1, MAX.lb);
+    const next = report("s:weight", "225", 1, MAX.lb, 231.5);
     expect(Object.keys(next.typed).sort()).toEqual(["owner", "text"]);
   });
 
@@ -169,14 +172,15 @@ describe("what a text saves (savedFrom)", () => {
     expect(figure(after.w, s1, "lb")).toBe(110.3);
   });
 
-  it("more than a set holds, or not a number, is not saved: the set keeps its last valid weight, and the note says why", () => {
+  it("more than a set holds, or not a number, is not saved: the set goes back to the weight it held at focus, and the note says why", () => {
     const w0 = start();
     const s1 = id(w0, 0, 0);
     const over = typeWeight(w0, s1, "1103", "lb");
     expect(shown(over.w, over.draft, s1, "lb")).toBe("1103");
-    expect(figure(over.w, s1, "lb")).toBe(110);
+    // 1, 11 and 110 were saved on the way; 1103 is more than a set holds, so the set is back to the 105 kg it held.
+    expect(setOf(over.w, s1).weightKg).toBe(105);
     expect(over.notes).toEqual(["max"]);
-    expect(shown(over.w, null, s1, "lb")).toBe("110");
+    expect(shown(over.w, null, s1, "lb")).toBe("231.5");
     expect(savedFrom("5001", 2, MAX.kg)).toEqual({ value: null, why: "max" });
     expect(savedFrom("1234567", 2, 1e9)).toEqual({ value: 1234567, why: null });
     expect(savedFrom("10001", 0, SET_MAX_REPS)).toEqual({ value: null, why: "max" });
@@ -184,10 +188,11 @@ describe("what a text saves (savedFrom)", () => {
     for (const raw of ["12a", "1 2", "1.2.3", "-5", " 12", "e5", "١٢"]) expect(savedFrom(raw, 1, MAX.lb)).toEqual({ value: null, why: "number" });
     const letters = reportAll(w0, s1, ["1", "12", "12a"], "lb");
     expect(shown(letters.w, letters.draft, s1, "lb")).toBe("12a");
-    expect(figure(letters.w, s1, "lb")).toBe(12);
+    expect(setOf(letters.w, s1).weightKg).toBe(105);
+    expect(letters.notes).toEqual(["number"]);
   });
 
-  it("an empty field or a lone point keeps the last weight quietly; a comma counts as a point", () => {
+  it("an empty field or a lone point goes back to the held weight quietly; a comma counts as a point", () => {
     expect(savedFrom("", 1, MAX.lb)).toEqual({ value: null, why: null });
     expect(savedFrom(".", 1, MAX.lb)).toEqual({ value: null, why: null });
     expect(savedFrom(",", 1, MAX.lb)).toEqual({ value: null, why: null });
@@ -198,8 +203,54 @@ describe("what a text saves (savedFrom)", () => {
     const s1 = id(w0, 0, 0);
     const emptied = reportAll(w0, s1, ["231.", "231", "23", "2", ""], "lb");
     expect(shown(emptied.w, emptied.draft, s1, "lb")).toBe("");
-    expect(figure(emptied.w, s1, "lb")).toBe(2);
+    expect(setOf(emptied.w, s1).weightKg).toBe(105);
     expect(emptied.notes).toEqual([]);
+    const point = reportAll(w0, s1, ["."], "lb");
+    expect(setOf(point.w, s1).weightKg).toBe(105);
+  });
+
+  it("the on-screen try 12: 225 appended to 110 (no select-all) passes 1102 but ends at 110, never 1102", () => {
+    let w = start();
+    const s1 = id(w, 0, 0);
+    w = updateSet(w, s1, { weightKg: weightToKg(110, "lb") });
+    const focusKg = setOf(w, s1).weightKg;
+    expect(figure(w, s1, "lb")).toBe(110);
+    const seen = [];
+    let typed = null;
+    for (const raw of ["1102", "11022", "110225"]) {
+      const next = report(`${s1}:weight`, raw, 1, MAX.lb, liftWeightValue(focusKg, "lb"));
+      typed = next.typed;
+      w = updateSet(w, s1, { weightKg: next.restored ? focusKg : typedWeightKg(next.commit, "lb", setOf(w, s1).weightKg, null, focusKg) });
+      seen.push(figure(w, s1, "lb"));
+    }
+    // 1102 is a weight a set can hold, so it shows while the field reads 1102; once the text moves past it to something
+    // no set holds, the set is back at 110, and stays there.
+    expect(seen).toEqual([1102, 110, 110]);
+    expect(setOf(w, s1).weightKg).toBe(focusKg);
+    expect(shown(w, typed, s1, "lb")).toBe("110225");
+    expect(shown(w, null, s1, "lb")).toBe("110");
+  });
+
+  it("the on-screen try 13: 180 appended to 110 ends at 110 with the note, and the field shows 110 after blur", () => {
+    let w = start();
+    const s1 = id(w, 0, 0);
+    w = updateSet(w, s1, { weightKg: weightToKg(110, "lb") });
+    const focusKg = setOf(w, s1).weightKg;
+    const run = reportAll(w, s1, ["1101", "11018", "110180"], "lb");
+    expect(shown(run.w, run.draft, s1, "lb")).toBe("110180");
+    expect(setOf(run.w, s1).weightKg).toBe(focusKg);
+    expect(run.notes).toEqual(["max", "max"]);
+    expect(shown(run.w, null, s1, "lb")).toBe("110");
+  });
+
+  it("+ or − moves the held weight: text that saves nothing after a press goes back to the stepped weight", () => {
+    const w0 = start();
+    const s1 = id(w0, 0, 0);
+    const step = plusWeight(w0, s1, 1, 5, "lb");
+    expect(figure(step.w, s1, "lb")).toBe(236.5);
+    const run = reportAll(step.w, s1, ["236.59", "236.599x"], "lb", step.typed);
+    expect(figure(run.w, s1, "lb")).toBe(236.5);
+    expect(setOf(run.w, s1).weightKg).toBe(setOf(step.w, s1).weightKg);
   });
 
   it("the words for each reason come from the language file", () => {
@@ -225,7 +276,7 @@ describe("what a text saves (savedFrom)", () => {
     for (const [exId, name, kind, label, words] of cases) {
       expect(setCountKind(exId, name)).toBe(kind);
       expect(setInputLabels(exId, name, "lb").reps).toBe(label);
-      const next = report(`s:${kind}`, "30.5", 0, 10000);
+      const next = report(`s:${kind}`, "30.5", 0, 10000, 12);
       expect(next.typed.text).toBe("30.5");
       expect(next.commit).toBe(30);
       expect(refusedText(next.why, kind)).toBe(words);
@@ -274,6 +325,11 @@ describe("any sequence of reports keeps the contract (generator)", () => {
       let kind = "weight";
       let typed = null;
       let focused = false;
+      // What the field holds to go back to: the set's kilos or count when it took focus, or after the last + or −.
+      let focusKg = 0;
+      let focusReps = 0;
+      const hold = (x) => { focusKg = setOf(x, set).weightKg; focusReps = setOf(x, set).reps; };
+      const heldFigure = () => (kind === "weight" ? liftWeightValue(focusKg, unit) : focusReps);
       const held = new Map(sets.map((s) => [s, setOf(w, s).weightKg]));
       const decimals = () => (kind === "weight" ? liftDecimals(unit) : 0);
       const max = () => (kind === "weight" ? MAX[unit] : SET_MAX_REPS);
@@ -290,6 +346,7 @@ describe("any sequence of reports keeps the contract (generator)", () => {
           if (rnd() < 0.5) set = pick(sets);
           kind = rnd() < 0.7 ? "weight" : "reps";
           focused = true;
+          hold(w);
           continue;
         }
         if (r < 0.08) {
@@ -304,21 +361,23 @@ describe("any sequence of reports keeps the contract (generator)", () => {
             typed = next.typed;
           }
           if (fieldText(w) !== String(savedOf(w))) throw new Error(`+/− field ${fieldText(w)} vs saved ${savedOf(w)}`);
+          hold(w);
         } else {
-          const before = savedOf(w);
           const raw = edit(fieldText(w));
-          const next = report(owner(), raw, decimals(), max());
+          const next = report(owner(), raw, decimals(), max(), heldFigure());
           typed = next.typed;
-          if (next.commit !== null) {
-            w = kind === "weight"
-              ? updateSet(w, set, { weightKg: typedWeightKg(next.commit, unit, setOf(w, set).weightKg, held.get(set)) })
-              : updateSet(w, set, { reps: next.commit });
+          if (kind === "weight") {
+            w = updateSet(w, set, { weightKg: next.restored ? focusKg : typedWeightKg(next.commit, unit, setOf(w, set).weightKg, held.get(set), focusKg) });
+          } else {
+            w = updateSet(w, set, { reps: next.commit });
           }
           // (a) the field is handed exactly the text it reported.
           if (fieldText(w) !== raw) throw new Error(`field ${fieldText(w)} vs reported ${raw}`);
-          // (b) the saved figure is what that text saves, or the last valid one.
+          // (b) the saved figure is the savable reading of the last text, or else the held figure (the exact kilos):
+          // never a typed prefix or anything else.
           const want = savedFrom(raw, decimals(), max()).value;
-          if (savedOf(w) !== (want === null ? before : want)) throw new Error(`${unit} ${kind} "${raw}": saved ${savedOf(w)}, want ${want ?? before}`);
+          if (savedOf(w) !== (want === null ? heldFigure() : want)) throw new Error(`${unit} ${kind} "${raw}": saved ${savedOf(w)}, want ${want ?? heldFigure()}`);
+          if (want === null && kind === "weight" && setOf(w, set).weightKg !== focusKg) throw new Error(`${unit} "${raw}": kilos ${setOf(w, set).weightKg}, held ${focusKg}`);
         }
         // (d) nothing is written to another set.
         sets.filter((s) => s !== set).forEach((s, i) => { if (JSON.stringify(setOf(w, s)) !== others[i]) throw new Error("another set changed"); });
