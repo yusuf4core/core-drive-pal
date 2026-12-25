@@ -22,7 +22,8 @@ import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast, edgesInWindow } from "@/ui";
-import { chipsAfterRemoval, clearOfParams, clearOfRows } from "@4core/core/display";
+import { chipsAfterRemoval, clearOfRows } from "@4core/core/display";
+import { FirstWaterEntry, waterAddedClearOf, waterSheetParams } from "@/components/fuel/water-added";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -64,7 +65,11 @@ function ClassicFuelScreen() {
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
-  const addWater = (ml: number) => actions.addWater(ml, undefined, edgesInWindow(waterRow.current));
+  // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
+  // place on a day with none) and the total, as the Removed message does, whichever way the water was added.
+  const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
+  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight });
+  const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
   // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
   // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone
@@ -209,7 +214,7 @@ function ClassicFuelScreen() {
           {/* A glass and a bottle, said on the button, so the amounts read the same in ml and fl oz. */}
           <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => addWater(250)} />
           <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => addWater(500)} />
-          <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push({ pathname: "/log/water", params: clearOfParams(edgesInWindow(waterRow.current)) })} />
+          <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push({ pathname: "/log/water", params: waterSheetParams(clearOfAdded()) })} />
         </View>
         {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
         {drinks.length ? (
@@ -225,6 +230,7 @@ function ClassicFuelScreen() {
             {caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
           </View>
         ) : null}
+        {!(water.data ?? []).length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
         {(water.data ?? []).length ? (
           <View style={{ gap: space.sm }}>
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text>

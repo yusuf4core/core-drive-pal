@@ -273,7 +273,8 @@ async function refreshDayProgress(client: QueryClient, uid: string, day: string)
 
 type AddFoodVars = { uid: string; entries: LogEntry[]; ownFoods?: OwnFood[] };
 type EntryVars = { uid: string; entry: LogEntry };
-type WaterVars = { uid: string; row: WaterRow };
+/** `restore`: an Undo putting a removed entry back, which keeps the time it was first logged. */
+type WaterVars = { uid: string; row: WaterRow; restore?: boolean };
 type MealVars = { uid: string; meal: SavedMeal };
 type SleepVars = { uid: string; day: string; minutes: number; quality: number | null };
 
@@ -385,7 +386,7 @@ export function registerFuelMutations(client: QueryClient) {
     onSettled: (_d, _e, { uid, entry }: EntryVars) => settle(uid, entry.date),
   });
   client.setMutationDefaults(K.addWater, {
-    mutationFn: ({ row }: WaterVars) => addWater(db, row.logged_on, row.amount_ml, { id: row.id }),
+    mutationFn: ({ row, restore }: WaterVars) => addWater(db, row.logged_on, row.amount_ml, { id: row.id, ...(restore ? { loggedAt: row.logged_at } : {}) }),
     ...shown.addWater,
     onSettled: (_d, _e, { uid, row }: WaterVars) => settle(uid, row.logged_on),
   });
@@ -503,7 +504,7 @@ export function useFuelActions() {
       if (!ok(row.logged_on)) return false;
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.restoreThat"))) } });
+      toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true }, say(t("screens:data.fuel.restoreThat"))) } });
       return true;
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */

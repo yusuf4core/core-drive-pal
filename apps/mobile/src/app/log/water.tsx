@@ -6,12 +6,12 @@ import { localDateKey } from "@4core/core/data";
 import { waterAddDisabled, waterAmountError } from "@4core/core/fuel";
 import { waterSheetLine } from "@4core/core/fuel-past-day";
 import { spokenVolumes, spokenWaterUnit } from "@4core/core/water-units";
-import { clearOfFromParams } from "@4core/core/display";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { LogDayTag } from "@/components/fuel/DaySelector";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
+import { waterSheetClearOf } from "@/components/fuel/water-added";
 import { useDayCores, useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel";
 import { useLogDay, writeAllowed } from "@/lib/fuel-day";
 import { Button, Chip, space, Text, TextField } from "@/ui";
@@ -23,10 +23,13 @@ export default function WaterSheet() {
   return day === localDateKey() ? <TodayWaterSheet /> : <WaterSheetFor day={day} />;
 }
 
-/** Opened from Fuel's Custom: Glass and Bottle's window edges, so the toast after Add keeps clear of them there. */
+/**
+ * Opened from Fuel's Custom: what the Added message keeps clear of there, the same as for Glass and Bottle (the water
+ * buttons, the entries with room for the new one, and the total), so it lands in the same place whichever was used.
+ */
 function useClearOf() {
-  const params = useLocalSearchParams<{ clearTop?: string; clearBottom?: string }>();
-  return clearOfFromParams(params.clearTop, params.clearBottom);
+  const params = useLocalSearchParams<{ clearRows?: string; clearTop?: string; clearBottom?: string }>();
+  return waterSheetClearOf(params);
 }
 
 function TodayWaterSheet() {
