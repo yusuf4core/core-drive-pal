@@ -3,7 +3,7 @@ import { bmi, metricsFor, MUSCLE_NOTE, SCALES_VARY, series, type MetricId } from
 import { bodyTrendLine, waistUnitFor } from "@4core/core/body-units";
 import { formatDate, formatNumber } from "@4core/core/i18n";
 import { formatWeight } from "@4core/core/units";
-import { checkInNotReadyLine } from "@4core/core/nutrition-checkin";
+import { CHECKIN_WEEKS, checkInNotReadyLine } from "@4core/core/nutrition-checkin";
 import { bodyFromAppsLine } from "@4core/core/health-app-names";
 import { healthAppPhone } from "@/lib/health-connect";
 import { router } from "expo-router";
@@ -91,7 +91,8 @@ export default function BodyMetricsScreen() {
 
       {checkIn ? (
         <ListGroup title={t("screens:body.checkIn")}>
-          <View style={{ padding: space.lg }}>
+          <View style={{ padding: space.lg, gap: space.sm }}>
+            {checkIn.status !== "not-enough" ? <Text variant="caption" tone="muted">{t("screens:body.checkInBasis", { count: CHECKIN_WEEKS })}</Text> : null}
             <Text tone="muted">
               {checkIn.status === "not-enough"
                 ? checkInNotReadyLine(checkIn)

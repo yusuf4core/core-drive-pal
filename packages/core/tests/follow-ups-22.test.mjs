@@ -12,13 +12,13 @@ import { todayBrief } from "../src/today-brief.ts";
 import { CANS, foodWith, GLASSES, hydrationGridHash } from "./fixtures/hydration-grid.mjs";
 import { formatWater, formatWaterProgress } from "../src/water-units.ts";
 import { checkEntry, checkTarget, METRIC_RANGES } from "../src/body-metrics.ts";
-import { bodyTrendLine, trendSpanDays, trendWeeks, entryErrorsIn, formatWaist, targetCheckIn, waistRangeLine, waistToCm, waistUnitFor, waistValue, weightRangeLine } from "../src/body-units.ts";
+import { bodyTrendLine, trendSpan, trendSpanDays, entryErrorsIn, formatWaist, targetCheckIn, waistRangeLine, waistToCm, waistUnitFor, waistValue, weightRangeLine } from "../src/body-units.ts";
 import { WEIGHT_RANGE_KG } from "../src/onboarding-flow.ts";
 import { formatE1rm, formatWeight, kgToLb } from "../src/units.ts";
 import { e1rmLine } from "../src/advanced-training.ts";
-import { weeklyCheckIn } from "../src/nutrition-checkin.ts";
+import { CHECKIN_WEEKS, weeklyCheckIn } from "../src/nutrition-checkin.ts";
 import { customKindHint } from "../src/custom-exercises.ts";
-import { knownLiftsFromForm, liftErrorIn } from "../src/muscle-map.ts";
+import { knownLiftsFromForm, LIFT_SWAPS, liftErrorIn, liftSwapHint, revisedSwapWords } from "../src/muscle-map.ts";
 import { formatNumber, t } from "../src/i18n.ts";
 
 describe("1. one water total for the day", () => {
@@ -195,12 +195,21 @@ describe("7. the Body trend and the check-in say what each measures", () => {
     expect(line(14)).toMatch(/over the last 2 weeks$/);
     expect(trendSpanDays(pointsOver(28), TODAY)).toBe(28);
     expect(line(28)).toMatch(/over the last 4 weeks$/);
-    // The reviewer's case: readings 10 days ago, 5 days ago and today. 10 days is a week, never 4 weeks.
-    expect(line(10)).toMatch(/over the last week$/);
+    // The reviews' cases: readings over 10 and 13 days. Days, never 4 weeks.
+    expect(line(10)).toMatch(/over the last 10 days$/);
+    expect(trendSpanDays(pointsOver(13), TODAY)).toBe(13);
+    expect(line(13)).toMatch(/^Trend: down [\d.]+ kg a week over the last 13 days$/);
     // Older readings outside trendChange's 28 days do not stretch the span.
     expect(trendSpanDays(trendLine([60, 20, 10, 0].map((b) => ({ date: back(b), value: 84 }))), TODAY)).toBe(20);
-    // Every span trendChange can return (7 to 28 days) has a whole number of weeks from 1 to 4.
-    for (let d = 7; d <= 28; d++) expect([1, 2, 3, 4]).toContain(trendWeeks(d));
+    // Whole weeks only when the span is a whole number of weeks; “4 weeks” only at 28 days.
+    for (let d = 7; d <= 28; d++) {
+      expect(trendSpan(d)).toEqual(d % 7 === 0 ? { in: "weeks", count: d / 7 } : { in: "days", count: d });
+      const words = bodyTrendLine("weight", -0.5, { weight: "kg", waist: "cm" }, d);
+      expect(words.endsWith("over the last 4 weeks")).toBe(d === 28);
+      expect(bodyTrendLine("weight", 0, { weight: "kg", waist: "cm" }, d)).toBe(d === 7 ? "Trend: steady over the last week" : d % 7 === 0 ? `Trend: steady over the last ${d / 7} weeks` : `Trend: steady over the last ${d} days`);
+    }
+    // Never under trendChange's own 7 days.
+    expect(trendSpan(0)).toEqual({ in: "weeks", count: 1 });
     // trendChange itself is unchanged: the same two fields.
     expect(Object.keys(trendChange(pointsOver(14), TODAY))).toEqual(["change", "perWeek"]);
   });
@@ -212,11 +221,23 @@ describe("7. the Body trend and the check-in say what each measures", () => {
     const scales = (perWeek) => [14, 12, 10, 8, 6, 4, 2, 0].map((b) => ({ date: back(b), kg: Math.round((80 - (b / 7) * perWeek) * 10) / 10 }));
     // Going down 0.7 kg a week with a goal to gain: the goal's pace reads as a gain, never “a week up”.
     const r = weeklyCheckIn({ weighIns: scales(-0.7), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY, weightUnit: "lb" });
-    expect(r.reason).toMatch(/^Over the last 2 weeks, your weight was down 1\.5 lb a week\. Your goal needs a gain of 0\.\d lb a week\./);
+    expect(r.reason).toMatch(/^Over the last 2 weeks, your weight was down about 1\.5 lb a week\. Your goal needs a gain of 0\.\d lb a week\./);
     // The decision is untouched: the same change and pace as the kilo run.
     const kg = weeklyCheckIn({ weighIns: scales(-0.7), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY });
     expect({ ...r, reason: "" }).toEqual({ ...kg, reason: "" });
-    expect(kg.reason).toContain("down 0.7 kg a week");
+    expect(kg.reason).toContain("was down about 0.7 kg a week");
+    // Up and steady, in the same neutral words (never “lost” or “gained”).
+    expect(weeklyCheckIn({ weighIns: scales(0.5), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY }).reason).toMatch(/^Over the last 2 weeks, your weight was up about 0\.5 kg a week\./);
+    expect(weeklyCheckIn({ weighIns: scales(0), intake, currentKcal: 2500, adjustedSoFar: 0, goal: "gain", targetPerWeekKg: 0.25, sex: "male", age: 30, today: TODAY }).reason).toMatch(/^Over the last 2 weeks, your weight held steady\./);
+    for (const key of ["onTrack", "raise", "lower", "keepEatUp", "keepEatLess"]) {
+      expect(t(`plan:checkIn.${key}`, { trend: "X" })).toContain(`Over the last ${CHECKIN_WEEKS} weeks, your weight X.`);
+      expect(t(`plan:checkIn.${key}`, { trend: "X" })).not.toMatch(/you lost|you gained/);
+    }
+  });
+
+  it("Body metrics says why the two rates can differ, with the check-in's own weeks", () => {
+    expect(CHECKIN_WEEKS).toBe(2);
+    expect(t("screens:body.checkInBasis", { count: CHECKIN_WEEKS })).toBe("Your check-in uses the last 2 weeks. The trend line smooths out daily ups and downs, so the two can differ.");
   });
 });
 
@@ -273,9 +294,30 @@ describe("9. the best lifts form", () => {
     expect(liftErrorIn(t("train:muscleMap.enterTheAddedWeightOr"), "lb", "0")).toBe(t("train:muscleMap.enterTheAddedWeightOr"));
   });
 
-  it("the Assisted hint says what the help is", () => {
-    expect(customKindHint("assisted", "lb")).toBe("Log reps and the help in lb. Your bodyweight less the help is the load.");
-    expect(t("train:muscleMap.yourBodyweightLessTheHelp")).toContain("Your bodyweight less the help");
+  it("the Assisted hint says how much the machine helps (New exercise, Progress and Train settings)", () => {
+    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine helps, in lb. Your bodyweight minus that help is the load.");
+    const assisted = LIFT_SWAPS["pull-up"].find((s) => s.exerciseId === "assisted-pullup");
+    expect(revisedSwapWords(assisted, "lb")).toEqual({ hint: "How much the machine helps, in lb", estimate: "Your bodyweight minus that help is the load you pull." });
+    expect(t("screens:progress.bestLiftsForm.aRoughGuideNotA", { line: revisedSwapWords(assisted, "lb").estimate })).toBe("Your bodyweight minus that help is the load you pull. A rough guide, not a test.");
+    // Other swaps read as before.
+    for (const swaps of Object.values(LIFT_SWAPS)) for (const s of swaps.filter((x) => x.exerciseId !== "assisted-pullup")) expect(revisedSwapWords(s, "lb")).toEqual({ hint: liftSwapHint(s, "lb"), estimate: s.estimate });
+  });
+
+  it("onboarding keeps main's Assisted words", () => {
+    const assisted = LIFT_SWAPS["pull-up"].find((s) => s.exerciseId === "assisted-pullup");
+    expect(liftSwapHint(assisted, "lb")).toBe("The help, in lb");
+    expect(assisted.estimate).toBe("Your bodyweight less the help is taken as the load you pull.");
+  });
+});
+
+describe("the second screen check's wording", () => {
+  it("the water hint names water, as the can above it cannot be removed there", () => {
+    expect(t("screens:tabs.fuel.tapAnEntryToRemove")).toBe("Tap a water entry to remove it.");
+    expect(t("screens:tabs.fuel.removesThisEntry")).toBe("Removes this water entry. You can undo it.");
+  });
+
+  it("the muscle sheet writes the ratio with a times sign", () => {
+    expect(t("screens:progress.muscleRegion.liftLine", { weight: "223 lb", ratio: "1.21", source: "21 Dec" })).toBe("Est. 1RM 223 lb, 1.21 × bodyweight. 21 Dec.");
   });
 });
 

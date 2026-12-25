@@ -59,22 +59,32 @@ describe("Body metrics through core", () => {
   });
 });
 
-describe("the best lifts form's 0: named in Progress and Train settings, main's words in onboarding", () => {
-  test("the form names a 0 only with nameZero, and otherwise calls liftErrorIn as main does", () => {
+describe("the best lifts form's new words: in Progress and Train settings, main's words in onboarding", () => {
+  test("the form uses them only with revised, and otherwise calls core as main does", () => {
     const form = read("components/progress/BestLiftsForm.tsx");
-    expect(form).toContain("nameZero = false");
-    expect(form).toContain("error={nameZero ? liftErrorIn(errors[lift], unit, row.weight) : liftErrorIn(errors[lift], unit)}");
+    expect(form).toContain("revised = false");
+    expect(form).toContain("error={revised ? liftErrorIn(errors[lift], unit, row.weight) : liftErrorIn(errors[lift], unit)}");
+    expect(form).toContain("const words = revised ? revisedSwapWords(chosen, unit) : { hint: liftSwapHint(chosen, unit), estimate: chosen.estimate };");
   });
 
-  test.each(["components/progress/BestLiftsSheet.tsx", "app/plan/fine-tune.tsx"])("%s names a 0", (file) => {
-    expect(read(file)).toMatch(/<BestLiftsForm [^\n]*\bnameZero \/>/);
+  test.each(["components/progress/BestLiftsSheet.tsx", "app/plan/fine-tune.tsx"])("%s uses the new words", (file) => {
+    expect(read(file)).toMatch(/<BestLiftsForm [^\n]*\brevised \/>/);
   });
 
   test.each(["components/onboarding/steps.tsx", "components/onboarding/question-steps.tsx"])("%s (onboarding) keeps main's words", (file) => {
     const src = read(file);
     expect(src).toContain("<BestLiftsForm ");
-    expect(src).not.toContain("nameZero");
+    expect(src).not.toMatch(/\brevised\b/);
   });
+});
+
+test("Body metrics explains the two rates under the check-in heading, with the rule's own weeks", () => {
+  const src = read("app/body/index.tsx");
+  expect(src).toContain('t("screens:body.checkInBasis", { count: CHECKIN_WEEKS })');
+});
+
+test("+ Log's Custom button reads as Fuel's", () => {
+  expect(read("app/log/index.tsx")).toContain('accessibilityLabel={t("screens:tabs.fuel.customWaterAmount")} testID="water-custom"');
 });
 
 test("the trend names the weeks it was worked out on", () => {

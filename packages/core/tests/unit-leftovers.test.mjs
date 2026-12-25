@@ -151,7 +151,7 @@ describe("the weekly check-in", () => {
         expect(r.reason).not.toContain("lb");
       }
     }
-    expect(run({ weighIns: scales(0.5), goal: "build", intake: intake(2300) }).reason).toContain("up 0.5 kg a week");
+    expect(run({ weighIns: scales(0.5), goal: "build", intake: intake(2300) }).reason).toContain("up about 0.5 kg a week");
   });
 
   test("pounds: the trend and the pace in pounds, the sums unchanged", () => {
@@ -168,7 +168,7 @@ describe("the weekly check-in", () => {
       }
     }
     const up = run({ weighIns: scales(0.5), goal: "build", intake: intake(2300), weightUnit: "lb" });
-    expect(up.reason).toContain(`up ${formatNumber(kgToLb(0.5), { maximumFractionDigits: 1 })} lb a week`);
+    expect(up.reason).toContain(`up about ${formatNumber(kgToLb(0.5), { maximumFractionDigits: 1 })} lb a week`);
     expect(weeklyWeight(-0.45, "lb")).toBe("1 lb");
   });
 
@@ -189,8 +189,8 @@ describe("the weekly check-in", () => {
       }
     }
     const up = checkInToShowAndSave({ weighIns: scales(0.5), intake: intake(2300), currentKcal: 2500, adjustedSoFar: 0, goal: "build", sex: "male", age: 30, today: TODAY, weightUnit: "lb" });
-    expect(up.saved.reason).toContain("up 0.5 kg a week");
-    expect(up.shown.reason).toContain("up 1.1 lb a week");
+    expect(up.saved.reason).toContain("up about 0.5 kg a week");
+    expect(up.shown.reason).toContain("up about 1.1 lb a week");
     expect(weeklyWeight(0.1, "lb")).toBe("0.2 lb");
   });
 });
@@ -345,13 +345,13 @@ describe("the best lifts form", () => {
 describe("custom exercise hints", () => {
   test("kilos: exactly as before", () => {
     expect(CUSTOM_KINDS.find((k) => k.id === "weight_reps").hint).toBe("Log kg and reps");
-    expect(CUSTOM_KINDS.find((k) => k.id === "assisted").hint).toBe("Log reps and the help in kg. Your bodyweight less the help is the load.");
+    expect(CUSTOM_KINDS.find((k) => k.id === "assisted").hint).toBe("Log reps, and how much the machine helps, in kg. Your bodyweight minus that help is the load.");
     for (const k of CUSTOM_KINDS) expect(customKindHint(k.id, "kg")).toBe(k.hint);
   });
 
   test("pounds: the unit the member logs in", () => {
     expect(customKindHint("weight_reps", "lb")).toBe("Log lb and reps");
-    expect(customKindHint("assisted", "lb")).toBe("Log reps and the help in lb. Your bodyweight less the help is the load.");
+    expect(customKindHint("assisted", "lb")).toBe("Log reps, and how much the machine helps, in lb. Your bodyweight minus that help is the load.");
     expect(customKindHint("time", "lb")).toBe(CUSTOM_KINDS.find((k) => k.id === "time").hint);
   });
 });

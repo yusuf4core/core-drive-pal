@@ -539,6 +539,16 @@ export function swapEstimateLine(lift: StandardLift, exerciseId: string | null |
   return tx("train:muscleMap.estimateFromYourAbout", { label: swap.label.toLowerCase(), name, weight: weightWithUnit(value, unit), reps });
 }
 
+/**
+ * The assisted pull-up's hint and estimate in plainer words (follow-ups 22): “How much the machine helps, in lb” and
+ * “Your bodyweight minus that help is the load you pull.” Progress and Train settings only: onboarding keeps main's
+ * words (liftSwapHint and the swap's own estimate) until the owner approves a change there. Other swaps as they are.
+ */
+export function revisedSwapWords(swap: Pick<LiftSwap, "exerciseId" | "hint" | "estimate">, unit: WeightUnit = "kg"): { hint: string | null; estimate: string | null } {
+  if (swap.exerciseId !== "assisted-pullup") return { hint: liftSwapHint(swap, unit), estimate: swap.estimate };
+  return { hint: tx("train:muscleMap.howMuchTheMachineHelpsIn", { unit }), estimate: tx("train:muscleMap.yourBodyweightMinusThatHelp") };
+}
+
 /** The hint under a swap's weight box, in the member's unit: only the assisted pull-up's names one. */
 export function liftSwapHint(swap: Pick<LiftSwap, "exerciseId" | "hint">, unit: WeightUnit = "kg"): string | null {
   return swap.exerciseId === "assisted-pullup" ? tx("train:muscleMap.theHelpIn", { unit }) : swap.hint;

@@ -133,7 +133,7 @@ export default function LogSheet() {
               {/* A glass and a bottle, said on the button, so the amounts read the same in ml and fl oz. */}
               <Pill label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} accessibilityLabel={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} testID="water-250" onPress={() => actions.addWater(250)} />
               <Pill label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} accessibilityLabel={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} testID="water-500" onPress={() => actions.addWater(500)} />
-              <Pill label={t("screens:log.index.custom")} testID="water-custom" onPress={() => go("/log/water")} />
+              <Pill label={t("screens:log.index.custom")} accessibilityLabel={t("screens:tabs.fuel.customWaterAmount")} testID="water-custom" onPress={() => go("/log/water")} />
             </View>
           </View>
 
