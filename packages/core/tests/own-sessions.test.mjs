@@ -153,7 +153,7 @@ describe("how hard to go", () => {
     expect(exerciseTitle("ski-distance", "Ski erg", "1000")).toBe("Ski erg · 1,000 m");
     expect(exerciseTitle("bike-calories", "Bike", "12")).toBe("Bike · 12 cal");
     expect(exerciseTitle("bench-press", "Barbell bench press", "6-10")).toBe("Barbell bench press");
-    expect(targetSummary({ id: "run-distance", name: "Run", reps: "800", sets: 4, restSec: 120, targetRpe: 8 })).toBe("4 sets · 2 min rest · Hard");
+    expect(targetSummary({ id: "run-distance", name: "Run", reps: "800", sets: 4, restSec: 120, targetRpe: 8 })).toBe("4 sets · Rest 2 min · Hard");
     expect(targetSummary({ id: "sled-push-distance", name: "Weighted sled push", reps: "50", sets: 1, restSec: 0, targetRpe: 7 })).toBe("1 set · 50 m · Steady");
     for (const ex of EXERCISES) expect(ex.name).not.toMatch(/ for (distance|time|calories)$/i);
   });
