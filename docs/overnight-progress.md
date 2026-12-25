@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 07:37 UTC on 25 December).
 
-- **Main is `aeb82fa`, healthy** (checked after every merge, last at 07:44 UTC after the list update #213: root tests 7,881, mobile 3,355,
+- **Main is `45e1323`, healthy** (checked after every merge, last after #212 at 08:12 UTC: root tests 7,881, mobile 3,355,
   typechecks clean, site build ok). Nothing was deployed: live deploys have been held since 20:08 UTC on 24 December.
 - **Merged by the lead overnight, all JavaScript only, no deploy needed:**
   - #207 (02:52 UTC): the Android crash in the logger’s Workout options (an iPhone-only menu), the settings pickers
@@ -191,7 +191,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 07:45 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 25 Dec 08:11 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +369,23 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **25 Dec 08:11 UTC: #212 MERGED (main is `45e1323`); MAIN CHECKED.** “Taps during a screen slide” (JavaScript only, no
+  deploy): the AI consent sheet no longer opens from a Back tap that fell through to Today’s Coach button while
+  Profile slides in; the header avatar tapped twice opens Profile once. Gates: CI pass; code review PASS (8059621790);
+  UX check PASS (8060014676); first-time member run PASS at `e9fdad2` (8060562018: Profile opened once and one Back
+  came home on all four tabs; the consent sheet never opened from the stray spot; a deliberate Coach tap showed the
+  sheet and it was closed without agreeing). Merged by the lead at 08:08 UTC. One small finding merged with, for a
+  real-phone check: twice the avatar ignored the first tap on a tab that had only just come to the front (not seen
+  again in five tries; the UX reviewer had ten of ten on every header item and the builder’s log showed the guard
+  refusing nothing in normal use). Then #205, #206 and #200 brought up to date (#205’s native files still identical
+  to `b062d76`); #209 trial-merges cleanly with the new main.
+  - **#209 at `5529524`:** the Android held-figure fix (each field takes the held figure on its own focus and on a press,
+    from the live set), the notes now say what was kept (“… Kept 180 lb.”), and the builder’s logged comparison of
+    fast keys: main and the branch identical at 0.12 s, 0.21 s and 0.32 s after the tap (keys before the keypad is
+    up never reach the field on either; the keypad is fully up at about 0.56 s). Main is worse in two cases the
+    branch does not change (5, +, 135 saved a capped 500 kg with no note; Delete to empty then a tick left the next
+    set saved as 0 kg). Code confirmation PASS (8060483848; 317,672 reports with press-ins, 0 breaks; root 7,927,
+    mobile 3,369). The on-screen confirmation, Android first, is running; then the first-time tester.
 - **25 Dec 07:45 UTC: THE OWNER’S LIST IS UP TO DATE ON MAIN (#213 MERGED, main is `aeb82fa`); MAIN CHECKED: ALL PASS. #212
   HAS PASSED CODE AND UX REVIEW. #209: ONE ANDROID BUG, ONE COMPARISON WITH MAIN, BEING DONE.**
   - **#213 merged by the lead at 07:41 UTC** (docs only: `WAITING_FOR_YUSUF.md`, `docs/review/DESIGN_PROPOSALS.md`): docs
