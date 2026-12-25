@@ -29,7 +29,7 @@ instructions of 24 December) and the comments on each pull request. Every pictur
 | 9 | 4Core Plus | [#118](https://github.com/yusuf4core/core-drive-pal/pull/118) | The paywall and Plus screens | Answer its decisions and choose the mark; the fixes since its reviews are with a code reviewer and a copy check; it merges last, flag off |
 | 10 | Sign-in screens | [#116](https://github.com/yusuf4core/core-drive-pal/pull/116) | Sign in with Apple behind its flag, Google ready for Android, code-only emails | Brought up to date with main and with a code reviewer; the lead merges it with Apple off; four decisions are yours |
 | 11 | Not built: three big changes | none | What the first-time-member run points to | Say which you want built |
-| 12 | Design questions from 24 and 25 December | none | Nine questions, (a) to (i), found on main by the latest reviews. A tenth, (j), the set options hint, is in the list only | Answer each (most have no recommendation yet) |
+| 12 | Design questions from 24 and 25 December | none | Nine questions, (a) to (i), found on main by the latest reviews. Five more, (j) to (n), are one line each in the list only | Answer each (most have no recommendation yet) |
 
 A separate note, not a proposal here: the older `musicPlaylists` flag, still off, needs a line on the privacy page
 about saved playlist picks before it goes on ([comment](https://github.com/yusuf4core/core-drive-pal/pull/198#issuecomment-8039262066)).
@@ -420,7 +420,7 @@ nothing here is built. No screenshots of these are in the repository: screenshot
 in the summary at the top of the [list](https://github.com/yusuf4core/core-drive-pal/blob/main/WAITING_FOR_YUSUF.md)
 (item 5). Where there is no recommendation, Approve means: build the fix the What line names, as a proposal behind a
 flag. Drop means leave it as main is. Change means say what you want instead. Nine questions, (a) to (i), found on main
-by the latest reviews. A tenth, (j), the set options hint, is in the list only.
+by the latest reviews. Five more, (j) to (n), are one line each in the list only.
 
 ### (a) Train after saving a plan
 
