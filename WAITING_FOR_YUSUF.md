@@ -524,8 +524,8 @@ Times and main heads from GitHub.
   keep clear of the water buttons, entries, total and percentage, the drink rows, each meal’s buttons, rows and
   “Copy from yesterday”, and “Join the waitlist”, and fade in place. A second tap on Glass or Bottle made before the
   first could be seen no longer logs a second drink. The empty Custom field reads “For example, 24” (or 750 in ml).
-  A guard keeps the kcal ring’s figure whole. JavaScript only, no deploy. Main checked after it, by the lead: root tests 8,573,
-  mobile 3,515, both typechecks clean, site build ok. GitHub’s check on main passed.
+  A guard keeps the kcal ring’s figure whole. JavaScript only, no deploy. Main checked after it, by the lead: root
+  tests 8,573, mobile 3,515, both typechecks clean, site build ok. GitHub’s check on main passed.
 - #238, a faster start and Fuel, 09:41 UTC (`65cdfae`). Fuel is compiled by the React Compiler again, which mends a
   slowdown #237 brought (see “On this machine”), and a new test fails when a screen falls out of the compiler. On
   iPhone the lock-screen rest countdown is cleared 4 s after launch, and only if no rest has started. A food logged
