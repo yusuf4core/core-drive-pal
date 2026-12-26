@@ -259,7 +259,7 @@ describe("free versus Plus: one list", () => {
       ["Your everyday numbers", "Longer trends, and notes after each session"],
       ["Everything you log, always kept", "90‑day and 1‑year views"],
       ["Simple ideas when you log", "Ideas that fit what’s left of your day"],
-      ["Your best set for each exercise", "Trend over time, records and volume for each exercise"],
+      ["Your best set for each exercise", "Trend over time, record history and volume for each exercise"],
       ["Not included", "Connect them to 4Core"],
     ]);
   });
@@ -282,7 +282,7 @@ describe("free versus Plus: one list", () => {
     expect(row.tag).toBeNull();
     expect(row.built).toBe(false);
     expect(unbuiltComparisonRows()).toContain("exerciseInsights");
-    expect(row.spoken).toBe("Exercise progress insights. Free: Your best set for each exercise. With Plus: Trend over time, records and volume for each exercise.");
+    expect(row.spoken).toBe("Exercise progress insights. Free: Your best set for each exercise. With Plus: Trend over time, record history and volume for each exercise.");
     const words = RESOURCES["en-GB"].plus;
     const lines = [row.title, row.free, row.plus, words.benefits.exerciseInsights.title, words.benefits.exerciseInsights.body, words.preview.exerciseInsights.title, words.preview.exerciseInsights.body, words.paywall.fromFeature.exerciseInsights];
     for (const line of lines) expect(line).not.toMatch(/one[- ‑]rep|1RM|\bmax\b|forever/i);

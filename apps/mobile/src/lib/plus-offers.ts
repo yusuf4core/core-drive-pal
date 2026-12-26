@@ -9,10 +9,10 @@
 // member may write for this (plus_entitlements and plus_purchase_records are written only by the server), and a new
 // table only for this was not worth a migration. On a second phone a card closed on the first shows again; moving the
 // list to the account later changes only this file (an owner decision).
-import { parsePlusDismissals, type PlusDismissal, type PlusEntry, type PlusWhere } from "@4core/core/plus-offers";
+import type { PlusEntry, PlusWhere } from "@4core/core/plus-offers";
 import { plusWhereOf, usePlusOfferFrom, type PlusOffer } from "./plus-offer-state";
+import { forgetPlusPrompts, loadNotNow, notNowList, saveNotNow, subscribeNotNow } from "./plus-not-now-store";
 import { isAdultOn } from "@4core/core/plus";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSegments } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 import { usePlusStanding } from "@/data/plus";
@@ -23,44 +23,8 @@ import { FEATURES } from "@/lib/features";
 import { useGpsSession } from "@/lib/gps-recorder";
 import { useLive } from "@/lib/live-workout";
 
-const keyFor = (uid: string) => `plus-not-now:${uid}`;
-/** The list of prompts shown, kept before 26 December 2026 while there was a daily limit: removed on sign-out too. */
-const oldKeyFor = (uid: string) => `plus-prompts:${uid}`;
-
-// One list in memory for the signed-in member, shared by every entry point on screen.
-let current: { uid: string | null; dismissed: PlusDismissal[]; loaded: boolean } = { uid: null, dismissed: [], loaded: false };
-const listeners = new Set<() => void>();
-const emit = (next: typeof current) => {
-  current = next;
-  for (const l of listeners) l();
-};
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
-};
-
-function load(uid: string) {
-  if (current.uid === uid) return;
-  emit({ uid, dismissed: [], loaded: false });
-  void AsyncStorage.getItem(keyFor(uid))
-    .then((raw) => (raw ? parsePlusDismissals(JSON.parse(raw)) : []))
-    .catch(() => [] as PlusDismissal[])
-    .then((dismissed) => {
-      if (current.uid === uid) emit({ uid, dismissed, loaded: true });
-    });
-}
-
-function save(uid: string, dismissed: PlusDismissal[]) {
-  if (current.uid !== uid) return;
-  emit({ uid, dismissed, loaded: true });
-  void AsyncStorage.setItem(keyFor(uid), JSON.stringify(dismissed)).catch(() => undefined);
-}
-
-/** Sign-out: the member's Not now list leaves this phone with them. */
-export async function forgetPlusPrompts(uid: string | null): Promise<void> {
-  if (current.uid === uid) emit({ uid: null, dismissed: [], loaded: false });
-  if (uid) await AsyncStorage.multiRemove([keyFor(uid), oldKeyFor(uid)]).catch(() => undefined);
-}
+// The list itself, one key per member, is lib/plus-not-now-store.ts. Sign-out calls forgetPlusPrompts from here.
+export { forgetPlusPrompts };
 
 /**
  * What the member is in the middle of, for the gate: a live workout, a GPS session, a training together session they
@@ -94,9 +58,9 @@ export function usePlusOffer(entry: PlusEntry, when = true): PlusOffer {
   const adult = FEATURES.plus && profile ? isAdultOn(profile.date_of_birth, Date.now()) : null;
   const { standing, known } = usePlusStanding();
   const { where, known: whereKnown } = usePlusWhere();
-  const list = useSyncExternalStore(subscribe, () => current);
+  const list = useSyncExternalStore(subscribeNotNow, notNowList);
   useEffect(() => {
-    if (FEATURES.plus && uid) load(uid);
+    if (FEATURES.plus && uid) void loadNotNow(uid);
   }, [uid]);
   return usePlusOfferFrom(entry, {
     flagOn: FEATURES.plus,
@@ -107,9 +71,9 @@ export function usePlusOffer(entry: PlusEntry, when = true): PlusOffer {
     where,
     whereKnown,
     list,
-    latest: () => current.dismissed,
+    latest: () => notNowList().dismissed,
     save: (dismissed) => {
-      if (uid) save(uid, dismissed);
+      if (uid) void saveNotNow(uid, dismissed);
     },
     now: Date.now,
   }, when);

@@ -270,7 +270,7 @@ describe("Plus: prices and the yearly saving", () => {
     expect(play.paying).toEqual({
       lead: "Paying",
       renews: "4Core Plus renews automatically until you cancel.",
-      firstPayment: "You pay when you subscribe, then every month or every year, depending on your plan, until you cancel.",
+      firstPayment: "You pay when you subscribe, then every year or every month, depending on your plan, until you cancel.",
       plans: [
         { period: "annual", billed: "Yearly: £37.99 every year.", perMonth: "That’s £3.17 a month." },
         { period: "monthly", billed: "Monthly: £4.99 every month.", perMonth: null },
@@ -333,6 +333,10 @@ describe("Plus: prices and the yearly saving", () => {
     expect(planLines("annual", { monthly: gbp(5, "£5.00"), annual: gbp(59.99, "£59.99") }).saving).toBe("Save £0.01 a year compared with monthly");
     // Euros, from the store's own currency.
     expect(planLines("annual", { monthly: { priceString: "€5,99", price: 5.99, currencyCode: "EUR" }, annual: { priceString: "€44,99", price: 44.99, currencyCode: "EUR" } }).saving).toMatch(/^Save €26\.89 a year compared with monthly$/);
+    // A screen reader hears each plan as one clean sentence, never “a month., Save”.
+    expect(planLines("annual", { monthly: gbp(4.99, "£4.99"), annual: gbp(37.99, "£37.99") }).spoken).toBe("Yearly, £37.99 a year, that’s £3.17 a month, save £21.89 a year compared with monthly.");
+    expect(planLines("annual", { annual: gbp(37.99, "£37.99") }).spoken).toBe("Yearly, £37.99 a year, that’s £3.17 a month.");
+    expect(planLines("monthly", { monthly: gbp(4.99, "£4.99") }).spoken).toBe("Monthly, £4.99 a month.");
     // The monthly plan never carries a saving line.
     expect(planLines("monthly", { monthly: gbp(4.99, "£4.99"), annual: gbp(37.99, "£37.99") }).saving).toBeNull();
     // No saving shown when the store gives only yearly, prices have not loaded, the currencies differ, or it saves nothing.
@@ -372,7 +376,7 @@ describe("Plus: prices and the yearly saving", () => {
     const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store, file.compare]);
     const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
     // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
-    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-26.1", fingerprint: "5d20961a4f68" });
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-26.2", fingerprint: "5416deddfe84" });
   });
 
   it("a failed purchase says nothing was charged, and names the store only when its sheet opened", () => {

@@ -37,7 +37,7 @@
     },
     "exerciseInsights": {
       "title": "Exercise progress insights",
-      "body": "Your trend over time, records and volume for each exercise."
+      "body": "Your trend over time, record history and volume for each exercise."
     }
   },
   "paywall": {
@@ -115,7 +115,7 @@
     "exerciseInsights": {
       "title": "Exercise progress insights",
       "free": "Your best set for each exercise",
-      "plus": "Trend over time, records and volume for each exercise"
+      "plus": "Trend over time, record history and volume for each exercise"
     },
     "wearables": {
       "title": "Whoop and Oura",
@@ -171,7 +171,7 @@
     },
     "exerciseInsights": {
       "title": "Exercise progress insights",
-      "body": "See your trend over time, records and volume for each exercise."
+      "body": "See your trend over time, record history and volume for each exercise."
     }
   },
   "state": {
@@ -230,7 +230,7 @@
     "title": "Before you subscribe",
     "paying": "Paying",
     "renews": "4Core Plus renews automatically until you cancel.",
-    "firstPayment": "You pay when you subscribe, then every month or every year, depending on your plan, until you cancel.",
+    "firstPayment": "You pay when you subscribe, then every year or every month, depending on your plan, until you cancel.",
     "firstPaymentMonthly": "You pay when you subscribe, then every month until you cancel.",
     "firstPaymentAnnual": "You pay when you subscribe, then every year until you cancel.",
     "monthly": "Monthly: {{price}} every month.",

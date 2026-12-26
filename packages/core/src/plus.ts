@@ -348,7 +348,7 @@ export const PLUS_BENEFITS: ReadonlyArray<{ id: PlusFeature; built: boolean }> =
   { id: "sessionInsights", built: false },
   { id: "mealIdeas", built: false },
   { id: "cosmetics", built: false },
-  // Exercise progress insights (the owner, 26 December 2026): the trend, records and volume for each exercise, on the
+  // Exercise progress insights (the owner, 26 December 2026): the trend, record history and volume for each exercise, on the
   // exercise sheet (item EX6). Not built: nothing offers or previews it until it is.
   { id: "exerciseInsights", built: false },
 ];
@@ -375,13 +375,28 @@ export function planLines(period: PlusPeriod, prices: { monthly?: StorePrice | n
   // The exact saving from the store's own two prices (yearlySavingLine): none if not positive or the currencies differ.
   const saving = period === "annual" ? yearlySavingLine(prices) : null;
   const equivalent = period === "annual" ? monthlyEquivalent(prices.annual) : null;
+  const name = t(period === "monthly" ? "plus:paywall.monthly" : "plus:paywall.annual");
+  const billed = t(period === "monthly" ? "plus:paywall.perMonth" : "plus:paywall.perYear", { price });
+  const perMonth = equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null;
   return {
-    name: t(period === "monthly" ? "plus:paywall.monthly" : "plus:paywall.annual"),
-    price: t(period === "monthly" ? "plus:paywall.perMonth" : "plus:paywall.perYear", { price }),
-    perMonth: equivalent ? t("plus:paywall.equivalent", { price: equivalent }) : null,
+    name,
+    price: billed,
+    perMonth,
     saving,
     button: t(period === "monthly" ? "plus:paywall.subscribeMonthly" : "plus:paywall.subscribeAnnual", { price }),
+    spoken: spokenPlan([name, billed, perMonth, saving]),
   };
+}
+
+/**
+ * A plan's lines as one sentence for a screen reader: “Yearly, £37.99 a year, that’s £3.17 a month, save £21.89 a year
+ * compared with monthly.” Each line after the first loses its own full stop and starts in lower case, so nothing reads
+ * as “a month., Save”.
+ */
+function spokenPlan(parts: ReadonlyArray<string | null>): string {
+  const lines = parts.filter((p): p is string => Boolean(p)).map((p) => p.trim().replace(/\.$/, ""));
+  const joined = lines.map((p, i) => (i === 0 ? p : p.charAt(0).toLocaleLowerCase(locale()) + p.slice(1))).join(", ");
+  return `${joined}.`;
 }
 
 /** A plan's name, for its card while the store's price is on its way. */
@@ -504,7 +519,7 @@ export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformat
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-26.1";
+export const PAYWALL_COPY_VERSION = "2026-12-26.2";
 
 // ---------------------------------------------------------------- Profile > Subscription
 

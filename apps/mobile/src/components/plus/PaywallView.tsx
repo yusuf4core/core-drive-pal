@@ -10,12 +10,12 @@
 // and a screen reader says which is selected. One primary action, and no countdowns, timers, trials or pressure.
 import { comparisonRows } from "@4core/core/plus-offers";
 import { keyInformation, missingPlanLine, PAYWALL_PLAN_ORDER, paywallCopy, paywallStateLine, planLines, planName, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
-import { Check } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
 import { SectionLabel, SheetScreen } from "@/components/fuel/SheetScreen";
 import { t } from "@/lib/i18n";
-import { Bone, Button, radioRole, radius, Skeleton, space, Text, useColours } from "@/ui";
+import { Bone, Button, radius, Skeleton, space, Text, useColours } from "@/ui";
+import { PlanOption } from "./PlanOption";
 import { PlusMark } from "./PlusMark";
 
 export type PaywallProps = {
@@ -51,45 +51,6 @@ function PlanSkeleton({ period }: { period: PlusPeriod }) {
         <Bone width="30%" height={14} />
       </Skeleton>
     </View>
-  );
-}
-
-function PlanOption({ period, prices, selected, onPress, disabled }: { period: PlusPeriod; prices: PaywallProps["prices"]; selected: boolean; onPress: () => void; disabled: boolean }) {
-  const c = useColours();
-  const lines = planLines(period, prices);
-  // No store price: this plan is not offered.
-  if (!lines) return null;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      {...radioRole(selected, { disabled })}
-      accessibilityLabel={[lines.name, lines.price, lines.perMonth, lines.saving].filter(Boolean).join(", ")}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: space.md,
-        padding: space.lg,
-        borderRadius: radius.inner,
-        borderCurve: "continuous",
-        borderWidth: 2,
-        borderColor: selected ? c.accentMark : c.border,
-        backgroundColor: pressed ? c.pressed : c.surface,
-        opacity: disabled ? 0.45 : 1,
-      })}
-    >
-      <View style={{ flex: 1, gap: space.xxs }}>
-        <Text variant="bodyStrong">{lines.name}</Text>
-        {/* The billed amount leads; the yearly plan's monthly equivalent follows it, smaller (store rules). */}
-        <Text variant="data">{lines.price}</Text>
-        {lines.perMonth ? <Text variant="caption" tone="muted">{lines.perMonth}</Text> : null}
-        {/* The exact saving, from the store's two prices (yearlySavingLine in core): plain words, no badge or deadline. */}
-        {lines.saving ? <Text variant="caption" style={{ color: c.accentText }}>{lines.saving}</Text> : null}
-      </View>
-      <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? c.accentMark : c.borderStrong, backgroundColor: selected ? c.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {selected ? <Check size={14} strokeWidth={3} color={c.onAccent} /> : null}
-      </View>
-    </Pressable>
   );
 }
 

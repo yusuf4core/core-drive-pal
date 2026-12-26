@@ -122,7 +122,7 @@ describe("every entry point goes through the gate", () => {
     // Only Not now saves; nothing runs when a card is shown.
     expect(state.match(/c\.save\(/g)?.length).toBe(1);
     expect(state).not.toMatch(/useEffect|decideAndRecord|holdsTodaysPrompt/);
-    expect(hook).toMatch(/latest: \(\) => current\.dismissed,/);
+    expect(hook).toMatch(/latest: \(\) => notNowList\(\)\.dismissed,/);
     // No date frozen when the screen opened.
     expect(hook + state).not.toMatch(/useState\(\(\) => ukDate/);
     expect(hook).toMatch(/now: Date\.now,/);
@@ -232,7 +232,7 @@ describe("Not now is as easy as See Plus", () => {
 
 describe("no fake urgency or countdowns", () => {
   test("no Plus screen or card runs a timer, or draws a countdown", () => {
-    for (const f of ["src/app/plus.tsx", "src/components/plus/PaywallView.tsx", "src/components/plus/PlusOfferCard.tsx", "src/components/plus/PlusOffers.tsx", "src/lib/plus-offer-state.ts", "src/lib/plus-offers.ts"]) {
+    for (const f of ["src/app/plus.tsx", "src/components/plus/PaywallView.tsx", "src/components/plus/PlanOption.tsx", "src/components/plus/PlusOfferCard.tsx", "src/components/plus/PlusOffers.tsx", "src/lib/plus-offer-state.ts", "src/lib/plus-offers.ts"]) {
       // The code, not its comments (which may say there is none).
       const code = read(f).replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
       expect({ f, timer: /setInterval|setTimeout|useCountdown|countdown|requestAnimationFrame/i.test(code) }).toEqual({ f, timer: false });
@@ -248,7 +248,7 @@ describe("the paywall's plans", () => {
     const view = read("src/components/plus/PaywallView.tsx");
     expect(view).toMatch(/\{PAYWALL_PLAN_ORDER\.map\(\(period\) =>/);
     expect(view).not.toMatch(/\["monthly", "annual"\] as const\)\.map/);
-    expect(view).toMatch(/\{\.\.\.radioRole\(selected, \{ disabled \}\)\}/);
+    expect(read("src/components/plus/PlanOption.tsx")).toMatch(/\{\.\.\.radioRole\(selected, \{ disabled \}\)\}/);
     expect(view).toMatch(/onPress=\{\(\) => p\.onSelect\(period\)\}/);
     // The development preview uses the same rule, so its screenshots are what members see.
     expect(read("src/app/dev/plus.tsx")).toMatch(/selected=\{chosenPlan\(p\.picked \?\? null, prices\)\}/);
