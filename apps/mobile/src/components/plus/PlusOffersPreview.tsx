@@ -22,7 +22,7 @@ import { PlusFeaturePreview, PlusOfferCard, ProfilePlusCard } from "./PlusOfferC
 const noop = () => undefined;
 const TODAY = "2027-01-20";
 
-export const OFFER_VIEWS = ["marks", "mark-a", "mark-b", "mark-c", "coach-card", "coach-plus", "profile-card", "recap-last", "wrapped-last", "streak", "preview"] as const;
+export const OFFER_VIEWS = ["marks", "mark-wordmark", "mark-lockup", "mark-badge", "coach-card", "coach-plus", "profile-card", "recap-last", "wrapped-last", "streak", "preview"] as const;
 export type OfferView = (typeof OFFER_VIEWS)[number];
 
 /** What the gate says for a made-up member: an adult on the free plan unless the link says otherwise. */
@@ -140,7 +140,7 @@ function Streak({ age, plus, used }: { age: number; plus: boolean; used: boolean
 
 export function PlusOffersPreview({ view, age, plus, used, feature }: { view: OfferView; age: number; plus: boolean; used: boolean; feature: string | undefined }) {
   if (view === "marks") return <AllMarks />;
-  if (view === "mark-a" || view === "mark-b" || view === "mark-c") return <OneMark option={view.slice(5) as PlusMarkOption} />;
+  if (view === "mark-wordmark" || view === "mark-lockup" || view === "mark-badge") return <OneMark option={view.slice(5) as PlusMarkOption} />;
   if (view === "coach-card") return <Coach age={age} plus={false} used={used} />;
   if (view === "coach-plus") return <Coach age={age} plus used={used} />;
   if (view === "recap-last") return <StoryLast age={age} plus={plus} used={used} kind="week" />;

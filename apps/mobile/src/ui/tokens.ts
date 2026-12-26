@@ -276,9 +276,14 @@ export const shareColours = {
  * The 4Core Plus mark (components/plus/mark.ts): the brand purple on a light ground; on a dark ground the lighter brand
  * purple the app already uses for purple text (accentText). A pill is always the brand purple with white words.
  */
+/**
+ * The 4Core Plus mark (components/plus/mark.ts). `ink` and `logo`: the 4Core logo's own black and white, never
+ * recoloured. `plus`: the word or “+” in brand purple, lightened on a dark ground as accentText is. `badge` under a
+ * white “+”: the selected tab hexagon's purples (white on the dark one is 3.2:1, enough for a mark with no words).
+ */
 export const plusMarkColours = {
-  light: { ink: "#5802ae", pill: "#5802ae", onPill: "#ffffff" },
-  dark: { ink: "#b98bff", pill: "#5802ae", onPill: "#ffffff" },
+  light: { ink: "#000000", logo: "black", plus: "#5802ae", badge: "#5802ae", onBadge: "#ffffff" },
+  dark: { ink: "#ffffff", logo: "white", plus: "#b98bff", badge: "#a378fc", onBadge: "#ffffff" },
 } as const;
 
 /** The tab icon SVGs: line, fill and mark, and the inactive grey close to the system tab bar's. */

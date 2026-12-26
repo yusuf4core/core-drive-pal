@@ -413,16 +413,16 @@ mock.module("react-native-keyboard-controller", () => ({
   KeyboardProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-const svgNames = ["Svg", "Path", "Circle", "Rect", "Line", "Polyline", "Polygon", "Ellipse", "G", "Defs", "ClipPath", "LinearGradient", "Stop"];
+const svgNames = ["Svg", "Path", "Circle", "Rect", "Line", "Polyline", "Polygon", "Ellipse", "G", "Defs", "ClipPath", "LinearGradient", "Stop", "Image"];
 const svg = Object.fromEntries(svgNames.map((n) => [n, host(n === "Svg" ? "RNSVGSvgView" : `RNSVG${n}`)]));
 mock.module("react-native-svg", () => ({ ...svg, default: svg.Svg }));
 
 // Fonts: loaded at once (ui/fonts.ts and the font packages import expo-font, a native module). A font file is its path,
-// as Metro makes it an asset reference.
+// as Metro makes it an asset reference. A PNG (the 4Core logo in the Plus mark) is its path too.
 Bun.plugin({
   name: "font files",
   setup(build) {
-    build.onLoad({ filter: /\.(ttf|otf)$/ }, ({ path }) => ({ exports: { default: path }, loader: "object" }));
+    build.onLoad({ filter: /\.(ttf|otf|png)$/ }, ({ path }) => ({ exports: { default: path }, loader: "object" }));
   },
 });
 // The toast's own window above everything on iOS: here its children are drawn in place.
