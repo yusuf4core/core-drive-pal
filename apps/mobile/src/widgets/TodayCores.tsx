@@ -3,7 +3,7 @@
 // anyone can see a home screen. A tap opens Today. A 'widget' function runs on its own: everything it uses, colours
 // included, comes in through props. Android draws the same from TodayCoresAndroid.tsx.
 import { Gauge, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
-import { accessibilityElement, accessibilityLabel, containerBackground, font, foregroundStyle, gaugeStyle, lineLimit, minimumScaleFactor, monospacedDigit, padding, tint, widgetURL } from "@expo/ui/swift-ui/modifiers";
+import { accessibilityElement, accessibilityHidden, accessibilityLabel, containerBackground, font, foregroundStyle, frame, gaugeStyle, lineLimit, minimumScaleFactor, monospacedDigit, padding, renderingMode, resizable, tint, widgetURL } from "@expo/ui/swift-ui/modifiers";
 import type { HomeWidgetCore } from "@4core/core/home-widget";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 import type { HomeWidgetData } from "@4core/core/home-widget";
@@ -20,7 +20,14 @@ export type WidgetColours = {
   track: { energy: string; performance: string; hydration: string; recovery: string };
 };
 
-export type TodayCoresProps = HomeWidgetData & { colours: { light: WidgetColours; dark: WidgetColours } };
+export type TodayCoresProps = HomeWidgetData & {
+  colours: { light: WidgetColours; dark: WidgetColours };
+  /**
+   * The app's streak flame as a PNG the widget can read, and whether it is the filled one (lib/widget-flame.ts). Left
+   * out when there is none: never null, which the iPhone cannot store (lib/home-widget-send.ts).
+   */
+  flame?: { uri: string; filled: boolean };
+};
 
 const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
   "widget";
@@ -43,7 +50,16 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
       <Text modifiers={[font({ size: 15, weight: "semibold" }), monospacedDigit(), foregroundStyle(c.text), lineLimit(1)]}>{core.text}</Text>
     </HStack>
   );
-  const flame = <Image systemName="flame.fill" color={props.streakDays > 0 ? c.streak : c.muted} size={small ? 12 : 14} />;
+  // The app's own lucide flame (STREAK_FLAME_PATH in core), drawn as a template so it takes the colour, and the tint on
+  // a tinted home screen: filled in Energy with a streak, a muted outline with none. Nothing to read: the sentence below
+  // says it all.
+  const flame = props.flame ? (
+    <Image
+      uiImage={props.flame.uri}
+      color={props.flame.filled ? c.streak : c.muted}
+      modifiers={[resizable(), renderingMode("template"), frame({ width: small ? 14 : 16, height: small ? 14 : 16 }), accessibilityHidden(true)]}
+    />
+  ) : null;
   // VoiceOver reads the widget as one sentence: the Cores with their names, then the streak.
   const root = [containerBackground(c.bg, "widget"), widgetURL(props.url), accessibilityElement("ignore"), accessibilityLabel(props.spoken)];
 
@@ -80,8 +96,11 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
       <HStack>
         <Text modifiers={[font({ size: 15, weight: "semibold" }), foregroundStyle(c.text)]}>{props.title}</Text>
         <Spacer />
-        {flame}
-        <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(c.muted), lineLimit(1)]}>{props.streakLine}</Text>
+        {/* 4 pt between flame and words, as on the small widget and the app's streak badge. */}
+        <HStack spacing={4}>
+          {flame}
+          <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(c.muted), lineLimit(1)]}>{props.streakLine}</Text>
+        </HStack>
       </HStack>
       <HStack spacing={0}>
         {props.cores.map((core, i) => (

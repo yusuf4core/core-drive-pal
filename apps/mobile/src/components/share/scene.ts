@@ -11,6 +11,7 @@ import { coreColours, shareColours } from "../../ui/tokens";
 import { LEAGUE_COLOURS } from "../league/art";
 import { comparisonArt } from "./art";
 import { FONT_WIDTHS } from "./font-widths";
+import { STREAK_FLAME_PATH } from "@4core/core/streak-flame";
 
 export type Font = keyof typeof FONT_WIDTHS;
 
@@ -123,7 +124,8 @@ function header(eyebrow: string, title: string, t: Theme, opts: { size?: number;
   return [textBlock(eyebrow, { font: "Geist_600SemiBold", size: 38, fill: t.accent }), gap(22), textBlock(title, { font: "Saira_700Bold", size: opts.size ?? 100, min: 56, lines: opts.lines ?? 2, fill: t.text, leading: 1.06 })];
 }
 
-const FLAME = "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z";
+// The streak flame: one drawing for the app, the home-screen widgets and the cards (STREAK_FLAME_PATH in core).
+const FLAME = STREAK_FLAME_PATH;
 const TROPHY = "M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z";
 
 function statGrid(stats: ReadonlyArray<{ label: string; value: string }>, t: Theme, cellH: number): Block {

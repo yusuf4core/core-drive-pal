@@ -10,6 +10,7 @@
     "build": "bun run --filter @4core/site build",
     "test": "bun test",
     "format": "prettier --write .",
+    "flame:png": "bun packages/core/scripts/streak-flame-png.ts",
     "db:push": "bun packages/api/scripts/db-push.ts",
     "db:types": "sh -c 'set -a; . ./.env; set +a; supabase gen types --lang=typescript --remote=$SUPABASE_PROJECT_REF --schema public > packages/api/src/database.types.ts'",
     "test:rls": "bun packages/api/scripts/test-project.ts test rls",
