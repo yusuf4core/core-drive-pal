@@ -174,6 +174,41 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
 
+## The owner’s instruction of 26 December (4Core Fuel branding, link and age rule), in force
+
+Sent in chat at about 12:56 UTC on 26 December. Verbatim (the file locations in point 1 are on the owner’s machine; the
+lead looked at both logos before anything was copied: a black and a white wordmark, transparent, 1980 by 813):
+
+```
+4Core Fuel branding, link and age rule:
+
+1. Logo files from Yusuf: ~/code/core-drive-pal/node_modules/.cache/claude-review/4corefuel-logo-black.png (light mode) and 4corefuel-logo-white.png (dark mode), both transparent PNGs. Copy them into the app and site assets (e.g. apps/mobile/assets/brand/ and apps/site/public/), add the sizes needed, and use them wherever the 4Core Fuel drink is shown: the Fuel card and waitlist, any Fuel mentions in the app, emails and the site. Never recolour or stretch them; keep clear space around them.
+
+2. Every mention of the 4Core Fuel drink links to https://4corefuel.com (opens in the browser from the app).
+
+3. Age rule: the drink can be shown to everyone 16+, not just adults. In the app, the Fuel card, waitlist, logo and link show to all members (the app is 16+). Update the age rule in core, CLAUDE.md, the tests and the spec note that says the Fuel card is 18+.
+
+4. Keep: no health claims anywhere, nothing about the drink in the coach's replies, waitlist emails only with explicit consent.
+
+5. Add to docs/legal-review.md for the solicitor: marketing the drink to 16-17 year olds (creatine, any caffeine content, CAP code rules for food and supplement marketing).
+
+6. Big design change rules apply: light and dark screenshots to the Ready list, merge flag-off under my merge authorisation. Site changes from main after review.
+```
+
+What the lead found the age rule touches, and how it is split (told to the owner in chat):
+
+- Core: `FUEL_WAITLIST_MIN_AGE` is 18 in `packages/core/src/fuel-waitlist.ts`; the card’s words are tested against a list
+  of banned ingredient and health words, which stays.
+- The database: the waitlist table’s insert policy says adults only. Letting a 16 or 17 year old join needs a migration,
+  and anything under `supabase/` waits for the owner.
+- The privacy policy on the site says the waitlist is for members aged 18 and over, and that under 18s never get it.
+  That text has to change in step with the rule; it is legal text, so it waits for the owner and the solicitor.
+- Push: under 18s never get offers. Unchanged (the instruction does not ask for pushes about the drink).
+- So: one app pull request behind a flag that is off (the logos, the link, the age rule at 16, the screenshots, the note
+  for the solicitor, CLAUDE.md); one small migration pull request that waits for the owner; one site pull request for
+  the privacy lines and the logos that waits for the owner to switch the flag on. With the flag off nothing changes
+  for any member, and the card stays 18 and over.
+
 ## The owner’s two further instructions of 26 December (4Core Plus), in force
 
 Both sent in chat at about 12:51 UTC on 26 December. Verbatim. The second came a few minutes after the first and replaces
@@ -331,7 +366,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 12:55 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 12:56 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -509,6 +544,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **26 Dec 12:56 UTC: A THIRD INSTRUCTION FROM THE OWNER TODAY: 4Core Fuel branding, a link to the drink’s site, and the drink shown from 16.** Recorded verbatim near the top of this file with what it touches (the core age rule, the database’s adults-only insert policy, the privacy policy’s wording, CLAUDE.md, the tests). The lead looked at both logo files (a black and a white wordmark) and copied them to the session scratchpad for the builder. Work item F1 in the plan; a builder is started. #243 round 3 is back (`41c72ab`: the public page text fixed and tested over all 190 pages, the slugs corrected and pinned both ways, headings and screen reader labels in the one source, no “How to do it” heading without steps, the registry swap replaced by passing the pool in; root 8,707, mobile 3,551) and goes to its two reviewers for confirmation.
 - **26 Dec 12:55 UTC: THE OWNER ANSWERED: “Keep them free”.** The best set and the estimated one-rep max on the exercise sheet stay free for everyone; Plus adds the trend over time, the records list and volume, which no screen shows today. Recorded with his two instructions near the top of this file; the plan’s EX6 is updated. Started since his instructions: a builder on the Plus rules and the paywall (branch `claude/plus-offers-no-limits`, flag off, no PR yet) and a writer on the one-page trial proposal (branch `claude/plus-trial-proposal`, a document only, no PR yet).
 - **26 Dec 12:51 UTC: TWO NEW INSTRUCTIONS FROM THE OWNER on 4Core Plus,** recorded verbatim near the top of this file with what the lead found: (1) per-exercise progress insights on the exercise sheet are Plus only, last session’s sets for everyone, and “Exercise progress insights” joins the paywall’s list; before building, the lead checked what is free today (the best set and the estimated one-rep max on the exercise page are, so they stay free unless the owner says otherwise; the trend, the volume and a records list are shown nowhere today). (2) The one-a-day limit on Plus prompts and the once-a-week limit on the streak freeze line go; Plus is offered wherever a Plus feature appears; the hard rules stay (never in a workout, onboarding, push or email; “Not now” as easy as “See Plus”; nothing for under 18s; no urgency); the annual plan comes first and pre-selected on the paywall with the exact saving; and a one-page proposal, no build, on a free trial. A builder is started on the rules and the paywall (flag off) and a writer on the proposal.
 - **26 Dec 12:46 UTC: #241 and #242 round 2 built; re-reviews started.** #241 (`3ce81e6`, CI green): a scroll counts toward the hold only when its last step came within 0.6 s of the removal’s tap, and the whole hold ends at most 1.3 s after that tap, so the member’s own later scrolling holds nothing; the message component’s `ended()` no longer touches the hide timer; root 8,682, mobile 3,553. #242 (`9ffc175`, CI green; still waits for the owner): the save stays quiet only for the auth library’s “session missing” answer; a 403 or 401 behaves as main (the error screen with Retry); after a quiet return the state is “signing out”, which becomes the error screen if no sign-out arrives within 3 s; the save’s state moved into a small hook with tests of the state it ends in; the other option (sign the member out at once when the account is gone) is written in the PR as the owner’s choice; root 8,680, mobile 3,560. Neither was seen on the simulator this round (the UX review held the locks). Code re-review of both and a UX confirmation of #241 started. #243’s builder is on round 3.
