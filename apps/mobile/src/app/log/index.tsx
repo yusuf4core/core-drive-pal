@@ -26,7 +26,7 @@ import { useFormat } from "@/lib/units";
 import { ChevronRight, fonts, radius, space, Text, useColours } from "@/ui";
 import { useKeepStreakLine } from "@/components/fuel/useKeepStreakLine";
 import { spokenLine } from "@4core/core/spoken-text";
-import { dayHydrationMl } from "@4core/core/cores";
+import { dayHydrationMl, hydrationPartsMl } from "@4core/core/cores";
 
 /**
  * What + Log opens. Search across foods, saved meals and exercises, with recents and saved meals at the top.
@@ -64,6 +64,8 @@ export default function LogSheet() {
   const yesterday = useMemo(() => yesterdaySlots(log, today), [log, today]);
   // The day's water as Fuel and the Hydration core count it: glasses and 4Core cans, one total everywhere.
   const waterMl = useMemo(() => dayHydrationMl(water.data ?? [], log.filter((e) => e.date === today)), [water.data, log, today]);
+  // The amounts Fuel lists for it: in fl oz the total is their shown sum, as on Fuel (hydrationPartsMl in core).
+  const waterParts = useMemo(() => hydrationPartsMl(water.data ?? [], log.filter((e) => e.date === today)), [water.data, log, today]);
   // What Start workout does, said on the tile: today’s session, the next one on a rest day, or an empty workout.
   const programme = plan.data?.programme ?? null;
   const next = programme ? nextUpSession(programme, week.data ?? [], new Date(), plan.data?.plan.created_at ?? null, weekSetting) : null;
@@ -126,7 +128,7 @@ export default function LogSheet() {
               <Droplet size={22} color={c.core.hydration} />
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong" accessibilityRole="header">{t("screens:log.index.addWater")}</Text>
-                <Text variant="caption" tone="muted" accessibilityLabel={cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterSpoken(waterMl) })}>{cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOf(waterMl, cores.targets.waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.liquidTotal(waterMl) })}</Text>
+                <Text variant="caption" tone="muted" accessibilityLabel={cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl, waterParts), target: fmt.waterSpoken(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterTotalSpoken(waterMl, waterParts) })}>{cores ? t("screens:log.index.ofToday", { total: fmt.waterTotalOf(waterMl, cores.targets.waterMl, waterParts), target: fmt.liquidTotal(cores.targets.waterMl) }) : t("screens:log.index.today", { total: fmt.waterTotal(waterMl, waterParts) })}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

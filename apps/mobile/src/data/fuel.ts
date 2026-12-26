@@ -134,6 +134,8 @@ function coresFrom(s: CoreSources, day: string, at?: Date): LiveCores | null {
     age: ageOn(s.profile.date_of_birth, at ? at.getTime() : Date.now()),
     entries: (s.food ?? []).filter((e) => e.date === day),
     waterMl: waterTotalMl(s.water ?? []),
+    // Each glass, for the words only: in fl oz the Hydration line is the sum of the glasses as Fuel lists them.
+    waterPartsMl: (s.water ?? []).map((w) => w.amount_ml),
     trainingDay: s.plan ? isTrainingDay(s.plan.programme, at ?? new Date(), s.workouts ?? [], currentWeekSetting()) : false,
     // Performance closes once a workout today has at least half its planned working sets. A GPS session short of the
     // plan session counts in part.

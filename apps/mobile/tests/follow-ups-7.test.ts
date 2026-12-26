@@ -25,15 +25,16 @@ describe("Follow-ups 7 wiring", () => {
   });
 
   test("1. every water total drawn against a target goes through the one rule (shownWaterTotal), written and spoken", () => {
-    expect(src("lib/units.ts")).toContain("waterTotalOf: (totalMl: number, targetMl: number) => formatWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid)");
-    expect(src("lib/units.ts")).toContain("waterTotalOfSpoken: (totalMl: number, targetMl: number) => spokenWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid)");
+    // With the amounts listed (small batch 10): in fl oz the total is their shown sum.
+    expect(src("lib/units.ts")).toContain("waterTotalOf: (totalMl: number, targetMl: number, parts?: readonly number[]) => formatWater(shownWaterTotal(totalMl, targetMl, u.liquid, parts), u.liquid)");
+    expect(src("lib/units.ts")).toContain("waterTotalOfSpoken: (totalMl: number, targetMl: number, parts?: readonly number[]) => spokenWater(shownWaterTotal(totalMl, targetMl, u.liquid, parts), u.liquid)");
     // The three places a day's water total sits beside its target.
-    expect(src("app/(tabs)/fuel/index.tsx")).toContain("{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text");
-    expect(src("app/(tabs)/fuel/index.tsx")).toContain("accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}");
-    expect(src("app/log/index.tsx")).toContain("{ total: fmt.waterTotalOf(waterMl, cores.targets.waterMl), target: fmt.liquidTotal(cores.targets.waterMl) }");
-    expect(src("app/log/index.tsx")).toContain("{ total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl), target: fmt.waterSpoken(cores.targets.waterMl) }");
-    expect(src("app/log/water.tsx")).toContain('<Text variant="display">{fmt.waterTotalOf(total, target)}</Text>');
-    expect(src("app/log/water.tsx")).toContain("accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target)}, ");
+    expect(src("app/(tabs)/fuel/index.tsx")).toContain("{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)} <Text");
+    expect(src("app/(tabs)/fuel/index.tsx")).toContain("accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)}");
+    expect(src("app/log/index.tsx")).toContain("{ total: fmt.waterTotalOf(waterMl, cores.targets.waterMl, waterParts), target: fmt.liquidTotal(cores.targets.waterMl) }");
+    expect(src("app/log/index.tsx")).toContain("{ total: fmt.waterTotalOfSpoken(waterMl, cores.targets.waterMl, waterParts), target: fmt.waterSpoken(cores.targets.waterMl) }");
+    expect(src("app/log/water.tsx")).toContain('<Text variant="display">{fmt.waterTotalOf(total, target, parts)}</Text>');
+    expect(src("app/log/water.tsx")).toContain("accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target, parts)}, ");
     // Anywhere else in the app: a screen that writes a water target never writes a day total the plain way.
     const files = new Bun.Glob("**/*.tsx").scanSync({ cwd: join(import.meta.dir, "..", "src") });
     const plain = /fmt\.(?:liquidTotal|liquid|water|waterSpoken)\(([^()]*(?:\([^()]*\))?[^()]*)\)/g;

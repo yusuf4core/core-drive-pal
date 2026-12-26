@@ -4,7 +4,7 @@
 // (app/dev/fuel-past-day.tsx) shows every state with made-up data. The screen that feeds it is FuelDayScreen.tsx.
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { t } from "@/lib/i18n";
-import { canFluidMl, dayHydrationMl, ENERGY_FILLS } from "@4core/core/cores";
+import { canFluidMl, dayHydrationMl, ENERGY_FILLS, hydrationPartsMl } from "@4core/core/cores";
 import { caffeineState } from "@4core/core/data";
 import { addedLater, dayLine, dayLoad, dayTitle, dayView, emptyLine, laterLast, mealsHeading } from "@4core/core/fuel-past-day";
 import { fuelDay, slotEntries, previousDay, waterQuickLabel, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
@@ -100,6 +100,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const summary = useMemo(() => fuelDay(entries, day), [entries, day]);
   const canMl = canFluidMl(entries);
   const hydrationTotal = dayHydrationMl(water, entries);
+  // The amounts listed under the total (each glass, and the cans' line): in fl oz the total is their shown sum.
+  const hydrationParts = hydrationPartsMl(water, entries);
   // Why today's target is above the rest-day one, as on main. It speaks about today, so an earlier day has none.
   const waterReason = isToday ? waterTargetLine(waterTrainingMl, fmt.liquid(waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
@@ -115,7 +117,11 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
   // place on a day with none) and the total, whichever way the water was added (waterAddedClearOf).
   const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
-  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight });
+  // The Drinks list and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
+  // clear of too: the member may tap a drink or an entry next.
+  const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
+  const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
+  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight, rows: [drinksBlock, waterEntries] });
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -227,10 +233,10 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 <Droplet size={18} color={c.core.hydration} />
                 <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
               </View>
-              <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })}</Text>
+              <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0, hydrationParts) })}</Text>
             </View>
             <View ref={waterTotal} style={{ gap: space.md }}>
-              <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+              <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
               {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
               <Bar pct={waterPct} colour={c.core.hydration} />
             </View>
@@ -243,7 +249,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             ) : null}
             {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
             {drinks.length ? (
-              <View style={{ gap: space.sm }}>
+              <View ref={drinksBlock} style={{ gap: space.sm }}>
                 {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
                 <SectionLabel right={<Text variant="caption" tone={view.caffeineWarning && caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
                 <ListItems>
@@ -258,7 +264,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             ) : null}
             {editable && !water.length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
             {water.length ? (
-              <View style={{ gap: space.sm }}>
+              <View ref={waterEntries} style={{ gap: space.sm }}>
                 {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {

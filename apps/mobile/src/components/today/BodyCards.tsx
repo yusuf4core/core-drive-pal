@@ -1,6 +1,7 @@
 import { t } from "@/lib/i18n";
 import { SCALES_VARY } from "@4core/core/body-metrics";
-import { bodyTrendLine, waistUnitFor } from "@4core/core/body-units";
+import { bodyTrendLine, checkInBasisOnToday, waistUnitFor } from "@4core/core/body-units";
+import { CHECKIN_WEEKS } from "@4core/core/nutrition-checkin";
 import { router } from "expo-router";
 import { View } from "react-native";
 import { useMetricFormat } from "@/components/body/format";
@@ -34,7 +35,13 @@ export function BodyCard() {
 export function CheckInCard() {
   const toast = useToast();
   const { checkIn, due, answer, answering } = useNutritionCheckIn();
+  // The Body card under it, as BodyCard shows it: its trend can read differently from the check-in's, by design.
+  const prefs = usePrefs();
+  const trend = useMetricTrend("weight");
+  const units = useUnits();
   if (!due || !checkIn || checkIn.status === "not-enough") return null;
+  // When both show a figure and they read differently, the line Body metrics shows under its check-in says why.
+  const basis = !prefs.hideNumbers && prefs.bodyOnToday && !!trend.latest && checkInBasisOnToday({ checkInKgWeek: checkIn.kgPerWeek, bodyPerWeekKg: trend.change?.perWeek, unit: units.weight });
   const reply = (decision: "applied" | "kept") =>
     answer(decision)
       .then(() => toast(decision === "applied" && checkIn.change !== 0 ? t("screens:body.checkInCard.applied") : t("screens:body.checkInCard.kept")))
@@ -43,6 +50,7 @@ export function CheckInCard() {
     <Card>
       <Text variant="heading">{t("screens:body.checkInCard.title")}</Text>
       <Text>{checkIn.reason}</Text>
+      {basis ? <Text variant="caption" tone="muted">{t("screens:body.checkInBasis", { count: CHECKIN_WEEKS })}</Text> : null}
       {checkIn.status === "change" ? (
         <View style={{ flexDirection: "row", gap: space.sm }}>
           <Button label={t("screens:body.checkInCard.apply")} loading={answering} onPress={() => void reply("applied")} style={{ flex: 1 }} />

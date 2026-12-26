@@ -62,10 +62,25 @@ export function celebratedBadge(code: string, unit: WeightUnit = "kg"): { name: 
   return def ? { name: def.name, how: badgeHow(def, unit), done: badgeDoneLine(def, unit) } : undefined;
 }
 
-function row(def: BadgeDef, earned: EarnedBadge | undefined, unit: WeightUnit): BadgeRow {
+/** The streak each streak badge asks for, in days, as its “Reach a 14-day streak” line says. */
+export const STREAK_BADGE_DAYS: Readonly<Record<string, number>> = { "consistency-7": 7, "consistency-14": 14, "consistency-30": 30, "consistency-100": 100, "consistency-365": 365 };
+
+/**
+ * Whether a streak badge that is not in the member's badges asks for a streak they have already reached (`streakDays`,
+ * the longest they have had). Its row then never tells them to “Reach a 14-day streak” beside a longer streak: it says
+ * what they did, and stays locked, because only the game gives badges (some streak badges are not given by anything
+ * yet). Words only: no badge, XP or count changes.
+ */
+export function streakBadgeReached(id: string, streakDays: number): boolean {
+  const days = STREAK_BADGE_DAYS[id];
+  return days !== undefined && Number.isFinite(streakDays) && streakDays >= days;
+}
+
+function row(def: BadgeDef, earned: EarnedBadge | undefined, unit: WeightUnit, streakDays: number): BadgeRow {
   const count = earned ? Math.max(1, Math.floor(earned.count)) : 0;
   const countLabel = count >= 2 ? t("game:badgeList.count", { count }) : null;
-  const how = count > 0 ? badgeDoneLine(def, unit) : badgeHow(def, unit);
+  const reached = count === 0 && streakBadgeReached(def.id, streakDays);
+  const how = count > 0 || reached ? badgeDoneLine(def, unit) : badgeHow(def, unit);
   return {
     id: def.id,
     name: def.name,
@@ -76,15 +91,21 @@ function row(def: BadgeDef, earned: EarnedBadge | undefined, unit: WeightUnit): 
     countLabel,
     accessibilityLabel: count > 0
       ? t("game:badgeList.earnedA11y", { name: def.name, how, count })
-      : t("game:badgeList.lockedA11y", { name: def.name, how }),
+      : reached
+        ? t("game:badgeList.reachedA11y", { name: def.name, how })
+        : t("game:badgeList.lockedA11y", { name: def.name, how }),
   };
 }
 
-/** Every badge in the catalogue, earned first within each family, then locked, each in catalogue order. */
-export function badgeSections(earned: EarnedBadge[], catalogue: BadgeDef[] = BADGES, unit: WeightUnit = "kg"): BadgeSection[] {
+/**
+ * Every badge in the catalogue, earned first within each family, then locked, each in catalogue order. `streakDays`:
+ * the member's longest streak (the higher of their best and current), so a streak badge they have passed never asks
+ * them to reach it (streakBadgeReached).
+ */
+export function badgeSections(earned: EarnedBadge[], catalogue: BadgeDef[] = BADGES, unit: WeightUnit = "kg", streakDays = 0): BadgeSection[] {
   const byCode = new Map(earned.map((e) => [e.code, e]));
   return FAMILIES.map((family) => {
-    const rows = catalogue.filter((b) => b.family === family).map((b) => row(b, byCode.get(b.id), unit));
+    const rows = catalogue.filter((b) => b.family === family).map((b) => row(b, byCode.get(b.id), unit, streakDays));
     return { family, title: familyTitle(family), rows: [...rows.filter((r) => r.earned), ...rows.filter((r) => !r.earned)] };
   }).filter((s) => s.rows.length > 0);
 }

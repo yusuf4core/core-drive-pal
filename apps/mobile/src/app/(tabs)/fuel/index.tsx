@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { canFluidMl, dayHydrationMl, ENERGY_FILLS } from "@4core/core/cores";
+import { canFluidMl, dayHydrationMl, ENERGY_FILLS, hydrationPartsMl } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, waterQuickLabel, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
@@ -60,6 +60,8 @@ function ClassicFuelScreen() {
   const canMl = canFluidMl(todayEntries);
   const targets = cores?.targets;
   const hydrationTotal = dayHydrationMl(water.data ?? [], todayEntries);
+  // The amounts listed under the total (each glass, and the cans' line): in fl oz the total is their shown sum.
+  const hydrationParts = hydrationPartsMl(water.data ?? [], todayEntries);
   // Why today’s target is above the rest-day one, so a moving target is never a surprise.
   const waterReason = cores ? waterTargetLine(cores.waterTrainingMl, fmt.liquid(cores.waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
@@ -68,7 +70,11 @@ function ClassicFuelScreen() {
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
   // place on a day with none) and the total, as the Removed message does, whichever way the water was added.
   const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
-  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight });
+  // The Drinks list and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
+  // clear of too: the member may tap a drink or an entry next.
+  const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
+  const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
+  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight, rows: [drinksBlock, waterEntries] });
   const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
   // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
@@ -203,10 +209,10 @@ function ClassicFuelScreen() {
             <Droplet size={18} color={c.core.hydration} />
             <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
           </View>
-          <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })}</Text>
+          <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0, hydrationParts) })}</Text>
         </View>
         <View ref={waterTotal} style={{ gap: space.md }}>
-          <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+          <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
           {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
           <Bar pct={waterPct} colour={c.core.hydration} />
         </View>
@@ -218,7 +224,7 @@ function ClassicFuelScreen() {
         </View>
         {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
         {drinks.length ? (
-          <View style={{ gap: space.sm }}>
+          <View ref={drinksBlock} style={{ gap: space.sm }}>
             <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
             <ListItems>
               {drinks.map((e) => (
@@ -232,7 +238,7 @@ function ClassicFuelScreen() {
         ) : null}
         {!(water.data ?? []).length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
         {(water.data ?? []).length ? (
-          <View style={{ gap: space.sm }}>
+          <View ref={waterEntries} style={{ gap: space.sm }}>
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (

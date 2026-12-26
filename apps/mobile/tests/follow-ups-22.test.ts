@@ -93,10 +93,15 @@ test("the trend names the weeks it was worked out on, and Today shows the short 
   const body = read("app/body/index.tsx");
   expect(body).toContain("trend.spanDays)");
   expect(body).toContain('t("screens:body.chartTrend", { trend: changeText.replace(/\\u00a0/g, " ") })');
-  // Today: one line, as on main, with no span and no check-in caption.
+  // Today: one line, as on main, with no span and no check-in caption on the Body card. Since small batch 10 the
+  // check-in card above it carries Body metrics' line, only when the two trends read differently (checkInBasisOnToday).
   const today = read("components/today/BodyCards.tsx");
   expect(today).toContain("trend.spanDays, { short: true })");
-  expect(today).not.toContain("checkInBasis");
+  const bodyCard = today.slice(today.indexOf("export function BodyCard()"), today.indexOf("export function CheckInCard()"));
+  expect(bodyCard).not.toContain("checkInBasis");
+  const checkInCard = today.slice(today.indexOf("export function CheckInCard()"), today.indexOf("export function PlanChangeCard()"));
+  expect(checkInCard).toContain("checkInBasisOnToday({ checkInKgWeek: checkIn.kgPerWeek, bodyPerWeekKg: trend.change?.perWeek, unit: units.weight })");
+  expect(checkInCard).toContain('{basis ? <Text variant="caption" tone="muted">{t("screens:body.checkInBasis", { count: CHECKIN_WEEKS })}</Text> : null}');
 });
 
 test("Chats never says Squad on its back button", () => {

@@ -1,7 +1,7 @@
 // Fuel: the rules behind the + Log sheet and the Fuel tab. Slots, day totals, food drafts that can be edited before
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
 import { FALLBACK_LANGUAGE, t as tx, locale, translate } from "./i18n.ts";
-import { buildCores, hydrationTotalMl, type CoreId } from "./cores.ts";
+import { buildCores, CAN_FLUID_ML, hydrationTotalMl, type CoreId } from "./cores.ts";
 import { waterPercent } from "./water-units.ts";
 import { EXERCISES } from "./exercises.ts";
 import { importedKcalAdded, type DailyTargets, type UserProfile } from "./goals.ts";
@@ -622,6 +622,11 @@ export type LiveCoresInput = {
   watchReadiness?: number | null;
   /** The member's Units setting for water: the Hydration line is written in it (water-units.ts). */
   liquidUnit?: LiquidUnit;
+  /**
+   * Each glass logged on the day, in ml, for the words only: in fl oz the Hydration line and hydrationShown use the sum
+   * of the amounts as listed (hydrationPartsMl, flOzShownSum). The core itself is worked out from waterMl.
+   */
+  waterPartsMl?: ReadonlyArray<number>;
 };
 
 /** Readiness from how well the member slept, 1 to 5, and what it is when they do not say. */
@@ -679,6 +684,8 @@ export function liveCores(input: LiveCoresInput): LiveCores {
   const total = sumNutrients(input.entries.map((e) => e.nutrients));
   const canCount = input.entries.filter((e) => e.kind === "4core").reduce((n, e) => n + e.qty, 0);
   const quality = input.sleep?.quality;
+  // The amounts a member sees listed: each glass, then the cans as one amount (hydrationPartsMl in cores.ts).
+  const parts = input.waterPartsMl ? [...input.waterPartsMl, canCount * CAN_FLUID_ML] : undefined;
   const cores = buildCores({
     kcal: total.kcal,
     kcalTarget: targets.kcal,
@@ -695,6 +702,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     sleepHours: input.sleep?.hours ?? 0,
     readinessScore: quality ? Math.min(100, Math.max(0, quality * READINESS_PER_QUALITY)) : (input.watchReadiness ?? READINESS_UNRATED),
     ...(input.liquidUnit ? { liquidUnit: input.liquidUnit } : {}),
+    ...(parts ? { hydrationPartsMl: parts } : {}),
   });
   const value = (id: string) => cores.find((c) => c.id === id)?.value ?? 0;
   const detail = (id: CoreId) => cores.find((c) => c.id === id)?.detail ?? "";
@@ -702,7 +710,7 @@ export function liveCores(input: LiveCoresInput): LiveCores {
     energy: value("energy"),
     performance: value("performance"),
     hydration: value("hydration"),
-    hydrationShown: waterPercent(hydrationTotalMl(input.waterMl, canCount), targets.waterMl, input.liquidUnit ?? "ml"),
+    hydrationShown: waterPercent(hydrationTotalMl(input.waterMl, canCount), targets.waterMl, input.liquidUnit ?? "ml", parts),
     recovery: input.sleep ? value("recovery") : (input.fallbackRecovery ?? 0),
     targets,
     eaten: { kcal: total.kcal, protein: total.protein },

@@ -41,13 +41,13 @@ describe("a quick second tap on Glass or Bottle lands", () => {
 
 test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%s shows the water percentage from core", (file) => {
   const src = read(file);
-  expect(src).toContain('t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })');
+  expect(src).toContain('t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0, hydrationParts) })');
   expect(src).not.toContain("Math.floor(waterPct)");
 });
 
 describe("Fuel, Today's Hydration tile and the Hydration core screen call the one rule (waterPercent)", () => {
   test("Fuel's water card calls waterPercent through useFormat", () => {
-    expect(read("lib/units.ts")).toContain("waterPercent: (totalMl: number, targetMl: number) => waterPercent(totalMl, targetMl, u.liquid)");
+    expect(read("lib/units.ts")).toContain("waterPercent: (totalMl: number, targetMl: number, parts?: readonly number[]) => waterPercent(totalMl, targetMl, u.liquid, parts)");
   });
 
   test("Today's tile writes hydrationShown (waterPercent in liveCores); the rings keep the core's progress", () => {
@@ -64,7 +64,8 @@ describe("Fuel, Today's Hydration tile and the Hydration core screen call the on
 
   test("hydrationShown is waterPercent, in core", () => {
     const core = readFileSync(join(import.meta.dir, "../../../packages/core/src/fuel.ts"), "utf8");
-    expect(core).toContain('hydrationShown: waterPercent(hydrationTotalMl(input.waterMl, canCount), targets.waterMl, input.liquidUnit ?? "ml"),');
+    // With the glasses as listed (small batch 10), so in fl oz it agrees with Fuel's sum of the amounts shown.
+    expect(core).toContain('hydrationShown: waterPercent(hydrationTotalMl(input.waterMl, canCount), targets.waterMl, input.liquidUnit ?? "ml", parts),');
   });
 });
 

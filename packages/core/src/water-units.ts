@@ -43,14 +43,40 @@ export function spokenWater(ml: number, unit: LiquidUnit = "ml"): string {
 }
 
 /**
+ * The day's water in whole fl oz as a member on fl oz sees it listed: each part (a glass, or the line for the 4Core
+ * cans) rounded as formatWater rounds it, then added. So the total is always the sum of the amounts shown with it:
+ * 70 fl oz and a glass shown as 8 fl oz make 78, never 79 (each part converted on its own, not the millilitres added
+ * first and converted once). Display only: what is stored, the Hydration core and XP all use the millilitres.
+ */
+export function flOzShownSum(partsMl: ReadonlyArray<number>): number {
+  return partsMl.reduce((n, ml) => n + Math.round(mlToFlOz(safeMl(ml))), 0);
+}
+
+/**
+ * The day's total as written, before any target: with `parts` (the amounts listed with it) and fl oz, their shown sum
+ * (flOzShownSum), as millilitres formatWater writes as that sum. Otherwise the total itself (millilitres and litres
+ * are shown from the real amount, as they always were).
+ */
+export function shownWaterSum(totalMl: number, unit: LiquidUnit = "ml", parts?: ReadonlyArray<number>): number {
+  return unit === "fl-oz" && parts ? flOzToMl(flOzShownSum(parts)) : safeMl(totalMl);
+}
+
+/**
  * The total to show against a target. A total under the target that would round up to the target's own figure is
  * rounded down instead: 2,995 ml of 3 L reads "2.99 L of 3 L", not "3 L of 3 L", and 2,928 ml of 2,940 ml in fl oz reads
  * "98 fl oz of 99 fl oz". Every other total is shown as formatWater shows it. Only the words change: what counts as met
  * is the core's own rule, on the real amounts.
  */
-export function shownWaterTotal(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): number {
+export function shownWaterTotal(totalMl: number, targetMl: number, unit: LiquidUnit = "ml", parts?: ReadonlyArray<number>): number {
   const total = safeMl(totalMl);
   const target = safeMl(targetMl);
+  if (unit === "fl-oz" && parts) {
+    // The sum of the amounts listed (flOzShownSum). Whether the target is met is still decided on the real millilitres:
+    // under it the sum never reads as the target's figure, and at or over it never reads below it.
+    const oz = flOzShownSum(parts);
+    const targetOz = Math.round(mlToFlOz(target));
+    return flOzToMl(total >= target ? Math.max(oz, targetOz) : Math.max(0, Math.min(oz, targetOz - 1)));
+  }
   if (total >= target) return total;
   // The figures as formatWater writes them, in its steps: whole fl oz, whole ml under a litre, hundredths of a litre.
   if (unit === "fl-oz") {
@@ -68,17 +94,17 @@ export function shownWaterTotal(totalMl: number, targetMl: number, unit: LiquidU
 /**
  * The day's water as a percentage of its target: the one percentage a member sees for water, on Fuel's water card,
  * Today's Hydration tile and the Hydration core screen (LiveCores.hydrationShown). “96% of target” beside
- * “96 fl oz / 100 fl oz”. Worked out from the figures as they are shown (shownWaterTotal, whole fl oz for a member on
- * fl oz) and rounded down, never to the nearest, so it never shows more than has been done and agrees with the figure
+ * “96 fl oz / 100 fl oz”. Worked out from the figures as they are shown (shownWaterTotal with the same `parts`, whole
+ * fl oz for a member on fl oz) and rounded down, never to the nearest, so it never shows more than has been done and agrees with the figure
  * beside it. Under the target it never reads 100%; at or over the target it is 100. Display only: the core's progress
  * and when it closes are the core's own rule (buildCores).
  */
-export function waterPercent(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): number {
+export function waterPercent(totalMl: number, targetMl: number, unit: LiquidUnit = "ml", parts?: ReadonlyArray<number>): number {
   const total = safeMl(totalMl);
   const target = safeMl(targetMl);
   if (target <= 0) return 0;
   if (total >= target) return 100;
-  const shown = shownWaterTotal(total, target, unit);
+  const shown = shownWaterTotal(total, target, unit, parts);
   const [part, whole] = unit === "fl-oz" ? [Math.round(mlToFlOz(shown)), Math.round(mlToFlOz(target))] : [shown, target];
   if (whole <= 0) return 0;
   // A hair over a whole number in floating point (96 / 100 * 100 = 96.00000000000001) must not lose a point.
@@ -86,13 +112,13 @@ export function waterPercent(totalMl: number, targetMl: number, unit: LiquidUnit
 }
 
 /** The day so far against its target: "250 ml of 3 L". Under the target it never reads as met (shownWaterTotal). */
-export function formatWaterProgress(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): string {
-  return t("common:units.waterOf", { total: formatWater(shownWaterTotal(totalMl, targetMl, unit), unit), target: formatWater(targetMl, unit) });
+export function formatWaterProgress(totalMl: number, targetMl: number, unit: LiquidUnit = "ml", parts?: ReadonlyArray<number>): string {
+  return t("common:units.waterOf", { total: formatWater(shownWaterTotal(totalMl, targetMl, unit, parts), unit), target: formatWater(targetMl, unit) });
 }
 
 /** The same, spoken: "250 millilitres of 3 litres". */
-export function spokenWaterProgress(totalMl: number, targetMl: number, unit: LiquidUnit = "ml"): string {
-  return t("common:units.waterOf", { total: spokenWater(shownWaterTotal(totalMl, targetMl, unit), unit), target: spokenWater(targetMl, unit) });
+export function spokenWaterProgress(totalMl: number, targetMl: number, unit: LiquidUnit = "ml", parts?: ReadonlyArray<number>): string {
+  return t("common:units.waterOf", { total: spokenWater(shownWaterTotal(totalMl, targetMl, unit, parts), unit), target: spokenWater(targetMl, unit) });
 }
 
 /** The written unit a field asks for: "ml" or "fl oz". */

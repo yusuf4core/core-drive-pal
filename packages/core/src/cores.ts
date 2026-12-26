@@ -2,7 +2,7 @@ import { t, locale } from "./i18n.ts";
 import type { LogEntry } from "./log.ts";
 import { recoveryStatus } from "./simple.ts";
 import { energyValue, type EnergyUnit, type LiquidUnit } from "./units.ts";
-import { formatWater, formatWaterProgress } from "./water-units.ts";
+import { formatWater, formatWaterProgress, shownWaterSum } from "./water-units.ts";
 
 export const SLEEP_GOAL_HOURS = 8;
 export const CAN_FLUID_ML = 330;
@@ -45,6 +45,12 @@ export type CoreInputs = {
   simpleMode?: boolean;
   /** The member's Units setting for water, so the Hydration line reads as every other water amount (water-units.ts). */
   liquidUnit?: LiquidUnit;
+  /**
+   * The day's water as the member sees it listed, in ml: each glass, and the 4Core cans as one amount (hydrationPartsMl).
+   * Words only: in fl oz the Hydration line's total is their shown sum (flOzShownSum). Nothing that closes or scores
+   * the core reads it.
+   */
+  hydrationPartsMl?: ReadonlyArray<number>;
 };
 
 const cap = (value: number) => Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
@@ -76,13 +82,21 @@ export function hydrationTotalMl(waterMl: number, canCount: number): number {
 
 /**
  * The day's water as the Hydration core counts it (hydrationTotalMl): every glass logged plus the water in that day's
- * 4Core cans, in millilitres. `log` is that day's food entries only. Summed before any rounding, so the total a member
- * sees is this amount converted once (formatWater): + Log, Fuel and the water sheets all show this one figure. Each
- * glass is still shown rounded from its own amount, so in fl oz a list of glasses can add up to one less or more than
- * the total (two 250 ml glasses read 8 fl oz each, and 500 ml reads 17 fl oz).
+ * 4Core cans, in millilitres. `log` is that day's food entries only. Summed before any rounding: this is the amount
+ * that closes the core. In fl oz the total a member sees is the sum of the amounts listed with it (hydrationPartsMl,
+ * flOzShownSum), so the glasses always add up to it.
  */
 export function dayHydrationMl(water: ReadonlyArray<{ amount_ml: number }>, log: ReadonlyArray<Pick<LogEntry, "kind" | "qty">>): number {
   return hydrationTotalMl(waterTotalMl(water), canCountOf(log));
+}
+
+/**
+ * The day's water as a member sees it listed, in ml: each glass in the order given, then the 4Core cans as the one
+ * amount Fuel and the water sheet write for them. Pass it with the total to the water words (formatWaterProgress,
+ * waterPercent and the rest), so in fl oz the total is the sum of these as shown. Display only.
+ */
+export function hydrationPartsMl(water: ReadonlyArray<{ amount_ml: number }>, log: ReadonlyArray<Pick<LogEntry, "kind" | "qty">>): number[] {
+  return [...water.map((w) => w.amount_ml), canCountOf(log) * CAN_FLUID_ML];
 }
 
 export function formatSleep(hours: number): string {
@@ -196,8 +210,8 @@ export function buildCores(input: CoreInputs): CoreDatum[] {
       name: t("fuel:cores.hydration"),
       value: hydration,
       closed: hydrationClosed,
-      detail: input.forceClosed ? t("fuel:cores.waterTargetClosed") : formatWaterProgress(hydrationMl, input.waterTargetMl, input.liquidUnit),
-      shortStatus: hydrationClosed ? t("fuel:cores.status.done") : formatWater(hydrationMl, input.liquidUnit),
+      detail: input.forceClosed ? t("fuel:cores.waterTargetClosed") : formatWaterProgress(hydrationMl, input.waterTargetMl, input.liquidUnit, input.hydrationPartsMl),
+      shortStatus: hydrationClosed ? t("fuel:cores.status.done") : formatWater(shownWaterSum(hydrationMl, input.liquidUnit, input.hydrationPartsMl), input.liquidUnit),
     },
     {
       id: "recovery",

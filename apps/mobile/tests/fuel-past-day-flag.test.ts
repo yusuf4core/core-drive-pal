@@ -31,9 +31,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * message keeps clear of, carried into FuelDayLayout too; and (fuel, badges and forms follow-ups) the Added message after
  * Glass and Bottle keeps clear of the entries and the total too (chipsAfterAdding), carried into FuelDayLayout too; and
  * in their round 2 Custom uses the same rule (through the water sheet's route) and the first glass of a day keeps clear
- * of where the first entry will appear (waterAddedClearOf, FirstWaterEntry), carried into FuelDayLayout too.
+ * of where the first entry will appear (waterAddedClearOf, FirstWaterEntry), carried into FuelDayLayout too; and (small
+ * batch 10) in fl oz the water total is the sum of the amounts listed (hydrationPartsMl), and the Added message keeps
+ * clear of the Drinks list and the entries' block with its hint, carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "b9a0d9ea46bcf6673b7db300ddd5b7edb6a675b9489a6073d29bad71ba75cd7c";
+const FUEL_ON_MAIN = "7a0859764a11c204b926bd332a1b92f21534eaee8c4ccfa0d5a175841047dddc";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -298,8 +300,10 @@ describe("Fuel with the day selector flag on", () => {
     expect(layout).toContain('t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml),');
     // Water reads and is read aloud as on main's Fuel (#133): one total beside the target, spoken amounts.
     expect(layout).toContain('a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken}');
-    expect(layout).toContain("{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)}");
-    expect(layout).toContain('accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}');
+    // In fl oz the total is the sum of the amounts listed with it (small batch 10).
+    expect(layout).toContain("const hydrationParts = hydrationPartsMl(water, entries);");
+    expect(layout).toContain("{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)}");
+    expect(layout).toContain('accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)}');
     expect(read("src/data/fuel.ts")).toContain("burnBack: settings.data?.burn_back, liquidUnit }, day, at);");
     expect(read("src/components/fuel/FuelDayScreen.tsx")).toContain("<Screen nativeHeader logButton clearToast");
     expect(layout).toContain('t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })');
