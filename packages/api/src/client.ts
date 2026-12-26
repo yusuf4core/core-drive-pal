@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type SupabaseClientOptions } from "@supabase/supabase-js";
 import { currentLanguage, LANGUAGE_HEADER, t } from "@4core/core/i18n";
-import { accountGone, MemberError, memberErrorFrom, SignedOutError, TRY_AGAIN } from "@4core/core/member-error";
+import { MemberError, memberErrorFrom, sessionGoneFromPhone, SignedOutError, TRY_AGAIN } from "@4core/core/member-error";
 import type { Database } from "./database.types";
 
 export type { Database } from "./database.types";
@@ -10,7 +10,6 @@ export {
   MemberError,
   memberMessage,
   OfflineError,
-  quietSignOut,
   SignedOutError,
   UnderAgeError,
 } from "@4core/core/member-error";
@@ -75,6 +74,6 @@ export function unwrapRpcMaybe<T>(result: Result<T>): T | null {
 
 export async function currentUserId(db: Db): Promise<string> {
   const { data, error } = await db.auth.getUser();
-  if (error || !data.user) throw new SignedOutError(accountGone(error));
+  if (error || !data.user) throw new SignedOutError(sessionGoneFromPhone(error));
   return data.user.id;
 }

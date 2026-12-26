@@ -34,31 +34,30 @@ export class OfflineError extends MemberError {
 export type AuthCheckError = { status?: number | null | undefined; message?: string | null | undefined };
 
 /**
- * The session on the phone belongs to an account the server no longer has (deleted, or a reset database): the server
- * refused it (401 or 403) or said the user does not exist. Also a session already taken off the phone (“Auth session
- * missing!”): the app signs a gone account out by itself, and a save that started a moment earlier meets that. Being
- * offline is neither. A save that met either is no one's failure.
+ * The session is already off the phone: the auth library answered “Auth session missing!”. It answers so when it has
+ * removed the session itself (a session the server no longer has, a refresh token refused) or the app signed out, and
+ * in each case it has told the app (SIGNED_OUT), which is on its way to the welcome screen. A 401 or 403 is not this:
+ * the library keeps the session then. Being offline is not this either.
  */
-export function accountGone(error: AuthCheckError | null | undefined): boolean {
-  if (!error) return false;
-  return error.status === 401 || error.status === 403 || /does not exist|not found|session missing/i.test(error.message ?? "");
+export function sessionGoneFromPhone(error: AuthCheckError | null | undefined): boolean {
+  return !!error && /session missing/i.test(error.message ?? "");
 }
 
-/** No one is signed in, as far as the server knows. `gone`: the session's account is no longer there (accountGone). */
+/** No one is signed in, as far as the server knows. `sessionGone`: the session is already off the phone (sessionGoneFromPhone). */
 export class SignedOutError extends MemberError {
-  constructor(readonly gone: boolean) {
+  constructor(readonly sessionGone: boolean) {
     super(t("errors:member.signedOut"));
     this.name = "SignedOutError";
   }
 }
 
 /**
- * A save that failed only because the session's account is gone. Nothing failed for a member: the app is signing that
- * session out, so the save is neither logged as an error nor shown as one, and the answers on the phone are kept.
- * Offline, or any other refusal, is still a failure.
+ * A save that failed only because the session is already off the phone. Nothing failed for a member: the app is
+ * signing out, so the save is neither logged as an error nor shown as one, and the answers on the phone are kept.
+ * A 401 or 403 with the session kept, offline, or any other refusal is still a failure, shown with Retry.
  */
 export function quietSignOut(e: unknown): boolean {
-  return e instanceof SignedOutError && e.gone;
+  return e instanceof SignedOutError && e.sessionGone;
 }
 
 export type DbError = { message: string; code?: string | null };
