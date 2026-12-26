@@ -54,13 +54,14 @@ export function libraryIndex(opts: { own?: boolean } = {}): LibraryEntry[] {
 
 /**
  * The muscle filter's word for a map region, in the list rows' own words: the muscles a row may name that the region
- * covers, joined (“Upper back and Lats”, “Front shoulders and Side shoulders”). So every muscle a row shows is named
- * word for word in the filter that finds it. A region no row names (Traps, Inner thighs, Outer hips) keeps the map's
+ * covers, joined in sentence case (“Upper back and lats”, “Front shoulders and side shoulders”). So every muscle a row
+ * shows is named in the filter that finds it. A region no row names (Traps, Inner thighs, Outer hips) keeps the map's
  * name.
  */
 export function muscleFilterLabel(region: MuscleRegion): string {
   const zones = (Object.keys(ZONE_REGIONS) as MuscleZone[]).filter((z) => ZONE_REGIONS[z].includes(region));
-  return zones.length ? joinedNames(zones.map((z) => MUSCLE_LABELS[z])) : REGION_LABELS[region];
+  // Sentence case: the first name as the row writes it, the rest in lower case (“Upper back and lats”).
+  return zones.length ? joinedNames(zones.map((z, i) => (i ? MUSCLE_LABELS[z].toLocaleLowerCase(locale()) : MUSCLE_LABELS[z]))) : REGION_LABELS[region];
 }
 
 export type LibraryFilter = {
@@ -94,9 +95,18 @@ const squashed = (s: string) => s.replace(/ /g, "");
 const startsAWord = (text: string, phrase: string) => ` ${text}`.includes(` ${phrase}`);
 
 /**
+ * Whether the text, with its spaces taken out, holds the query starting at one of its words: “pushup” in “incline push
+ * up”, “tbar” in “t bar row”. Never inside a word: “weights” is not in “bodyweight squat”, “row” not in “arrow”.
+ */
+const holdsFromAWord = (text: string, qq: string) => {
+  const words = text.split(" ");
+  return words.some((_, i) => words.slice(i).join("").startsWith(qq));
+};
+
+/**
  * Filter and search the index. Every filter given must match. Order:
- * - with a search: names that start with it, then names with a word that starts with it, then names that contain it,
- *   then a muscle, equipment or movement match;
+ * - with a search: names that start with it, then names with a word that starts with it, then names that hold it
+ *   from the start of a word (never inside one), then a muscle, equipment or movement match;
  * - with a muscle: exercises that work it hardest before those where it helps;
  * - ties keep library order (the member's own first, then the library's own order).
  * Case, accents, apostrophes, hyphens and spaces never matter: “pull up”, “pullup” and “Pull-up” find the same.
@@ -123,12 +133,12 @@ export function filterLibrary(entries: readonly LibraryEntry[], f: LibraryFilter
     const name = searchText([e.name, e.countedIn ?? ""].join(" "));
     if (squashed(name).startsWith(qq)) return r;
     if (name.split(" ").some((w) => w.startsWith(q))) return 10 + r;
-    if (squashed(name).includes(qq)) return 20 + r;
+    if (holdsFromAWord(name, qq)) return 20 + r;
     const other = [...e.muscleNames, e.equipment.label, e.equipment.id, e.movement.label, e.movement.id].map(searchText);
     // A muscle it works hardest, its equipment or movement before a muscle that only helps (“abs”: planks before push-ups).
     const main = [...e.muscles, ...e.primaryRegions.map((m) => REGION_LABELS[m]), e.equipment.label, e.equipment.id, e.movement.label, e.movement.id].map(searchText);
-    if (main.some((s) => squashed(s).includes(qq))) return 30 + r;
-    if (other.some((s) => squashed(s).includes(qq))) return 32 + r;
+    if (main.some((s) => holdsFromAWord(s, qq))) return 30 + r;
+    if (other.some((s) => holdsFromAWord(s, qq))) return 32 + r;
     // Everyday words, only after everything above: other forms of the words, then what the table says they mean.
     if (alternatives.some((alt) => startsAWord(name, alt))) return 40 + r;
     if (alternatives.some((alt) => other.some((s) => startsAWord(s, alt)))) return 45 + r;

@@ -236,6 +236,30 @@ describe("search understands everyday words", () => {
     for (const e of index.filter((e) => ["dumbbell", "barbell", "kettlebell"].includes(e.equipment.id))) expect(weights.includes(e)).toBe(true);
   });
 
+  it("an everyday word matches whole words or the mapped kit, never the inside of another word", () => {
+    const index2 = libraryIndex({ own: false });
+    const kit = (e) => ["dumbbell", "barbell", "kettlebell"].includes(e.equipment.id) || /\bweight/i.test(e.name);
+    for (const q of ["weights", "weight"]) {
+      const r = found(q);
+      expect([q, r.some((e) => e.name === "Bodyweight squat")]).toEqual([q, false]);
+      expect([q, r.every(kit)]).toEqual([q, true]);
+      expect(names(q)[0]).toBe("Weighted push-up");
+    }
+    // “body” is the start of a word, so it still finds Bodyweight exercises first.
+    expect(names("body")[0]).toBe("Bodyweight squat");
+    expect(found("body").length).toBeGreaterThan(0);
+    // “row” finds rows and rowing, and nothing with “row” inside a word.
+    const rows = found("row");
+    expect(rows.length).toBeGreaterThan(0);
+    for (const e of rows) expect([e.name, /(^|[^a-z])row/i.test(e.name.replace(/-/g, " ")) || e.muscleNames.some((m) => /(^|\s)row/i.test(m)) || /^row/i.test(e.movement.label)]).toEqual([e.name, true]);
+    for (const e of index2.filter((e) => /[a-z]row/i.test(e.name))) expect([e.name, rows.includes(e) && !/(^|\s)row/i.test(e.name)]).toEqual([e.name, false]);
+    // “press” finds presses by name first, and press-ups only through their own name.
+    expect(names("press").slice(0, 3)).toEqual(["Barbell bench press", "Incline dumbbell press", "Dumbbell bench press"]);
+    expect(found("press").every((e) => /\bpress/i.test(e.name))).toBe(true);
+    // Every exact and prefix search that worked before still does.
+    for (const [q, first] of [["pushup", "Push-up"], ["pull up", "Weighted pull-up"], ["tbar", "T-bar row"], ["farmer’s", "Farmer’s carry"], ["bench", "Bench tricep dip"], ["bench press", "Barbell bench press"]]) expect([q, names(q)[0]]).toEqual([q, first]);
+  });
+
   it("UK names", () => {
     for (const q of ["press up", "press-up", "pressup", "press ups", "Press-ups"]) expect([q, names(q)[0]]).toEqual([q, "Push-up"]);
     expect(names("press up")).toContain("Incline push-up");
@@ -297,19 +321,21 @@ describe("search understands everyday words", () => {
 });
 
 describe("the muscle filter and the list rows use the same words", () => {
-  it("every muscle a row names is named word for word by a filter that finds that row", () => {
+  it("every muscle a row names is named, case aside, by a filter that finds that row", () => {
     const index = libraryIndex({ own: false });
     const regions = publicLibrary().filters.regions;
     for (const e of index) {
       for (const muscle of e.muscles) {
-        const ok = regions.some((r) => r.label.split(/, | and /).includes(muscle) && filterLibrary(index, { region: r.id }).includes(e));
+        const ok = regions.some((r) => r.label.toLowerCase().split(/, | and /).includes(muscle.toLowerCase()) && filterLibrary(index, { region: r.id }).includes(e));
         expect([e.id, muscle, ok]).toEqual([e.id, muscle, true]);
       }
     }
   });
 
-  it("upper back and lats", () => {
-    expect(muscleFilterLabel("upper-back")).toBe("Upper back and Lats");
+  it("labels are in sentence case: only the first word has a capital", () => {
+    expect(muscleFilterLabel("upper-back")).toBe("Upper back and lats");
+    expect(muscleFilterLabel("front-deltoids")).toBe("Front shoulders and side shoulders");
+    expect(muscleFilterLabel("back-deltoids")).toBe("Side shoulders and rear shoulders");
     expect(muscleFilterLabel("chest")).toBe("Chest");
     expect(muscleFilterLabel("trapezius")).toBe("Traps");
   });
