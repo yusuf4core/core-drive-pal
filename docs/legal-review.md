@@ -455,6 +455,8 @@ changes for any member until the owner turns it on, after a database change and 
   15 names no rule on caffeine.
 - The ASA’s response to the Welsh Government consultation on energy drinks (asa.org.uk), which says the Code has no
   rule specific to high-caffeine drinks, and that the HFSS rules reach energy drinks high in sugar.
+- The linked site, 4corefuel.com: its home page was opened on 26 December 2026 by the lead and by the UX reviewer,
+  its first screen only. It was not reviewed for compliance.
 - Nothing else was read. Food law, the rules on food supplements and any rule on selling high-caffeine drinks to
   young people were not checked.
 
