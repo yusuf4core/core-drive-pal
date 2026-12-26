@@ -174,6 +174,25 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
 
+## The owner’s instruction of 26 December (the widgets’ streak icon), in force
+
+The owner’s words, in full:
+
+> the streak icon in the widgets should match the streak icon in the app
+
+What the lead found on main (`0c365ae`) and how it reads the instruction:
+
+- In the app the streak icon is the lucide flame (`StreakBadge.tsx`, `streak.tsx`, `FriendsTab.tsx`): filled in the Energy
+  colour with a streak, a muted outline with none. The share card draws the same flame as a path (`FLAME` in `scene.ts`).
+- The iPhone home-screen widget (`src/widgets/TodayCores.tsx`) draws Apple’s system symbol `flame.fill` instead: a
+  different shape, and still filled (in grey) with no streak. The Android widgets (`TodayCoresAndroid.tsx`) draw no flame
+  at all, only the streak’s words.
+- The work: every widget draws the app’s flame in the app’s two states, light and dark, from one source shared with the
+  share card, with a test that fails if a widget goes back to another icon. A way that needs no native change is
+  preferred; if a platform needs an asset in the widget target, that part changes native config and waits for the owner.
+- PR #205 (waiting for the owner) changes some of the same widget files. The new PR is based on main and shaped to merge
+  cleanly with it either way round.
+
 ## The owner’s instruction of 26 December (figures come only from PR #74; the animation-lead stands down), in force
 
 Sent in chat at about 12:59 UTC on 26 December. Verbatim:
@@ -394,7 +413,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 13:05 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 13:14 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -572,6 +591,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **26 Dec 13:14 UTC: A FIFTH INSTRUCTION FROM THE OWNER TODAY: the streak icon in the widgets must match the app’s. #243 round 4 is in (`ef357ef`) and with both reviewers; the Plus rules PR is open (#245) and in code review; #244’s review is CHANGES NEEDED and back with its writer.** The streak icon: recorded verbatim near the top of this file with what the lead found (the iPhone widget draws Apple’s `flame.fill`, filled even with no streak; the Android widgets draw no flame). A builder has it (branch `claude/widget-streak-icon`, based on main, shaped to merge with #205). #243 round 4: `exercises.ts` and `workout-session.ts` are back exactly as on main, so it shares no file with #74 (a trial merge shows the same 6 conflicts #74 already has with main, none added); alternatives are Swap’s list, filtered; app lists identical for all 215 exercises; the order changed on 5 public pages; 28 pages in 13 groups share a description (pinned, a content gap for the owner); builder’s counts root 8,708, mobile 3,551. #245 (`306e7c4`, flag `plus` off): no daily or weekly limit; “Not now” closes that one card in that one place for the rest of the UK day (the builder’s reading, for the owner to confirm); yearly first and pre-selected once the store gives its price; the saving worked out in pence (£21.89 at £4.99 and £37.99); a new paywall row “Exercise progress insights” with no one-rep max wording; builder’s counts root 8,659, mobile 3,549. Its screenshots are still owed (both locks were held by #241’s first-time run) and the builder loaded only four of the design skills: the UX reviewer is told. The lead took a private name out of #245’s description. #244’s docs review (8093792366): every legal and store claim checked against its source and none wrong; fixes asked for: say that only one Plus benefit is built today, plan for the extra yearly reminder, the cooling-off notice’s timing, the right credit for the no-link rule, the prices and ages, the durable-medium information, and cuts to one page.
 - **26 Dec 13:05 UTC: #243’s code re-review PASS at `41c72ab` (8093701766); one more round so it adds no conflict with the owner’s PR #74. #241’s UX confirmation PASS at `3ce81e6` (8093640064); its first-time run started.** #243: all 190 public titles and descriptions read and found true; five kinds of change to the slug files each fail a test; Swap’s list for all 215 exercises is byte-identical to main; 0 differences from today’s page over all 210 launch exercises; 0 banned words across 123,840 under-18 histories; the slot builds exactly #74’s 592 image keys and no figure file is added; root 8,707, mobile 3,551. It warned that #243 and #74 both change `exercises.ts` and `workout-session.ts` (and that #74 already conflicts with main in the second). The lead’s decision: #243 puts both files back as on main and gets its alternatives by filtering what the existing functions return, so the owner’s other session has nothing extra to resolve; a few small wording points go in the same round. #241 on screen: a tap right after the member’s own scroll removes the entry 5 of 5 times; at the page’s end second taps are held up to about 0.8 s and go from about 1 s; nothing unaimed removed.
 - **26 Dec 13:01 UTC: the trial proposal is written (#244, a document only) and with a reviewer; #243’s wording re-review PASS (8093626478).** #244 (`3a1e3ea`, only `docs/plus-trial-proposal.md`): it recommends a 14-day trial on both plans, leaves the offer after onboarding to the owner as a reversal of his rule of no paywall in onboarding, and cites the sources it read for the UK rules and both stores’ rules; it also notes that only one Plus benefit is built today (the 40 coach messages a day) and that the weekly check-in is free, not Plus (the lead’s brief had that wrong). It is 126 lines, over the one page asked for. A fresh reviewer is opening every cited source to confirm each legal and store claim, and listing cuts to bring it to a page. #243’s wording: every blocking finding fixed across all 190 public pages; four small recommendations for the builders who come next (helping muscles dropped from 57 descriptions to fit the length, which a shorter level sentence brings back on 52; “using your own body weight” on runs; “0 exercises” shown beside “Nothing matches”; capitals inside one spoken sentence). #243’s code re-review is still running.
 - **26 Dec 12:59 UTC: A FOURTH INSTRUCTION FROM THE OWNER TODAY: the figures come only from PR #74; the animation-lead stands down.** Recorded verbatim near the top of this file. The animation-lead is stood down for good (never started; Meshy 0 used); nothing of the lead’s builds or changes figure assets or the figure data file; the sheet, library and website read figures in that file’s shape through the one slot in core and show the placeholder until #74 is on main; when the Meshy session says it is, the lead merges main into its branches, re-runs the tests and the first-time check, and sends fresh screenshots. Also today: #241’s code re-review PASS at `3ce81e6` (8093426108: the hold is bounded, a hand scroll a minute later no longer holds a tap; the message’s timer race is fixed; root 8,682, mobile 3,553) and #242’s PASS at `9ffc175` (8093533560: nothing else moved, the hang is gone, the save is the same in effect; it still waits for the owner; root 8,680, mobile 3,560). Started: the 4Core Fuel builder (three pull requests: the app behind a flag that is off, a migration for the owner, the site’s privacy lines for the owner). #243 is with its two reviewers for confirmation; #241’s UX confirmation is on the simulator.
