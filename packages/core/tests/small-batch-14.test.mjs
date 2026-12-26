@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { PAGE_MOVE_SEEN_AFTER_MS, REMOVAL_SEEN_AFTER_MS, pageRoomBelow, pageScrollsBack, stillAfterRemoval, unseenRemoval } from "../src/repeat-tap.ts";
+import { PAGE_HOLD_MAX_MS, PAGE_MOVE_SEEN_AFTER_MS, PAGE_SCROLL_BACK_BY_MS, REMOVAL_SEEN_AFTER_MS, pageRoomBelow, pageScrollsBack, stillAfterRemoval, unseenRemoval } from "../src/repeat-tap.ts";
 
 // Small batch 14, item 1: an earlier water entry goes through when it is where it was when the finger came down, and is
 // dropped when the page moved since the last removal or may be moving.
@@ -149,5 +149,45 @@ describe("#238's and #240's cases, unchanged", () => {
     const old = { tappedAt: 1000, shownAt: 1095 };
     expect(unseenRemoval(old, 1095 + REMOVAL_SEEN_AFTER_MS - 1, undefined, undefined, 1300)).toBe(true);
     expect(unseenRemoval(old, 1095 + REMOVAL_SEEN_AFTER_MS, undefined, undefined, 1300)).toBe(false);
+  });
+});
+
+describe("round 2: only the scroll back holds taps, and never for long", () => {
+  // The review's case: the fourth of four removed (list 140 to 96, page at its end), so the page scrolled back.
+  const last = { tappedAt: 1000, shownAt: 1095, position: 3, listHeight: 140, roomBelow: 0 };
+
+  it("a hand scroll long after the removal never holds a tap", () => {
+    // A minute later the member scrolls by hand, stops, and taps an entry 0.3 s later: it goes.
+    expect(unseenRemoval(last, 61000, 0, 96, 60700)).toBe(false);
+    expect(unseenRemoval(last, 61000, 2, 96, 60700)).toBe(false);
+    expect(unseenRemoval(last, 61000, 0, 96, 60990)).toBe(false);
+    expect(unseenRemoval(last, 61000, 0, 96, null)).toBe(false);
+  });
+
+  it("a hand scroll soon after does not stretch the hold past its cap", () => {
+    // The member's own scroll ending 1.5 s after the removal is not the scroll back: the hold ends as if none was seen.
+    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS - 1, 0, 96, 2500)).toBe(true);
+    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS, 0, 96, 2500)).toBe(false);
+    expect(unseenRemoval(last, 2600, 0, 96, 2500)).toBe(false);
+    // Whatever is reported, nothing is held at or after the cap.
+    for (const scrolled of [null, 1100, 1000 + PAGE_SCROLL_BACK_BY_MS, 1700, 5000]) {
+      expect(unseenRemoval(last, 1000 + PAGE_HOLD_MAX_MS, 0, 96, scrolled)).toBe(false);
+    }
+  });
+
+  it("counts a scroll only within the scroll-back bound", () => {
+    expect(unseenRemoval(last, 1000 + PAGE_SCROLL_BACK_BY_MS + PAGE_MOVE_SEEN_AFTER_MS - 1, 0, 96, 1000 + PAGE_SCROLL_BACK_BY_MS)).toBe(true);
+    // One step past the bound: a hand scroll, so the hold ends at the drawn result's window.
+    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS, 0, 96, 1000 + PAGE_SCROLL_BACK_BY_MS + 1)).toBe(false);
+  });
+
+  it("a hand scroll soon after a removal that did not scroll the page back holds nothing", () => {
+    // Room below to spare (400): the list got shorter but the page did not move. An earlier entry goes at once.
+    const roomy = { ...last, roomBelow: 400 };
+    expect(unseenRemoval(roomy, 1150, 0, 96, 1140)).toBe(false);
+    expect(unseenRemoval(roomy, 1400, 2, 96, 1390)).toBe(false);
+    // The entry that slid into the removed one's place is still held for the short window, as #238 had it.
+    expect(unseenRemoval(roomy, 1095 + REMOVAL_SEEN_AFTER_MS - 1, 3, 96, 1300)).toBe(true);
+    expect(unseenRemoval(roomy, 1095 + REMOVAL_SEEN_AFTER_MS, 3, 96, 1300)).toBe(false);
   });
 });

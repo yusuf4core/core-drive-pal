@@ -74,6 +74,17 @@ export const REMOVAL_SEEN_AFTER_MS = 250;
 export const PAGE_MOVE_SEEN_AFTER_MS = 700;
 
 /**
+ * How soon after a removal is tapped the page's scroll back has ended, at the latest. The scroll back comes with the
+ * redrawn list, which is drawn by REMOVAL_SHOWN_BY_MS at the latest; on the simulator it ran from 0.06 s to 0.22 s after
+ * the tap. A scroll whose last step comes later is the member's own (a hand scroll), and never holds a tap. The same
+ * bound as REMOVAL_SHOWN_BY_MS: nearly three times what was measured, and no later than the list itself can be redrawn.
+ */
+export const PAGE_SCROLL_BACK_BY_MS = REMOVAL_SHOWN_BY_MS;
+
+/** The longest a removal that scrolled the page back holds taps, from its tap: the scroll back's latest end, then seen. */
+export const PAGE_HOLD_MAX_MS = PAGE_SCROLL_BACK_BY_MS + PAGE_MOVE_SEEN_AFTER_MS;
+
+/**
  * The last water removal: when it was tapped (tapMoment) and, once known, when its result was drawn (`shownAt`).
  * `position`: where the removed entry was in the list on screen (0 first), when known. `listHeight`: how tall the list
  * of entries was when it was tapped, when known. `roomBelow`: how far the page could still scroll down when it was
@@ -138,7 +149,8 @@ export function stillAfterRemoval(removed: number | null | undefined, tapped: nu
  * with the list, `listHeight` now, as tall as it was, or shorter with the page having room to spare: stillAfterRemoval)
  * is the entry the member saw there, so it goes. When the removal made the page scroll back (pageScrollsBack), every
  * entry moved, and a tap is held until that movement has ended and been seen: PAGE_MOVE_SEEN_AFTER_MS after the later
- * of the result drawn and the page's last scroll since the removal (`scrolledAt`, on the same clock as `tapAt`). A tap
+ * of the result drawn and the scroll back's last step (`scrolledAt`, on the same clock as `tapAt`, counted only when it
+ * came within PAGE_SCROLL_BACK_BY_MS of the removal), and never past PAGE_HOLD_MAX_MS from the removal. A tap
  * from before the last removal, or with no time that can be compared, is a tap the member meant.
  */
 export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: number, position?: number | null, listHeight?: number | null, scrolledAt?: number | null): boolean {
@@ -149,8 +161,11 @@ export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: numbe
   const shown = last.shownAt !== null && Number.isFinite(last.shownAt) ? Math.min(Math.max(last.shownAt, last.tappedAt), latest) : latest;
   let until = shown + REMOVAL_SEEN_AFTER_MS;
   if (pageScrollsBack(last.listHeight, listHeight, last.roomBelow)) {
-    const scrolled = typeof scrolledAt === "number" && Number.isFinite(scrolledAt) && scrolledAt >= last.tappedAt ? scrolledAt : shown;
-    until = Math.max(until, Math.max(shown, scrolled) + PAGE_MOVE_SEEN_AFTER_MS);
+    // Only the scroll back itself counts: a scroll that ended within PAGE_SCROLL_BACK_BY_MS of the removal. A later one
+    // is the member's own, and the hold never runs past PAGE_HOLD_MAX_MS from the removal.
+    const scrollBack = typeof scrolledAt === "number" && Number.isFinite(scrolledAt) && scrolledAt >= last.tappedAt && scrolledAt <= last.tappedAt + PAGE_SCROLL_BACK_BY_MS;
+    const scrolled = scrollBack ? scrolledAt : shown;
+    until = Math.max(until, Math.min(Math.max(shown, scrolled) + PAGE_MOVE_SEEN_AFTER_MS, last.tappedAt + PAGE_HOLD_MAX_MS));
   }
   return tapAt < until;
 }

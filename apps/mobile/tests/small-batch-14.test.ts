@@ -48,8 +48,14 @@ describe("2. a message hidden while a finger is on it", () => {
     expect(toast).toMatch(/const hide = useCallback\(\(\) => \{[^}]*paused\.current = null;\s*setToast\(null\);/);
   });
 
-  test("a message gone by any way (a new screen, a sign-out) lets go of the hold and stops any timer left running", () => {
-    expect(toast).toMatch(/const ended = useCallback\(\(\) => \{[\s\S]*?paused\.current = null;\s*if \(timer\.current\) clearTimeout\(timer\.current\);\s*timer\.current = null;\s*const end = ending\.current;/);
+  test("a message gone by any way (a new screen, a sign-out) lets go of the hold, and never touches the hide timer", () => {
+    const body = toast.match(/const ended = useCallback\(\(\) => \{([\s\S]*?)\n  \}, \[\]\);/)?.[1] ?? "";
+    expect(body).toMatch(/paused\.current = null;\s*const end = ending\.current;/);
+    // ended() also runs from the effect after a render with no message, which can come after show() has started the
+    // next message's timer: clearing the timer here would leave that message up for good (review round 2).
+    expect(body).not.toMatch(/timer\.current|clearTimeout/);
+    // The route and member clears stop the timer themselves.
+    expect(toast.match(/if \(timer\.current\) clearTimeout\(timer\.current\);/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     // The route and member clears go through it: they set the message to null, and the gone effect calls ended().
     expect(toast).toMatch(/useEffect\(\(\) => \{\s*if \(!toast\) ended\(\);\s*\}, \[toast, ended\]\);/);
     // A release with nothing held restarts nothing.
