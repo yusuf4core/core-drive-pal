@@ -111,7 +111,7 @@ function ClassicFuelScreen() {
       const card = cardOf(meal);
       const f = waterFiguresKeep({ ...figures(), around: [...around.views()].filter((v) => v !== around.get(`${meal}:buttons`) && v !== around.get(`${meal}:rows`)) });
       const water = [edgesInWindow(waterRow.current), ...[...waterChipViews.current.values()].map(edgesInWindow)];
-      return clearOfRows([part(`${meal}:buttons`), part(`${meal}:rows`)], { ...f, lastRows: [...f.lastRows, ...water], card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : [] });
+      return clearOfRows([part(`${meal}:buttons`), part(`${meal}:rows`)], { ...f, lastRows: [...f.lastRows, ...water], within: undefined, card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : [] });
     };
     return afterFoodDrawn(() => edgesInWindow(around.get(`${meal}:rows`)), measure);
   }));

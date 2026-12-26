@@ -69,7 +69,7 @@ describe("a food message next to its meal", () => {
   test("Fuel gives the meal's card and the meal cards next to it (card and beside in core)", () => {
     const fuel = read("app/(tabs)/fuel/index.tsx");
     expect(fuel).toContain("const cardOf = (slot: string) => edgesSpan([part(`${slot}:buttons`), part(`${slot}:rows`), part(`${slot}:copy`)]);");
-    expect(fuel).toContain("card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : []");
+    expect(fuel).toContain("within: undefined, card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : []");
   });
 });
 
@@ -78,7 +78,7 @@ describe("the pinned button on number-pad sheets", () => {
 
   test("moves to its room over the keyboard's time, and at once with Reduce Motion", () => {
     expect(kb).toContain("const ms = pinnedFooterRoomMs(useReduceMotion());");
-    expect(kb).toContain("paddingBottom: ms > 0 ? withTiming(to, { duration: ms, easing: ease.out }) : to");
+    expect(kb).toContain("paddingBottom: ms > 0 ? withTiming(to, { duration: ms, easing: ease.inOut }) : to");
   });
 
   test("SheetScreen still reads the keyboard on every draw", () => {

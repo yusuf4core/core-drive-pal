@@ -54,12 +54,22 @@ export function unseenRepeat(last: LastQuickAdd | null | undefined, tap: { key: 
  */
 export const REMOVAL_SHOWN_BY_MS = 600;
 
+/**
+ * How long after a removal's result is drawn a tap can still have been aimed before the member saw it. Longer than
+ * SEEN_AFTER_MS: seeing the next entry under the finger and moving to tap it takes at least the quickest reaction to
+ * something new on screen (about 200 ms) and the touch itself. Measured on the simulator, the Removed message was drawn
+ * about 0.1 s after the tap, so two taps up to about 0.35 s apart count as one; a removal after that is a real one. A
+ * removal is worth more care than a quick add: a tap held back costs a second tap, a tap let through costs a drink the
+ * member did not mean to remove.
+ */
+export const REMOVAL_SEEN_AFTER_MS = 250;
+
 /** The last water removal: when it was tapped (tapMoment) and, once known, when its result was drawn (`shownAt`). */
 export type LastRemoval = { tappedAt: number; shownAt: number | null };
 
 /**
- * Whether a removal tapped at `tapAt` came before the last removal's result could have been seen (SEEN_AFTER_MS after
- * it was drawn, or after REMOVAL_SHOWN_BY_MS when it has not been yet), so it removes nothing. A tap from before the last
+ * Whether a removal tapped at `tapAt` came before the last removal's result could have been seen (REMOVAL_SEEN_AFTER_MS
+ * after it was drawn, or after REMOVAL_SHOWN_BY_MS when it has not been yet), so it removes nothing. A tap from before the last
  * removal, or with no time that can be compared, is a tap the member meant.
  */
 export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: number): boolean {
@@ -67,5 +77,5 @@ export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: numbe
   if (tapAt < last.tappedAt) return false;
   const latest = last.tappedAt + REMOVAL_SHOWN_BY_MS;
   const shown = last.shownAt !== null && Number.isFinite(last.shownAt) ? Math.min(Math.max(last.shownAt, last.tappedAt), latest) : latest;
-  return tapAt < shown + SEEN_AFTER_MS;
+  return tapAt < shown + REMOVAL_SEEN_AFTER_MS;
 }

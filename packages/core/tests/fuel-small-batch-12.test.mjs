@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { clearOfRows, edgesSpan, FLOATING_RETURN_ROOM, FOOD_DRAWN_WAIT_FRAMES, foodPlacedOnFuel, mealCardsBeside, mealRowsGrew, PINNED_FOOTER_ROOM_MS, pinnedFooterBottom, pinnedFooterRoomMs, TOAST_SETTLE_FRAMES, toastBottomAmongRows } from "../src/display.ts";
-import { REMOVAL_SHOWN_BY_MS, SEEN_AFTER_MS, unseenRemoval } from "../src/repeat-tap.ts";
+import { REMOVAL_SEEN_AFTER_MS, REMOVAL_SHOWN_BY_MS, SEEN_AFTER_MS, unseenRemoval } from "../src/repeat-tap.ts";
 import { LAUNCH_OUTSIDE_CLEAR_MS, lateOutsideClear, outsideClearDelayMs } from "../src/outside-app.ts";
 
 describe("food messages on Fuel", () => {
@@ -58,27 +58,36 @@ describe("the lock screen rest countdown at launch", () => {
 // Round 2, after the UX review.
 
 describe("two quick taps on the water entries", () => {
-  const last = { tappedAt: 1000, shownAt: 1180 };
+  // As measured on the simulator: the Removed message drawn 95 ms after the first tap.
+  const last = { tappedAt: 1000, shownAt: 1095 };
 
-  it("drop a removal tapped before the last one's result could be seen", () => {
-    // The 120 ms pair, and a pair about 0.25 s apart whose second tap began before the Removed message was drawn.
+  it("drop a removal tapped before the last one's result could have been seen and reacted to", () => {
+    // The 120 ms pair, and the review's pair about 0.3 s apart (303 ms measured).
     expect(unseenRemoval(last, 1120)).toBe(true);
+    expect(unseenRemoval(last, 1303)).toBe(true);
     expect(unseenRemoval(last, 1000)).toBe(true);
-    expect(unseenRemoval(last, 1180 + SEEN_AFTER_MS - 1)).toBe(true);
+    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS - 1)).toBe(true);
   });
 
-  it("keep a removal tapped after the result showed: two removals in a row stay two", () => {
-    expect(unseenRemoval(last, 1180 + SEEN_AFTER_MS)).toBe(false);
+  it("keep a removal tapped after that: two removals in a row stay two", () => {
+    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS)).toBe(false);
+    expect(unseenRemoval(last, 1500)).toBe(false);
     expect(unseenRemoval(last, 2500)).toBe(false);
+  });
+
+  it("allow more time than a repeated quick add, but under half a second in all", () => {
+    expect(REMOVAL_SEEN_AFTER_MS).toBeGreaterThan(SEEN_AFTER_MS);
+    expect(REMOVAL_SEEN_AFTER_MS).toBeGreaterThanOrEqual(200);
+    expect(REMOVAL_SEEN_AFTER_MS).toBeLessThanOrEqual(300);
   });
 
   it("wait for a result not drawn yet, but never longer than REMOVAL_SHOWN_BY_MS", () => {
     const waiting = { tappedAt: 1000, shownAt: null };
     expect(unseenRemoval(waiting, 1300)).toBe(true);
-    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + SEEN_AFTER_MS - 1)).toBe(true);
-    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + SEEN_AFTER_MS)).toBe(false);
+    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS - 1)).toBe(true);
+    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS)).toBe(false);
     // A result drawn very late counts from the cap.
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: 5000 }, 1000 + REMOVAL_SHOWN_BY_MS + SEEN_AFTER_MS)).toBe(false);
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: 5000 }, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS)).toBe(false);
     expect(REMOVAL_SHOWN_BY_MS).toBeLessThanOrEqual(1000);
   });
 
@@ -87,9 +96,9 @@ describe("two quick taps on the water entries", () => {
     expect(unseenRemoval(undefined, 1000)).toBe(false);
     expect(unseenRemoval(last, 900)).toBe(false);
     expect(unseenRemoval(last, Number.NaN)).toBe(false);
-    expect(unseenRemoval({ tappedAt: Number.NaN, shownAt: 1180 }, 1100)).toBe(false);
+    expect(unseenRemoval({ tappedAt: Number.NaN, shownAt: 1095 }, 1100)).toBe(false);
     // A drawn time before the tap (another clock) counts from the tap.
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: 10 }, 1000 + SEEN_AFTER_MS)).toBe(false);
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: 10 }, 1000 + REMOVAL_SEEN_AFTER_MS)).toBe(false);
   });
 });
 
@@ -149,8 +158,22 @@ describe("a food message next to its meal", () => {
     const edge = h - place(c);
     const covers = (e) => !(e.bottom <= edge - th || e.top >= edge);
     expect(covers(lunchWithCopy)).toBe(false);
+    // With no room next to Dinner, the usual place, over Dinner's own card (never its Add button).
+    expect(place(c)).toBe(usual);
     expect(covers(dinnerCard.buttons)).toBe(false);
-    expect(covers(dinnerCard.rows)).toBe(false);
+  });
+
+  it("takes the usual place over its own meal's card rather than covering the meal card above it (as measured on the simulator)", () => {
+    // Lunch with three rows near the bottom of an iPhone 17: no room above it (Breakfast ends 48 above) or below it.
+    const at = { containerBottom: 874, bottom: 130, toastHeight: 52, topLimit: 62, gap: 8 };
+    const buttons = { top: 411, bottom: 459 };
+    const rows = { top: 471, bottom: 695 };
+    const copy = { top: 707, bottom: 755 };
+    const breakfastCard = { top: 98, bottom: 363 };
+    const dinnerCard = { top: 803, bottom: 1087 };
+    const card = edgesSpan([buttons, rows, copy]);
+    const c = clearOfRows([buttons, rows], { under: 116, lastRows: [breakfastCard, copy, dinnerCard], card, beside: mealCardsBeside([breakfastCard, card, dinnerCard], card) });
+    expect(toastBottomAmongRows({ ...at, clearOf: c })).toBe(130);
   });
 
   it("still takes the usual place first when it covers nothing", () => {

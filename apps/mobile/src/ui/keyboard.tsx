@@ -260,7 +260,8 @@ export function useNumberPadCover(): { keyboard: number; band: number } {
  * The bottom padding of a sheet's pinned footer: `base`, or with a number pad (`numberPad`, iOS 26 on) room for the
  * floating Done key while a field is focused, which is when that key shows with the keyboard itself hidden
  * (pinnedFooterBottom in core). While the keyboard is drawn the footer is in the form instead (useFooterInForm).
- * The button moves there over the keyboard's own time, with the same ease out; with Reduce Motion it moves at once
+ * The button moves there over the keyboard's own time, eased in and out as something moving on screen (ease out put
+ * nearly all of it in the first frame); with Reduce Motion it moves at once
  * (pinnedFooterRoomMs in core).
  */
 export function usePinnedFooterRoom(base: number, numberPad: boolean) {
@@ -269,7 +270,7 @@ export function usePinnedFooterRoom(base: number, numberPad: boolean) {
   const ms = pinnedFooterRoomMs(useReduceMotion());
   return useAnimatedStyle(() => {
     const to = input.value ? room : base;
-    return { paddingBottom: ms > 0 ? withTiming(to, { duration: ms, easing: ease.out }) : to };
+    return { paddingBottom: ms > 0 ? withTiming(to, { duration: ms, easing: ease.inOut }) : to };
   });
 }
 
