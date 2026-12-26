@@ -1,19 +1,21 @@
 // The exercise sheet: everything shown about one exercise, from one place. The app's sheet, the library and the public
-// website library all read it, so a name, a step, a cue, a mistake, a muscle or a safety note can never differ
-// between them. Built on what the exercise page already reads (howTo, musclesWorked, exerciseStats, historyLines in
-// exercise-library.ts), never beside it. Also here: which exercises are for launch, the member's history with one
-// exercise, and the figure slot. Pure: no React, no phone or browser APIs. Explicit .ts imports, for Deno.
-import { FALLBACK_LANGUAGE, languageResources, t, tList } from "./i18n.ts";
+// website library all read it, so a name, a step, a cue, a mistake, a muscle, a safety note or a heading can never
+// differ between them. Built on what the exercise page already reads (howTo, musclesWorked, exerciseStats, historyLines
+// in exercise-library.ts), never beside it. Also here: which exercises are for launch, the member's history with one
+// exercise, the words for a set, and the figure slot. Pure: no React, no phone or browser APIs. Explicit .ts imports,
+// for Deno.
+import { FALLBACK_LANGUAGE, formatDate, formatNumber, languageResources, t, tList } from "./i18n.ts";
 import { isYouth } from "./body-metrics.ts";
-import { exerciseKindLabel, exerciseStats, historyKind, historyLines, howTo, lastDoneText, musclesWorked } from "./exercise-library.ts";
+import { exerciseKindLabel, exerciseStats, historyKind, historyLines, howTo, musclesWorked } from "./exercise-library.ts";
 import { exerciseSlug } from "./exercise-slugs.ts";
 import {
-  ALL_EQUIPMENT, canonicalExerciseId, countedIn, DIFFICULTIES, EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS,
+  ALL_EQUIPMENT, allExercises, canonicalExerciseId, countedIn, DIFFICULTIES, EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS,
   type Difficulty, type EquipmentType, type Exercise, type MovementPattern,
 } from "./exercises.ts";
 import { exerciseMuscleWeights, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
 import type { LoggedSet, WorkoutEntry } from "./programmes.ts";
-import type { WeightUnit } from "./units.ts";
+import { isAssistedExercise, showsWeightInput } from "./tracking.ts";
+import { liftWeightValue, liftFigure, type WeightUnit } from "./units.ts";
 import { setText, swapAlternatives } from "./workout-session.ts";
 
 // ---------------------------------------------------------------- Launch
@@ -31,12 +33,34 @@ export function isForLaunch(id: string): boolean {
   return !NOT_FOR_LAUNCH.has(canonicalExerciseId(id, ""));
 }
 
+// ---------------------------------------------------------------- Words shared by every reader
+
+/** "chest", "chest and triceps", "chest, triceps and front shoulders": joined in the language in use. */
+export function joinedNames(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return t("exerciseSheet:list.two", { first: names[0], second: names[1] });
+  return t("exerciseSheet:list.more", { first: names[0], rest: joinedNames(names.slice(1)) });
+}
+
 // ---------------------------------------------------------------- Sheet content
 
 export type Choice<T extends string> = { id: T; label: string };
 
 /** A muscle as the map knows it: the region id the Progress map highlights and filters by, and its name there. */
 export type SheetMuscle = { region: MuscleRegion; name: string };
+
+/** The section headings, from the one source, so no reader picks its own. Null: the section is not shown. */
+export type SheetHeadings = {
+  musclesWorked: string;
+  /** "How to do it": only when the exercise has numbered steps. None has yet. */
+  howToDoIt: string | null;
+  cues: string;
+  /** "General cues for this kind of movement.", shown with the cues when they are the general ones. */
+  generalCuesNote: string | null;
+  commonMistakes: string;
+  /** "Before you start": only with a safety note. */
+  beforeYouStart: string | null;
+};
 
 /** The content of one exercise, the same for the app's sheet, the library and the public page. */
 export type ExerciseContent = {
@@ -48,20 +72,18 @@ export type ExerciseContent = {
   countedIn: string | null;
   /** "Weight and reps", "Time", "Distance": the kind under the name on today's page. */
   kind: string;
+  /** As today's page labels it: "Other" for a sled, a sandbag or a medicine ball. */
   equipment: Choice<EquipmentType>;
   difficulty: Choice<Difficulty>;
   movement: Choice<MovementPattern>;
   muscles: {
-    /** For the small map: regions worked hardest (weight 1) and those that help (under 1), map names. */
-    primary: SheetMuscle[];
-    secondary: SheetMuscle[];
-    /** The names the exercise page lists today, in its words ("Chest", "Also: Triceps, Front shoulders"). */
-    listed: { primary: string[]; secondary: string[] };
+    /** The names to list: the exercise page's ("Chest"; secondary "Triceps, Front shoulders"). The default. */
+    primary: string[];
+    secondary: string[];
+    /** For the small map only: region ids to highlight (and filter by), with the map's own names. */
+    map: { primary: SheetMuscle[]; secondary: SheetMuscle[] };
   };
-  /**
-   * How to do it, as numbered steps, in order. Empty until steps are written for this exercise
-   * (`cues:exercises.<id>.steps`): no exercise has them yet. Until then the cues are the how-to, as today.
-   */
+  /** Numbered steps, in order, from `cues:exercises.<id>.steps`. Empty for every exercise until they are written. */
   steps: string[];
   cues: string[];
   /** The cues and mistakes are the general ones for this kind of movement, not the exercise's own. */
@@ -69,14 +91,17 @@ export type ExerciseContent = {
   mistakes: string[];
   /** "Before you start": the safety note, or null when there is none. */
   safety: string | null;
+  headings: SheetHeadings;
 };
 
+// Today's page and list label equipment through EQUIPMENT_TYPES and fall back to "Other": the same here.
 const choice = <T extends string>(list: ReadonlyArray<{ id: T; label: string }>, id: T): Choice<T> => ({ id, label: list.find((x) => x.id === id)?.label ?? t("exercises:equipment.other") });
 
 /** The exercise's own numbered steps from the language file, or none. */
 function stepsFor(ex: Exercise): string[] {
   if (ex.custom) return [];
-  const own = (languageResources(FALLBACK_LANGUAGE)["cues"]?.["exercises"] as Record<string, { steps?: unknown }> | undefined)?.[ex.id];
+  const all = languageResources(FALLBACK_LANGUAGE)["cues"]?.["exercises"] as Record<string, { steps?: unknown }> | undefined;
+  const own = all && Object.hasOwn(all, ex.id) ? all[ex.id] : undefined;
   return Array.isArray(own?.steps) ? tList(`cues:exercises.${ex.id}.steps`) : [];
 }
 
@@ -94,6 +119,8 @@ function mapMuscles(ex: Exercise): { primary: SheetMuscle[]; secondary: SheetMus
 export function contentOf(ex: Exercise): ExerciseContent {
   const how = howTo(ex);
   const listed = musclesWorked(ex);
+  const steps = stepsFor(ex);
+  const safety = how.safety ?? null;
   return {
     id: ex.id,
     slug: ex.custom ? null : exerciseSlug(ex.id),
@@ -103,12 +130,20 @@ export function contentOf(ex: Exercise): ExerciseContent {
     equipment: choice(EQUIPMENT_TYPES, ex.equipment),
     difficulty: choice(DIFFICULTIES, ex.difficulty),
     movement: choice(MOVEMENT_PATTERNS, ex.movementPattern),
-    muscles: { ...mapMuscles(ex), listed: { primary: listed.primary, secondary: listed.secondary } },
-    steps: stepsFor(ex),
+    muscles: { primary: listed.primary, secondary: listed.secondary, map: mapMuscles(ex) },
+    steps,
     cues: how.cues,
     generalCues: how.general,
     mistakes: how.mistakes,
-    safety: how.safety ?? null,
+    safety,
+    headings: {
+      musclesWorked: t("screens:library.id.musclesWorked"),
+      howToDoIt: steps.length ? t("screens:library.id.howToDoIt") : null,
+      cues: t("exerciseSheet:headings.cues"),
+      generalCuesNote: how.general ? t("screens:library.id.generalCuesForThisKind") : null,
+      commonMistakes: t("exerciseSheet:headings.commonMistakes"),
+      beforeYouStart: safety ? t("screens:library.id.beforeYouStart") : null,
+    },
   };
 }
 
@@ -118,82 +153,181 @@ export function launchExercise(id: string): Exercise | null {
   return ex && isForLaunch(ex.id) ? ex : null;
 }
 
-export type SheetAlternative = { id: string; slug: string | null; name: string; equipment: Choice<EquipmentType> };
+export type SheetAlternative = {
+  id: string;
+  slug: string | null;
+  name: string;
+  equipment: Choice<EquipmentType>;
+  /** For a screen reader on the Swap control: "Swap Barbell bench press for Incline barbell press". */
+  swapSpoken: string;
+};
 
 /**
  * What it can be swapped for, in the order the logger's Swap offers them (swapAlternatives): same muscles, the same
  * equipment first, then other equipment in `owned`. Not-for-launch exercises are left out, keeping the order.
- * `own: false` leaves the member's own exercises out too (the public page).
+ * `from`: the exercises to choose from; the whole library, the member's own included, by default. The public page
+ * passes the built-in ones.
  */
-export function alternativesFor(id: string, owned: readonly EquipmentType[] = ALL_EQUIPMENT, limit = 8, own = true): SheetAlternative[] {
-  return swapAlternatives(id, [...owned], 64)
-    .filter((e) => isForLaunch(e.id) && (own || !e.custom))
+export function alternativesFor(id: string, owned: readonly EquipmentType[] = ALL_EQUIPMENT, limit = 8, from: readonly Exercise[] = allExercises()): SheetAlternative[] {
+  const ex = exerciseById(canonicalExerciseId(id, ""));
+  return swapAlternatives(id, [...owned], 64, from)
+    .filter((e) => isForLaunch(e.id))
     .slice(0, limit)
-    .map((e) => ({ id: e.id, slug: e.custom ? null : exerciseSlug(e.id), name: e.name, equipment: choice(EQUIPMENT_TYPES, e.equipment) }));
+    .map((e) => ({
+      id: e.id,
+      slug: e.custom ? null : exerciseSlug(e.id),
+      name: e.name,
+      equipment: choice(EQUIPMENT_TYPES, e.equipment),
+      swapSpoken: t("exerciseSheet:swapFor", { name: ex?.name ?? "", alternative: e.name }),
+    }));
 }
 
 export type ExerciseSheet = ExerciseContent & {
   /** A member's own exercise. */
   own: boolean;
   alternatives: SheetAlternative[];
+  /** The headings only the app's sheet has, and its Swap button. */
+  sheetHeadings: { yourHistory: string; alternatives: string; swap: string };
+  /** Screen reader labels, built from the same content. */
+  spoken: {
+    figurePlaceholder: string;
+    figure: Record<FigurePosition, string>;
+    muscleMap: string;
+    favouriteAdd: string;
+    favouriteRemove: string;
+  };
 };
 
 /**
  * The exercise sheet's content for one exercise: name, equipment, difficulty, muscles, steps, cues, mistakes,
- * the safety note and alternatives. Null for an unknown or not-for-launch exercise. `owned`: the equipment the
- * member has, as Swap uses it in a workout; every kind of equipment when left out (the library).
+ * the safety note, alternatives, every heading and the screen reader labels. Null for an unknown or not-for-launch
+ * exercise. `owned`: the equipment the member has, as Swap uses it in a workout; every kind when left out (the library).
  */
 export function exerciseSheet(id: string, opts: { owned?: readonly EquipmentType[]; alternatives?: number } = {}): ExerciseSheet | null {
   const ex = launchExercise(id);
   if (!ex) return null;
-  return { ...contentOf(ex), own: Boolean(ex.custom), alternatives: alternativesFor(ex.id, opts.owned ?? ALL_EQUIPMENT, opts.alternatives ?? 8) };
+  const c = contentOf(ex);
+  const name = c.name;
+  const primary = joinedNames(c.muscles.primary);
+  return {
+    ...c,
+    own: Boolean(ex.custom),
+    alternatives: alternativesFor(ex.id, opts.owned ?? ALL_EQUIPMENT, opts.alternatives ?? 8),
+    sheetHeadings: { yourHistory: t("screens:library.id.yourHistory"), alternatives: t("exerciseSheet:headings.alternatives"), swap: t("exerciseSheet:swap") },
+    spoken: {
+      figurePlaceholder: t("exerciseSheet:spoken.figurePlaceholder", { name }),
+      figure: {
+        start: t("exerciseSheet:spoken.figure.start", { name }),
+        middle: t("exerciseSheet:spoken.figure.middle", { name }),
+        end: t("exerciseSheet:spoken.figure.end", { name }),
+      },
+      muscleMap: c.muscles.secondary.length
+        ? t("exerciseSheet:spoken.muscleMapWithHelp", { primary, secondary: joinedNames(c.muscles.secondary) })
+        : t("exerciseSheet:spoken.muscleMap", { primary }),
+      favouriteAdd: t("exerciseSheet:spoken.favouriteAdd", { name }),
+      favouriteRemove: t("exerciseSheet:spoken.favouriteRemove", { name }),
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Sets
+
+/** One set, as shown and as read aloud: "8 reps · 47.5 kg" and "8 reps at 47.5 kilograms". */
+export type SetLine = { text: string; spoken: string };
+
+/**
+ * A set's words. `text` is the logger's row (setText), so the sheet writes a set one way only. `spoken` is the same set
+ * in whole words for a screen reader, so "·" and "×" are never read out.
+ */
+export function setLine(set: Pick<LoggedSet, "weightKg" | "reps">, ex: Exercise, unit: WeightUnit = "kg"): SetLine {
+  return { text: setText(set, ex.id, ex.name, unit), spoken: spokenSet(set, ex, unit) };
+}
+
+function spokenWeight(kg: number, unit: WeightUnit): string {
+  return t(`exerciseSheet:set.${unit}`, { count: liftWeightValue(kg, unit), num: liftFigure(kg, unit) });
+}
+
+/** The same branches as setText, in words: each count in its plural form, each figure through formatNumber. */
+function spokenSet(set: Pick<LoggedSet, "weightKg" | "reps">, ex: Exercise, unit: WeightUnit): string {
+  const type = ex.trackingType;
+  const n = { count: set.reps, num: formatNumber(set.reps) };
+  if (ex.unit) {
+    const amount = t(`exerciseSheet:set.${ex.unit}`, n);
+    return showsWeightInput(type) && set.weightKg > 0 ? t("exerciseSheet:set.amountWith", { amount, weight: spokenWeight(set.weightKg, unit) }) : amount;
+  }
+  if (type === "time" || type === "cardio" || type === "intervals") return t("exerciseSheet:set.seconds", n);
+  if (type === "bodyweight") return t("exerciseSheet:set.repsBodyweight", n);
+  if (type === "band") return t("exerciseSheet:set.repsBand", n);
+  const weight = spokenWeight(set.weightKg, unit);
+  if (type === "loaded-time") return t("exerciseSheet:set.secondsWith", { ...n, weight });
+  if (isAssistedExercise(ex)) return t("exerciseSheet:set.repsHelp", { ...n, weight });
+  if (type === "weighted-bodyweight") return t("exerciseSheet:set.repsAdded", { ...n, weight });
+  return t("exerciseSheet:set.repsAt", { ...n, weight });
 }
 
 // ---------------------------------------------------------------- History
 
 export type ExerciseHistory = {
+  /** "Your history". */
+  heading: string;
   /** While never logged: what the card says instead ("Not done yet. Your best set shows here once you log it."). */
   empty: string | null;
-  /** The latest finished workout with it: when, and each working set as the logger writes it ("60 kg × 8 reps"). */
-  lastSession: { label: string; date: string; when: string; sets: string[] } | null;
+  /** The latest finished workout with it: "Last session, 8 Dec", then each working set as the logger writes it. */
+  lastSession: { heading: string; date: string; sets: SetLine[] } | null;
   /**
-   * The best set, labelled for the kind of exercise ("Best set", "Longest time"). Under 18, for a loaded lift, only a
-   * set of 3 reps or more can be best (youthBestSet): null when every set was a single or a double.
+   * The best set, labelled for the kind of exercise ("Best set", "Longest time"), written as the logger writes a set.
+   * Under 18, for a loaded lift, only a set of 3 reps or more can be best: null when every set was a single or a double.
    */
-  best: { label: string; value: string } | null;
+  best: { label: string; set: SetLine } | null;
+  /** Under 18 with sets logged but none of 3 reps or more: "Your best set shows here after a set of 3 reps or more." */
+  note: string | null;
   /** Estimated one-rep max in kg, for a loaded lift. Always null under 18 (showsOneRepMax). */
   oneRepMax: { label: string; kg: number } | null;
-  sessions: number;
+  sessions: { count: number; text: string };
 };
 
+/** "8 Dec", or "8 Dec 2025" in another year, through formatDate. */
+function sessionDate(date: string, today: string): string {
+  const sameYear = date.slice(0, 4) === today.slice(0, 4);
+  return formatDate(new Date(`${date}T12:00:00`), sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** A history of one workout holding one set, to ask exerciseStats how it would write that set. */
+const oneSet = (ex: Exercise, w: WorkoutEntry, set: LoggedSet): WorkoutEntry => ({ ...w, exercises: [{ exerciseId: ex.id, name: ex.name, isLower: ex.isLower, sets: [set] }] });
+
 /**
- * The member's history with one exercise, from the finished workouts the app already has: last session's weights
- * and reps, and the best set. Warm-ups and unticked sets never count. The best, the 1RM and every label come from
+ * The member's history with one exercise, from the finished workouts the app already has: last session's sets and
+ * the best set. Warm-ups and unticked sets never count. The adult best, the 1RM and every label come from
  * exerciseStats and historyLines, so the under-18 rules there hold here: no one-rep max and no max wording.
  */
 export function exerciseHistory(ex: Exercise, history: readonly WorkoutEntry[], age: number, today: string, unit: WeightUnit = "kg"): ExerciseHistory {
   const lines = historyLines(ex, age);
+  const heading = t("screens:library.id.yourHistory");
   const stats = exerciseStats(ex, [...history], age, unit);
-  if (!stats) return { empty: lines.empty, lastSession: null, best: null, oneRepMax: null, sessions: 0 };
+  if (!stats) return { heading, empty: lines.empty, lastSession: null, best: null, note: null, oneRepMax: null, sessions: { count: 0, text: t("exerciseSheet:history.sessions", { count: 0 }) } };
   // The latest workout with a working set of it: the latest date, then the latest finish that day.
   const worked = history
     .map((w) => ({ w, sets: w.exercises.filter((e) => canonicalExerciseId(e.exerciseId, e.name) === ex.id).flatMap((e) => e.sets).filter((s) => s.done && s.setType !== "warmup") }))
     .filter((x) => x.sets.length > 0)
     .sort((a, b) => a.w.date.localeCompare(b.w.date) || (a.w.finishedAt ?? 0) - (b.w.finishedAt ?? 0));
   const last = worked.at(-1)!;
-  const best = isYouth(age) && historyKind(ex) === "lift" ? youthBestSet(ex, worked, age, unit) : stats.bestSet;
+  const youthLift = isYouth(age) && historyKind(ex) === "lift";
+  const best = youthLift ? youthBestSet(worked) : adultBestSet(ex, worked, stats.bestSet, age, unit);
   return {
+    heading,
     empty: null,
-    lastSession: {
-      label: t("exerciseSheet:history.lastSession"),
-      date: last.w.date,
-      when: lastDoneText(last.w.date, today),
-      sets: last.sets.map((s) => setText(s, ex.id, ex.name, unit)),
-    },
-    best: best === null ? null : { label: lines.best, value: best },
+    lastSession: { heading: t("exerciseSheet:history.lastSession", { date: sessionDate(last.w.date, today) }), date: last.w.date, sets: last.sets.map((s) => setLine(s, ex, unit)) },
+    best: best ? { label: lines.best, set: setLine(best, ex, unit) } : null,
+    note: youthLift && !best ? t("exerciseSheet:history.youthBestSetNote") : null,
     oneRepMax: stats.est1RM ? { label: t("screens:library.id.estimated1rm"), kg: stats.est1RM } : null,
-    sessions: stats.sessions,
+    sessions: { count: stats.sessions, text: t("exerciseSheet:history.sessions", { count: stats.sessions }) },
   };
+}
+
+/** The set exerciseStats calls best: the one it writes the same way when handed alone. Its own rule, not restated. */
+function adultBestSet(ex: Exercise, worked: ReadonlyArray<{ w: WorkoutEntry; sets: LoggedSet[] }>, bestText: string, age: number, unit: WeightUnit): LoggedSet | null {
+  for (const { w, sets } of worked) for (const s of sets) if (exerciseStats(ex, [oneSet(ex, w, s)], age, unit)?.bestSet === bestText) return s;
+  return null;
 }
 
 /** Under 18, a best set is a set of at least this many reps: a single or a double is a heavy single in all but name. */
@@ -202,15 +336,12 @@ export const YOUTH_BEST_SET_MIN_REPS = 3;
 /**
  * An under 18's best set for a loaded lift: the heaviest set of YOUTH_BEST_SET_MIN_REPS reps or more, and of those
  * the one with the most reps (equal sets read the same). Null when every set was a single or a double: then the card
- * has no best set line at all, and says nothing about a max. Written as exerciseStats writes it ("60 kg × 8"), by
- * handing it only that set. exerciseStats itself, which today's page reads, is unchanged.
+ * has no best set line, only the note. exerciseStats, which today's page reads, is unchanged.
  */
-function youthBestSet(ex: Exercise, worked: ReadonlyArray<{ w: WorkoutEntry; sets: LoggedSet[] }>, age: number, unit: WeightUnit): string | null {
+function youthBestSet(worked: ReadonlyArray<{ sets: LoggedSet[] }>): LoggedSet | null {
   const sets = worked.flatMap((x) => x.sets).filter((s) => s.reps >= YOUTH_BEST_SET_MIN_REPS);
   if (!sets.length) return null;
-  const top = sets.reduce((a, b) => (b.weightKg > a.weightKg || (b.weightKg === a.weightKg && b.reps > a.reps) ? b : a));
-  const only: WorkoutEntry = { ...worked[0]!.w, exercises: [{ exerciseId: ex.id, name: ex.name, isLower: ex.isLower, sets: [top] }] };
-  return exerciseStats(ex, [only], age, unit)?.bestSet ?? null;
+  return sets.reduce((a, b) => (b.weightKg > a.weightKg || (b.weightKg === a.weightKg && b.reps > a.reps) ? b : a));
 }
 
 // ---------------------------------------------------------------- Figures
@@ -235,6 +366,14 @@ export function figureAssetKey(clip: string, body: FigureBody, position: FigureP
   return `${clip}-${body}-${position}-${scheme}`;
 }
 
+/** An exercise's approved stills, or null. Only the registry's own entries count ("constructor" is not one). */
+export function figureEntry(exerciseId: string, registry: FigureRegistry = APPROVED_FIGURES): FigureEntry | null {
+  const id = canonicalExerciseId(exerciseId, "");
+  if (!isForLaunch(id) || !Object.hasOwn(registry, id)) return null;
+  const entry = registry[id];
+  return entry && Array.isArray(entry.positions) && entry.positions.length >= 2 ? entry : null;
+}
+
 export type FigureSlot = { kind: "figure"; clip: string; position: FigurePosition; key: string } | { kind: "placeholder" };
 
 /**
@@ -243,9 +382,8 @@ export type FigureSlot = { kind: "figure"; clip: string; position: FigurePositio
  * fewer than two stills all answer "placeholder".
  */
 export function figureSlot(exerciseId: string, variant: { body: FigureBody; scheme: FigureScheme; position: FigurePosition }, registry: FigureRegistry = APPROVED_FIGURES): FigureSlot {
-  const id = canonicalExerciseId(exerciseId, "");
-  const entry = isForLaunch(id) ? registry[id] : undefined;
-  if (!entry || entry.positions.length < 2 || !entry.positions.includes(variant.position)) return { kind: "placeholder" };
+  const entry = figureEntry(exerciseId, registry);
+  if (!entry || !entry.positions.includes(variant.position)) return { kind: "placeholder" };
   return { kind: "figure", clip: entry.clip, position: variant.position, key: figureAssetKey(entry.clip, variant.body, variant.position, variant.scheme) };
 }
 

@@ -1,7 +1,7 @@
 // The exercise library's index: every exercise a member may see, with what search and the filters need, one rule for
 // filtering and ordering, and the rules for "recent" and "favourites" at the top. The lists themselves live on the
 // phone; this holds the rules and the shape of what is stored. Pure. Explicit .ts imports, for Deno.
-import { locale } from "./i18n.ts";
+import { locale, t } from "./i18n.ts";
 import { contentOf, isForLaunch, type Choice } from "./exercise-sheet.ts";
 import { allExercises, EXERCISES, type Difficulty, type EquipmentType, type Exercise, type MovementPattern } from "./exercises.ts";
 import type { MuscleRegion } from "./muscle-regions.ts";
@@ -19,7 +19,7 @@ export type LibraryEntry = {
   /** Map regions it works hardest, then those that help: what a tap on the map filters by. */
   primaryRegions: MuscleRegion[];
   secondaryRegions: MuscleRegion[];
-  /** The muscle names the list row shows today ("Chest, Triceps"), and the map's names, for search. */
+  /** The muscle names the list row shows today ("Chest, Triceps"), and every name it is known by, for search. */
   muscles: string[];
   muscleNames: string[];
 };
@@ -35,16 +35,16 @@ function entryOf(ex: Exercise): LibraryEntry {
     equipment: c.equipment,
     movement: c.movement,
     difficulty: c.difficulty,
-    primaryRegions: c.muscles.primary.map((m) => m.region),
-    secondaryRegions: c.muscles.secondary.map((m) => m.region),
-    muscles: c.muscles.listed.primary,
-    muscleNames: [...c.muscles.listed.primary, ...c.muscles.listed.secondary, ...c.muscles.primary.map((m) => m.name), ...c.muscles.secondary.map((m) => m.name)],
+    primaryRegions: c.muscles.map.primary.map((m) => m.region),
+    secondaryRegions: c.muscles.map.secondary.map((m) => m.region),
+    muscles: c.muscles.primary,
+    muscleNames: [...c.muscles.primary, ...c.muscles.secondary, ...c.muscles.map.primary.map((m) => m.name), ...c.muscles.map.secondary.map((m) => m.name)],
   };
 }
 
 /**
  * Every exercise a member may see, in library order: their own first (`own: true`), then the built-in ones as the
- * library lists them. Not-for-launch exercises never appear. Without `own`, only the built-in ones (the website).
+ * library lists them. Not-for-launch exercises never appear. With `own: false`, only the built-in ones (the website).
  */
 export function libraryIndex(opts: { own?: boolean } = {}): LibraryEntry[] {
   const list = opts.own === false ? EXERCISES : allExercises();
@@ -60,10 +60,23 @@ export type LibraryFilter = {
   difficulty?: Difficulty | null | undefined;
 };
 
-/** Lower case, with accents and typographic apostrophes taken off, so “farmer’s” finds Farmer’s carry. */
+/**
+ * Lower case, with accents and apostrophes taken off, so “farmer’s” finds Farmer’s carry, and a hyphen read as a
+ * space, so “pull up” finds Pull-up.
+ */
 export function searchText(s: string): string {
-  return s.toLocaleLowerCase(locale()).normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, "").replace(/\s+/g, " ").trim();
+  return s
+    .toLocaleLowerCase(locale())
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[’']/g, "")
+    .replace(/[-‐‑–]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
+
+/** The same text with no spaces, so “pullup” finds Pull-up and “tbar” finds T-bar row. */
+const squashed = (s: string) => s.replace(/ /g, "");
 
 /**
  * Filter and search the index. Every filter given must match. Order:
@@ -71,9 +84,11 @@ export function searchText(s: string): string {
  *   then a muscle, equipment or movement match;
  * - with a muscle: exercises that work it hardest before those where it helps;
  * - ties keep library order (the member's own first, then the library's own order).
+ * Case, accents, apostrophes, hyphens and spaces never matter: “pull up”, “pullup” and “Pull-up” find the same.
  */
 export function filterLibrary(entries: readonly LibraryEntry[], f: LibraryFilter = {}): LibraryEntry[] {
   const q = searchText(f.query ?? "");
+  const qq = squashed(q);
   const rank = (e: LibraryEntry): number | null => {
     if (f.equipment && e.equipment.id !== f.equipment) return null;
     if (f.movement && e.movement.id !== f.movement) return null;
@@ -86,11 +101,11 @@ export function filterLibrary(entries: readonly LibraryEntry[], f: LibraryFilter
     }
     if (!q) return r;
     const name = searchText([e.name, e.countedIn ?? ""].join(" "));
-    if (name.startsWith(q)) return r;
-    if (name.split(/[\s-]+/).some((w) => w.startsWith(q))) return 10 + r;
-    if (name.includes(q)) return 20 + r;
+    if (squashed(name).startsWith(qq)) return r;
+    if (name.split(" ").some((w) => w.startsWith(q))) return 10 + r;
+    if (squashed(name).includes(qq)) return 20 + r;
     const other = [...e.muscleNames, e.equipment.label, e.equipment.id, e.movement.label, e.movement.id].map(searchText);
-    return other.some((s) => s.includes(q)) ? 30 + r : null;
+    return other.some((s) => squashed(s).includes(qq)) ? 30 + r : null;
   };
   return entries
     .map((e, i) => ({ e, i, r: rank(e) }))
@@ -103,41 +118,46 @@ export function filterLibrary(entries: readonly LibraryEntry[], f: LibraryFilter
 
 /** How many recent exercises show at the top of the library. */
 export const RECENT_LIMIT = 8;
+/**
+ * How many recent exercises the phone keeps: more than show, so favourites, deleted exercises and not-for-launch ones
+ * can be taken out and 8 still show.
+ */
+export const RECENT_KEPT = 30;
 /** The most favourites kept. */
 export const FAVOURITES_LIMIT = 100;
 
 /**
  * What the phone keeps (AsyncStorage, one key per account), newest first. `at` is milliseconds since 1970. Recent:
  * an exercise whose sheet or page was opened, or that was logged in a finished workout. Favourites: starred by the
- * member, newest star first.
+ * member, newest star first. readShelf takes the parsed value: parse the stored string inside a try first.
  */
 export type ExerciseShelf = { v: 1; recent: Array<{ id: string; at: number }>; favourites: Array<{ id: string; at: number }> };
 
 export const EMPTY_SHELF: ExerciseShelf = { v: 1, recent: [], favourites: [] };
 
+/** Readable entries only, newest first, each id once (its newest), at most `limit`. */
 const cleanList = (raw: unknown, limit: number): Array<{ id: string; at: number }> => {
   if (!Array.isArray(raw)) return [];
-  const seen = new Set<string>();
-  const out: Array<{ id: string; at: number }> = [];
+  const newest = new Map<string, number>();
   for (const x of raw) {
     const id = (x as { id?: unknown })?.id;
     const at = (x as { at?: unknown })?.at;
-    if (typeof id !== "string" || typeof at !== "number" || !Number.isFinite(at) || seen.has(id)) continue;
-    seen.add(id);
-    out.push({ id, at });
+    if (typeof id !== "string" || typeof at !== "number" || !Number.isFinite(at)) continue;
+    const had = newest.get(id);
+    if (had === undefined || at > had) newest.set(id, at);
   }
-  return out.sort((a, b) => b.at - a.at).slice(0, limit);
+  return [...newest].map(([id, at]) => ({ id, at })).sort((a, b) => b.at - a.at).slice(0, limit);
 };
 
 /** Reads a stored shelf, whatever was stored: anything unreadable becomes empty, never an error. */
 export function readShelf(raw: unknown): ExerciseShelf {
   const r = (raw && typeof raw === "object" ? raw : {}) as { recent?: unknown; favourites?: unknown };
-  return { v: 1, recent: cleanList(r.recent, RECENT_LIMIT), favourites: cleanList(r.favourites, FAVOURITES_LIMIT) };
+  return { v: 1, recent: cleanList(r.recent, RECENT_KEPT), favourites: cleanList(r.favourites, FAVOURITES_LIMIT) };
 }
 
 /** An exercise opened or logged: to the front of recent, once. */
 export function noteRecent(shelf: ExerciseShelf, id: string, at: number): ExerciseShelf {
-  return { ...shelf, recent: [{ id, at }, ...shelf.recent.filter((x) => x.id !== id)].slice(0, RECENT_LIMIT) };
+  return { ...shelf, recent: [{ id, at }, ...shelf.recent.filter((x) => x.id !== id)].slice(0, RECENT_KEPT) };
 }
 
 export function isFavourite(shelf: ExerciseShelf, id: string): boolean {
@@ -151,14 +171,48 @@ export function toggleFavourite(shelf: ExerciseShelf, id: string, at: number): E
 }
 
 /**
- * The two lists at the top of the library: favourites (newest star first), then recent (newest first, without any
- * that are already favourites). Only exercises still in the index: a deleted own exercise or a not-for-launch one
- * drops out. Both are hidden while searching or filtering (the screen's call): they are a way back, not results.
+ * The two lists at the top of the library, with their headings: favourites (newest star first), then recent (newest
+ * first, without any that are already favourites). Only exercises still in the index: a deleted own exercise or a
+ * not-for-launch one drops out. The cap of RECENT_LIMIT comes after all of that. Both are hidden while searching or
+ * filtering (the screen's call): they are a way back, not results.
  */
-export function libraryTop(shelf: ExerciseShelf, entries: readonly LibraryEntry[]): { favourites: LibraryEntry[]; recent: LibraryEntry[] } {
+export function libraryTop(shelf: ExerciseShelf, entries: readonly LibraryEntry[]): { favourites: LibraryEntry[]; recent: LibraryEntry[]; headings: { favourites: string; recent: string } } {
   const byId = new Map(entries.map((e) => [e.id, e]));
   const pick = (list: Array<{ id: string }>) => list.flatMap((x) => byId.get(x.id) ?? []);
   const favourites = pick(shelf.favourites);
   const starred = new Set(favourites.map((e) => e.id));
-  return { favourites, recent: pick(shelf.recent).filter((e) => !starred.has(e.id)).slice(0, RECENT_LIMIT) };
+  return {
+    favourites,
+    recent: pick(shelf.recent).filter((e) => !starred.has(e.id)).slice(0, RECENT_LIMIT),
+    headings: { favourites: t("exerciseSheet:headings.favourites"), recent: t("exerciseSheet:headings.recent") },
+  };
+}
+
+// ---------------------------------------------------------------- Words for the library screen
+
+export type LibraryFilterName = "muscle" | "equipment" | "movement" | "difficulty";
+
+const FILTER_KEYS: Record<LibraryFilterName, string> = {
+  muscle: "screens:train.libraryList.muscle",
+  equipment: "screens:train.libraryList.equipment",
+  movement: "screens:train.libraryList.movement",
+  difficulty: "exerciseSheet:filters.difficulty",
+};
+
+/** A filter's name: "Muscle", "Equipment", "Movement", "Difficulty". */
+export function filterName(filter: LibraryFilterName): string {
+  return t(FILTER_KEYS[filter]);
+}
+
+/**
+ * A filter chip for a screen reader: “Equipment: Barbell”. The label is the same picked or not; whether it is picked
+ * goes on the control's selected state, so it is said once.
+ */
+export function filterChipSpoken(filter: LibraryFilterName, value: string, selected: boolean): { label: string; selected: boolean } {
+  return { label: t("exerciseSheet:spoken.filterChip", { filter: filterName(filter), value }), selected };
+}
+
+/** The count over the results (“12 exercises”), and the line when nothing matches. */
+export function libraryResultWords(count: number): { count: string; nothing: string | null } {
+  return { count: t("screens:train.libraryList.exercise", { count }), nothing: count ? null : t("screens:train.libraryList.nothingMatchesTryAnotherWord") };
 }

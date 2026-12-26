@@ -1,10 +1,11 @@
 // The public exercise library, for app.4corefuel.com: the same content as the app's sheet for each exercise, with
 // nothing about any member (no history, no favourites, no member's own exercises), as plain JSON. The website is
-// generated from this at build time, so web and app never differ. Pure. Explicit .ts imports, for Deno.
+// generated from this at build time, so web and app never differ. Pure: it reads no member state and changes none.
+// Explicit .ts imports, for Deno.
 import { locale, t } from "./i18n.ts";
 import { libraryIndex, type LibraryEntry } from "./exercise-index.ts";
-import { alternativesFor, APPROVED_FIGURES, contentOf, launchExercise, type Choice, type ExerciseContent, type FigureEntry, type FigureRegistry } from "./exercise-sheet.ts";
-import { ALL_EQUIPMENT, customExercises, DIFFICULTIES, EQUIPMENT_TYPES, EXERCISES, MOVEMENT_PATTERNS, setCustomExercises, type Difficulty, type EquipmentType, type MovementPattern } from "./exercises.ts";
+import { alternativesFor, APPROVED_FIGURES, contentOf, figureEntry, joinedNames, launchExercise, type Choice, type ExerciseContent, type FigureEntry, type FigureRegistry } from "./exercise-sheet.ts";
+import { ALL_EQUIPMENT, DIFFICULTIES, EQUIPMENT_TYPES, EXERCISES, MOVEMENT_PATTERNS, type Difficulty, type EquipmentType, type Exercise, type MovementPattern } from "./exercises.ts";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
 import { BENCHMARKS } from "./benchmarks.ts";
 
@@ -32,63 +33,64 @@ export type PublicExercise = Omit<ExerciseContent, "slug"> & {
   seo: { title: string; description: string };
 };
 
-/** "chest", "chest and triceps", "chest, triceps and front shoulders": lower case, joined in the language in use. */
-function joined(names: readonly string[]): string {
-  const lower = names.map((n) => n.toLocaleLowerCase(locale()));
-  if (lower.length <= 1) return lower[0] ?? "";
-  if (lower.length === 2) return t("exerciseSheet:list.two", { first: lower[0], second: lower[1] });
-  return t("exerciseSheet:list.more", { rest: lower.slice(0, -1).join(", "), last: lower.at(-1) });
+/** The longest page title search engines show in full, brand included. */
+export const SEO_TITLE_MAX = 70;
+/** The longest description search engines show in full. */
+export const SEO_DESCRIPTION_MAX = 155;
+
+/** The kit phrase in the level sentence. None for `other` (a sled, a sandbag, a medicine ball): it would say nothing. */
+function kitPhrase(ex: Pick<Exercise, "equipment" | "trackingType">): string | null {
+  if (ex.equipment === "other") return null;
+  // Weighted pull-up and push-up: body weight with weight added, as their data says (trackingType).
+  if (ex.equipment === "bodyweight" && ex.trackingType === "weighted-bodyweight") return t("exerciseSheet:seo.kit.bodyweightAdded");
+  return t(`exerciseSheet:seo.kit.${ex.equipment}`);
 }
 
 /**
- * The page title and description, by one rule from the exercise's data: what it works, its level and its equipment.
+ * The page title and description, by one rule from the exercise's data. No sentence names the exercise, so none
+ * depends on whether the name is singular or plural: the title carries the name.
+ * - Title: “{{name}}: muscles worked and tips | 4Core”. Over SEO_TITLE_MAX, “{{name}} | 4Core”.
+ * - Description: what it works, then its level and kit, and what the page has. Over SEO_DESCRIPTION_MAX, the helping
+ *   muscles go first, then the level sentence. Never a promise of steps while none are written.
  * Plain words: no health claims, no promises and no brand claims.
  */
-export function exerciseSeo(c: Pick<ExerciseContent, "name" | "countedIn" | "muscles" | "difficulty" | "equipment">): { title: string; description: string } {
-  const { primary, secondary } = c.muscles.listed;
+export function exerciseSeo(ex: Pick<Exercise, "equipment" | "trackingType">, c: Pick<ExerciseContent, "name" | "countedIn" | "muscles" | "difficulty">): { title: string; description: string } {
+  const lower = (names: readonly string[]) => joinedNames(names.map((n) => n.toLocaleLowerCase(locale())));
+  const { primary, secondary } = c.muscles;
   // Two exercises share a name when one is counted in distance and one in time (Run): the title tells them apart.
   const name = c.countedIn ? t("exerciseSheet:seo.counted", { name: c.name, counted: c.countedIn.toLocaleLowerCase(locale()) }) : c.name;
-  const works = secondary.length
-    ? t("exerciseSheet:seo.worksWithHelp", { name, primary: joined(primary), secondary: joined(secondary) })
-    : t("exerciseSheet:seo.works", { name, primary: joined(primary) });
-  const level = t(`exerciseSheet:seo.level.${c.difficulty.id}`, { kit: t(`exerciseSheet:seo.kit.${c.equipment.id}`) });
-  return { title: t("exerciseSheet:seo.title", { name }), description: `${works} ${level}` };
+  const long = t("exerciseSheet:seo.title", { name });
+  const title = long.length <= SEO_TITLE_MAX ? long : t("exerciseSheet:seo.titleShort", { name });
+
+  const worksAll = secondary.length ? t("exerciseSheet:seo.worksWithHelp", { primary: lower(primary), secondary: lower(secondary) }) : null;
+  const worksMain = t("exerciseSheet:seo.works", { primary: lower(primary) });
+  const kit = kitPhrase(ex);
+  const level = kit ? t(`exerciseSheet:seo.level.${c.difficulty.id}`, { kit }) : t(`exerciseSheet:seo.levelNoKit.${c.difficulty.id}`);
+  const tries = [worksAll && `${worksAll} ${level}`, `${worksMain} ${level}`, worksAll, worksMain].filter((s): s is string => Boolean(s));
+  const description = tries.find((s) => s.length <= SEO_DESCRIPTION_MAX) ?? worksMain;
+  return { title, description };
 }
 
-/**
- * Runs `build` as if no member were signed in. The member's own exercises are a registry in exercises.ts that Swap
- * reads: left in, they would change which alternatives a public page lists. Put back before returning, so nothing
- * outside sees the change (the website build has none anyway).
- */
-function asNoMember<T>(build: () => T): T {
-  const own = customExercises();
-  if (!own.length) return build();
-  setCustomExercises([]);
-  try {
-    return build();
-  } finally {
-    setCustomExercises(own);
-  }
-}
+/** Exercises a public page may link to: built-in, for launch, with a page. Never a member's own. */
+const PUBLIC_POOL = (): Exercise[] => EXERCISES.filter((e) => hasPublicPage(e.id));
 
 /** One exercise's public page content, or null for an unknown, own or not-for-launch exercise. */
 export function publicExercise(id: string, figures: FigureRegistry = APPROVED_FIGURES): PublicExercise | null {
-  return asNoMember(() => publicPage(id, figures));
+  return publicPage(id, figures, PUBLIC_POOL());
 }
 
-function publicPage(id: string, figures: FigureRegistry): PublicExercise | null {
+function publicPage(id: string, figures: FigureRegistry, pool: readonly Exercise[]): PublicExercise | null {
   const ex = launchExercise(id);
   if (!ex || !hasPublicPage(ex.id)) return null;
   const c = contentOf(ex);
   if (!c.slug) return null;
+  const figure = figureEntry(ex.id, figures);
   return {
     ...c,
     slug: c.slug,
-    alternatives: alternativesFor(ex.id, ALL_EQUIPMENT, 64, false)
-      .flatMap((a) => (a.slug && hasPublicPage(a.id) ? [{ slug: a.slug, name: a.name }] : []))
-      .slice(0, 8),
-    figure: figures[ex.id] && figures[ex.id]!.positions.length >= 2 ? { clip: figures[ex.id]!.clip, positions: [...figures[ex.id]!.positions] } : null,
-    seo: exerciseSeo(c),
+    alternatives: alternativesFor(ex.id, ALL_EQUIPMENT, 8, pool).flatMap((a) => (a.slug ? [{ slug: a.slug, name: a.name }] : [])),
+    figure: figure ? { clip: figure.clip, positions: [...figure.positions] } : null,
+    seo: exerciseSeo(ex, c),
   };
 }
 
@@ -110,11 +112,8 @@ export type PublicLibrary = {
 
 /** The whole public library, as plain JSON-safe data: every launch exercise with a public page (hasPublicPage). */
 export function publicLibrary(figures: FigureRegistry = APPROVED_FIGURES): PublicLibrary {
-  return asNoMember(() => buildLibrary(figures));
-}
-
-function buildLibrary(figures: FigureRegistry): PublicLibrary {
-  const exercises = EXERCISES.flatMap((ex) => publicPage(ex.id, figures) ?? []);
+  const pool = PUBLIC_POOL();
+  const exercises = EXERCISES.flatMap((ex) => publicPage(ex.id, figures, pool) ?? []);
   const index = libraryIndex({ own: false }).flatMap((e) =>
     e.slug && hasPublicPage(e.id) ? [{ slug: e.slug, name: e.name, countedIn: e.countedIn, equipment: e.equipment, movement: e.movement, difficulty: e.difficulty, primaryRegions: e.primaryRegions, secondaryRegions: e.secondaryRegions, muscles: e.muscles }] : [],
   );

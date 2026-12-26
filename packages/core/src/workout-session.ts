@@ -1121,13 +1121,14 @@ function swappedExercise(ex: LiveExercise, replacement: Exercise, history: Worko
  * Swap choices: exercises for the same muscles, with the same equipment first, then other equipment the member has.
  * Never the exercise itself.
  */
-export function swapAlternatives(exerciseId: string, owned: EquipmentType[] = [], limit = 8): Exercise[] {
+export function swapAlternatives(exerciseId: string, owned: EquipmentType[] = [], limit = 8, from: readonly Exercise[] = allExercises()): Exercise[] {
   const current = exerciseById(exerciseId);
   if (!current) return [];
   const sameMuscles = (e: Exercise) => e.id !== current.id && e.type === current.type && e.primaryMuscles.some((m) => current.primaryMuscles.includes(m));
   const ownedSet = new Set<EquipmentType>([current.equipment, ...owned]);
-  const smart = smartSwapAlternatives(current.id, [...ownedSet], 30).filter(sameMuscles);
-  const pool = [...smart, ...allExercises().filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment));
+  // `from`: the exercises to choose from (the public library passes the built-in ones only). Default: all of them.
+  const smart = smartSwapAlternatives(current.id, [...ownedSet], 30, from).filter(sameMuscles);
+  const pool = [...smart, ...from.filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment));
   const same = pool.filter((e) => e.equipment === current.equipment);
   const other = pool.filter((e) => e.equipment !== current.equipment);
   return [...same, ...other].slice(0, limit);

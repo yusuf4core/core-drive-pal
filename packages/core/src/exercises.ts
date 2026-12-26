@@ -531,12 +531,14 @@ export function smartSwapAlternatives(
   exerciseId: string,
   ownedEquipment?: EquipmentType[],
   limit = 6,
+  /** The exercises to choose from. Default: the whole library, the member's own included. */
+  pool: readonly Exercise[] = allExercises(),
 ): Exercise[] {
   const current = exerciseById(exerciseId);
   if (!current) return EXERCISES.slice(0, limit);
   const ownedSet = ownedEquipment && ownedEquipment.length > 0 ? new Set(ownedEquipment) : null;
 
-  const scored = allExercises().filter((ex) => ex.id !== current.id)
+  const scored = pool.filter((ex) => ex.id !== current.id)
     .map((ex) => {
       const samePattern = ex.movementPattern === current.movementPattern;
       const sharedPrimary = ex.primaryMuscles.filter((m) => current.primaryMuscles.includes(m)).length;
