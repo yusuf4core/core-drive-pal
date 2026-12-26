@@ -78,7 +78,21 @@ export const FUEL_WAITLIST_TOASTS = {
   get joined() { return t("fuel:fuelCard.toastJoined"); },
   get left() { return t("fuel:fuelCard.toastLeft"); },
   get failed() { return t("fuel:fuelCard.toastFailed"); },
+  get refused() { return t("fuel:fuelCard.toastRefused"); },
 } as const;
+
+/** Postgres's code for a write that row level security refused: on fuel_waitlist, the database's age rule. */
+export const FUEL_WAITLIST_REFUSED_CODE = "42501";
+
+/**
+ * The toast for a join or leave that failed. A refusal by the database's own rule (code 42501) is not a connection
+ * fault, so it gets its own plain line with no blame and no advice; anything else keeps the connection line.
+ */
+export function fuelWaitlistErrorToast(error: unknown): { message: string; refused: boolean } {
+  const code = typeof error === "object" && error !== null && "code" in error ? (error as { code?: unknown }).code : undefined;
+  const refused = code === FUEL_WAITLIST_REFUSED_CODE;
+  return { message: refused ? FUEL_WAITLIST_TOASTS.refused : FUEL_WAITLIST_TOASTS.failed, refused };
+}
 
 /**
  * Words the card must never use: health or performance claims, and what an ingredient does. Checked by the tests

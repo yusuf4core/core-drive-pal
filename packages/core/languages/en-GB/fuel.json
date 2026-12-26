@@ -166,7 +166,8 @@
     "visitSiteHint": "Opens the 4Core Fuel website in your browser.",
     "toastJoined": "You’re on the waitlist.",
     "toastLeft": "You’ve left the waitlist.",
-    "toastFailed": "Couldn’t update the waitlist. Check your connection."
+    "toastFailed": "Couldn’t update the waitlist. Check your connection.",
+    "toastRefused": "You can’t join the waitlist yet."
   },
   "pastMeals": {
     "today": "Today",

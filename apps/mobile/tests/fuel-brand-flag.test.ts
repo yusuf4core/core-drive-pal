@@ -23,6 +23,17 @@ function files(dir: string): string[] {
 const SRC = files(join(app, "src"));
 const using = (pattern: RegExp) => SRC.filter((f) => pattern.test(read(f))).sort();
 
+/** Every module a file imports, requires or re-exports, resolved to a path under apps/mobile with no extension. */
+function imports(file: string, source = read(file)): string[] {
+  const specifiers = [...source.matchAll(/(?:\bfrom|\bimport|\brequire\s*\(|\bimport\s*\()\s*["']([^"']+)["']/g)].map((m) => m[1] ?? "");
+  return specifiers.flatMap((s) => {
+    const path = s.startsWith("@/") ? join("src", s.slice(2)) : s.startsWith(".") ? join(file, "..", s) : null;
+    return path ? [path.replace(/\.(tsx?|js)$/, "")] : [];
+  });
+}
+/** The files that load a module, under whatever name they give it. */
+const importers = (module: string) => SRC.filter((f) => imports(f).includes(module)).sort();
+
 describe("the flag", () => {
   test("is off", () => {
     expect(read("src/lib/features.ts")).toMatch(/\n {2}fuelBrandFrom16: false,\n/);
@@ -84,22 +95,44 @@ describe("with the flag off, the card is main's", () => {
 
 describe("where the drink shows", () => {
   test("only on the Fuel tab and its preview, never in a workout, GPS session, training together or onboarding", () => {
-    expect(using(/<FuelCard\b/)).toEqual(["src/app/(tabs)/fuel/index.tsx", "src/components/fuel/FuelDayScreen.tsx"]);
-    expect(using(/<FuelCardView\b/)).toEqual(["src/app/dev/fuel-card.tsx", "src/components/fuel/FuelCard.tsx"]);
-    expect(using(/FUEL_SITE_URL|4corefuel-logo/)).toEqual(["src/components/fuel/FuelCard.tsx", "src/components/fuel/FuelCardView.tsx"]);
+    // By the module loaded, not the name it is given, so an import under another name is caught too.
+    expect(importers("src/components/fuel/FuelCard")).toEqual(["src/app/(tabs)/fuel/index.tsx", "src/components/fuel/FuelDayScreen.tsx"]);
+    expect(importers("src/components/fuel/FuelCardView")).toEqual(["src/app/dev/fuel-card.tsx", "src/components/fuel/FuelCard.tsx"]);
+    expect(importers("src/components/fuel/open-fuel-site")).toEqual(["src/components/fuel/FuelCard.tsx"]);
+    expect(using(/FUEL_SITE_URL|4corefuel-logo/)).toEqual(["src/components/fuel/FuelCardView.tsx", "src/components/fuel/open-fuel-site.ts"]);
+  });
+
+  test("the import check sees an import under another name, a relative path and a require", () => {
+    const at = "src/components/squad/Elsewhere.tsx";
+    const seen = (line: string) => imports(at, line).includes("src/components/fuel/FuelCard");
+    expect(seen('import { FuelCard as Drink } from "@/components/fuel/FuelCard";')).toBe(true);
+    expect(seen('import { FuelCard } from "../fuel/FuelCard";')).toBe(true);
+    expect(seen('import * as Fuel from "../fuel/FuelCard.tsx";')).toBe(true);
+    expect(seen('const { FuelCard } = require("@/components/fuel/FuelCard");')).toBe(true);
+    expect(seen('const Drink = lazy(() => import("@/components/fuel/FuelCard"));')).toBe(true);
+    expect(seen('import { FuelCardView } from "@/components/fuel/FuelCardView";')).toBe(false);
   });
 });
 
 describe("the link", () => {
   test("opens 4corefuel.com in the system browser, never throwing", () => {
     expect(FUEL_SITE_URL).toBe("https://4corefuel.com");
-    expect(read("src/components/fuel/FuelCard.tsx")).toContain("const openFuelSite = () => void Linking.openURL(FUEL_SITE_URL).catch(() => undefined);");
+    // Drawn and pressed in tests/components/fuel-card-view.test.tsx, with the toast when it cannot open.
+    expect(read("src/components/fuel/open-fuel-site.ts")).toContain("return Linking.openURL(FUEL_SITE_URL).then(");
+    expect(read("src/components/fuel/FuelCard.tsx")).toContain("onOpenSite={() => void openFuelSite(toast)}");
+  });
+
+  test("a refused join shows the refusal line, not the connection one (the rule is fuelWaitlistErrorToast in core)", () => {
+    const card = read("src/components/fuel/FuelCard.tsx");
+    expect(card).toContain('onError: (error) => toast(fuelWaitlistErrorToast(error).message, "error"),');
+    expect(card).not.toContain("FUEL_WAITLIST_TOASTS.failed");
+    expect(read("../../packages/api/src/fuel-waitlist.ts").match(/throw withCode\(error\)/g)?.length).toBe(2);
   });
 
   test("is a link with a label and a hint, at least 44 points tall", () => {
     const view = read("src/components/fuel/FuelCardView.tsx");
     const link = view.slice(view.indexOf("<Pressable"), view.indexOf("</Pressable>"));
-    for (const part of ["onPress={onOpenSite}", 'accessibilityRole="link"', "accessibilityLabel={copy.link}", "accessibilityHint={copy.linkHint}", "minHeight: 44"]) {
+    for (const part of ["onPress={onOpenSite}", 'accessibilityRole="link"', "accessibilityLabel={copy.link}", "accessibilityHint={copy.linkHint}", "minHeight: 44", '<Text tone="accent">{copy.link}</Text>']) {
       expect(link).toContain(part);
     }
   });

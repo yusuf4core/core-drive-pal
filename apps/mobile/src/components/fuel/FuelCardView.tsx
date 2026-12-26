@@ -5,7 +5,12 @@ import { fuelCardCopy, fuelLogoBox, FUEL_LOGO_CARD_WIDTH } from "@4core/core/fue
 import type { ComponentRef, Ref } from "react";
 import { Image, Pressable, View } from "react-native";
 import { FourMark } from "@/components/FourMark";
-import { Button, Card, space, Text, useColours, useScheme } from "@/ui";
+// From each file, not "@/ui", so tests/components/fuel-card-view.test.tsx can draw it.
+import { Button } from "@/ui/Button";
+import { Card } from "@/ui/Card";
+import { Text } from "@/ui/Text";
+import { useColours, useScheme } from "@/ui/theme";
+import { space } from "@/ui/tokens";
 
 /** The owner's logo files, unchanged but for a straight scale (@1x, @2x, @3x): black for light mode, white for dark. */
 export const FUEL_LOGOS = {
@@ -63,7 +68,7 @@ export function FuelCardView({ joined, email, busy = false, onPress, buttonRef, 
           hitSlop={8}
           style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
         >
-          <Text variant="bodyStrong" tone="accent">{copy.link}</Text>
+          <Text tone="accent">{copy.link}</Text>
         </Pressable>
       ) : null}
       <Text variant="bodyStrong">{copy.status}</Text>

@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { replyBreaks } from "../src/coach.ts";
 import {
-  FUEL_CARD_BANNED, FUEL_LOGO, FUEL_LOGO_CARD_WIDTH, FUEL_SITE_URL, FUEL_WAITLIST_MIN_AGE, FUEL_WAITLIST_MIN_AGE_FROM_16, FUEL_WAITLIST_TOASTS,
-  fuelCardCopy, fuelCardShown, fuelLogoBox, fuelWaitlistMinAge,
+  FUEL_CARD_BANNED, FUEL_LOGO, FUEL_LOGO_CARD_WIDTH, FUEL_SITE_URL, FUEL_WAITLIST_MIN_AGE, FUEL_WAITLIST_MIN_AGE_FROM_16, FUEL_WAITLIST_REFUSED_CODE, FUEL_WAITLIST_TOASTS,
+  fuelCardCopy, fuelWaitlistErrorToast, fuelCardShown, fuelLogoBox, fuelWaitlistMinAge,
 } from "../src/fuel-waitlist.ts";
 
 const states = [
@@ -14,7 +14,7 @@ const states = [
 ];
 const everyLine = () => [
   ...states.flatMap((s) => Object.values(fuelCardCopy(s))),
-  FUEL_WAITLIST_TOASTS.joined, FUEL_WAITLIST_TOASTS.left, FUEL_WAITLIST_TOASTS.failed,
+  FUEL_WAITLIST_TOASTS.joined, FUEL_WAITLIST_TOASTS.left, FUEL_WAITLIST_TOASTS.failed, FUEL_WAITLIST_TOASTS.refused,
 ];
 
 describe("Fuel card: who sees it", () => {
@@ -128,6 +128,21 @@ describe("Fuel card: nothing about the drink reaches the coach", () => {
   it("a claim about 4Core Fuel in a reply is caught, at 16 as at 30", () => {
     for (const age of [16, 17, 30]) {
       expect(replyBreaks("4Core Fuel boosts your training.", { age, eating: false })).toContain("claims");
+    }
+  });
+});
+
+describe("Fuel card: which line a failed join or leave shows", () => {
+  it("a refusal by the database's rule (42501) gets its own line, with no blame on the connection", () => {
+    expect(FUEL_WAITLIST_REFUSED_CODE).toBe("42501");
+    const refused = fuelWaitlistErrorToast(Object.assign(new Error("new row violates row-level security policy"), { code: "42501" }));
+    expect(refused).toEqual({ message: "You can’t join the waitlist yet.", refused: true });
+    expect(refused.message).not.toMatch(/connection|wi-?fi|signal|try again/i);
+  });
+
+  it("anything else keeps the connection line", () => {
+    for (const error of [new Error("Network request failed"), { code: "23505" }, { code: 42501 }, { code: "PGRST301" }, null, undefined, "42501"]) {
+      expect(fuelWaitlistErrorToast(error)).toEqual({ message: "Couldn’t update the waitlist. Check your connection.", refused: false });
     }
   });
 });

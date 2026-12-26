@@ -378,7 +378,7 @@ words reserve or deposit.
   you when it’s on sale. You can leave any time.”)
 - [ ] Button: “Leave the waitlist”
 - [ ] Messages: “You’re on the waitlist.”, “You’ve left the waitlist.”, “Couldn’t update the waitlist. Check your
-  connection.”
+  connection.”, and when the database’s rule refuses a join, “You can’t join the waitlist yet.”
 - [ ] “Sports drink”: confirm this is an acceptable description of the product as it stands, with no claim implied.
 - [ ] The card is called “4Core Fuel”, not “Reserve your can”: “reserve” suggests a deposit or a held order, and the
   waitlist takes no money and holds nothing. The Founders Package (a paid reservation) is separate and not built.
@@ -435,6 +435,15 @@ changes for any member until the owner turns it on, after a database change and 
   team writes. The card says: “Join the waitlist and we’ll email you when it is [on sale].” No email about the drink is
   sent by the app or its back end today: any on-sale email would be sent by the team.
 - 4corefuel.com, the drinks website the link opens, is not part of the app, and its content is not reviewed here.
+- Already seen at 16 and 17 today, with or without the switch: the lines about 4Core cans. Members of every age scan
+  4Core cans for points, and see lines such as “Includes … from 4Core cans.” on Fuel and a free can as a reward
+  (offers themselves are never shown to under 18s). The app shows no caffeine or creatine figures for cans: those
+  figures are in the code but not on any screen. Whether the cans are the same product or brand as 4Core Fuel is for
+  the owner to say.
+- A known edge, one hour a year: the database dates a birthday by the UTC date, the phone by its local date. So on a
+  member’s 16th birthday in British Summer Time, between midnight and 1 am, the card can show while Join is refused.
+  The member sees “You can’t join the waitlist yet.” and the card stays as it was; an hour later Join works. The same
+  hour exists at 18 for adults-only rules today.
 
 ### What was read
 
@@ -451,8 +460,9 @@ changes for any member until the owner turns it on, after a database change and 
 
 ### Questions for the solicitor
 
-- [ ] The drink is to contain creatine. Is it a food, a food supplement or something else in law, and does that
-  change what the card, the logo, the link and the waitlist may do, at 16 and 17 or at all?
+- [ ] For the owner first: the owner names creatine as a topic. Will the drink contain creatine? What the drink
+  contains is the owner’s to state, not this note’s. If it will: is it a food, a food supplement or something else in
+  law, and does that change what the card, the logo, the link and the waitlist may do, at 16 and 17 or at all?
 - [ ] Will the drink contain caffeine, and how much? If it is a high-caffeine drink, does any rule (in force or
   planned) on selling or marketing such drinks to under 16s, or under 18s, reach a card shown in an app to 16 and 17
   year olds?
@@ -465,6 +475,9 @@ changes for any member until the owner turns it on, after a database change and 
   card inside our own app, whose members are 16 and over?
 - [ ] Does linking to 4corefuel.com from the app make that site’s content part of what we show 16 and 17 year olds?
   Must the site be checked (claims, ingredients, any sale) before the switch goes on?
+- [ ] The linked site makes claims about the drink, while the card says it is in development and not on sale yet.
+  With the switch on, those claims are one tap from members aged 16 and 17. Should the switch stay off until the
+  owner has said how the card and the site fit together and the solicitor has seen the site?
 - [ ] Is “Our own ready-to-drink sports drink” still acceptable when the reader may be 16, and is “sports drink” a
   claim in itself?
 - [ ] Email: joining is one tap after the line “Join the waitlist and we’ll email you when it is.” There is no
