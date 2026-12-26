@@ -520,11 +520,11 @@ Times and main heads from GitHub.
   GitHub’s check on main passed.
 - #236, this list’s previous update, 03:29 UTC (`f873495`).
 - #237, Fuel, 06:19 UTC (`655d3a4`). For one second after any message goes, a tap where it was does nothing, on every
-  screen (0.6 s before): the waitlist fault at the top is closed on main. The water “Added” and “Removed” messages keep clear
-  of the water buttons, entries, total and percentage, the drink rows, each meal’s buttons, rows and “Copy from
-  yesterday”, and “Join the waitlist”, and fade in place. A second tap on Glass or Bottle made before the first could
-  be seen no longer logs a second drink. The empty Custom field reads “For example, 24” (or 750 in ml). A guard keeps
-  the kcal ring’s figure whole. JavaScript only, no deploy. Main checked after it, by the lead: root tests 8,573,
+  screen (0.6 s before): the waitlist fault at the top is closed on main. The water “Added” and “Removed” messages
+  keep clear of the water buttons, entries, total and percentage, the drink rows, each meal’s buttons, rows and
+  “Copy from yesterday”, and “Join the waitlist”, and fade in place. A second tap on Glass or Bottle made before the
+  first could be seen no longer logs a second drink. The empty Custom field reads “For example, 24” (or 750 in ml).
+  A guard keeps the kcal ring’s figure whole. JavaScript only, no deploy. Main checked after it, by the lead: root tests 8,573,
   mobile 3,515, both typechecks clean, site build ok. GitHub’s check on main passed.
 - #238, a faster start and Fuel, 09:41 UTC (`65cdfae`). Fuel is compiled by the React Compiler again, which mends a
   slowdown #237 brought (see “On this machine”), and a new test fails when a screen falls out of the compiler. On
@@ -585,9 +585,9 @@ Times and main heads from GitHub.
   never reached members’ phones: no build or update was made in those three hours.
 - **Before #238, two quick taps on a water entry removed two entries, and Undo brought back only the second.** The
   first was lost with no way back (found in #238’s UX review). On main, #238 drops a second removal made before the
-  first one’s result could be seen; members’ phones get it with the next build or update. In #238’s first-time run a second removal about half a second later was ignored on
-  entries that had not moved (2 of 2 on iPhone, 1 of 1 on Android), with nothing to say why. That is being refined
-  in the thirteenth small batch.
+  first one’s result could be seen; members’ phones get it with the next build or update. In #238’s first-time run
+  a second removal about half a second later was ignored on entries that had not moved (2 of 2 on iPhone, 1 of 1 on
+  Android), with nothing to say why. That is being refined in the thirteenth small batch.
 - **A stuck agent (26 December).** One of the lead’s builders waited on a permission prompt for a tool while holding
   the shared test simulator; it was found 57 minutes in. The lead stopped it and cleaned up after it: its test
   member, its servers, its settings files, the simulator’s settings and the locks. **A permission prompt from it may
