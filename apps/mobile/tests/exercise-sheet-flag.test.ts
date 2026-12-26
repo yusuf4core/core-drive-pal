@@ -51,7 +51,10 @@ describe("with the flag off, the app is main's", () => {
     const logger = src("app/logger/index.tsx");
     expect(logger).toContain("const opensSheet = nameOpensSheet(e.exerciseId, e.name, FEATURES.exerciseSheet);");
     expect(logger).toContain('{opensSheet ? <ExerciseNameButton e={e} onOpen={hintSeen} /> : <Text variant="heading">{liveExerciseTitle(e)}</Text>}');
-    expect(logger).toContain("useExerciseSheetHint(opensSheet && focused(w).exercise?.key === e.key)");
+    expect(logger).toContain("useExerciseSheetHint(opensSheet && focused(w).exercise?.key === e.key && sheetHintMayShow(e))");
+    // The session preview's info mark shows only when the name opens the sheet (the flag on).
+    const preview = src("app/session/[dayId].tsx");
+    expect(preview).toContain("nameOpensSheet(e.exerciseId, e.name, FEATURES.exerciseSheet) ? <InfoMark size={14} /> : null");
     expect(logger).toContain("{hint ? <SheetHint onDismiss={hintSeen} /> : null}");
     // The hint hook reads and writes nothing while it is off.
     const hint = src("lib/exercise-sheet-hint.ts");

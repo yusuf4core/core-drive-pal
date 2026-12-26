@@ -1,7 +1,8 @@
 // The exercise sheet, rendered from the one source: its words equal core's (for a sample, and for every launch exercise
 // in a sweep), its headings are read as headings, the map is one spoken sentence, an under 18 sees no one-rep max or max
-// wording, a new member sees the empty line, the figure is a labelled placeholder, Swap reads as Swap in a workout and
-// an alternative opens in place outside one, and a member's own exercise draws a sensible sheet. How these tests run:
+// wording, a new member sees the empty line, there is no figure block without an approved figure (and a true square with
+// one), Swap reads as Swap in a workout and an alternative opens in place outside one, and a member's own exercise draws
+// a sensible sheet. How these tests run:
 // tests/README.md.
 import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render } from "@testing-library/react-native/pure";
@@ -12,6 +13,7 @@ import { EXERCISES, exerciseById, setCustomExercises } from "@4core/core/exercis
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { ExerciseSheetContent } from "../../src/components/exercise-sheet/ExerciseSheetContent";
 import { ExerciseNameButton } from "../../src/components/exercise-sheet/ExerciseNameButton";
+import { FIGURE_SIDE, SheetFigure } from "../../src/components/exercise-sheet/SheetFigure";
 import { swapChoices } from "@4core/core/swap-choices";
 import { liveExerciseTitle, type LiveExercise } from "@4core/core/workout-session";
 import type { EquipmentType } from "@4core/core/exercises";
@@ -27,10 +29,11 @@ const set = (weightKg: number, reps: number) => ({ weightKg, reps, rpe: 8, done:
 const workout = (id: string, sets: ReturnType<typeof set>[], date: string): WorkoutEntry => ({ id: `${id}-${date}`, date, week: 1, programmeId: "p", dayId: "d", title: "Day", durationMin: 30, volumeKg: 0, prs: [], exercises: [{ exerciseId: id, name: id, isLower: false, sets }] });
 const HEAVY = (id: string) => [workout(id, [set(60, 8), set(60, 8)], "2026-12-12"), workout(id, [set(80, 1), set(70, 2), set(62.5, 5)], "2026-12-19")];
 
-function sheetFor(id: string, opts: { age?: number; history?: WorkoutEntry[]; mode?: "swap" | "browse"; onAlternative?: (a: SheetAlternative) => void } = {}) {
+type SheetOpts = { age?: number; history?: WorkoutEntry[]; mode?: "swap" | "browse"; onAlternative?: (a: SheetAlternative) => void; today?: ReturnType<typeof set>[]; scrollToY?: (y: number) => void; back?: { label: string; hint: string; onPress: () => void } };
+function sheetFor(id: string, opts: SheetOpts = {}) {
   const sheet = exerciseSheet(id)!;
   const ex = exerciseById(sheet.id)!;
-  const history = exerciseHistory(ex, opts.history ?? HEAVY(id), opts.age ?? 30, "2026-12-26");
+  const history = exerciseHistory(ex, opts.history ?? HEAVY(id), opts.age ?? 30, "2026-12-26", "kg", opts.today ?? []);
   return {
     sheet,
     history,
@@ -45,6 +48,8 @@ function sheetFor(id: string, opts: { age?: number; history?: WorkoutEntry[]; mo
         body="male"
         mode={opts.mode ?? "browse"}
         onAlternative={opts.onAlternative ?? (() => undefined)}
+        {...(opts.scrollToY ? { scrollToY: opts.scrollToY } : {})}
+        {...(opts.back ? { back: opts.back } : {})}
       />
     ),
   };
@@ -84,11 +89,29 @@ describe("the exercise sheet draws core's words", () => {
     expect(ui.queryByRole("header", { name: "How to do it" })).toBeNull();
   });
 
-  test("the muscle map is one spoken sentence, and the figure a labelled placeholder", async () => {
+  test("the muscle map is one spoken sentence, and with no approved figure there is no figure block: the name leads", async () => {
     const { sheet, el } = sheetFor("bench-press");
     const ui = await render(el);
     expect(ui.getByRole("image", { name: sheet.spoken.muscleMap })).toBeOnTheScreen();
-    expect(ui.getByRole("image", { name: sheet.spoken.figurePlaceholder })).toBeOnTheScreen();
+    expect(ui.queryByTestId("sheet-figure")).toBeNull();
+    expect(ui.queryByRole("image", { name: sheet.spoken.figurePlaceholder })).toBeNull();
+    expect(ui.queryByText("No picture yet")).toBeNull();
+  });
+
+  test("an approved figure draws in a true square, never a tall box, and never a broken image", async () => {
+    const sheet = exerciseSheet("bench-press")!;
+    const fake = { "bench-press": { clip: "bench-press", positions: ["start", "end"] as const } };
+    const figure = sheetFigure(sheet, { body: "male", scheme: "light" }, () => true, true, fake as never);
+    expect(figure.kind).toBe("frames");
+    const ui = await render(<SheetFigure figure={figure} images={{ "bench-press-male-start-light": 1 }} />);
+    const box = StyleSheet.flatten(ui.getByTestId("sheet-figure").props.style);
+    expect(box.width).toBe(FIGURE_SIDE);
+    expect(box.height).toBe(FIGURE_SIDE);
+    expect(box.aspectRatio).toBeUndefined();
+    expect(ui.getByRole("image", { name: figure.kind === "frames" ? figure.spoken : "" })).toBeOnTheScreen();
+    // A still the app has no picture for: core gives the placeholder, which draws nothing.
+    const broken = sheetFigure(sheet, { body: "male", scheme: "light" }, () => false, true, fake as never);
+    expect((await render(<SheetFigure figure={broken} images={{}} />)).queryByTestId("sheet-figure")).toBeNull();
   });
 
   test("every launch exercise: each heading, cue and mistake on the sheet is core's, and none is missing", async () => {
@@ -178,7 +201,53 @@ describe("a member's own exercise", () => {
     expect(ui.getByRole("header", { name: "Prowler drive" })).toBeOnTheScreen();
     expect(ui.getByText(sheetMeta(sheet)[0]!)).toBeOnTheScreen();
     expect(ui.getByRole("image", { name: sheet.spoken.muscleMap })).toBeOnTheScreen();
-    expect(ui.getByRole("image", { name: sheet.spoken.figurePlaceholder })).toBeOnTheScreen();
+    expect(ui.queryByTestId("sheet-figure")).toBeNull();
+  });
+});
+
+describe("in a workout", () => {
+  test("a Swap control near the top, 44 pt, scrolls to the Swap list, which stays last", async () => {
+    const ys: number[] = [];
+    const { sheet, el } = sheetFor("bench-press", { mode: "swap", scrollToY: (y) => ys.push(y) });
+    const ui = await render(el);
+    const jump = ui.getByRole("button", { name: sheetWords().swapJump });
+    expect(jump.props.accessibilityHint).toBe(sheetWords().swapJumpHint);
+    expect(StyleSheet.flatten(jump.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(jump);
+    expect(ys.length).toBe(1);
+    // The Swap heading is still the last heading.
+    const headers = ui.getAllByRole("header").map((h) => h.props.children ?? h.props.accessibilityLabel);
+    expect(headers[headers.length - 1]).toBe(sheet.sheetHeadings.swap);
+    // Never outside a workout.
+    expect((await render(sheetFor("bench-press", { mode: "browse", scrollToY: () => undefined }).el)).queryByRole("button", { name: sheetWords().swapJump })).toBeNull();
+  });
+
+  test("after a set is logged, history shows Today's sets, never Not done yet", async () => {
+    const { history, el } = sheetFor("bench-press", { mode: "swap", history: [], today: [set(40, 8)] });
+    const ui = await render(el);
+    expect(history.empty).toBeNull();
+    expect(ui.getByText("Today")).toBeOnTheScreen();
+    expect(ui.getByLabelText("8 reps at 40 kilograms")).toBeOnTheScreen();
+    expect(ui.queryByText(/Not done yet/)).toBeNull();
+  });
+
+  test("the estimated one-rep max has one plain line under it, adults only", async () => {
+    const adult = sheetFor("bench-press");
+    expect((await render(adult.el)).getByText(adult.history.oneRepMax!.explain)).toBeOnTheScreen();
+    const youth = sheetFor("bench-press", { age: 16 });
+    expect((await render(youth.el)).queryByText(/lift once/)).toBeNull();
+  });
+});
+
+describe("Back after browsing", () => {
+  test("Back to names the exercise it returns to, at least 44 pt", async () => {
+    let back = 0;
+    const { el } = sheetFor("bench-press", { back: { label: "Back to Barbell bench press", hint: "Shows Barbell bench press again.", onPress: () => { back += 1; } } });
+    const ui = await render(el);
+    const b = ui.getByRole("button", { name: "Back to Barbell bench press" });
+    expect(StyleSheet.flatten(b.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(b);
+    expect(back).toBe(1);
   });
 });
 
@@ -245,5 +314,13 @@ describe("the exercise's name in the logger", () => {
     await fireEvent.press(ui.getByRole("button", { name: liveExerciseTitle(e) }));
     expect(seen).toBe(1);
     expect(routerCalls).toEqual([{ push: pageOpenTarget("bench-press", false, { key: "e1" }) }]);
+  });
+});
+
+describe("the back-view body (shared with Progress, not behind the flag)", () => {
+  test("the head's hair takes the body's neutral colour, never the diagram's dark fill", async () => {
+    const { ALL_PARTS } = await import("../../src/components/progress/MuscleBody");
+    expect(ALL_PARTS).toContain("hair");
+    expect(ALL_PARTS).toContain("head");
   });
 });

@@ -9,8 +9,10 @@ import {
   APPROVED_FIGURES, figureFrames, isForLaunch,
   type ExerciseSheet, type FigureBody, type FigurePosition, type FigureRegistry, type FigureScheme,
 } from "./exercise-sheet.ts";
-import { MUSCLE_SHADES } from "./muscle-colours.ts";
+import { contrast, MUSCLE_SHADES } from "./muscle-colours.ts";
 import type { MuscleRegion } from "./muscle-regions.ts";
+import { restClockLabel } from "./rest-announcements.ts";
+import { formatClock, restRemainingSec, type LiveExercise, type LiveWorkout } from "./workout-session.ts";
 
 // ---------------------------------------------------------------- Where a tap goes
 
@@ -71,8 +73,8 @@ export type SheetSection =
 export function sheetSections(sheet: ExerciseSheet): SheetSection[] {
   const out: SheetSection[] = [];
   if (sheet.headings.howToDoIt && sheet.steps.length) out.push({ kind: "steps", heading: sheet.headings.howToDoIt, items: sheet.steps });
-  if (sheet.cues.length) out.push({ kind: "cues", heading: sheet.headings.cues, items: sheet.cues, note: sheet.headings.generalCuesNote });
-  if (sheet.mistakes.length) out.push({ kind: "mistakes", heading: sheet.headings.commonMistakes, items: sheet.mistakes });
+  if (sheet.headings.cues && sheet.cues.length) out.push({ kind: "cues", heading: sheet.headings.cues, items: sheet.cues, note: sheet.headings.generalCuesNote });
+  if (sheet.headings.commonMistakes && sheet.mistakes.length) out.push({ kind: "mistakes", heading: sheet.headings.commonMistakes, items: sheet.mistakes });
   if (sheet.headings.beforeYouStart && sheet.safety) out.push({ kind: "safety", heading: sheet.headings.beforeYouStart, note: sheet.safety, spoken: t("screens:library.id.beforeYouStartSpoken", { note: sheet.safety }) });
   return out;
 }
@@ -95,11 +97,28 @@ export type SheetMuscles = {
   spoken: string;
 };
 
+/**
+ * The small map's two colours, from the muscle map's own tokens (muscle-colours.ts): the main muscles in the strong
+ * purple, helpers in a lighter tint, in light and dark alike, as the website draws it. The Progress map's levels are
+ * not changed. Each stands clear of the unworked body, and the two clear of each other (exercise-sheet-view tests).
+ */
+export const SHEET_MAP_COLOURS: Record<FigureScheme, { primary: string; secondary: string }> = {
+  light: { primary: MUSCLE_SHADES.light.week.trained, secondary: MUSCLE_SHADES.dark.week.trained },
+  dark: { primary: MUSCLE_SHADES.dark.week.trained, secondary: MUSCLE_SHADES.dark.levels[2] },
+};
+
+/** How far apart the sheet's two map colours are, and each from the unworked body (WCAG contrast). */
+export function sheetMapContrast(scheme: FigureScheme): { mainToHelp: number; mainToBody: number; helpToBody: number } {
+  const { primary, secondary } = SHEET_MAP_COLOURS[scheme];
+  const body = MUSCLE_SHADES[scheme].empty;
+  return { mainToHelp: contrast(primary, secondary), mainToBody: contrast(primary, body), helpToBody: contrast(secondary, body) };
+}
+
 /** The small muscle map and the words under it, as the exercise page lists them. */
 export function sheetMuscles(sheet: ExerciseSheet, scheme: FigureScheme): SheetMuscles {
-  const levels = MUSCLE_SHADES[scheme].levels;
-  const main = sheet.muscles.map.primary.map((m) => ({ region: m.region, color: levels[2] }));
-  const help = sheet.muscles.map.secondary.filter((m) => !main.some((p) => p.region === m.region)).map((m) => ({ region: m.region, color: levels[0] }));
+  const colours = SHEET_MAP_COLOURS[scheme];
+  const main = sheet.muscles.map.primary.map((m) => ({ region: m.region, color: colours.primary }));
+  const help = sheet.muscles.map.secondary.filter((m) => !main.some((p) => p.region === m.region)).map((m) => ({ region: m.region, color: colours.secondary }));
   return {
     shades: [...main, ...help],
     primary: sheet.muscles.primary.join(", ") || t("screens:library.id.fullBody"),
@@ -123,6 +142,11 @@ export type SheetFigure =
  * alone with Reduce Motion), or the placeholder. The placeholder whenever an exercise has no approved figure, fewer than
  * two stills, or a still the app has no image for, so a broken image can never show. `hasImage` is the app's image map.
  */
+/** Whether the sheet draws a figure block at all: only for an exercise with an approved figure (no placeholder box). */
+export function showsFigureBlock(figure: SheetFigure): boolean {
+  return figure.kind === "frames";
+}
+
 export function sheetFigure(sheet: ExerciseSheet, variant: { body: FigureBody; scheme: FigureScheme }, hasImage: (key: string) => boolean, reduceMotion: boolean, registry: FigureRegistry = APPROVED_FIGURES): SheetFigure {
   const frames = figureFrames(sheet.id, variant, registry);
   if (frames.length < 2 || frames.some((f) => !hasImage(f.key))) return { kind: "placeholder", text: t("exerciseSheet:app.figurePlaceholder"), spoken: sheet.spoken.figurePlaceholder };
@@ -149,7 +173,36 @@ export function sheetWords() {
     firstUseHint: t("exerciseSheet:app.firstUseHint"),
     firstUseDismiss: t("exerciseSheet:app.firstUseDismiss"),
     previewNote: t("exerciseSheet:app.previewNote"),
+    swapJump: t("exerciseSheet:app.swapJump"),
+    swapJumpHint: t("exerciseSheet:app.swapJumpHint"),
   };
+}
+
+/** Outside a workout, after an alternative replaced the sheet's exercise: the way back to the one before. */
+export function backToWords(name: string): { label: string; hint: string } {
+  return { label: t("exerciseSheet:app.backTo", { name }), hint: t("exerciseSheet:app.backToHint", { name }) };
+}
+
+/**
+ * The rest, as the sheet shows it over a workout: the same clock the rest bar reads (restRemainingSec), "Rest 01:12",
+ * then "Rest over" once the countdown has run out or been skipped, until the next set starts. Null with no rest.
+ */
+export function sheetRestLine(w: Pick<LiveWorkout, "rest" | "restFrom">, now: number): { text: string; spoken: string } | null {
+  const over = { text: t("exerciseSheet:app.restOver"), spoken: t("exerciseSheet:app.restOver") };
+  if (w.rest) {
+    const left = restRemainingSec(w, now);
+    return left > 0 ? { text: t("exerciseSheet:app.rest", { clock: formatClock(left) }), spoken: restClockLabel(left) } : over;
+  }
+  return w.restFrom?.endedAt !== undefined ? over : null;
+}
+
+/**
+ * One coaching note at a time under an exercise's name. "First time? Pick a weight…" comes first: it is needed for the
+ * first set, and it stays under the name for the whole exercise. The sheet's first-use hint waits for an exercise
+ * without it: one with a weight already worked out (the next exercise, or the next workout).
+ */
+export function sheetHintMayShow(e: Pick<LiveExercise, "pickWeight" | "suggestion">): boolean {
+  return !(e.pickWeight && e.suggestion);
 }
 
 /** Under the Swap heading in a workout: what Swap does with sets already done (the logger's Swap, as it is). */

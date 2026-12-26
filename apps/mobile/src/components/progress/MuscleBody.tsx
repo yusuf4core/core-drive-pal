@@ -22,7 +22,8 @@ type Props = {
   scale?: number;
 };
 
-const ALL_PARTS: Slug[] = ["abs", "adductors", "ankles", "biceps", "calves", "chest", "deltoids", "feet", "forearm", "gluteal", "hamstring", "hands", "head", "knees", "lower-back", "neck", "obliques", "quadriceps", "tibialis", "trapezius", "triceps", "upper-back"];
+// "hair" too: the diagram's own hair fill is a dark charcoal, which on the back view read as a worked muscle.
+export const ALL_PARTS: Slug[] = ["abs", "adductors", "ankles", "biceps", "calves", "chest", "deltoids", "feet", "forearm", "gluteal", "hair", "hamstring", "hands", "head", "knees", "lower-back", "neck", "obliques", "quadriceps", "tibialis", "trapezius", "triceps", "upper-back"];
 
 export function MuscleBody({ side, gender, shades, muted = false, selected = null, onPress, scale = 1.1 }: Props) {
   const c = useColours();

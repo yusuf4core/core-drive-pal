@@ -4,11 +4,11 @@
 // the pop-up sheet (exercise/[id]) and the pushed exercise page (library/[id], with the sheet on).
 import { localDateKey } from "@4core/core/data";
 import { exerciseHistory, exerciseSheet, isForLaunch, type SheetAlternative } from "@4core/core/exercise-sheet";
-import { sheetFigure, sheetMode, sheetMuscles, sheetWords, swappedToast } from "@4core/core/exercise-sheet-view";
+import { backToWords, sheetFigure, sheetMode, sheetMuscles, sheetRestLine, sheetWords, swappedToast } from "@4core/core/exercise-sheet-view";
 import { exerciseById, type EquipmentType } from "@4core/core/exercises";
 import { swapExercise } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, View } from "react-native";
 import { useAge } from "@/data/body";
 import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
@@ -34,6 +34,18 @@ function sheetFor(id: string, owned: readonly EquipmentType[] | null, _registry:
   return exerciseSheet(id, owned ? { owned } : {});
 }
 
+/** A clock for the rest line, ticking once a second only while a rest is shown (the rest itself is the workout's). */
+function useTick(on: boolean): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!on) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [on]);
+  return now;
+}
+
 export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | "page" }) {
   const c = useColours();
   const fmt = useFormat();
@@ -42,7 +54,8 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
   const body = useBodyMap();
   const age = useAge();
   const reduceMotion = useReduceMotion();
-  const params = useLocalSearchParams<{ id: string; key?: string; from?: string }>();
+  // `prev`: outside a workout, the exercise this one replaced after an alternative was tapped (one level back).
+  const params = useLocalSearchParams<{ id: string; key?: string; from?: string; prev?: string }>();
   // The page opened from a collection (FEATURES.collections): the back button shows only its arrow, as today's page does,
   // since back goes to the collection, not to Exercises.
   const back = presentation === "page" && FEATURES.collections && params.from === "collection" ? ({ headerBackButtonDisplayMode: "minimal" } as const) : {};
@@ -52,6 +65,8 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
   const live = useLive();
   const { ctx } = usePrefill(live?.dayId ?? null);
   const mode = sheetMode(id, params.key, live);
+  const resting = mode === "swap" && presentation === "sheet" && live ? Boolean(live.rest || live.restFrom) : false;
+  const now = useTick(resting);
   // Opening a sheet from a workout is what the first-use hint teaches: once done, the hint has done its job.
   const [, hintSeen] = useExerciseSheetHint(mode === "swap");
   useEffect(() => {
@@ -77,7 +92,10 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
     );
   }
   const ex = exerciseById(sheet.id);
-  const history = exerciseHistory(ex!, workouts.data ?? [], age, localDateKey(), fmt.units.weight);
+  // In a workout, the sets of it done so far today come first in Your history.
+  const todaySets = mode === "swap" ? live?.exercises.find((e) => e.key === params.key)?.sets ?? [] : [];
+  const history = exerciseHistory(ex!, workouts.data ?? [], age, localDateKey(), fmt.units.weight, todaySets);
+  const prev = mode === "browse" && params.prev ? exerciseById(params.prev) : null;
 
   const onAlternative = (alt: SheetAlternative) => {
     if (mode === "swap" && params.key) {
@@ -93,8 +111,9 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
       });
       return;
     }
-    // Outside a workout: the other exercise's sheet takes this one's place, so close and back still lead where they did.
-    router.setParams({ id: alt.id, key: undefined });
+    // Outside a workout: the other exercise's sheet takes this one's place, so close and back still lead where they did,
+    // and Back to (one level) returns to this one.
+    router.setParams({ id: alt.id, key: undefined, prev: sheet.id });
   };
 
   const confirmDelete = () =>
@@ -137,6 +156,8 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
         ownActions={ownActions}
         {...(mode === "browse" ? { onAddOwnCues: () => router.push({ pathname: "/library/new", params: { id: sheet.id } }) } : {})}
         scrollRef={scroll}
+        restLine={resting && live ? sheetRestLine(live, now) : null}
+        {...(prev ? { back: { ...backToWords(prev.name), onPress: () => router.setParams({ id: prev.id, prev: undefined }) } } : {})}
       />
     </>
   );

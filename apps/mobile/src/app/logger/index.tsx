@@ -55,7 +55,7 @@ import {
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
 import { liveExerciseMenu } from "@4core/core/exercise-library";
-import { nameOpensSheet, sheetWords } from "@4core/core/exercise-sheet-view";
+import { nameOpensSheet, sheetHintMayShow, sheetWords } from "@4core/core/exercise-sheet-view";
 import { useExerciseSheetHint } from "@/lib/exercise-sheet-hint";
 import { FEATURES } from "@/lib/features";
 import { openExercise } from "@/lib/open-exercise";
@@ -594,7 +594,8 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
   const view = useTrainingView();
   // The exercise sheet (FEATURES.exerciseSheet): the name opens it, and the first time one line says so.
   const opensSheet = nameOpensSheet(e.exerciseId, e.name, FEATURES.exerciseSheet);
-  const [hint, hintSeen] = useExerciseSheetHint(opensSheet && focused(w).exercise?.key === e.key);
+  // One note at a time: the hint waits while "First time? Pick a weight…" is under the name (sheetHintMayShow).
+  const [hint, hintSeen] = useExerciseSheetHint(opensSheet && focused(w).exercise?.key === e.key && sheetHintMayShow(e));
   return (
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
@@ -616,14 +617,16 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
   );
 }
 
-/** The exercise sheet's first-use hint in a workout: one line, once, with Got it. */
+/** The exercise sheet's first-use hint in a workout: one line, once, with Got it inline at its end. */
 function SheetHint({ onDismiss }: { onDismiss: () => void }) {
   const c = useColours();
   const words = sheetWords();
   return (
-    <View accessibilityRole="summary" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, backgroundColor: c.accentSoft, borderRadius: radius.inner, paddingStart: space.md, paddingEnd: space.xs }}>
-      <Text variant="caption" style={{ flexShrink: 1, paddingVertical: space.sm }}>{words.firstUseHint}</Text>
-      <Button label={words.firstUseDismiss} variant="ghost" onPress={onDismiss} />
+    <View accessibilityRole="summary" style={{ flexDirection: "row", alignItems: "center", gap: space.sm, backgroundColor: c.accentSoft, borderRadius: radius.inner, paddingStart: space.md, paddingEnd: space.xs }}>
+      <Text variant="caption" style={{ flex: 1, minWidth: 0, paddingVertical: space.sm }}>{words.firstUseHint}</Text>
+      <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel={words.firstUseDismiss} style={({ pressed }) => ({ minHeight: touch, minWidth: touch, paddingHorizontal: space.sm, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
+        <Text variant="label" tone="accent">{words.firstUseDismiss}</Text>
+      </Pressable>
     </View>
   );
 }

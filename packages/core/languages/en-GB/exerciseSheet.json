@@ -19,9 +19,15 @@
     "figurePlaceholder": "No picture yet",
     "firstUseHint": "Tap an exercise’s name to see how to do it. Your workout keeps going.",
     "firstUseDismiss": "Got it",
-    "previewNote": "Preview: buttons here do nothing."
+    "previewNote": "Preview: buttons here do nothing.",
+    "swapJump": "Swap exercise",
+    "swapJumpHint": "Goes to the exercises you can swap to.",
+    "backTo": "Back to {{name}}",
+    "backToHint": "Shows {{name}} again.",
+    "rest": "Rest {{clock}}",
+    "restOver": "Rest over"
   },
-  "swapFor": "Swap {{name}} for {{alternative}}",
+  "swapFor": "Swap {{name}} for {{alternative}}, {{equipment}}",
   "spoken": {
     "figurePlaceholder": "No picture yet for {{name}}",
     "figure": {
@@ -36,6 +42,8 @@
     "filterChip": "{{filter}}: {{value}}"
   },
   "history": {
+    "today": "Today",
+    "oneRepMaxExplain": "An estimate of the most you could lift once, worked out from your best set.",
     "lastSession": "Last session, {{date}}",
     "sessions_one": "{{count}} session",
     "sessions_other": "{{count}} sessions",

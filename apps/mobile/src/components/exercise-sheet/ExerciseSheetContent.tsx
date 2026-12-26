@@ -1,16 +1,18 @@
-// What the exercise sheet shows, top to bottom: the figure, the name with its equipment and difficulty, the muscles
-// worked on a small map, the instruction sections, your history, and the alternatives (Swap in a workout). Everything
+// What the exercise sheet shows, top to bottom: the figure (only when one is approved), the name with its equipment and
+// difficulty (and in a workout a Swap control that scrolls to the Swap list), the muscles worked on a small map, the
+// instruction sections, your history, and the alternatives (Swap in a workout). Everything
 // comes in as props, worked out in core (exercise-sheet.ts, exercise-sheet-view.ts): it reads no data and opens nothing
 // itself, so the sheet, the exercise page and the development preview all draw this one view. Imports the design
 // system's files one by one, not "@/ui", so a component test can draw it (tests/README.md).
 import type { ExerciseHistory, ExerciseSheet, SheetAlternative } from "@4core/core/exercise-sheet";
 import { sheetMeta, sheetSections, sheetWords, swapNote, type SheetFigure as Figure, type SheetMuscles, type SheetSection } from "@4core/core/exercise-sheet-view";
-import type { ReactNode } from "react";
+import { ArrowDown } from "lucide-react-native";
+import { useRef, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { MuscleBody } from "@/components/progress/MuscleBody";
 import { Button } from "@/ui/Button";
 import { DotLine } from "@/ui/DotLine";
-import { ChevronRight } from "@/ui/icons";
+import { ChevronLeft, ChevronRight } from "@/ui/icons";
 import { Text } from "@/ui/Text";
 import { useColours } from "@/ui/theme";
 import { radius, space, touch } from "@/ui/tokens";
@@ -34,21 +36,40 @@ export type ExerciseSheetContentProps = {
   onAddOwnCues?: () => void;
   /** A line above everything, for the development preview only. */
   note?: string;
+  /** Outside a workout, after an alternative replaced the exercise: back to the one before (one level). */
+  back?: { label: string; hint: string; onPress: () => void };
+  /** Scrolls the sheet to a place in its content (the Swap list). */
+  scrollToY?: (y: number) => void;
 };
 
-export function ExerciseSheetContent({ sheet, history, oneRepMaxText, figure, images, muscles, body, mode, onAlternative, ownActions, onAddOwnCues, note }: ExerciseSheetContentProps) {
+export function ExerciseSheetContent({ sheet, history, oneRepMaxText, figure, images, muscles, body, mode, onAlternative, ownActions, onAddOwnCues, note, back, scrollToY }: ExerciseSheetContentProps) {
   const c = useColours();
   const words = sheetWords();
   const meta = sheetMeta(sheet);
+  // Where the Swap list starts in the scrolling content, for the Swap control near the top.
+  const swapY = useRef(0);
   return (
     <>
       {note ? <Text variant="caption" tone="muted">{note}</Text> : null}
+
+      {back ? (
+        <Pressable onPress={back.onPress} accessibilityRole="button" accessibilityLabel={back.label} accessibilityHint={back.hint} style={({ pressed }) => ({ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}>
+          <ChevronLeft size={18} color={c.accent} />
+          <Text variant="label" tone="accent">{back.label}</Text>
+        </Pressable>
+      ) : null}
 
       <SheetFigure figure={figure} images={images} />
 
       <View style={{ gap: space.xs }}>
         <Text variant="title" accessibilityRole="header">{sheet.name}</Text>
         {meta.length ? <DotLine parts={meta} /> : null}
+        {mode === "swap" && scrollToY ? (
+          <Pressable onPress={() => scrollToY(swapY.current)} accessibilityRole="button" accessibilityLabel={words.swapJump} accessibilityHint={words.swapJumpHint} style={({ pressed }) => ({ minHeight: touch, flexDirection: "row", alignItems: "center", gap: space.xs, alignSelf: "flex-start", opacity: pressed ? 0.6 : 1 })}>
+            <Text variant="label" tone="accent">{words.swapJump}</Text>
+            <ArrowDown size={16} color={c.accent} />
+          </Pressable>
+        ) : null}
       </View>
 
       <Section heading={sheet.headings.musclesWorked}>
@@ -74,7 +95,7 @@ export function ExerciseSheetContent({ sheet, history, oneRepMaxText, figure, im
       {/* PLUS_PROGRESS_INSIGHTS: the place for the Plus progress insights (trend, records, volume), after Your history.
           Empty on purpose and not part of this sheet's work: nothing is drawn here and no space is kept. */}
 
-      <Section heading={mode === "swap" ? sheet.sheetHeadings.swap : sheet.sheetHeadings.alternatives}>
+      <Section heading={mode === "swap" ? sheet.sheetHeadings.swap : sheet.sheetHeadings.alternatives} onY={(y) => { swapY.current = y; }}>
         {mode === "swap" ? <Text variant="caption" tone="muted">{swapNote(sheet.name)}</Text> : null}
         {sheet.alternatives.length === 0 ? <Text tone="muted">{words.noAlternatives}</Text> : null}
         {sheet.alternatives.map((alt) => (
@@ -101,9 +122,9 @@ export function ExerciseSheetContent({ sheet, history, oneRepMaxText, figure, im
 }
 
 /** A heading and what is under it. Headings are read as headings, so VoiceOver can jump between sections. */
-function Section({ heading, children }: { heading: string; children: ReactNode }) {
+function Section({ heading, children, onY }: { heading: string; children: ReactNode; onY?: (y: number) => void }) {
   return (
-    <View style={{ gap: space.sm }}>
+    <View style={{ gap: space.sm }} onLayout={onY ? (e) => onY(e.nativeEvent.layout.y) : undefined}>
       <Text variant="section" tone="muted" accessibilityRole="header">{heading}</Text>
       {children}
     </View>
@@ -138,20 +159,30 @@ function HistorySection({ history, oneRepMaxText }: { history: ExerciseHistory; 
   return (
     <Section heading={history.heading}>
       {history.empty ? <Text tone="muted">{history.empty}</Text> : null}
-      {history.lastSession ? (
-        <View style={{ gap: space.xxs }}>
-          <Text variant="label" tone="muted">{history.lastSession.heading}</Text>
-          {history.lastSession.sets.map((s, i) => (
-            // Shown as the logger writes a set; read in whole words, so "·" is never read out.
-            <Text key={i} variant="data" accessibilityLabel={s.spoken}>{s.text}</Text>
-          ))}
-        </View>
-      ) : null}
+      {history.today ? <SetList heading={history.today.heading} sets={history.today.sets} /> : null}
+      {history.lastSession ? <SetList heading={history.lastSession.heading} sets={history.lastSession.sets} /> : null}
       {history.best ? <Row label={history.best.label} value={history.best.set.text} spoken={history.best.set.spoken} /> : null}
       {history.note ? <Text variant="caption" tone="muted">{history.note}</Text> : null}
-      {history.oneRepMax && oneRepMaxText ? <Row label={history.oneRepMax.label} value={oneRepMaxText} /> : null}
+      {history.oneRepMax && oneRepMaxText ? (
+        <View style={{ gap: space.xxs }}>
+          <Row label={history.oneRepMax.label} value={oneRepMaxText} />
+          <Text variant="caption" tone="muted">{history.oneRepMax.explain}</Text>
+        </View>
+      ) : null}
       {history.sessions.count > 0 ? <Text variant="caption" tone="muted">{history.sessions.text}</Text> : null}
     </Section>
+  );
+}
+
+/** "Today" or "Last session, 8 Dec", then each set as the logger writes it, read in whole words ("·" is never read out). */
+function SetList({ heading, sets }: { heading: string; sets: ReadonlyArray<{ text: string; spoken: string }> }) {
+  return (
+    <View style={{ gap: space.xxs }}>
+      <Text variant="label" tone="muted">{heading}</Text>
+      {sets.map((s, i) => (
+        <Text key={i} variant="data" accessibilityLabel={s.spoken}>{s.text}</Text>
+      ))}
+    </View>
   );
 }
 

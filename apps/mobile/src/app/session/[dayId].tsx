@@ -1,5 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { exercisePageFor, showsOneRepMax } from "@4core/core/exercise-library";
+import { nameOpensSheet } from "@4core/core/exercise-sheet-view";
 import { e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "@4core/core/advanced-training";
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { intervalsForDay, plannedRoundsLine } from "@4core/core/intervals";
@@ -31,6 +32,7 @@ import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
 import { FEATURES } from "@/lib/features";
 import { openExercise } from "@/lib/open-exercise";
+import { InfoMark } from "@/components/exercise-sheet/InfoMark";
 import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
 import { Button, Card, ChevronRight, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -159,7 +161,10 @@ export default function SessionScreen() {
                     <Text variant="label" tone="accent">{i + 1}</Text>
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
+                    <Text variant="subheading">
+                      {exerciseTitle(e.exerciseId, e.name, e.reps)}
+                      {nameOpensSheet(e.exerciseId, e.name, FEATURES.exerciseSheet) ? <InfoMark size={14} /> : null}
+                    </Text>
                     <DotLine parts={targetSummaryParts({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view, Array.from(e.plannedSets, (s) => s.reps))} />
                   </View>
                   {page ? <ChevronRight size={18} color={c.textMuted} /> : null}

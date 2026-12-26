@@ -119,7 +119,7 @@ describe("every reader gives the same content for the same exercise", () => {
       favouriteAdd: "Add Barbell bench press to favourites",
       favouriteRemove: "Remove Barbell bench press from favourites",
     });
-    expect(bench.alternatives[0].swapSpoken).toBe(`Swap Barbell bench press for ${bench.alternatives[0].name}`);
+    expect(bench.alternatives[0].swapSpoken).toBe(`Swap Barbell bench press for ${bench.alternatives[0].name}, ${bench.alternatives[0].equipment.label}`);
     expect(exerciseSheet("hammer-curl").spoken.muscleMap).toBe(`Muscle map. Main: ${joinedNames(exerciseSheet("hammer-curl").muscles.primary).toLowerCase()}.`);
   });
 
@@ -277,7 +277,7 @@ describe("history", () => {
     expect(h.heading).toBe("Your history");
     expect(h.lastSession).toEqual({ heading: "Last session, 8 Dec", date: "2026-12-08", sets: [line("8 reps · 60 kg", "8 reps at 60 kilograms"), line("6 reps · 47.5 kg", "6 reps at 47.5 kilograms")] });
     expect(h.best).toEqual({ label: "Best set", set: line("1 rep · 100 kg", "1 rep at 100 kilograms") });
-    expect(h.oneRepMax).toEqual({ label: "Estimated one-rep max", kg: 100 });
+    expect(h.oneRepMax).toEqual({ label: "Estimated one-rep max", kg: 100, explain: "An estimate of the most you could lift once, worked out from your best set." });
     expect([h.sessions, h.empty, h.note]).toEqual([{ count: 2, text: "2 sessions" }, null, null]);
     expect(exerciseHistory(bench, history, 30, "2027-01-03").lastSession.heading).toBe("Last session, 8 Dec 2026");
   });
@@ -300,6 +300,7 @@ describe("history", () => {
     const h = exerciseHistory(bench, heavy, 15, "2026-12-26");
     expect(h).toEqual({
       heading: "Your history",
+      today: null,
       empty: null,
       lastSession: { heading: "Last session, 20 Dec", date: "2026-12-20", sets: [line("1 rep · 90 kg", "1 rep at 90 kilograms"), line("2 reps · 85 kg", "2 reps at 85 kilograms")] },
       best: null,
@@ -320,8 +321,32 @@ describe("history", () => {
     }
   });
 
+  it("in a workout, shows today's working sets first, and never says Not done yet once one is done", () => {
+    const today = [set(40, 8), set(40, 8, { setType: "warmup" }), set(42.5, 6, { done: false })];
+    const fresh = exerciseHistory(bench, [], 30, "2026-12-26", "kg", today);
+    expect(fresh.today).toEqual({ heading: "Today", sets: [line("8 reps · 40 kg", "8 reps at 40 kilograms")] });
+    expect(fresh.empty).toBeNull();
+    // With history: today above last session, last session unchanged.
+    const withPast = exerciseHistory(bench, history, 30, "2026-12-26", "kg", today);
+    expect(withPast.today.sets.map((s) => s.text)).toEqual(["8 reps · 40 kg"]);
+    expect(withPast.lastSession).toEqual(exerciseHistory(bench, history, 30, "2026-12-26").lastSession);
+    // Nothing done yet today (only a warm-up, or an open set): as before.
+    expect(exerciseHistory(bench, [], 30, "2026-12-26", "kg", [set(40, 8, { setType: "warmup" }), set(40, 8, { done: false })]).empty).toBe("Not done yet. Your best set and estimated one-rep max show here once you log it.");
+    // Under 18: today's sets show, and still no one-rep max or its line.
+    const youth = exerciseHistory(bench, history, 16, "2026-12-26", "kg", today);
+    expect(youth.today.sets.length).toBe(1);
+    expect(youth.oneRepMax).toBeNull();
+    expect(JSON.stringify(youth)).not.toMatch(/one-rep|lift once/i);
+  });
+
+  it("explains the estimated one-rep max in one plain line, adults only", () => {
+    const adult = exerciseHistory(bench, history, 30, "2026-12-26");
+    expect(adult.oneRepMax.explain).toBe("An estimate of the most you could lift once, worked out from your best set.");
+    for (const age of [13, 16, 17]) expect(exerciseHistory(bench, history, age, "2026-12-26").oneRepMax).toBeNull();
+  });
+
   it("says what shows once it is logged, while never done", () => {
-    expect(exerciseHistory(bench, [], 30, "2026-12-26")).toEqual({ heading: "Your history", empty: "Not done yet. Your best set and estimated one-rep max show here once you log it.", lastSession: null, best: null, note: null, oneRepMax: null, sessions: { count: 0, text: "0 sessions" } });
+    expect(exerciseHistory(bench, [], 30, "2026-12-26")).toEqual({ heading: "Your history", today: null, empty: "Not done yet. Your best set and estimated one-rep max show here once you log it.", lastSession: null, best: null, note: null, oneRepMax: null, sessions: { count: 0, text: "0 sessions" } });
   });
 
   it("has no one-rep max, estimated max or heavy single wording under 18, for any exercise", () => {

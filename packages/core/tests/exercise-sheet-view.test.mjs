@@ -8,7 +8,7 @@ import { exercisePageFor, liveExerciseMenu, PAGE_FROM_LOGGER } from "../src/exer
 import { exerciseHistory, exerciseSheet, isForLaunch, NOT_FOR_LAUNCH } from "../src/exercise-sheet.ts";
 import {
   exerciseOpenTarget, nameOpensSheet, PAGE_ROUTE, pageOpenTarget, SHEET_FIGURE_FADE_MS, SHEET_FIGURE_HOLD_MS, SHEET_ROUTE, sheetFigure, sheetMeta, sheetMode, sheetMuscles, sheetSections, sheetWords,
-  swappedToast, swapNote,
+  swappedToast, swapNote, SHEET_MAP_COLOURS, sheetMapContrast, showsFigureBlock, sheetRestLine, sheetHintMayShow, backToWords,
 } from "../src/exercise-sheet-view.ts";
 import { MUSCLE_SHADES } from "../src/muscle-colours.ts";
 import { setText } from "../src/workout-session.ts";
@@ -150,13 +150,28 @@ describe("sections", () => {
 });
 
 describe("the small muscle map", () => {
-  it("lights main muscles strong and helpers light in the Progress map's shades, and lists the page's names", () => {
+  it("lights main muscles in the strong purple and helpers in a lighter tint, in both modes, and lists the page's names", () => {
     const sheet = exerciseSheet("bench-press");
     for (const scheme of ["light", "dark"]) {
       const m = sheetMuscles(sheet, scheme);
-      expect(m.shades.filter((s) => s.color === MUSCLE_SHADES[scheme].levels[2]).map((s) => s.region)).toEqual(sheet.muscles.map.primary.map((x) => x.region));
-      expect(m.shades.filter((s) => s.color === MUSCLE_SHADES[scheme].levels[0]).map((s) => s.region)).toEqual(sheet.muscles.map.secondary.map((x) => x.region));
+      expect(m.shades.filter((s) => s.color === SHEET_MAP_COLOURS[scheme].primary).map((s) => s.region)).toEqual(sheet.muscles.map.primary.map((x) => x.region));
+      expect(m.shades.filter((s) => s.color === SHEET_MAP_COLOURS[scheme].secondary).map((s) => s.region)).toEqual(sheet.muscles.map.secondary.map((x) => x.region));
+      // From the muscle map's tokens, never written in here.
+      const tokens = [...MUSCLE_SHADES.light.levels, ...MUSCLE_SHADES.dark.levels, MUSCLE_SHADES.light.week.trained, MUSCLE_SHADES.dark.week.trained];
+      expect(tokens).toContain(SHEET_MAP_COLOURS[scheme].primary);
+      expect(tokens).toContain(SHEET_MAP_COLOURS[scheme].secondary);
+      // Main and helpers stand clear of the unworked body and of each other.
+      const k = sheetMapContrast(scheme);
+      expect(k.mainToBody).toBeGreaterThanOrEqual(3);
+      expect(k.helpToBody).toBeGreaterThanOrEqual(3);
+      expect(k.mainToHelp).toBeGreaterThanOrEqual(1.5);
     }
+    // In light the main muscle is the darker (further from the white card); in dark the helper is the lighter tint.
+    const lum = (hex) => parseInt(hex.slice(1, 3), 16) + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16);
+    expect(lum(SHEET_MAP_COLOURS.light.primary)).toBeLessThan(lum(SHEET_MAP_COLOURS.light.secondary));
+    expect(lum(SHEET_MAP_COLOURS.dark.secondary)).toBeGreaterThan(lum(SHEET_MAP_COLOURS.dark.primary));
+    // The Progress map's own levels are untouched.
+    expect(MUSCLE_SHADES.dark.levels).toEqual(["#7f45cb", "#9f6cf2", "#c9a6ff", "#f4eaff"]);
     const m = sheetMuscles(sheet, "light");
     expect(m.primary).toBe("Chest");
     expect(m.secondary).toBe(`Also: ${sheet.muscles.secondary.join(", ")}`);
@@ -199,6 +214,42 @@ describe("the figure", () => {
   it("never a broken image: a still the app has no picture for gives the placeholder", () => {
     const figure = sheetFigure(exerciseSheet("bench-press"), { body: "male", scheme: "light" }, (k) => !k.endsWith("end-light"), false, fake);
     expect(figure.kind).toBe("placeholder");
+    expect(showsFigureBlock(figure)).toBe(false);
+  });
+  it("no figure, no figure block: only an approved figure draws one", () => {
+    for (const ex of LAUNCH) expect([ex.id, showsFigureBlock(sheetFigure(exerciseSheet(ex.id), { body: "male", scheme: "dark" }, () => true, false))]).toEqual([ex.id, false]);
+    expect(showsFigureBlock(sheetFigure(exerciseSheet("bench-press"), { body: "male", scheme: "dark" }, () => true, false, fake))).toBe(true);
+    expect(showsFigureBlock(sheetFigure(exerciseSheet("bench-press"), { body: "male", scheme: "dark" }, () => true, true, fake))).toBe(true);
+  });
+});
+
+describe("the sheet over a workout", () => {
+  const rest = (startedAt, totalSec) => ({ afterSetId: "s1", startedAt, endsAt: startedAt + totalSec * 1000, totalSec });
+  it("shows the rest the rest bar reads, then Rest over, and nothing with no rest", () => {
+    const t0 = 1_000_000;
+    expect(sheetRestLine({ rest: rest(t0, 150), restFrom: { setId: "s1", at: t0 } }, t0 + 78_000)).toEqual({ text: "Rest 01:12", spoken: "Rest, 1 minute 12 seconds left" });
+    expect(sheetRestLine({ rest: rest(t0, 150), restFrom: { setId: "s1", at: t0 } }, t0 + 150_000).text).toBe("Rest over");
+    // After the countdown ended (or Skip): the rest is gone and the tick's time has an end.
+    expect(sheetRestLine({ rest: null, restFrom: { setId: "s1", at: t0, endedAt: t0 + 150_000 } }, t0 + 200_000).text).toBe("Rest over");
+    expect(sheetRestLine({ rest: null, restFrom: null }, t0)).toBeNull();
+  });
+  it("one note at a time: the first-use hint waits while First time? is under the name", () => {
+    expect(sheetHintMayShow({ pickWeight: true, suggestion: "First time? Pick a weight you could lift about 8 times." })).toBe(false);
+    expect(sheetHintMayShow({ pickWeight: false, suggestion: "Down 2.5 kg after last session felt hard." })).toBe(true);
+    expect(sheetHintMayShow({ pickWeight: false })).toBe(true);
+    expect(sheetHintMayShow({ pickWeight: true })).toBe(true);
+  });
+  it("Back to names the exercise it returns to", () => {
+    expect(backToWords("Barbell bench press")).toEqual({ label: "Back to Barbell bench press", hint: "Shows Barbell bench press again." });
+  });
+  it("a section shows only with its heading and its items", () => {
+    const sheet = exerciseSheet("bench-press");
+    expect(sheetSections({ ...sheet, headings: { ...sheet.headings, cues: "" } }).map((s) => s.kind)).not.toContain("cues");
+    expect(sheetSections({ ...sheet, headings: { ...sheet.headings, commonMistakes: "" } }).map((s) => s.kind)).not.toContain("mistakes");
+  });
+  it("the Swap control near the top has its words and hint", () => {
+    expect(sheetWords().swapJump).toBe("Swap exercise");
+    expect(sheetWords().swapJumpHint).toBe("Goes to the exercises you can swap to.");
   });
 });
 
