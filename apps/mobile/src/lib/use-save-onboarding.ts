@@ -1,4 +1,4 @@
-import { regeneratePlanFromProfile, saveOnboarding } from "@4core/api";
+import { quietSignOut, regeneratePlanFromProfile, saveOnboarding } from "@4core/api";
 import { localDateKey } from "@4core/core/data";
 import type { Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
@@ -41,6 +41,9 @@ export function useSaveOnboarding(session: Session | null, opts: { hasPlan: bool
       .catch((error: unknown) => {
         // Signed out (or switched account) while saving: not this account's failure.
         if (current.current !== uid) return;
+        // The session's account is gone (deleted, or a reset database): auth signs it out, which changes uid and starts
+        // afresh. Not a failure, so nothing is logged or shown, and the answers on the phone stay for the next account.
+        if (quietSignOut(error)) return;
         console.error("Saving the plan failed", error);
         setState("failed");
       });
