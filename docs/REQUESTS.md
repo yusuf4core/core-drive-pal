@@ -17,6 +17,8 @@ Everything the owner has asked for, across all sessions. Nothing here gets dropp
   any work is called finished, it is checked against this list.
 - Each morning summary in `docs/overnight-progress.md` starts with: requests not started, requests stuck for more than
   a day, and anything at risk of being missed.
+- List names (“Ready for Yusuf”, “Waiting for Yusuf”, “Yusuf: 10 minutes”) and the status value “waiting for Yusuf”
+  are quoted as the owner wrote them.
 
 Owners: “lead” is the lead planner session (it plans; its builder and reviewer agents do the work). “figures
 session” is the owner’s other session that makes the exercise figures (pull requests 65 and 74). “ops agent” is the
@@ -28,20 +30,73 @@ The owner’s decisions and set-up steps are in `WAITING_FOR_YUSUF.md`. The reco
 `docs/overnight-progress.md` on the branch `claude/4core-overnight-build-8134d3`. The plan is `docs/plan-2027.md` on
 the same branch.
 
+## At a glance
+
+By row id. The full rows are in the tables below.
+
+Waiting for the owner:
+
+- 24-21: live deploys held since 24 Dec; merge #206, then say “deploy” or “hold”.
+- 22-02, 22-03, 22-28: eight design proposals and the Plus screens, on main with flags off: Approve, Change or Drop.
+- 22-23: what free members see in history views (30 days proposed).
+- 24-29, 24-30: what Plus adds to training-day macros; choose a Whoop and Oura option.
+- 24-11, 24-12, 22-29, 22-31: Play merchant account, RevenueCat files and keys, then test purchases.
+- 24-10, 23-07: the test project’s SMTP for auth emails; the simulator EAS environment needs a plan choice.
+- 22-06, 24-13: Google’s consent screen choice, so Google sign-in can be tried on Android.
+- 24-14: Sentry’s old reports, the retention line, Google Health test users, the Strava test with his sign-in.
+- 21-10: #85, Maestro flows (EAS spend).
+- 21-19, 22-32: the Spotify clean-up (owner’s list, item 25).
+- 26-21, 26-32: the 4Core Fuel migration and privacy lines; pick the Plus mark.
+
+Not started:
+
+- 21-13: contact matching (since 22 Dec).
+- 21-17, 22-09: Apple Music controls and Apple Health (free to start since #84 and #86 merged on 24 Dec).
+- 21-07: Garmin, quests, leaderboard integrity, tablet layout, spec gaps X3, X7, X9, X12, X13.
+- 22-17, 22-20, 22-21: Plus streak freezes, cosmetics, metrics, insights, history, meal ideas.
+- 21-32: the UX review of the finished exercise images (waits for PR 74).
+- 26-04: the library’s filters, recents, favourites and the Profile row.
+- 26-07a: the first-time-member test of the exercise sheet flow.
+- 26-09, 26-27: swapping in the figures, and the re-run after PR 74.
+- 26-11: Plus exercise progress insights.
+- 26-37, 26-38: the nutrients card’s Plus preview and its paywall line.
+
+Stuck for more than a day:
+
+- 24-21: the held deploy (since 24 Dec, 20:08 UTC).
+- 22-23: history views (since 22 Dec); 22-29: RevenueCat’s iOS app and webhook secret (since 22 Dec).
+- 24-10, 23-07, 24-11 to 24-14, 22-06, 22-31: set-up that waits for the owner (since 24 Dec).
+- 24-29, 24-30, 22-02, 22-03, 22-28: his answers on Plus and the design proposals (since 24 Dec).
+- 21-10: Maestro, #85 (since 21 Dec).
+- 21-19, 22-32: the Spotify clean-up (since 24 Dec).
+- 21-30, 21-33, 26-28: the figures: PR 74 conflicts with main, and `EXERCISES.md` shows 0 done.
+
+Half done:
+
+- 22-12: whole-app first-time runs: none for 24 Dec, none at the end of 25 Dec.
+- 21-28: no Android preview build since 23 Dec, so the native batch is in no build the owner can install.
+- 24-01: CLAUDE.md has the new coach rule; no note for the spec.
+- 23-08: the build table stops at 23 Dec (the counts are in the morning summaries).
+- 24-03: the Plus entry points are built, but no feature preview exists yet.
+- 24-05: the paywall lists only built features, and its mark waits for the owner’s pick.
+- 24-28a: Whoop and Oura are on the paywall; training-day macros left off on purpose.
+- 24-04, 26-31: the Plus mark, asked twice; new options being made now.
+
 ## 26 December 2026
 
 | # | Asked | What the owner asked | Owner | Status | Delivered by, and evidence |
 |---|---|---|---|---|---|
 | 26-01 | 26 Dec | “Exercise library and exercise sheet: one joined-up flow. Start from what exists … Don’t build a second version.” | lead | in progress | Rows 26-02 to 26-09. The one source in core: #243, merged 26 Dec (`fdfdc12`). |
-| 26-02 | 26 Dec | “ONE EXERCISE SHEET used everywhere, as a pop-up sheet”: figure at the top, name, equipment, difficulty, muscle map with names, how to do it, cues, mistakes, safety note, your history, alternatives or Swap; “a clean placeholder, never a broken image”. | lead | in review | #251, flag `exerciseSheet` off. Code review asked for changes (a double tap on Swap swaps twice); device check and screenshots still owed. No exercise has numbered steps yet: the sheet shows none (the owner’s decision who writes them). |
-| 26-03 | 26 Dec | “IN A WORKOUT … one tap on the exercise name or its thumbnail opens the sheet. Keep ‘How to do it’ in the ‘...’ menu too. The workout, rest timer and Live Activity keep running underneath; nothing is lost on close.” | lead | in review | #251. No workout screen shows a thumbnail today, so the name is the tap. Not yet seen on a device. |
+| 26-02 | 26 Dec | “ONE EXERCISE SHEET used everywhere, as a pop-up sheet”: figure at the top, name, equipment, difficulty, muscle map with names, how to do it, cues, mistakes, safety note, your history, alternatives or Swap; “a clean placeholder, never a broken image”. | lead | in review | #251, flag `exerciseSheet` off. Code review PASS at `0cfb7c3` (8095548611). Owed: the device check, screenshots, UX review and first-time run. No exercise has numbered steps yet: the sheet shows none (the owner’s decision who writes them). Parts in their own rows: 26-39, 26-40, 26-41. |
+| 26-03 | 26 Dec | “IN A WORKOUT … one tap on the exercise name or its thumbnail opens the sheet. Keep ‘How to do it’ in the ‘...’ menu too. The workout, rest timer and Live Activity keep running underneath; nothing is lost on close.” | lead | in review | #251 (code review PASS at `0cfb7c3`, 8095548611). No workout screen shows a thumbnail today, so the name is the tap. Owed: the device check, screenshots, UX review and first-time run. |
 | 26-04 | 26 Dec | “THE LIBRARY, reachable from: Train (as now); Profile: a new ‘Exercise library’ row”; “search and filters: muscle (tapping a muscle on the map filters by it), equipment, movement, difficulty; recent and favourites at the top in the app.” | lead | not started | The rules are in core (#243, merged). The screens are the sheet builder’s second pull request, after #251. |
-| 26-05 | 26 Dec | “app.4corefuel.com: a public exercise library (search, filter by muscle and equipment, a page per exercise …, no member data). Generated from the same core data and figures at build time so web and app never differ. Good page titles and descriptions for search. Link ‘Get the app’ on each page.” | lead | in review | #250, site switch `exerciseLibrary` off. Code review passed; UX review’s changes made, confirmation owed. Figures reach the website by one script and a commit after pull request 74 is on main, not by themselves. |
+| 26-05 | 26 Dec | “app.4corefuel.com: a public exercise library (search, filter by muscle and equipment, a page per exercise …, no member data). Generated from the same core data and figures at build time so web and app never differ. Good page titles and descriptions for search. Link ‘Get the app’ on each page.” | lead | in review | #250, site switch `exerciseLibrary` off. Code re-review PASS at `18589bb` (8095488577); UX review PASS at `18589bb` (8095334141); first-time visitor test CHANGES NEEDED at `18589bb` (8095604211). Figures reach the website by one script and a commit after pull request 74 is on main, not by themselves. |
 | 26-06 | 26 Dec | “Same data everywhere … Add tests that the app sheet, library and website read the same source.” | lead | in progress | Core source and tests: #243, merged. Website tests in #250, sheet tests in #251, both in review. |
-| 26-07 | 26 Dec | “Rules: plain words; British English; under-18 rules …; not-for-launch exercises never appear; accessibility labels; light and dark; first-time-member test of the flow ‘start a workout, open an exercise sheet, swap it, finish’.” | lead | in progress | Checked in each review of #243, #250, #251. The first-time-member test of the whole flow has not been run: it needs #251 on a device. Plans can still pick four not-for-launch exercises (the owner’s decision what plans do). |
+| 26-07 | 26 Dec | “Rules: plain words; British English; under-18 rules (no 1RM, heavy-single or body-fat wording); not-for-launch exercises never appear; accessibility labels; light and dark” | lead | in progress | Standing for this work: checked in each review of #243, #250, #251. Plans can still pick four not-for-launch exercises (the owner’s decision what plans do). The flow test is row 26-07a. |
+| 26-07a | 26 Dec | “first-time-member test of the flow ‘start a workout, open an exercise sheet, swap it, finish’.” | lead | not started | Not run: it needs #251 on a device. |
 | 26-08 | 26 Dec | “New screens and the website library are big changes: build them, put light and dark screenshots on the Ready list, and merge with flags off … Website changes merge from main after review.” | lead | in progress | #250 has its screenshots; #251’s are owed. Neither is merged or on the Ready list yet. |
 | 26-09 | 26 Dec | “When PR 65’s figures are approved: swap them in (PR 74), no other change needed.” | figures session, then lead | not started | Waits for pull request 74 to reach main. The sheet and website read figures through one place in core and show a placeholder until then. |
-| 26-10 | 26 Dec | “Everyone: last session’s weights, sets and reps on the sheet, also prefilled in the logger.” | lead | in review | #251 (the sheet). The logger already prefills from the last session on main, by the builder’s reading of the code: to be confirmed on a device. |
+| 26-10 | 26 Dec | “Everyone: last session’s weights, sets and reps on the sheet, also prefilled in the logger.” | lead | in review | #251 (the sheet; code review PASS at `0cfb7c3`, 8095548611). The logger already prefills from the last session on main, by the builder’s reading of the code. Owed: the device check, screenshots, UX review and first-time run. |
 | 26-11 | 26 Dec | “4Core Plus only: per-exercise progress insights on the sheet … trend over time, best sets and personal records, estimated one-rep max, volume. Free adults see a small Plus preview … Under 18s see neither.” Changed the same day by 26-13 and 26-16. | lead | not started | After #251 and #245. By 26-13 the best set and estimated one-rep max stay free, so Plus adds trend, record history and volume. |
 | 26-12 | 26 Dec | “Before building: check whether any per-exercise progress … is shown to free members on main today. If it is, tell me before moving it behind Plus.” | lead | done | Checked and reported to the owner on 26 Dec (recorded in `docs/overnight-progress.md`); his answer is 26-13. |
 | 26-13 | 26 Dec | “Keep them free” (the best set and the estimated one-rep max on the exercise sheet). | lead | in review | Kept free in #251; the paywall row in #245 says so. |
@@ -50,26 +105,30 @@ the same branch.
 | 26-16 | 26 Dec | “remove the one-a-day limit on Plus prompts and the once-a-week limit on the streak-freeze line. Offer Plus wherever a Plus feature appears. Keep: never during a workout, never in onboarding, push or email; ‘Not now’ always as easy as ‘See Plus’; no Plus anywhere for under 18s; no fake urgency or countdowns. Update the core rules and tests to match.” Replaces the limits in the request of 24 Dec. | lead | in review | #245. What “Not now” does now is the builder’s reading, for the owner to confirm. |
 | 26-17 | 26 Dec | “annual plan shown first and pre-selected on the paywall, with the exact saving.” | lead | in review | #245. Screenshots sent to the owner 26 Dec. |
 | 26-18 | 26 Dec | “write me a one-page proposal (no build): a free trial (7 vs 14 vs 30 days) and a skippable trial offer straight after onboarding, with what the UK subscription rules and store rules require for each.” | lead | done | #244, merged 26 Dec (`54f20dd`): `docs/plus-trial-proposal.md`, sent to the owner. Its three questions wait for the owner. |
-| 26-19 | 26 Dec | 4Core Fuel: “Logo files … Copy them into the app and site assets …, add the sizes needed, and use them wherever the 4Core Fuel drink is shown … Never recolour or stretch them; keep clear space around them.” | lead | in review | #247 (app, flag `fuelBrandFrom16` off) and #246 (site files). Code and UX review done on #247; confirmation of the fixes owed. Screenshots sent to the owner 26 Dec. |
+| 26-19 | 26 Dec | 4Core Fuel: “Logo files … Copy them into the app and site assets …, add the sizes needed, and use them wherever the 4Core Fuel drink is shown … Never recolour or stretch them; keep clear space around them.” | lead | in review | #247 (app, flag `fuelBrandFrom16` off): code re-review PASS at `eecb667` (8095493905), UX review PASS (8094592165). #246 (site files): code review PASS at `4c1bdac` (8094330015); it waits for the owner. Screenshots sent to the owner 26 Dec. |
 | 26-20 | 26 Dec | “Every mention of the 4Core Fuel drink links to https://4corefuel.com (opens in the browser from the app).” | lead | in review | #247, #246. For the owner: the linked site makes product claims the card does not, and whether the “4Core cans” lines are the drink. |
-| 26-21 | 26 Dec | “Age rule: the drink can be shown to everyone 16+, not just adults … Update the age rule in core, CLAUDE.md, the tests and the spec note.” | lead | waiting for Yusuf | #247 (rule behind the flag), #248 (a migration: waits for the owner), #246 (privacy policy lines: waits for the owner). The spec is the owner’s document: the note to change is listed in #247. |
-| 26-22 | 26 Dec | “Keep: no health claims anywhere, nothing about the drink in the coach’s replies, waitlist emails only with explicit consent.” | lead | in review | #247. A gap found on main: the coach could name the drink; closed by #253 (core only), in review. Whether one tap is explicit consent is a question for the solicitor. |
+| 26-21 | 26 Dec | “Age rule: the drink can be shown to everyone 16+, not just adults … Update the age rule in core, CLAUDE.md, the tests and the spec note.” | lead | waiting for Yusuf | #247 (rule behind the flag), #248 (a migration: code review PASS at `bd0f234`, 8095349084; waits for the owner), #246 (privacy policy lines: waits for the owner). The spec is the owner’s document: the note to change is listed in #247. |
+| 26-22 | 26 Dec | “Keep: no health claims anywhere, nothing about the drink in the coach’s replies, waitlist emails only with explicit consent.” | lead | in review | #247. A gap found on main: the coach could name the drink; closed by #253 (core only), open, and no review has reported on it yet. Whether one tap is explicit consent is a question for the solicitor. |
 | 26-23 | 26 Dec | “Add to docs/legal-review.md for the solicitor: marketing the drink to 16-17 year olds (creatine, any caffeine content, CAP code rules for food and supplement marketing).” | lead | in review | #247. |
 | 26-24 | 26 Dec | 4Core Fuel: “Big design change rules apply: light and dark screenshots to the Ready list, merge flag-off … Site changes from main after review.” | lead | in progress | Screenshots are in #247; not yet merged or on the Ready list. |
-| 26-25 | 26 Dec | “The new exercise figures come from the Meshy session via PR 74. Don’t build or change figure assets or exercise-figures-data.ts yourself, and stand down the animation-lead agent.” | lead | done | The animation-lead was never started and is stood down (recorded 26 Dec in `docs/overnight-progress.md`). Code reviews of #243, #250 and #251 each confirm no figure asset or figure data file was added or changed. |
+| 26-25 | 26 Dec | “The new exercise figures come from the Meshy session via PR 74 … stand down the animation-lead agent (that work is done in the other session).” | lead | done | The animation-lead was never started and is stood down (recorded 26 Dec in `docs/overnight-progress.md`). The standing rule is row 26-25a. |
+| 26-25a | 26 Dec | “Don’t build or change figure assets or exercise-figures-data.ts yourself” | lead | in progress | Standing rule. Each code review confirms it: #243 (8093701766), #250 (8094943868), #251 (8095064229). |
 | 26-26 | 26 Dec | “Build the exercise sheet, library and website library against the existing figure data file, so they pick up the new figures automatically.” | lead | in review | #243 (merged), #250, #251. The app picks them up through one place in core; the website needs one script and a commit (see 26-05). |
 | 26-27 | 26 Dec | “When the Meshy session tells you PR 74 is on main, merge main into your branches, re-run the tests and the first-time-member check, and send me fresh screenshots.” | lead | not started | Waits for the figures session. |
 | 26-28 | 26 Dec | The exercise figures themselves (pull requests 65 and 74). | figures session | in progress | Pull requests 65 and 74 are open. Asked of the other session; listed here so it is not lost. |
-| 26-29 | 26 Dec | “the streak icon in the widgets should match the streak icon in the app” | lead | in review | #249: seen on the iPhone simulator, screenshots sent to the owner 26 Dec. Not seen on Android. Code review running; UX review owed. |
+| 26-29 | 26 Dec | “the streak icon in the widgets should match the streak icon in the app” | lead | in review | #249: seen on the iPhone simulator, screenshots sent to the owner 26 Dec. Not seen on Android. Code review CHANGES NEEDED at `e8bf731` (8095333981); UX review owed. |
 | 26-30 | 26 Dec | “STANDING RULE: NOTHING I ASK FOR GETS DROPPED”: keep this file on main; one row per request; done needs evidence; new instructions go in before work starts; add “Every session reads docs/REQUESTS.md first.” to CLAUDE.md; morning summaries start with what is not started, stuck or at risk; never skip silently. | lead | in progress | This file and the CLAUDE.md line: this pull request. Earlier requests (21 to 25 December) are added below, from the records. |
-| 26-31 | 26 Dec | “PLUS BRANDING (not built yet: do this first). A 4Core Plus mark … Make 3 options (e.g. ‘4Core Plus’ wordmark, ‘4Core+’ lockup, and the 4 mark with a ‘+’ badge), each in light and dark, at paywall size, badge size … and app-icon-adjacent size. Put them in docs/screenshots/plus-brand/ and on the Ready list for me to choose; don’t use any until I pick.” | lead | not started | First asked on 24 Dec. Three options made then are on main in `docs/screenshots/plus-brand/` (merged with #118), but they are not the three kinds asked for here, are at two sizes only, and the code draws one of them behind the flag before any pick. New options to this brief are next; the code stops drawing a mark until the owner picks. |
+| 26-31 | 26 Dec | “PLUS BRANDING (not built yet: do this first). A 4Core Plus mark … Make 3 options (e.g. ‘4Core Plus’ wordmark, ‘4Core+’ lockup, and the 4 mark with a ‘+’ badge), each in light and dark, at paywall size, badge size … and app-icon-adjacent size. Put them in docs/screenshots/plus-brand/ and on the Ready list for me to choose; don’t use any until I pick.” | lead | in progress | First asked on 24 Dec. Three options made then are on main in `docs/screenshots/plus-brand/` (merged with #118), but they are not the three kinds asked for here, are at two sizes only, and the code draws one of them behind the flag before any pick. A builder is making three options to this brief (branch `claude/plus-brand-options`, no PR yet); the code stops drawing a mark until the owner picks. |
 | 26-32 | 26 Dec | “Then use the chosen mark on the paywall, Plus badges, the Profile Plus card and Plus previews.” | lead | waiting for Yusuf | Waits for the owner’s pick (26-31). |
-| 26-33 | 26 Dec | “WIDER NUTRIENT TRACKING (Plus). Track and show micronutrients beyond the free calories and macros: creatine, potassium, magnesium, sodium, calcium, iron, vitamin D and the other common vitamins and minerals where food data allows.” | lead | not started | |
-| 26-34 | 26 Dec | Nutrients: “Data: from Open Food Facts and our UK list where present; show ‘partly tracked’ when logged foods lack the data, never a falsely low total.” | lead | not started | |
-| 26-35 | 26 Dec | Nutrients: “Creatine: from supplement logging (add a simple supplement log: name, amount) and from 4Core Fuel cans once can data exists; amount only, no target, no claims about what it does.” | lead | not started | A supplement log needs a new table, so its migration will wait for the owner. |
-| 26-36 | 26 Dec | Nutrients: “Minerals and vitamins: shown against UK reference intakes, plain words, no health claims.” | lead | not started | |
+| 26-33 | 26 Dec | “WIDER NUTRIENT TRACKING (Plus). Track and show micronutrients beyond the free calories and macros: creatine, potassium, magnesium, sodium, calcium, iron, vitamin D and the other common vitamins and minerals where food data allows.” | lead | in progress | Stage 1 is being built (branch `claude/nutrients-core`, no PR yet). |
+| 26-34 | 26 Dec | Nutrients: “Data: from Open Food Facts and our UK list where present; show ‘partly tracked’ when logged foods lack the data, never a falsely low total.” | lead | in progress | Stage 1 is being built (branch `claude/nutrients-core`, no PR yet). |
+| 26-35 | 26 Dec | Nutrients: “Creatine: from supplement logging (add a simple supplement log: name, amount) and from 4Core Fuel cans once can data exists; amount only, no target, no claims about what it does.” | lead | in progress | Stage 1 is being built (branch `claude/nutrients-core`, no PR yet). A supplement log needs a new table, so its migration will wait for the owner. |
+| 26-36 | 26 Dec | Nutrients: “Minerals and vitamins: shown against UK reference intakes, plain words, no health claims.” | lead | in progress | Stage 1 is being built (branch `claude/nutrients-core`, no PR yet). |
 | 26-37 | 26 Dec | Nutrients: “Free members see their macros as now plus a Plus preview of the nutrients card (adults only); under 18s see no Plus.” | lead | not started | |
 | 26-38 | 26 Dec | Nutrients: “Add it to the paywall feature list.” “Big design change rules: build, screenshots light and dark to the Ready list, merge flag-off.” | lead | not started | |
+| 26-39 | 26 Dec | The exercise sheet “as a pop-up sheet (bottom sheet, swipe down to close, back to exactly where you were)” | lead | in review | #251 (a form sheet; code review PASS at `0cfb7c3`, 8095548611). Not yet seen on a device. |
+| 26-40 | 26 Dec | “the figure animation at the top (man or woman, following a setting; light/dark), large enough to read” | lead | in review | #251 has the slot, as a placeholder the size of a figure (man or woman from the body map setting, light or dark). The figures themselves wait for pull request 74 (26-09). |
+| 26-41 | 26 Dec | “Alternatives / Swap (in a workout, Swap replaces it in this session; in the library, it just opens the other sheet).” | lead | in review | #251: in a workout Swap goes through the logger’s own swap; outside one, an alternative opens its sheet. Code review PASS at `0cfb7c3` (8095548611). Not yet seen on a device. |
 
 ## 25 December 2026
 
@@ -78,13 +137,17 @@ No request from the owner is recorded for 25 December: none in his messages to t
 
 ## 24 December 2026
 
+Done by the owner himself, not requests (listed so nobody asks him again): PostHog’s “Discard client IP data” is on,
+and the Supabase test project 4core-test exists (both 24 Dec); Expo was upgraded to Starter (23 Dec).
+
 | # | Asked | What the owner asked | Owner | Status | Delivered by, and evidence |
 |---|---|---|---|---|---|
 | 24-01 | 24 Dec | “Change to 4Core Plus … This replaces the old ‘the coach never shows an upgrade prompt’ rule: update CLAUDE.md and note it for the spec.” | lead | in progress | CLAUDE.md on main has the new rule (the AI coach and 4Core Plus paragraphs). No note for the spec was found in the records, and the “Rules every item keeps” list in `docs/plan-2027.md` still has the old line. |
 | 24-02 | 24 Dec | “Coach limit (18+ only): when a free member uses their 10th coach message, the coach says that’s today’s 10, and a small 4Core Plus card sits under it: ‘Get 40 a day with 4Core Plus’ with ‘See Plus’ and ‘Not now’. Never under 18s: they get the plain line only.” | lead | done | #118, merged 24 Dec (20:15 UTC), flag `plus` off. Not live: its two migrations wait in the held deploy (24-21). |
-| 24-03 | 24 Dec | “Other places Plus is offered, adults only”: a Plus feature’s preview, a card in Profile, the last card of the weekly recap and Wrapped, a streak-freeze line “at most once a week”. “Limits: at most one unrequested Plus prompt a day; never during a workout, in onboarding, in push notifications or in emails; ‘Not now’ always as easy as ‘See Plus’; frequency rules in core with tests.” | lead | in review | Built in #118 (merged 24 Dec, flag off; `packages/core/src/plus-offers.ts` and its tests on main). Changed on 26 Dec by row 26-16: the daily and weekly limits go (#245, in review). A feature’s preview shows only once that feature is built, and none is yet (22-17, 22-20, 22-21). |
-| 24-04 | 24 Dec | “Branding: a 4Core Plus mark, the 4Core logo with ‘Plus’ in stylised type. Make 2 or 3 options, light and dark, in docs/screenshots/plus-brand/ for me to choose. Big design change: Ready list, don’t merge.” | lead | not started | Three options (A, B, C, light and dark) were made and went to main with #118 on 24 Dec; they are in `docs/review/DESIGN_PROPOSALS.md`. On 26 Dec the owner called the mark “not built yet” and asked again with a fuller brief. Changed on 26 Dec by row 26-31, which is not started. |
-| 24-05 | 24 Dec | “Paywall: the mark at the top, then a clear list of everything Plus adds, free versus Plus … Then £4.99 a month or £37.99 a year with the exact yearly saving (worked out, not rounded up), the renewal and cancel terms already in #118, Restore purchases. No health claims, never ‘forever’, no fake urgency or countdowns.” | lead | done | #118, merged 24 Dec, flag off: the free against Plus list and “Save £21.89 a year” worked in whole pence (`packages/core/src/plus.ts`). The list shows only built features. Changed on 26 Dec by rows 26-15 and 26-17 (#245, in review). |
+| 24-03 | 24 Dec | “Other places Plus is offered, adults only”: a Plus feature’s preview, a card in Profile, the last card of the weekly recap and Wrapped, a line about Plus streak freezes when a streak is about to break. | lead | in progress | Built in #118 (merged 24 Dec, flag off; `packages/core/src/plus-offers.ts` and its tests on main). A feature’s preview shows only once that feature is built, and none is yet (22-17, 22-20, 22-21). The limits are row 24-03a. |
+| 24-03a | 24 Dec | “Limits: at most one unrequested Plus prompt a day; never during a workout, in onboarding, in push notifications or in emails; ‘Not now’ always as easy as ‘See Plus’; frequency rules in core with tests.” (and the streak line “at most once a week”) | lead | in review | Built in #118. Changed on 26 Dec by row 26-16: the daily and weekly limits go, the other limits stay (#245, code review PASS at `f7fdc0f`, 8094798787; UX review and first-time run owed). |
+| 24-04 | 24 Dec | “Branding: a 4Core Plus mark, the 4Core logo with ‘Plus’ in stylised type. Make 2 or 3 options, light and dark, in docs/screenshots/plus-brand/ for me to choose. Big design change: Ready list, don’t merge.” | lead | in progress | Three options (A, B, C, light and dark) were made and went to main with #118 on 24 Dec; they are in `docs/review/DESIGN_PROPOSALS.md`. On 26 Dec the owner called the mark “not built yet” and asked again with a fuller brief. Changed on 26 Dec by row 26-31, which is in progress. |
+| 24-05 | 24 Dec | “Paywall: the mark at the top, then a clear list of everything Plus adds, free versus Plus … Then £4.99 a month or £37.99 a year with the exact yearly saving (worked out, not rounded up), the renewal and cancel terms already in #118, Restore purchases. No health claims, never ‘forever’, no fake urgency or countdowns.” | lead | in progress | #118 (merged 24 Dec, flag off): prices, the worked saving, terms and Restore. Not yet as asked: the list shows only built features, and the mark waits for the owner’s pick (26-31, 26-32). #245 changes it again (in review). |
 | 24-06 | 24 Dec | “Under 18s: still no Plus anywhere. Add tests that every new entry point hides for them.” | lead | done | #118, merged 24 Dec: `packages/core/tests/plus-offers.test.mjs` and the app’s Plus tests on main. |
 | 24-07 | 24 Dec | “Code review, UX review and novice-tester on all of it; screenshots light and dark to the Ready list.” | lead | done | On #118: code PASS (comment 8040677951), copy PASS (8040599893), UX PASS (8038136948), first-time-member test PASS (8039238312). Screenshots in `docs/review/img/118-plus/` on main and in DESIGN_PROPOSALS.md. |
 | 24-08 | 24 Dec | “NEW SUBAGENT ‘ops’ (model claude-opus-5-6; if unavailable, claude-opus-5-5 and note it). It works through WAITING_FOR_YUSUF.md using Claude in Chrome and the command line” | lead | done | `.claude/agents/ops.md` on the lead’s branch. It ran on Opus 5.5 (this session’s agent tool offers no 5.6), noted on the owner’s list. |
@@ -94,8 +157,9 @@ No request from the owner is recorded for 25 December: none in his messages to t
 | 24-12 | 24 Dec | Ops: “and RevenueCat wiring” | ops agent | waiting for Yusuf | Checked 24 Dec: the project matches the plan. Products show “Could not check” until the owner uploads Play’s service account file (item 15) and item 12 is done. |
 | 24-13 | 24 Dec | Ops: “the Google Cloud and Firebase steps for Android Google sign-in” | ops agent | waiting for Yusuf | Ops made the Android client for EAS builds on 24 Dec (read back on its page). The consent screen cannot be published until the owner chooses how to handle the Google Health scopes on it (item 13), and one web client has two secrets only he can compare (item 14). |
 | 24-14 | 24 Dec | Ops: “Strava, Google Health and Sentry items” | ops agent | waiting for Yusuf | Sentry: “Prevent Storing of IP Addresses” turned on by ops on 24 Dec. Left for the owner: deleting the crash reports Sentry already holds (24 December list, item 2), the retention line on the privacy page (item 9), Google Health test users and verification, and the Strava end-to-end test, which needs his own Strava sign-in (section 4). |
+| 24-14a | 24 Dec | Ops: “anything else on the list it can safely finish” | ops agent | in progress | Nothing in the records says what this covered beyond rows 24-10 to 24-14. |
 | 24-15 | 24 Dec | Ops: “Tick off each item in WAITING_FOR_YUSUF.md as done, with how it was checked.” | lead | in progress | Ops hands the lead the lines; the owner’s list updates carry them (e.g. step A1 marked done in #192, merged 24 Dec). |
-| 24-16 | 24 Dec | “DEPLOY: from an up-to-date main, run bun run functions:deploy now (the Strava-to-coach fix), then the live tests (test:rls, test:functions on 4core-test once it’s ready).” | lead | done | Deployed from main at 13:33 UTC on 24 Dec, then the back-end batch at 14:53 UTC, after every suite passed on 4core-test (recorded in `WAITING_FOR_YUSUF.md` on main, “Your instructions of 24 December”). The suite figures are the ops agent’s own, on #188. |
+| 24-16 | 24 Dec | “DEPLOY: from an up-to-date main, run bun run functions:deploy now (the Strava-to-coach fix), then the live tests (test:rls, test:functions on 4core-test once it’s ready).” | lead | done | Deployed from main at 13:33 UTC on 24 Dec, then the back-end batch at 14:53 UTC, after every suite on 4core-test passed apart from four functions checks (145 of 149) that need secrets the test project does not have (recorded in `WAITING_FOR_YUSUF.md` on main, “Your instructions of 24 December”). The suite figures are the ops agent’s own, on #188. |
 | 24-17 | 24 Dec | “From now on all live tests run on 4core-test, never live.” | lead | in progress | Standing rule, enforced in code: #188 (merged 24 Dec) makes every hosted suite refuse the live project. |
 | 24-18 | 24 Dec | “ONE CODEBASE: merge everything that has passed review, with each feature switched off by its flag … Order: #102, #106, #107, #123, #95, #109, #100, then the front-end and small PRs (#122, #126, #134, #146, #158, #161, #172), then the big proposals with flags off (#119, #121, #125, #127, #128, #131, #140, #142), then #116 with Apple off.” | lead | done | Every one is merged (GitHub, 24 Dec): the back-end seven 13:34 to 14:33 UTC; the small seven 14:55 to 15:28 UTC; the proposals 15:23 to 16:19 UTC; #116 at 17:04 UTC. Not quite in his order: #134 and #126 went after #172; #125 before #121; #128, #131, #140 and #142 went in together as #199. Told to the owner on his list. |
 | 24-19 | 24 Dec | “Native PRs (#84, #86, #113, #115): bring up to date, EAS cloud simulator builds iOS and Android, check on the simulators, then merge.” | lead | done | Combined as #198, merged 24 Dec (19:54 UTC). Cloud checks: UX re-check PASS (8042618713), Android re-check PASS (8044559816). Its follow-up fixes are #205, which waits for the owner. |
@@ -103,11 +167,12 @@ No request from the owner is recorded for 25 December: none in his messages to t
 | 24-21 | 24 Dec | “After each back-end batch: db:push and functions:deploy from main, then the tests.” | lead | waiting for Yusuf | Done for the first batch (14:53 UTC) and a functions-only deploy (17:28 UTC). The next stopped on the test project at 20:08 UTC on 24 Dec when three Strava checks failed; live deploys have been held since. Needs the owner: merge #206, then say “deploy” or “hold”. Held with it: #118’s migrations, #193’s under-18 fix in the functions, #221’s safety-word fix. |
 | 24-22 | 24 Dec | “Re-run the full tests and typecheck on main after each merge; stop and tell me if anything fails.” | lead | in progress | Standing. Each merge entry in the progress file records main’s check; GitHub’s check on main runs the tests and both typechecks. |
 | 24-23 | 24 Dec | “Nothing destructive to live member data without asking me.” | lead | in progress | Standing. The nine migrations of the first batch were read for effect before going live: all additive (comment 8034610118 on #102). |
-| 24-24 | 24 Dec | “docs/review/DESIGN_PROPOSALS.md: one section per big proposal … before and after screenshots side by side (light; dark below), your recommendation, and Approve / Change / Drop for me. Onboarding first.” | lead | done | #191, merged 24 Dec (14:06 UTC), after a docs review (8035401806 and the fix). The owner’s Approve, Change or Drop on each is still waiting. |
+| 24-24 | 24 Dec | “docs/review/DESIGN_PROPOSALS.md: one section per big proposal … before and after screenshots side by side (light; dark below), your recommendation, and Approve / Change / Drop for me. Onboarding first.” | lead | done | #191, merged 24 Dec (14:06 UTC). Its two docs reviews (8035224008, 8035401806) both asked for changes; it merged after the fix with no passing confirmation (the lead checked the two-line diff). The owner’s Approve, Change or Drop on each is still waiting. |
 | 24-25 | 24 Dec | “docs/review/EXERCISES.md: every exercise in the app as one row: name, man and woman stills (start, end), status …, and any open question. Open questions first.” | lead | done | #190, merged 24 Dec (13:48 UTC); docs confirmation PASS (8034914016). |
 | 24-26 | 24 Dec | “plus a Chrome-free summary at the top of WAITING_FOR_YUSUF.md” | lead | done | “Chrome-free summary” at the top of `WAITING_FOR_YUSUF.md` on main. |
 | 24-27 | 24 Dec | “Tell me when both are pushed.” | lead | done | The owner was told at 14:07 UTC on 24 Dec (progress file), once both were on main. |
-| 24-28 | 24 Dec | “Two more 4Core Plus features …: premium wearables, Whoop and Oura, and macro targets that change on training days. Add both to the Plus feature list on the paywall and to plan-2027.md.” | lead | in progress | Plan: items M6 and M7 in `docs/plan-2027.md`. Paywall: Whoop and Oura listed as “Coming later” (#118, on main). Training-day macros left off the paywall on purpose, because they are already free (24-29). |
+| 24-28 | 24 Dec | “Two more 4Core Plus features …: premium wearables, Whoop and Oura, and macro targets that change on training days. Add both … to plan-2027.md.” | lead | done | Items M6 and M7 in `docs/plan-2027.md` (lead’s branch). The paywall part is row 24-28a. |
+| 24-28a | 24 Dec | “Add both to the Plus feature list on the paywall” | lead | in progress | Whoop and Oura are listed as “Coming later” (#118, on main). Training-day macros are left off on purpose, because they are already free (24-29). |
 | 24-29 | 24 Dec | “If training-day macros already exist for free members, tell me before moving them behind Plus (nothing that was free moves to Plus without my say).” | lead | waiting for Yusuf | They do (`profileDayTargets` in `packages/core/src/plan-nutrition.ts`), and a test keeps them the same for free, Plus and 16 year olds. The owner was told on his list (section 5, “Training-day macros”); his answer, what the Plus version adds, is item 11. |
 | 24-30 | 24 Dec | “Whoop and Oura: scope them (API access, approval needed, effort) and add to the plan; build behind the Plus flag only after I approve the scope.” | lead | waiting for Yusuf | `docs/plus-wearables-scope.md` on main (#189, merged 24 Dec); four options on the owner’s list (item 10). Nothing built, as asked. |
 
@@ -142,7 +207,7 @@ No request from the owner is recorded for 25 December: none in his messages to t
 | 22-09 | 22 Dec | “The same goes for anything else that needs the Apple account: build it, flag it, test what can be tested in the simulator, and list what’s left.” | lead | not started | Apple Health (plan L5) and Apple Music controls (G7) are not started. The lead held them for #84 and #86, which merged on 24 Dec; nothing has started since. |
 | 22-10 | 22 Dec | “Add a novice-tester subagent (model: claude-opus-5-5) that acts as a first-time member with no fitness knowledge.” | lead | done | `.claude/agents/novice-tester.md` on the lead’s branch; first run 22 Dec. |
 | 22-11 | 22 Dec | “Run it on every feature before merge” | lead | in progress | Standing; runs are on the PRs (e.g. #118: 8039238312; #198: 8042390938). |
-| 22-12 | 22 Dec | “and on the whole app at the end of each day.” | lead | in progress | Half done. Whole-app runs: 22 Dec (at midday), 23 Dec evening (`docs/novice-runs/2026-12-23-whole-app.md` on main), and one on the morning of 25 Dec (iPhone only). None for 24 Dec and none at the end of 25 Dec. |
+| 22-12 | 22 Dec | “and on the whole app at the end of each day.” | lead | in progress | Half done. Whole-app runs: 22 Dec (at midday), 23 Dec evening (`docs/novice-runs/2026-12-23-whole-app.md`, on the lead’s branch only), and one on the morning of 25 Dec (iPhone only). None for 24 Dec and none at the end of 25 Dec. |
 | 22-13 | 22 Dec | “Fix what it finds, as small changes or as big ones for my approval, following the rules above.” | lead | in progress | Small fixes from #117 on; big ones and questions on the owner’s list (design questions (a) to (ad)). |
 | 22-14 | 22 Dec | “Also check every feature has a clear first-use moment (a short hint the first time, never a long tutorial), plain words with no jargon, and helpful empty states.” | lead | in progress | Standing, in the shared brief and every review. |
 | 22-15 | 22 Dec | “Monetisation is approved. Add 4Core Plus to the build plan using docs/monetisation-proposal.md” | lead | done | “4Core Plus” section of `docs/plan-2027.md` (lead’s branch): stages M0 to M5. |
@@ -186,7 +251,7 @@ The first message was the overnight brief. One row per request in it.
 | 21-14 | 21 Dec | “the Metrics screen” | lead | done | #91, merged 22 Dec. |
 | 21-15 | 21 Dec | “route suggestions from open map data” | lead | done | #109, merged 24 Dec, flag `routeSuggestions` off. |
 | 21-16 | 21 Dec | “Android media controls” | widgets session | done | #115, merged with #198 on 24 Dec. |
-| 21-17 | 21 Dec | “Apple Music controls (code only)” | lead | not started | Plan G7. Held for #84 and #86 (merged 24 Dec); not started since. |
+| 21-17 | 21 Dec | “Apple Music controls (code only)” | lead | not started | Plan G7 asks to finish the player over `apps/mobile/modules/apple-music`. Part of it is on main from before the brief (that module and `FEATURES.appleMusicKit`, off); the finishing work has not started. Held for #84 and #86 (merged 24 Dec). |
 | 21-18 | 21 Dec | “Apple Watch companion (scoping only)” | lead | done | #87, merged 21 Dec (`docs/apple-watch-scope.md`). |
 | 21-19 | 21 Dec | “Keep the Spotify controls; don’t remove them.” | widgets session | waiting for Yusuf | Changed by row 22-32: the owner’s later words to the widgets session asked for their removal, and #115 removed them (merged 24 Dec). The lead followed the newer instruction. The owner’s clean-up is item 25 on his list. |
 | 21-20 | 21 Dec | “Write docs/monetisation-proposal.md: features that could be paid for while the core stays free for everyone … Flag anything borderline. I decide; nothing gets built until I do.” | lead | done | `docs/monetisation-proposal.md` on the lead’s branch, 21 Dec; the owner decided on 22 Dec (22-15). |
@@ -204,34 +269,6 @@ The first message was the overnight brief. One row per request in it.
 | 21-32 | 21 Dec | “The ux-reviewer also reviews the finished images in the app screen.” | lead | not started | A UX review of the stills on #74’s screen ran on 22 Dec (changes needed); the finished images do not exist yet. Waits for PR 74 (26-27). |
 | 21-33 | 21 Dec | “Finish with a new reviewer zip and the updated counts.” | figures session | in progress | A zip went out on 21 Dec (62 done, 10 for a coach to check, 2 blocked). The final one waits on PRs 65 and 74. |
 | 21-34 | 21 Dec | “Each morning, put a short summary at the top of overnight-progress.md: what merged, what’s waiting for me, what’s blocked, credits used.” | lead | in progress | Written every morning from 22 to 26 Dec; those of 24, 25 and 26 Dec are at the top of the file. Changed on 26 Dec by row 26-30: each now starts with what is not started, stuck or at risk. |
+| 21-35 | 21 Dec | Animation: “Same checks, independent agent reviews and fingerprint stamps as before; nothing counts as done unless every check runs.” | figures session | in progress | Standing condition on the figure work. `docs/review/EXERCISES.md` on main counts 0 exercises done. |
+| 21-36 | 21 Dec | Animation: “Use the existing key from the environment, never print it.” | figures session | in progress | Standing rule for the Meshy key. The lead never used it (no spend, 21-31); no break is recorded. |
 
-## At risk of being missed
-
-Not started:
-
-- 21-13: contact matching, not started since 22 Dec.
-- 21-17 and 22-09: Apple Music controls and Apple Health, held for #84 and #86, which merged on 24 Dec.
-- 21-07: Garmin, quests, leaderboard integrity, tablet layout and spec gaps X3, X7, X9, X12, X13.
-- 22-17, 22-20, 22-21: every Plus feature beyond the coach limit (freezes, cosmetics, metrics, insights, history, meal
-  ideas). Only the coach limit is built, so Plus has little to sell yet.
-- 24-04 with 26-31: the Plus mark, asked on 24 Dec and again on 26 Dec.
-- 21-32: the UX review of the finished exercise images (waits for PR 74).
-
-Stuck for more than a day:
-
-- 24-21: live deploys held since 20:08 UTC on 24 Dec; the owner merges #206, then says “deploy” or “hold”.
-- 24-10 and 23-07: the test project’s auth config and the simulator EAS environment, refused on 24 Dec.
-- 24-11, 24-12, 22-31: Play’s merchant account, RevenueCat’s service account file, then test purchases.
-- 22-06 and 24-13: Google sign-in not tested end to end on Android; the consent screen choice waits.
-- 22-23: what free members see in history views, waiting since 22 Dec.
-- 24-29 and 24-30: training-day macros and the Whoop and Oura scope, waiting since 24 Dec.
-- 22-02, 22-03, 22-28: eight design proposals and the Plus screens on main with flags off, waiting for Approve,
-  Change or Drop since 24 Dec.
-- 21-10: Maestro flows (#85), open since 21 Dec.
-
-Half done:
-
-- 22-12: the whole-app first-time run at the end of each day: none for 24 Dec, none at the end of 25 Dec.
-- 21-28: no Android preview build since 23 Dec, so the owner cannot try the native batch on his phone.
-- 24-01: CLAUDE.md has the new coach rule, but no note for the spec was made.
-- 23-08: the build table in the progress file stops at 23 Dec (the counts are in the summaries).
