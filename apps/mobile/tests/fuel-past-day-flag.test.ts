@@ -42,9 +42,12 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * each meal's buttons, rows and Copy from yesterday and the waitlist button, and Removed is measured once the entry has
  * gone (waterRemovedMeasure), carried into FuelDayLayout too; and (its round 4) each meal's rows sit in a View of their
  * own inside ListItems, which stays mounted while the meal is empty, so the first row added still animates in, carried
- * into FuelDayLayout too.
+ * into FuelDayLayout too; and (small batch 12) a food message shown while Fuel is under the sheet is placed by the
+ * water messages' rule with the meal it went to as the tap (food-placement.ts), the water entries' times come from the
+ * cached formatDate, and the refs it keeps clear of are held in state so the React Compiler memoises the screen again,
+ * the last two carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "ba5cd87425d07fcc68278c604766c2b8e8675ef0a816a3d95515b98233d45967";
+const FUEL_ON_MAIN = "3ae0fe6d2e8a5897327f0ac5f85717ef5399df21e7bb1954ee40c91c0c400955";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

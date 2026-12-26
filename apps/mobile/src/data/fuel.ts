@@ -45,7 +45,8 @@ import { closesPerformance, entryCredit, performanceShare } from "@4core/core/wo
 import { dayActivityKcal, dayImportedKcal } from "@4core/core/activities";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
+import { showFoodLogged } from "@/components/fuel/food-placement";
 import { settingsKey, useSettings } from "./settings";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
@@ -428,12 +429,21 @@ export function registerFuelMutations(client: QueryClient) {
 /** The last Glass, Bottle or Custom add, for unseenRepeat: one for the app, whichever screen added it. */
 let lastWaterAdd: LastQuickAdd | null = null;
 
+// Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
+// feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
+const ok = (...days: string[]) => days.every((d) => writeAllowed(d));
+// Fuel past day: the toast after a removal from an earlier day names the day. Null for today, and with the flag off.
+const removedFromDay = (day: string, amount?: string) => (FEATURES.fuelPastDay ? removedFrom(day, localDateKey(), amount) : null);
+
 /** The Fuel writes, with haptics, toasts and Undo. Each returns at once: the cache moves first. */
 export function useFuelActions() {
   const uid = useUid() ?? "-";
   const toast = useToast();
   const fmt = useFormat();
   const queryClient = useQueryClient();
+  // The actions are memoised on each write's mutateAsync, which is the same function for as long as the screen is open,
+  // while the whole result is a new object on every draw. Before, the actions were new on every draw, so Fuel drew
+  // every meal row again whenever anything on it changed.
   const addFood = useMutation<LogEntry[], Error, AddFoodVars>({ mutationKey: K.addFood });
   const updateFood = useMutation<LogEntry, Error, EntryVars>({ mutationKey: K.updateFood });
   const deleteFood = useMutation<void, Error, EntryVars>({ mutationKey: K.deleteFood });
@@ -445,12 +455,8 @@ export function useFuelActions() {
   // Every write goes through saveOrSay: its error shows even when the sheet that saved it has closed (lib/save-or-say.ts).
   const say = useCallback((what: string) => () => toast(t("errors:data.fuel.couldNotTryAgain", { what }), "error"), [toast]);
 
-  // Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
-  // feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
-  const ok = (...days: string[]) => days.every((d) => writeAllowed(d));
-  // Fuel past day: the toast after a removal from an earlier day names the day. Null for today, and with the flag off.
-  const removedFromDay = (day: string, amount?: string) => (FEATURES.fuelPastDay ? removedFrom(day, localDateKey(), amount) : null);
-  return {
+  // The same actions until one of these changes, so a screen that passes them to its rows does not draw every row again.
+  return useMemo(() => ({
     /**
      * With `logged`, says it in a toast with Undo, which removes exactly these entries through deleteFoodLog (game-sync
      * runs again). A food saved as the member's own on the way stays in their foods: it is not a log.
@@ -470,7 +476,11 @@ export function useFuelActions() {
       // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
       const today = localDateKey();
       if (logged && entries.length > 0 && offersUndo({ kind: "food" }) && days.every((d) => afterLog(d, today, FEATURES.fuelPastDay).undo)) {
-        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } } });
+        // On Fuel it keeps clear of the meal the food went to and what a member taps next (components/fuel/food-placement.ts).
+        const meals = [...new Set(entries.map((e) => e.meal))];
+        showFoodLogged(meals.length === 1 ? meals[0] : undefined, days, (clearOf) =>
+          toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } }, ...(clearOf ? { clearOf } : {}) }),
+        );
       } else if (logged) toast(logged);
       return true;
     },
@@ -545,5 +555,5 @@ export function useFuelActions() {
       saveOrSay(sleepM.mutateAsync, { uid, day: localDateKey(), minutes, quality }, say(t("screens:data.fuel.saveYourSleep")));
       haptic.success();
     },
-  };
+  }), [uid, toast, fmt, queryClient, say, addFood.mutateAsync, updateFood.mutateAsync, deleteFood.mutateAsync, addWaterM.mutateAsync, deleteWaterM.mutateAsync, saveMealM.mutateAsync, deleteMealM.mutateAsync, sleepM.mutateAsync]);
 }

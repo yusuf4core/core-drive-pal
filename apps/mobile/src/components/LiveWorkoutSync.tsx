@@ -5,7 +5,7 @@ import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { restAlertBody } from "@4core/core/rest-announcements";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
-import { nextSetLine, restEndsInApp } from "@4core/core/outside-app";
+import { nextSetLine, outsideClearDelayMs, restEndsInApp } from "@4core/core/outside-app";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Alert, AppState } from "react-native";
@@ -66,14 +66,26 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
   // The end-of-rest alert for when the phone is in a pocket, and the countdown on the lock screen (lib/outside-app.ts).
   const endsAt = live?.rest?.endsAt ?? null;
   const title = live?.title ?? "";
+  const launched = useRef(true);
   useEffect(() => {
     if (endsAt === null) {
       // Skipped or ended in the app: the alert still to come goes. Ended while the app is not active: it is left to
       // arrive, and goes when the app is active again (below).
       if (restEndsInApp(AppState.currentState)) void cancelRestEnd();
-      restActivity.end();
-      return;
+      // At launch, one left by a closed app goes once the start has settled (outsideClearDelayMs in core), unless a
+      // rest has started by then.
+      const wait = outsideClearDelayMs(launched.current);
+      launched.current = false;
+      if (wait <= 0) {
+        restActivity.end();
+        return;
+      }
+      const later = setTimeout(() => {
+        if (!getLive()?.rest) restActivity.end();
+      }, wait);
+      return () => clearTimeout(later);
     }
+    launched.current = false;
     const w = getLive();
     const ex = w ? focused(w).exercise : undefined;
     const body = restAlertBody(ex ? { name: ex.name, exerciseId: ex.exerciseId } : null);

@@ -162,6 +162,31 @@ export function toastTapShieldMs(opts: { screenReader: boolean }): number {
 export const TOAST_SETTLE_FRAMES = 6;
 
 /**
+ * A food message on Fuel (“... logged to Breakfast”) is placed as the water messages are, with the meal the food went
+ * to as the tap, once the new food is drawn in that meal. It waits at most this many frames (about half a second, while
+ * the sheet is still sliding away) for that, then shows at the usual place, as before.
+ */
+export const FOOD_DRAWN_WAIT_FRAMES = 30;
+
+/**
+ * Whether the meal's rows show the food just logged: taller than they were when it was logged, or there were none
+ * then and there are now. Until then the message is not placed, so it is never placed against the meal as it was.
+ */
+export function mealRowsGrew(before: { top: number; bottom: number } | null | undefined, now: { top: number; bottom: number } | null | undefined): boolean {
+  if (!now) return false;
+  if (!before) return true;
+  return now.bottom - now.top > before.bottom - before.top + 0.5;
+}
+
+/**
+ * Whether a food message is placed among Fuel's rows: only with Fuel the tab under the sheet, and only for food
+ * logged to the day Fuel shows. From Today, or for another day, it shows at the usual place, as before.
+ */
+export function foodPlacedOnFuel(p: { fuelInFront: boolean; dates: readonly string[]; shown: string }): boolean {
+  return p.fuelInFront && p.dates.length > 0 && p.dates.every((d) => d === p.shown);
+}
+
+/**
  * Whether a toast still waiting to be placed (TOAST_SETTLE_FRAMES) shows now: the last two measures agree to within
  * half a point, or `frames` have passed since it was asked for. Measures are the edges of what it keeps clear of, in
  * any shape, compared as numbers; none measured both times counts as agreeing.
@@ -184,6 +209,15 @@ export function toastPlacementSettled(previous: unknown, next: unknown, frames: 
 export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];
 /** The floating Return key's height and the space around it, above the keyboard's top edge. */
 export const FLOATING_RETURN_ROOM = 64;
+
+/**
+ * The space under a sheet's pinned button (Add) while a number pad's field is focused and the keyboard itself is not
+ * drawn (a hardware keyboard, or the software one hidden): only the floating Return key shows then, at the bottom of
+ * the screen, and the button goes above it, whole. `base` is the usual space (the safe area); no floating key, as before.
+ */
+export function pinnedFooterBottom(p: { base: number; floatingReturn: boolean; focused: boolean }): number {
+  return p.floatingReturn && p.focused ? Math.max(p.base, FLOATING_RETURN_ROOM) : p.base;
+}
 
 /**
  * Whether a keyboard of this type shows the floating Return key (`floatingReturn`: iOS 26 on). The key is there only
