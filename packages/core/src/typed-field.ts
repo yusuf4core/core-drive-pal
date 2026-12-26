@@ -157,15 +157,15 @@ function refusedWhole(field: SetCount): string {
  * A weight is written at the unit's precision (liftDecimals).
  */
 export function keptText(figure: number, field: WeightUnit | SetCount): string {
-  // Written as the set row writes it (setText): weights, reps and seconds with no thousands separator, so the note
-  // and the row read “8000 reps” alike. Metres and the other counts are grouped in both (unitAmount).
-  if (field === "lb" || field === "kg") return tx("screens:logger.index.keptWeight", { figure: formatNumber(figure, { maximumFractionDigits: liftDecimals(field), useGrouping: false }), unit: field });
-  if (field === "reps") return tx("screens:logger.index.keptReps", { count: figure, v: formatNumber(figure, { useGrouping: false }) });
-  if (field === "seconds") return tx("train:workoutSession.sec", { reps: formatNumber(figure, { useGrouping: false }) });
+  // Written as the set row writes it (setText), every figure through the app's number formatting, so the note and the
+  // row read “8,000 reps” and “1,102.3 lb” alike. Metres and the other counts are grouped in both (unitAmount).
+  if (field === "lb" || field === "kg") return tx("screens:logger.index.keptWeight", { figure: formatNumber(figure, { maximumFractionDigits: liftDecimals(field) }), unit: field });
+  if (field === "reps") return tx("screens:logger.index.keptReps", { count: figure, v: formatNumber(figure) });
+  if (field === "seconds") return tx("train:workoutSession.sec", { reps: formatNumber(figure) });
   return unitAmount(figure, field);
 }
 
-/** Whether the figure the set holds is the ceiling itself, as the member reads it (“1102.3 lb” both ways). */
+/** Whether the figure the set holds is the ceiling itself, as the member reads it (“1,102.3 lb” both ways). */
 function atCeiling(field: WeightUnit | SetCount, figure: number | null, max: number): boolean {
   return figure !== null && (figure === max || keptText(figure, field) === keptText(max, field));
 }
@@ -189,7 +189,7 @@ function refusedWhy(why: Refused, field: WeightUnit | SetCount, figure: number |
  * typing was not saved as typed”, so each starts with what was (read first): “Kept 231.5 lb.” when the set still holds the figure it had
  * when the field was last tapped (`held`), “Saved 110.2 lb.” when it now holds a new one (extra decimals ignored).
  * `max`, the most a set holds in the field's unit, lets a note over the ceiling name it: “Kept 1000 reps. A set holds
- * up to 10000 reps.” Without it the reason is the plain “That’s the most one set holds.”
+ * up to 10,000 reps.” Without it the reason is the plain “That’s the most one set holds.”
  */
 export function refusedText(why: Refused, field: WeightUnit | SetCount, figure: number | null = null, held: number | null = figure, max?: number): string {
   const reason = refusedWhy(why, field, figure, max);

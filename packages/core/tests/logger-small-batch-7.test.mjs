@@ -62,7 +62,7 @@ describe("2. a refused figure keeps a figure typed over the old one only when it
     expect(typeInto("47.5", 47.5, ["2", "22", "225", "2250"], 2, SET_MAX_KG).holds).toBe(47.5);
     expect(typeInto("60", 60, ["2", "2.", "2..", "2..5"], 2, SET_MAX_KG).holds).toBe(60);
     const reps = typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS);
-    expect(reps.out.at(-1).note).toBe("Kept 6 reps. A set holds up to 10000 reps.");
+    expect(reps.out.at(-1).note).toBe("Kept 6 reps. A set holds up to 10,000 reps.");
     // Every key under a second apart, however uneven.
     expect(typeInto("6", 6, ["8", "80", "800", "8000", "80000"], 0, SET_MAX_REPS, [0, 999, 10, 999, 500]).holds).toBe(6);
   });
@@ -117,7 +117,7 @@ describe("2. a refused figure keeps a figure typed over the old one only when it
     const lb = typeInto("110", 110, ["1102", "11022", "110225"], 1, LB_MAX, 2000);
     expect(lb.from.replaced).toBe(false);
     expect(lb.out.map((o) => o.holds)).toEqual([1102, 110, 110]);
-    expect(lb.out.at(-1).note).toBe("Kept 110 lb. A set holds up to 1102.3 lb.");
+    expect(lb.out.at(-1).note).toBe("Kept 110 lb. A set holds up to 1,102.3 lb.");
     // Android, the cursor placed before an old 1: 11, 131, 1351. Over a pound set's ceiling it keeps 1, and as reps it
     // is valid and saved, both as on main.
     expect(typeInto("1", 1, ["11", "131", "1351"], 1, LB_MAX, 2000).holds).toBe(1);
@@ -148,13 +148,13 @@ describe("2. a refused figure keeps a figure typed over the old one only when it
     expect(refusedText("decimals", "kg", 110.25, noteHeld({ commit: 110.25, why: "decimals" }, 105), SET_MAX_KG)).toBe("Saved 110.25 kg. Kilos go to two decimal places.");
   });
 
-  it("the note writes the figure as the set row does: “8000 reps” in both", () => {
+  it("the note writes the figure as the set row does: “8,000 reps” in both", () => {
     const row = setText({ weightKg: 0, reps: 8000 }, "bench-press", "Bench press");
-    expect(row.startsWith("8000 reps")).toBe(true);
-    expect(refusedFigureText("reps", 8000, 6)).toBe("Saved 8000 reps.");
-    expect(refusedText("max", "reps", 8000, 8000, SET_MAX_REPS)).toBe("Kept 8000 reps. A set holds up to 10000 reps.");
-    expect(refusedFigureText("kg", 1250.5, 1250.5)).toBe("Kept 1250.5 kg.");
-    expect(refusedFigureText("seconds", 3600, 3600)).toBe("Kept 3600 sec.");
+    expect(row.startsWith("8,000 reps")).toBe(true);
+    expect(refusedFigureText("reps", 8000, 6)).toBe("Saved 8,000 reps.");
+    expect(refusedText("max", "reps", 8000, 8000, SET_MAX_REPS)).toBe("Kept 8,000 reps. A set holds up to 10,000 reps.");
+    expect(refusedFigureText("kg", 1250.5, 1250.5)).toBe("Kept 1,250.5 kg.");
+    expect(refusedFigureText("seconds", 3600, 3600)).toBe("Kept 3,600 sec.");
   });
 });
 

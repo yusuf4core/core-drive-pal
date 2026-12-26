@@ -40,6 +40,8 @@ import {
   targetText,
   targetWithAim,
   upNextCounts,
+  upNextRunning,
+  upNextRunningSpoken,
   tickSet,
   toggleWarmup,
   SET_MAX_KG,
@@ -70,7 +72,7 @@ import { router, Stack } from "expo-router";
 import { Check, ChevronDown, Minus, MoreHorizontal, Play, Plus, Share2, Trophy } from "lucide-react-native";
 import { StatusBar } from "expo-status-bar";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type Ref, type RefObject } from "react";
-import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Alert, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PerformanceRing, useCountUp, useSummaryPlays } from "@/components/celebrate/FinishMoments";
 import { SpokenCue, type Cue } from "@/ui/spoken-cue";
@@ -87,8 +89,9 @@ import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, im
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
 import { noteArea, notePlace, noteStays, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
-import { clearOfRestBar, openedExerciseScroll, openedExerciseScrollWhen, scrollOffsetOf } from "@4core/core/logger-scroll";
+import { clearOfRestBar, movedOnScroll, openedExerciseScroll, openedExerciseScrollWhen, scrollOffsetOf } from "@4core/core/logger-scroll";
 import { useReduceMotion } from "@/lib/motion";
+import { selectOnFocus, sendsPressFocus } from "@4core/core/press-focus";
 import { afterKeyboardCloses, keyboardIsUp } from "@/ui/keyboard";
 import { DotLine } from "@/ui/DotLine";
 
@@ -293,7 +296,7 @@ function Logger({ w }: { w: LiveWorkout }) {
       <KeyboardScroll ref={scroll} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: (w.rest ? restHeight + space.lg : 40) + insets.bottom }}>
         {/* Training together: everyone in the session, in the theme's colours, above the sets. */}
         <LoggerTogether workoutId={w.id} exercise={focused(w).exercise?.name ?? null} sets={workingSetsDone(w.exercises)} weight={lastWeight === null ? null : fmt.weight(lastWeight)} restEndsAt={w.rest?.endsAt ?? null} />
-        {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} barRoom={restHeight > 0} /> : w.exercises.map((e) => <ExerciseBlock key={e.key} w={w} e={e} now={now} />)}
+        {w.view === "focus" ? <FocusView w={w} now={now} onFinish={confirmFinish} barRoom={restHeight > 0} /> : <ListView w={w} now={now} barRoom={restHeight > 0} />}
         <Button label={tx("screens:logger.index.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push("/logger/add")} />
       </KeyboardScroll>
       </LoggerScroll.Provider>
@@ -319,10 +322,29 @@ function FocusView({ w, now, onFinish, barRoom }: { w: LiveWorkout; now: number;
   const cardY = useRef(0);
   const opened = useRef<string | null>(null);
   const exKey = ex?.key ?? null;
+  // Moving on to the next exercise by ticking the last set (or another way, not from Up next) brings its name into view
+  // the same way, in one move (movedOnScroll in core): the rest bar's move shows it when a rest comes with the change
+  // (clearOfRestBarShowingName); otherwise the Up next move below. Before the Up next effect, which clears `opened`.
+  const shownKey = useRef(exKey);
+  const restSeen = useRef(w.rest?.startedAt ?? null);
+  const nameWithRest = useRef<NameWithRest | null>(null);
+  const movedOn = useRef<string | null>(null);
+  const restStart = w.rest?.startedAt ?? null;
+  useEffect(() => {
+    const before = shownKey.current;
+    shownKey.current = exKey;
+    const newRest = restStart !== null && restStart !== restSeen.current;
+    restSeen.current = restStart;
+    const move = movedOnScroll({ before, now: exKey, fromUpNext: exKey !== null && opened.current === exKey, newRest });
+    if (move === "withRest" && exKey !== null && restStart !== null) nameWithRest.current = { key: exKey, restStartedAt: restStart };
+    if (move === "alone") movedOn.current = exKey;
+  }, [exKey, restStart]);
   // With the keypad up (the last exercise's field was focused), the scroll waits until the keyboard has finished
   // closing: as it closes, the keyboard-aware list scrolls itself back to where it stood before the keyboard opened,
   // which undid a scroll made at the tap (openedExerciseScrollWhen in core).
   useEffect(() => {
+    if (exKey !== null && movedOn.current === exKey) opened.current = exKey;
+    movedOn.current = null;
     if (exKey === null || opened.current !== exKey) return;
     opened.current = null;
     let frame = 0;
@@ -342,39 +364,8 @@ function FocusView({ w, now, onFinish, barRoom }: { w: LiveWorkout; now: number;
       cancelAnimationFrame(frame);
     };
   }, [exKey, bounds]);
-  // When the rest bar comes up over Start set (a large text size makes the bar tall), the list scrolls up just enough
-  // for Start set and the tick to sit clear above it, once, as the bar arrives (clearOfRestBar in core). With the
-  // keypad up the bar is under the keyboard, so nothing scrolls. Reduce Motion: no animation.
-  // Each rest by its start: a tick during a rest starts a new one, and that one gets its move too. `barRoom`: the bar
-  // has been measured, so the list's room for it at the end is there (the first rest of a workout waits for it), and
-  // the scroll is never clamped short of it.
-  const restKey = w.rest && barRoom ? `${w.rest.afterSetId}:${w.rest.startedAt}` : null;
-  const reduceMotion = useReduceMotion();
-  useEffect(() => {
-    if (!restKey) return;
-    let frame = requestAnimationFrame(() => {
-      // A second frame: the bar and the next set's row have been laid out by then.
-      frame = requestAnimationFrame(() => {
-        if (keyboardIsUp()) return;
-        const scroller = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
-        void Promise.all([inWindow(scroller?.getNativeScrollRef?.() ?? scroller), inWindow(bounds?.pinned.current ?? null), inWindow(bounds?.restBar.current ?? null), inWindow(bounds?.startRow.current ?? null), inWindow(card.current)]).then(([area, pinnedArea, bar, row, top]) => {
-          if (!area || !bar || !row || !top) return;
-          const y = clearOfRestBar({
-            buttonsTop: row.top,
-            buttonsBottom: row.bottom,
-            restTop: bar.top,
-            visibleTop: Math.max(area.top, pinnedArea?.bottom ?? area.top),
-            offset: scrollOffsetOf({ y: cardY.current, top: top.top, listTop: area.top }),
-            gap: space.md,
-          });
-          if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: !reduceMotion });
-        });
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-    // Only as a rest's bar arrives: never again while it shows, so nothing moves under the member's finger after that.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restKey, bounds]);
+  // When the rest bar comes up over Start set, the list scrolls up just enough, once, as the bar arrives (useRestBarMove).
+  useRestBarMove({ w, barRoom, card, cardY, nameWithRest });
   if (!ex) {
     return (
       <Card style={{ alignItems: "center", gap: space.sm }}>
@@ -417,11 +408,15 @@ function FocusView({ w, now, onFinish, barRoom }: { w: LiveWorkout; now: number;
             // Working sets, as the session preview counts them: a warm-up is not one of “3 sets” (upNextCounts in core).
             const { done: d, total } = upNextCounts(e);
             const target = targetWithAim(e.targetReps, e.exerciseId, e.name);
+            // A set started there and left running: the row says so, in the words and colour the set's own row uses in
+            // List view (upNextRunning in core). A screen reader hears it after the row, as the row's value.
+            const running = upNextRunning(e, w.activeSetId);
             return (
-              <Pressable key={e.key} onPress={() => { opened.current = e.key; apply((x) => focusExercise(x, e.key)); }} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, total, target)} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
+              <Pressable key={e.key} onPress={() => { opened.current = e.key; apply((x) => focusExercise(x, e.key)); }} accessibilityRole="button" accessibilityLabel={upNextSpoken(e.exerciseId, e.name, d, total, target)} accessibilityValue={running ? { text: upNextRunningSpoken(restDurationWords(activeSetElapsedSec(w, now))) } : undefined} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface, opacity: pressed ? 0.75 : 1 })}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text variant="bodyStrong">{e.name}</Text>
                   <Text variant="caption" tone="muted">{upNextLine(e.exerciseId, total, target)}</Text>
+                  {running ? <Text variant="caption" tone="accent">{tx("screens:logger.index.inProgress", { clock: formatClock(activeSetElapsedSec(w, now)) })}</Text> : null}
                 </View>
                 <Text variant="caption" tone="muted">{d}/{total}</Text>
               </Pressable>
@@ -429,6 +424,100 @@ function FocusView({ w, now, onFinish, barRoom }: { w: LiveWorkout; now: number;
           })}
         </View>
       ) : null}
+    </>
+  );
+}
+
+/** A rest that came with moving on to the next exercise: its move also shows that exercise's name. */
+type NameWithRest = { key: string; restStartedAt: number };
+
+/**
+ * When the rest bar comes up over Start set (a large text size makes the bar tall), the list scrolls up just enough for
+ * Start set and the tick to sit clear above it, once, as the bar arrives (clearOfRestBar in core). In Focus view the
+ * buttons are under the set's fields; in List view they are the open set's row (its Start and tick). With the keypad up
+ * the bar is under the keyboard, so nothing scrolls. Reduce Motion: no animation. `card` is the view whose place in the
+ * list gives the scroll offset (`cardY`). When the rest came with moving on to the next exercise (`nameWithRest`), the
+ * one move also keeps that exercise's card top, its name, in view (clearOfRestBarShowingName); with the keypad up it
+ * waits for the keyboard to close, as the Up next move does.
+ */
+function useRestBarMove({ w, barRoom, card, cardY, nameWithRest }: { w: LiveWorkout; barRoom: boolean; card: RefObject<ComponentRef<typeof View> | null>; cardY: RefObject<number>; nameWithRest?: RefObject<NameWithRest | null> }) {
+  const bounds = useContext(LoggerScroll);
+  // Each rest by its start: a tick during a rest starts a new one, and that one gets its move too. `barRoom`: the bar
+  // has been measured, so the list's room for it at the end is there (the first rest of a workout waits for it), and
+  // the scroll is never clamped short of it.
+  const restKey = w.rest && barRoom ? `${w.rest.afterSetId}:${w.rest.startedAt}` : null;
+  const reduceMotion = useReduceMotion();
+  const exKey = focused(w).exercise?.key ?? null;
+  useEffect(() => {
+    if (!restKey) return;
+    const named = nameWithRest?.current ?? null;
+    if (nameWithRest) nameWithRest.current = null;
+    const showName = named !== null && named.key === exKey && named.restStartedAt === w.rest?.startedAt;
+    let frame = 0;
+    const move = () => {
+      frame = requestAnimationFrame(() => {
+        // A second frame: the bar and the next set's row have been laid out by then.
+        frame = requestAnimationFrame(() => {
+          if (!showName) {
+            if (keyboardIsUp()) return;
+          }
+          const scroller = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
+          void Promise.all([inWindow(scroller?.getNativeScrollRef?.() ?? scroller), inWindow(bounds?.pinned.current ?? null), inWindow(bounds?.restBar.current ?? null), inWindow(bounds?.startRow.current ?? null), inWindow(card.current)]).then(([area, pinnedArea, bar, row, top]) => {
+            if (!area || !bar || !row || !top) return;
+            const y = clearOfRestBar({
+              buttonsTop: row.top,
+              buttonsBottom: row.bottom,
+              restTop: bar.top,
+              visibleTop: Math.max(area.top, pinnedArea?.bottom ?? area.top),
+              offset: scrollOffsetOf({ y: cardY.current, top: top.top, listTop: area.top }),
+              gap: space.md,
+              // Moving on with this rest: the same move keeps the new exercise's name in view.
+              nameTop: showName ? top.top : undefined,
+            });
+            if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: !reduceMotion });
+          });
+        });
+      });
+    };
+    const stop = showName && keyboardIsUp() ? afterKeyboardCloses(move) : (move(), () => {});
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
+    // Only as a rest's bar arrives: never again while it shows, so nothing moves under the member's finger after that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restKey, bounds]);
+}
+
+/**
+ * List view: every exercise's card. The card with the open set is measured, and that set's row holds Start and the
+ * tick, so the rest bar's move keeps them clear of the bar as in Focus view (useRestBarMove).
+ */
+function ListView({ w, now, barRoom }: { w: LiveWorkout; now: number; barRoom: boolean }) {
+  const card = useRef<ComponentRef<typeof View> | null>(null);
+  const cardY = useRef(0);
+  const openKey = focused(w).exercise?.key ?? null;
+  // Each card's place in the list, so the open one's is known as soon as the open set moves to another card.
+  const places = useRef(new Map<string, number>());
+  useRestBarMove({ w, barRoom, card, cardY });
+  useEffect(() => {
+    cardY.current = places.current.get(openKey ?? "") ?? 0;
+  }, [openKey]);
+  return (
+    <>
+      {w.exercises.map((e) => (
+        <View
+          key={e.key}
+          ref={e.key === openKey ? card : undefined}
+          collapsable={false}
+          onLayout={(ev) => {
+            places.current.set(e.key, ev.nativeEvent.layout.y);
+            if (e.key === openKey) cardY.current = ev.nativeEvent.layout.y;
+          }}
+        >
+          <ExerciseBlock w={w} e={e} now={now} />
+        </View>
+      ))}
     </>
   );
 }
@@ -832,6 +921,12 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
   // An empty weight shows the placeholder, never a made-up number.
   const savedText = placeholder ? "" : String(saved);
   const shown = fieldValue(typed.current, owner, savedText);
+  // Quick taps from one field to another (iOS): a tap's late request for focus is dropped, so it never pulls the
+  // keyboard back to a field the member has left (guardPressFocus, press-focus.ts in core). `requestSent`: a request
+  // of this field's own went out, which selects its figure; otherwise onFocus selects it.
+  const input = useRef<NumberFieldRef | null>(null);
+  const pending = useRef<PendingPress | null>(null);
+  const requestSent = useRef(false);
   // How the typing since that tap began: over the figure, or beside it (typingFrom, afterKey in core).
   const from = useRef<TypingFrom>(typingFrom(savedText));
   const hold = (figure: number, text: string) => {
@@ -896,16 +991,26 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
         <TextInput
           value={shown}
           onChangeText={type}
-          // Selecting the number on focus is the platform's own (selectTextOnFocus): the app never sets the cursor.
-          onFocus={() => { editing.current = true; hold(current(), shown); }}
+          // Selecting the number on focus is the platform's own (selectTextOnFocus), sent with the tap's request for focus.
+          // A focus with no request of its own (a tap the app never saw, or a late request dropped) is selected by the
+          // app against the text it last heard, which the phone ignores once the member has typed (press-focus.ts in core).
+          onFocus={() => { editing.current = true; hold(current(), shown); if (Platform.OS === "ios" && selectOnFocus(requestSent.current)) input.current?.setSelection(0, shown.length); requestSent.current = false; }}
+          onBlur={() => { requestSent.current = false; }}
           // A touch on the field takes the held figure again: a platform may move the cursor in a field it never reported
-          // losing (Android), and the member means the figure the set had when they tapped.
+          // losing (Android), and the member means the figure the set had when they tapped. When the tap ended decides
+          // whether its request for focus is sent (sendsPressFocus in core): React Native calls onPress just before it.
           onPressIn={() => hold(current(), shown)}
+          onPress={(e) => { pending.current = { releasedAt: e.nativeEvent.timestamp }; }}
           // Already saved key by key: leaving the field shows the saved figure (“110.” shows as 110, 110.25 lb as 110.2).
           onEndEditing={() => { editing.current = false; keep(null); onEdited?.(); }}
           keyboardType={decimals > 0 ? "decimal-pad" : "number-pad"}
           returnKeyType="done"
           {...chain}
+          ref={(node: NumberFieldRef | null) => {
+            chain?.ref(node);
+            input.current = node;
+            if (node) guardPressFocus(node, pending, requestSent);
+          }}
           selectTextOnFocus
           placeholder={placeholder}
           placeholderTextColor={c.textMuted}
@@ -920,6 +1025,35 @@ function Stepper({ owner, label, value, saved, step, decimals, max, placeholder,
       </View>
     </View>
   );
+}
+
+// ---------------------------------------------------------------- Quick taps between number fields
+
+type NumberFieldRef = ComponentRef<typeof TextInput>;
+/** A tap on a field whose request for focus is on its way: when the phone says the tap ended. */
+type PendingPress = { releasedAt: number };
+const guarded = new WeakSet<object>();
+
+/**
+ * On iOS a tapped field takes the keyboard at once, and React Native's TextInput then asks for focus from JavaScript as
+ * the tap ends, the request that selects the figure. Handled late (JavaScript busy as the keyboard comes up), that
+ * request pulled the keyboard back from the field the member had tapped next, and the next digit landed in the first.
+ * This wraps the field's own focus request once: a tap's request is sent only when it is handled within a moment of the
+ * tap, and a late one is dropped (sendsPressFocus in core). The tap has focused the field natively already, and the
+ * field selects its figure as it gains focus (selectOnFocus). Return (the field chain) and any other request go
+ * straight through. Android focuses a field only on request, so it is left as it is.
+ */
+function guardPressFocus(node: NumberFieldRef, pending: RefObject<PendingPress | null>, sent: RefObject<boolean>) {
+  if (Platform.OS !== "ios" || guarded.has(node)) return;
+  guarded.add(node);
+  const request = node.focus.bind(node);
+  node.focus = () => {
+    const press = pending.current;
+    pending.current = null;
+    if (!sendsPressFocus(press, performance.now())) return;
+    sent.current = true;
+    request();
+  };
 }
 
 /**
@@ -939,12 +1073,15 @@ function SetRow({ w, e, s, index, now }: { w: LiveWorkout; e: LiveExercise; s: L
   const warm = s.setType === "warmup";
   const secs = s.startedAt !== undefined && s.completedAt !== undefined ? Math.round((s.completedAt - s.startedAt) / 1000) : null;
   const label = setLabel(e, index);
+  // In List view the open set's row holds Start and the tick: it is what the rest bar's move keeps clear (useRestBarMove).
+  const bounds = useContext(LoggerScroll);
+  const startRow = w.view === "list" && isFocus && !s.done ? bounds?.startRow : undefined;
   // Only the text opens the set. Start and the tick are its siblings, not inside it: an accessible element hides its
   // children from VoiceOver, Switch Control and Full Keyboard Access, so nested buttons could not be reached (A-022).
   // The text button carries the row's height, SET_ROW_MIN (the 36 pt tick with 8 pt above and below, as before): it is
   // the button, so it gets the full 52 pt itself, and the row stretches to it (plus its 1 pt border).
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingEnd: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border }}>
+    <View ref={startRow} collapsable={false} style={{ flexDirection: "row", alignItems: "center", gap: space.md, paddingEnd: space.md, borderRadius: radius.inner, backgroundColor: isFocus ? c.accentSoft : s.done ? c.surface2 : "transparent", borderWidth: isFocus ? 0 : 1, borderColor: c.border }}>
       <Pressable
         ref={(node) => {
           if (node) setRows.set(s.id, node);
