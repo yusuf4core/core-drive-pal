@@ -1,5 +1,5 @@
-// The streak flame: one drawing for the app and the home-screen widgets. The app draws lucide's Flame (StreakBadge, the
-// streak screen, Squad); the widgets cannot draw a vector path, so they show this same path drawn here as a PNG, which
+// The streak flame: one drawing for the app, the home-screen widgets and the share cards. The app draws lucide's Flame
+// (StreakBadge, the streak screen, Squad), the share cards draw this path (components/share/scene.ts); the widgets cannot draw a vector path, so they show this same path drawn here as a PNG, which
 // the app saves where the widgets can read it (lib/widget-flame.ts). With a streak the flame is filled in the Energy
 // colour; with none it is a muted outline, as in the app.
 import { encodePng } from "./png.ts";

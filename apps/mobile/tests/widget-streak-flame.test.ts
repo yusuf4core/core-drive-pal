@@ -52,6 +52,17 @@ describe("the widgets' streak flame", () => {
     expect(glue).toContain("flame: widgetFlame(e.props.streakDays)");
   });
 
+  it("is the same drawing the share cards use: core's path, and no flame of their own", () => {
+    const scene = src("components/share/scene.ts");
+    expect(scene).toContain('import { STREAK_FLAME_PATH } from "@4core/core/streak-flame";');
+    expect(scene).toContain("const FLAME = STREAK_FLAME_PATH;");
+    // The older lucide flame the cards drew until December 2026.
+    expect(scene).not.toContain("M8.5 14.5A2.5 2.5");
+    const snap = readFileSync(join(import.meta.dir, "__snapshots__/share-cards.test.ts.snap"), "utf8");
+    expect(snap).toContain(`"d": "${STREAK_FLAME_PATH}"`);
+    expect(snap).not.toContain("M8.5 14.5A2.5 2.5");
+  });
+
   it("matches the app's own streak flame: lucide's Flame, filled in Energy or a muted outline", () => {
     for (const f of ["components/StreakBadge.tsx", "app/streak.tsx", "components/squad/FriendsTab.tsx"]) {
       const code = src(f);
