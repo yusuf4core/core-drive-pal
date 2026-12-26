@@ -84,7 +84,7 @@ then merge. They do not conflict with each other.
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
    `8b9677c`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
    is in, the lead fixes the help lines to call and text (above).
-5. **Twenty-nine design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+5. **Twenty-seven design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. Since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
    pressing (one mistyped count can leave a false personal best for good), (p) whether + and − end typing, (q) the
@@ -93,10 +93,12 @@ then merge. They do not conflict with each other.
    (u) fewer filled buttons on the workout summary, (v) the onboarding weight as a first body reading, (w) where Best
    lifts lives. The same run adds evidence to decisions already asked (section 5). New since 17:37 UTC: (x) eight
    badges that no member can earn. New since 20:13 UTC: (y) a double add when the score update fails, and (z) the
-   name “Challenge winner”. New since 21:29 UTC: (aa) the next exercise’s name at the largest text, (ab) a check on
-   your own iPhone, (ac) the Play fair pledge on a test member.
+   name “Challenge winner”. New since 21:29 UTC: (aa) the next exercise’s name at the largest text.
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, onboarding’s two
    wordings (item 6 below), and the open items of the 24 December list below.
+7. **Check the fast field switch on an older iPhone of your own, at the largest text size.** #232’s code review
+   asked for it: the fix was proven on the simulator only. In a live workout, tap Reps, then kg, then type at once;
+   do it several times. The field tapped last should keep the keyboard, and no digit should land in the other field.
 
 ### 1. #205, native fixes batch 2
 
@@ -216,7 +218,7 @@ then merge. They do not conflict with each other.
 
 ### 5. Design questions
 
-Twenty-nine questions, (a) to (ac), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
+Twenty-seven questions, (a) to (aa), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
 section 12.
 No screenshots of the new ones are in the repository: screenshots on request.
 
@@ -300,19 +302,12 @@ New since 20:13 UTC. Nothing was changed for either.
   are finished, not won. The name is the mismatch (from #229). Nothing awards it yet (`social-challenge`, one of the
   eight in (x)). Renaming a badge is a product call. Rename it, or keep it?
 
-New since 21:29 UTC, from #232. Nothing was changed for any of them.
+New since 21:29 UTC, from #232. Nothing was changed for it.
 
 - **(aa) The next exercise’s name at the largest text.** After the last set of an exercise, the next exercise’s card
   can be too tall for both its name and Start set to fit above the rest bar. Start set stays clear of the bar (it
   ends the rest and starts the set), so the name can be off the top. The UX reviewer suggests a “Next: …” line
   beside the rest clock. Yes, no, or another way?
-- **(ab) A check on your own iPhone.** The fix for keys landing in the wrong field after a fast switch was proven on
-  the simulator. The code reviewer asked for a check on an older real iPhone at the largest text size. Steps: in a
-  live workout, tap Reps, then kg, then type at once; do it several times. The field tapped last should keep the
-  keyboard, and no digit should land in the other field.
-- **(ac) The Play fair pledge on a test member.** A hosted test member has taken the one-time pledge, on the lead’s
-  decision, so that #232’s Android pass could run. It is a seeded test account, the pledge changes
-  no XP, levels or badges, and the member can be made again. Should test members never take it?
 
 **The end-of-day first-time run adds to decisions already asked** (no new question):
 
@@ -346,8 +341,9 @@ New since 21:29 UTC, from #232. Nothing was changed for any of them.
   onboarding too, or keep them as they are?
 - **Crashes the native layer catches itself** skip the crash-report filter (they carry the native message and a
   random install id). Open since #203’s review; say whether to fix it.
-- **Give the site build test its own time limit:** one line in a test file under `apps/site` (it takes up to 2.2 s
-  against the default 5 s). Say yes and the lead will do it.
+- **Give the site build test its own time limit:** one line in a test file under `apps/site` (it was seen taking up
+  to 2.2 s against the default 5 s). On 26 December it ran past the limit once, at 5,015 ms, in a docs-only PR’s
+  first check, and passed on the rerun (1,134 ms). Say yes and the lead will do it.
 - Everything else in the 24 December list below.
 
 ### Usage
@@ -490,9 +486,11 @@ Times and main heads from GitHub.
   build; the Gradle failure on 24 December could have been caught locally. Installing the Android command-line tools
   would let Android builds be checked here first. Installing them means accepting Google’s licence, so it is your
   step. Say if you want it, and the lead lists exactly what to install.
-- **Old local function servers.** One left running since 21 December by another session is still running. The lead
-  stopped one of its own (left since 24 December) on 25 December, and earlier a tester stopped one that was blocking
-  the local back end. You can stop the other, or say the lead may. (This replaces item 17.)
+- **Old local function servers.** One left running since 21 December by another session is still running. It holds
+  the default local function ports, so a functions test run on those ports on this machine tests that session’s
+  code, not the branch’s. The lead stopped one of its own (left since 24 December) on 25 December, and earlier a
+  tester stopped one that was blocking the local back end. You can stop the other, or say the lead may. (This
+  replaces item 17.)
 - **Needs native work:** a + or − tapped right after tapping into a field can be lost (on main before #232 too; the
   tap never reaches the app’s code).
 - **#232’s Android pass was partial:** quick field switches and big figures were checked and fine; the rest bar, the
@@ -537,6 +535,9 @@ Times and main heads from GitHub.
   test member’s password went into the Email field and showed only in the tester’s own tool output.
 - **Test member 1** has 5 of today’s 10 coach uses spent, and a consent record that was given and then withdrawn
   (from today’s checks).
+- **A hosted test member took the one-time Play fair pledge** (26 December), on the lead’s decision, so that #232’s
+  Android pass could run. It is a seeded test account, the pledge changes no XP, levels or badges, and the member
+  can be made again. Say if seeded test members should not take it.
 
 ### Follow-up rounds queued (the lead does these without you)
 
