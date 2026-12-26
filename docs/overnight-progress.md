@@ -3,6 +3,57 @@
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
 read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
+## Morning summary, 26 December 2026 (written 26 Dec 07:17 UTC)
+
+Short version of the last day. The full log, newest first, is under “Latest summary” below. The one list of everything
+that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:19 UTC on 26 December).
+
+- **Main is `655d3a4`** (#237 at 06:19 UTC 26 Dec). Its full check passes: root tests 8,573, mobile tests 3,515, both
+  typechecks clean, site build ok, GitHub’s check green. Nothing was deployed: live deploys have been held since
+  20:08 UTC on 24 December.
+- **Merged by the lead since yesterday’s summary, all JavaScript only, no deploy needed.** Each passed code review, UX
+  review and a first-time-member run (the owner’s list updates passed a docs review):
+  - 25 December, fourteen fix PRs: #209, #212, #214, #215, #217, #218, #219, #220, #221, #223, #225, #227, #229, #231.
+    The ones a member would notice: Describe a meal shows the support reply (#220); the safety filter catches the
+    spelled-out forms (#221; it reaches members only with the next function deploy); the live workout’s typed figures,
+    notes and Start set that becomes Done in place (#219, #227); Squad states and badges on time (#223); water Undo
+    keeps the drink’s own time (#229); Start set clear of the rest bar at the largest text size (#231).
+  - 26 December, four fix PRs: #232 (keys no longer land in the wrong field after a fast switch; “8,000 reps”),
+    #234 (the next exercise’s card in view at the largest text; “1 rep”), #235 (the water “Added” message clear of
+    rows and buttons; the check-in line on Today), #237 (a stray tap where a message was no longer lands on what is
+    underneath, which on main could join the 4Core Fuel waitlist by accident; no double glass from one tap).
+  - The owner’s list, eight updates: #216, #222, #224, #226, #228, #230, #233, #236.
+- **Waiting for the owner, in order (each mergeable, clean and green when read at 07:17 UTC):**
+  1. **Merge #205** (native fixes batch 2, `016d458`). It also mends main’s iPhone build, broken since #118: no iPhone
+     build from main works until it merges.
+  2. **Merge #206** (Strava deauthorise leftovers, `a073b0f`), then say “deploy” or “hold” for the held deploy (the test
+     project first, then live, the database before the functions, including the two 4Core Plus migrations).
+  3. **The Strava follow-up’s three decisions** (its PR opens once #206 is on main).
+  4. **Merge #200** (under-18 60-minute limit in the plan editor and the coach’s Apply, `1d5932c`).
+  5. **A scoring integrity audit needs a decision.** A fix is built and has passed four rounds of review on the lead’s
+     machine only; it is not on GitHub and the details are kept out of this repository on purpose. It waits for the
+     owner’s say on how to publish it. Ask the lead in chat.
+  6. **Twenty-eight design and product questions, (a) to (ab),** in `WAITING_FOR_YUSUF.md`. New material on two: (q) the
+     glass size in fluid ounces (a worked example) and (x) the eight badges nothing awards.
+  7. **One step only the owner can do:** check the fast field switch in the live workout on an older real iPhone at the
+     largest text size.
+  The lead brings #205, #206 and #200 up to date after every merge; they do not conflict with each other.
+- **In review now (the lead merges it if every gate passes; JavaScript only):** #238, the twelfth small batch
+  (`ce618e7`): a faster start, food messages placed on Fuel, the Custom sheet’s Add clear of the Done key. Its code
+  review asked for changes (a hook called conditionally in the shared sheet component); the builder is on round 2 and
+  the UX review is on the simulator. It also mends a slowdown #237 put on main at 06:19 UTC (Fuel fell out of the
+  React Compiler and redraws every meal row on each update; nothing a member sees or logs changes).
+- **Not yet on the owner’s list (for update 11):** the waitlist fault was on main until #237; the start-up stall and
+  its options (the biggest remaining win is loading the Train and Squad tabs lazily, which changes when they fetch);
+  on the coach screen a message over the open keyboard can hold taps over the input row for one second (0.6 before);
+  one local ref to #205’s head left in the shared repository by a reviewer (harmless).
+- **Blocked:** live deploys (held, the owner’s call); iPhone builds from main (until #205); Sign in with Apple, push and
+  Apple Health (the Apple developer account); the animation-lead (held on purpose while the Meshy session in its own
+  worktree is the owner’s; that session was working or waiting for the owner at every hourly check).
+- **Other open PRs, not the lead’s:** #197, #85, #74, #65.
+- **Usage:** Meshy credits 0 used (935 of 935). EAS builds this December 34, none on 25 or 26 December. Cloud simulator
+  minutes about 253 on 25 December (high, flagged) and about 42 so far on 26 December. No EAS update published.
+
 ## Morning summary, 25 December 2026 (written 25 Dec 07:18 UTC)
 
 Short version of the night. The full log, newest first, is under “Latest summary” below. The one list of everything
@@ -191,7 +242,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 07:12 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 07:17 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -369,6 +420,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **26 Dec 07:17 UTC: morning summary written** (at the top of this file). Every open PR and agent checked: #238 in round 2 with its builder, its UX review on the simulator (locks held by it since 07:05 UTC); #205, #206 and #200 clean and green; nothing else of the lead’s open.
 - **26 Dec 07:12 UTC: #238 round 2 (code review asked for changes, 8087321998).** Blocking: a hook called conditionally in the shared sheet component, which can crash the indoor Train together sheet (“Rendered more hooks than during the previous render”; reproduced by the reviewer with the repository’s own React) and takes the component under about 75 sheets out of the React Compiler, the same silent fall-out the PR fixes on Fuel. Confirmed by running the compiler: #237 took the Fuel screens and their actions out of it (a ref read while drawing) and #238 puts them back; the deferred clear of the rest countdown is safe in every case tried (a rest started or finished inside the 4 seconds, a restored workout, sign-out); the date and time output is identical in 847,470 comparisons; no overlap in behaviour with #205 beyond a harmless 4 seconds on Android; root 8,582, mobile 3,518. The lead asked for the fix, an iOS gate on the deferred clear, two small tidy-ups, and a test that runs the compiler and fails when a screen falls out of it (no such check exists today). Housekeeping: the reviewer left one local ref to #205’s head in the shared repository (its attempt to delete it was refused by the worktree guard; harmless, left as it is). The UX review is still on the simulator. Builder on round 2.
 - **26 Dec 07:05 UTC: #238 open and in review (twelfth small batch).** Head `ce618e7`, JS and tests only. The start-up stall, measured in a development build: after sign-in about 1.2 s mostly busy drawing (all four tabs mount at once); on a cold launch the longest stall was about 1.4 s, of which clearing the lock-screen rest countdown at start was 165 to 188 ms and Fuel drawing five times was about 300 ms. The Fuel part is a regression from #237 (merged at 06:19 UTC): Fuel had stopped being compiled by the React Compiler and its actions were rebuilt on every draw, so every update redrew every meal row. Fixed here: Fuel compiles again and draws twice (188 to 195 ms); the rest countdown is cleared 4 s after launch and only if no rest has started; the longest stall on a cold launch is 1,140 to 1,204 ms (about 18% less). Written up, not built: lazy tabs for Train and Squad (the biggest remaining win; it changes when those tabs fetch). Also: food messages on Fuel wait for the food to be drawn in its meal and are then placed by the water messages’ rule; the Custom sheet’s Add button is clear of the floating Done key (a change in the shared keyboard code). Two quick removals at the same spot behave the same on main and are left. Builder’s counts: root 8,582, mobile 3,518, both typechecks clean, build ok. Code review and UX review started with fresh reviewers; points for them: the deferred clear of the rest countdown, the shared keyboard change on every number-pad screen, whether anything would catch a screen falling out of the compiler again. #205 (`016d458`), #206 (`a073b0f`) and #200 (`1d5932c`) are green and up to date. Locks released, stack stopped. Not merged.
 - **26 Dec 06:23 UTC: main `655d3a4` passes its full check; twelfth small batch started.** Root tests 8,573, mobile tests 3,515, both typechecks clean, site build ok; GitHub’s check on main is green. The checks on #205 (`016d458`), #206 (`a073b0f`) and #200 (`1d5932c`) were still running when read. The twelfth small batch (branch `claude/fuel-small-batch-12`, JS and tests only, no PR yet): the start-up stall (what the app is busy with for up to a second after sign-in, on opening Fuel and on a cold launch; investigation first, and only safe small fixes), food messages on Fuel given the water messages’ placement rule, two quick removals at the same spot, and the Done bar over the Custom sheet’s Add button. Hourly check at 06:22 UTC: the Meshy session is waiting for the owner in its own session (left alone; animation-lead not started); no new PRs.
