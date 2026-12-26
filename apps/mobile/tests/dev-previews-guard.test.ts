@@ -147,17 +147,6 @@ const EXCEPTIONS: Record<string, Exception> = {
       "components/HowSheetView.tsx: react-native Linking (not a drawing part)",
     ],
   },
-  "fuel-card.tsx": {
-    kind: "known",
-    group: "shares a file with code that writes",
-    why: "dev/fuel-card.tsx:13-14 draws only FuelCardView with onPress={() => undefined}; FuelCardView has no data hooks. The waitlist join and leave are in FuelCard (FuelCard.tsx:13), which it does not draw.",
-    problems: [
-      "components/fuel/FuelCard.tsx: imports data/fuel-waitlist.ts (the account and the query cache)",
-      "components/fuel/FuelCard.tsx: imports data/queries.ts (the account and the query cache)",
-      "components/fuel/FuelCard.tsx: imports lib/auth.tsx (the account, the cache or storage)",
-      "components/fuel/FuelCard.tsx: mutate (a mutation)",
-    ],
-  },
   "together.tsx": {
     kind: "known",
     group: "shares a file with code that writes",

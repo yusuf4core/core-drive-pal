@@ -417,12 +417,12 @@ const svgNames = ["Svg", "Path", "Circle", "Rect", "Line", "Polyline", "Polygon"
 const svg = Object.fromEntries(svgNames.map((n) => [n, host(n === "Svg" ? "RNSVGSvgView" : `RNSVG${n}`)]));
 mock.module("react-native-svg", () => ({ ...svg, default: svg.Svg }));
 
-// Fonts: loaded at once (ui/fonts.ts and the font packages import expo-font, a native module). A font file is its path,
-// as Metro makes it an asset reference.
+// Fonts: loaded at once (ui/fonts.ts and the font packages import expo-font, a native module). A font or image file is
+// its path, as Metro makes it an asset reference (the 4Core Fuel logo is a require of a PNG).
 Bun.plugin({
-  name: "font files",
+  name: "font and image files",
   setup(build) {
-    build.onLoad({ filter: /\.(ttf|otf)$/ }, ({ path }) => ({ exports: { default: path }, loader: "object" }));
+    build.onLoad({ filter: /\.(ttf|otf|png)$/ }, ({ path }) => ({ exports: { default: path }, loader: "object" }));
   },
 });
 // The toast's own window above everything on iOS: here its children are drawn in place.
