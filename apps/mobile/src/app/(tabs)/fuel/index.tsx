@@ -25,7 +25,7 @@ import { Card, Chip, edgesInWindow, ListItem, ListItems, radius, Screen, space, 
 import { tapMoment } from "@4core/core/repeat-tap";
 import { aroundRefs, FirstWaterEntry, waterAddedClearOf, waterFiguresKeep, waterRemovedMeasure, waterSheetParams } from "@/components/fuel/water-added";
 import { afterFoodDrawn, fuelTabInFront, setFoodPlacement, stopFoodDrawnWait } from "@/lib/food-placement";
-import { clearOfRows, edgesSpan, foodPlacedOnFuel, mealCardsBeside } from "@4core/core/display";
+import { clearOfRows, edgesSpan, foodPlacedOnFuel, otherMealCards } from "@4core/core/display";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -111,7 +111,7 @@ function ClassicFuelScreen() {
       const card = cardOf(meal);
       const f = waterFiguresKeep({ ...figures(), around: [...around.views()].filter((v) => v !== around.get(`${meal}:buttons`) && v !== around.get(`${meal}:rows`)) });
       const water = [edgesInWindow(waterRow.current), ...[...waterChipViews.current.values()].map(edgesInWindow)];
-      return clearOfRows([part(`${meal}:buttons`), part(`${meal}:rows`)], { ...f, lastRows: [...f.lastRows, ...water], within: undefined, card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : [] });
+      return clearOfRows([part(`${meal}:buttons`), part(`${meal}:rows`)], { ...f, lastRows: [...f.lastRows, ...water], within: undefined, card, beside: card ? otherMealCards(slots.map(cardOf), card) : [] });
     };
     return afterFoodDrawn(() => edgesInWindow(around.get(`${meal}:rows`)), measure);
   }));

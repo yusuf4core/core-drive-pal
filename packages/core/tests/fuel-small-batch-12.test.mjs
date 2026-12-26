@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { clearOfRows, edgesSpan, FLOATING_RETURN_ROOM, FOOD_DRAWN_WAIT_FRAMES, foodPlacedOnFuel, mealCardsBeside, mealRowsGrew, PINNED_FOOTER_ROOM_MS, pinnedFooterBottom, pinnedFooterRoomMs, TOAST_SETTLE_FRAMES, toastBottomAmongRows } from "../src/display.ts";
+import { clearOfRows, edgesSpan, FLOATING_RETURN_ROOM, FOOD_DRAWN_WAIT_FRAMES, foodPlacedOnFuel, otherMealCards, mealRowsGrew, PINNED_FOOTER_ROOM_MS, pinnedFooterBottom, pinnedFooterRoomMs, TOAST_SETTLE_FRAMES, toastBottomAmongRows } from "../src/display.ts";
 import { REMOVAL_SEEN_AFTER_MS, REMOVAL_SHOWN_BY_MS, SEEN_AFTER_MS, unseenRemoval } from "../src/repeat-tap.ts";
 import { LAUNCH_OUTSIDE_CLEAR_MS, lateOutsideClear, outsideClearDelayMs } from "../src/outside-app.ts";
 
@@ -115,12 +115,13 @@ describe("a food message next to its meal", () => {
   const lunchCard = edgesSpan([lunch.buttons, lunch.rows]);
   const lunchMessage = (more = {}) => clearOfRows([lunch.buttons, lunch.rows], { under: 100, lastRows: [breakfast, dinner, waterButtons], ...more });
 
-  it("is made from the meal card's parts and the cards next to it", () => {
+  it("is made from the meal card's parts and every other meal card", () => {
     expect(lunchCard).toEqual({ top: 349, bottom: 450 });
     expect(edgesSpan([undefined, null, { top: 5, bottom: 1 }])).toBeUndefined();
-    expect(mealCardsBeside([breakfast, lunchCard, dinner, { top: 700, bottom: 760 }], lunchCard)).toEqual([breakfast, dinner]);
-    expect(mealCardsBeside([breakfast, lunchCard], lunchCard)).toEqual([breakfast]);
-    expect(mealCardsBeside([lunchCard], lunchCard)).toEqual([]);
+    expect(otherMealCards([breakfast, lunchCard, dinner, { top: 700, bottom: 760 }], lunchCard)).toEqual([breakfast, dinner, { top: 700, bottom: 760 }]);
+    expect(otherMealCards([breakfast, { top: 400, bottom: 420 }, undefined, { top: 5, bottom: 1 }], lunchCard)).toEqual([breakfast]);
+    expect(otherMealCards([breakfast, lunchCard], lunchCard)).toEqual([breakfast]);
+    expect(otherMealCards([lunchCard], lunchCard)).toEqual([]);
     const c = clearOfRows([lunch.buttons], { card: lunchCard, beside: [breakfast, undefined, dinner] });
     expect(c?.card).toEqual(lunchCard);
     expect(c?.beside).toEqual([breakfast, dinner]);
@@ -131,8 +132,14 @@ describe("a food message next to its meal", () => {
     expect(old).toBeLessThanOrEqual(breakfast.top);
   });
 
-  it("with no room above or below its card, it sits at the usual place, not the top of the list", () => {
-    expect(place(lunchMessage({ card: lunchCard, beside: [breakfast, dinner] }))).toBe(usual);
+  it("with no room above or below its card, the usual place only when it covers nothing but its own card", () => {
+    // Here the usual place lies over the water buttons (round 4 code review), so the full search decides: clear of them
+    // and of every other meal card.
+    const edge = h - place(lunchMessage({ card: lunchCard, beside: [breakfast, dinner] }));
+    for (const e of [waterButtons, breakfast, dinner]) expect(e.bottom <= edge - th || e.top >= edge).toBe(true);
+    // With the water buttons lower down, the usual place, over nothing else.
+    const lower = clearOfRows([lunch.buttons, lunch.rows], { under: 100, lastRows: [breakfast, dinner, { top: 730, bottom: 774 }], card: lunchCard, beside: [breakfast, dinner] });
+    expect(place(lower)).toBe(usual);
   });
 
   it("sits just above its card when there is room there, clear of the card above", () => {
@@ -154,7 +161,7 @@ describe("a food message next to its meal", () => {
     const lunchWithCopy = { top: 349, bottom: 494 };
     const dinnerCard = { buttons: { top: 543, bottom: 587 }, rows: { top: 599, bottom: 700 } };
     const card = edgesSpan([dinnerCard.buttons, dinnerCard.rows]);
-    const c = clearOfRows([dinnerCard.buttons, dinnerCard.rows], { under: 100, lastRows: [breakfast, lunchWithCopy], card, beside: mealCardsBeside([breakfast, lunchWithCopy, card], card) });
+    const c = clearOfRows([dinnerCard.buttons, dinnerCard.rows], { under: 100, lastRows: [breakfast, lunchWithCopy], card, beside: otherMealCards([breakfast, lunchWithCopy, card], card) });
     const edge = h - place(c);
     const covers = (e) => !(e.bottom <= edge - th || e.top >= edge);
     expect(covers(lunchWithCopy)).toBe(false);
@@ -172,8 +179,31 @@ describe("a food message next to its meal", () => {
     const breakfastCard = { top: 98, bottom: 363 };
     const dinnerCard = { top: 803, bottom: 1087 };
     const card = edgesSpan([buttons, rows, copy]);
-    const c = clearOfRows([buttons, rows], { under: 116, lastRows: [breakfastCard, copy, dinnerCard], card, beside: mealCardsBeside([breakfastCard, card, dinnerCard], card) });
+    const c = clearOfRows([buttons, rows], { under: 116, lastRows: [breakfastCard, copy, dinnerCard], card, beside: otherMealCards([breakfastCard, card, dinnerCard], card) });
     expect(toastBottomAmongRows({ ...at, clearOf: c })).toBe(130);
+  });
+
+  it("never lands on the water buttons when a clear place exists (round 4 code review: Breakfast near the top)", () => {
+    // The reviewer's layout, in whole points: Breakfast at the top, Lunch, Dinner and Snacks below, then the water card.
+    const H = 844, th = 52;
+    const breakfast = { buttons: { top: 33, bottom: 81 }, rows: { top: 93, bottom: 149 }, copy: { top: 161, bottom: 205 } };
+    const lunch = { top: 253, bottom: 313 }, dinner = { top: 361, bottom: 409 }, snacks = { top: 457, bottom: 501 };
+    const header = { top: 549, bottom: 577 }, total = { top: 585, bottom: 629 }, glass = { top: 641, bottom: 685 };
+    const hint = { top: 697, bottom: 715 }, chip = { top: 723, bottom: 759 };
+    const card = edgesSpan([breakfast.buttons, breakfast.rows, breakfast.copy]);
+    const c = clearOfRows([breakfast.buttons, breakfast.rows], {
+      keep: total, label: header, under: 103, soft: [hint], lastRows: [breakfast.copy, lunch, dinner, snacks, glass, chip],
+      card, beside: otherMealCards([card, lunch, dinner, snacks], card),
+    });
+    const bottom = toastBottomAmongRows({ containerBottom: H, bottom: 130, toastHeight: th, clearOf: c, topLimit: 59, gap: 8 });
+    const message = { top: H - bottom - th, bottom: H - bottom };
+    const covers = (e) => e.top < message.bottom && e.bottom > message.top;
+    // At round 3 it took the usual place, over Glass and Bottle, where a late tap meant for Undo adds a drink.
+    expect(covers(glass)).toBe(false);
+    expect(covers(chip)).toBe(false);
+    expect(covers(total)).toBe(false);
+    for (const other of [lunch, dinner, snacks]) expect(covers(other)).toBe(false);
+    expect(message.top).toBeGreaterThanOrEqual(103);
   });
 
   it("still takes the usual place first when it covers nothing", () => {

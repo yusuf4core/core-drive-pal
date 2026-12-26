@@ -50,7 +50,7 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * last one showed removes nothing (unseenRemoval), carried into FuelDayLayout too, and a food message sits next to its
  * meal's card, clear of the meal cards beside it, else at the usual place (`card` and `beside`).
  */
-const FUEL_ON_MAIN = "f985a345499de3260dc9e275c8a7bc98cefa1bac5aa557fa44a2e155be701a6f";
+const FUEL_ON_MAIN = "56ecf9f569649866d85a0e13904fdfb288c6d5892bca5a994392c513801c246f";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

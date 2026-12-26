@@ -355,7 +355,7 @@ type Edges = { top: number; bottom: number };
  * full that no place clears them all (the Drinks rows), and `label` a heading kept clear of like `keep` that gives way
  * before them (the water card's heading with its percentage). `top` and `bottom` span the rows, so code that knows only plain edges still keeps
  * clear of them. A food message on Fuel also gives `card`, the meal card it is about (its buttons, rows and “Copy from
- * yesterday”), which it sits just above or just below, and `beside`, the meal cards next to it, never covered, as `rows`.
+ * yesterday”), which it sits just above or just below, and `beside`, every other meal card (otherMealCards), never covered while a place clear of them is free, as `rows`.
  */
 export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number; soft?: Edges[]; within?: number; lastRows?: Edges[]; label?: Edges; card?: Edges; beside?: Edges[] };
 
@@ -398,9 +398,10 @@ export function toastBottomClearOf(p: { containerBottom: number; bottom: number;
  * does one of them give way, the least protected first, the same search run again without it (toastNoClearPlace
  * says when); with none at all, it sits just under the bar. The same layout always gives the same place.
  * With a `card` (a food message on Fuel), after the usual place it tries just above the card, then just below it, with
- * the same order of what gives way; then the usual place again, kept clear only of `beside` and `keep` (it may lie
- * over its own meal's card then, which is still next to its meal); and only then the search above, so it is never put
- * far from its meal while a place near it, or the usual one, is free. `beside` counts as `rows` throughout.
+ * the same order of what gives way; then the usual place again when all it covers lies inside its own meal's card
+ * (still next to its meal; everything else in the first tier stays clear, the water buttons and entries above all);
+ * and only then the search above, by the same order, so it is never put far from its meal while a place near it, or
+ * the usual one, is free. `beside` counts as `rows` throughout.
  */
 export function toastBottomAmongRows(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf: ClearOfRows; topLimit?: number; gap?: number }): number {
   const { containerBottom: h, bottom: usual, toastHeight: th } = p;
@@ -460,9 +461,10 @@ function toastPlaceAmongRows(p: { containerBottom: number; bottom: number; toast
         for (const edge of [card.top - gap, card.bottom + gap + th]) if (fits(edge, [...hard, ...soft.slice(0, lines)])) return h - edge;
       }
     }
-    // The usual place, the app's own place for a message, even over this meal's own card: it is still by its meal.
-    const beside = (clearOf.beside ?? []).map(onScreen).filter((e): e is Edges => e !== null);
-    if (fits(usualEdge, [...beside, ...kept])) return usual;
+    // The usual place when all it covers is this meal's own card: it is still by its meal. Everything else stays clear
+    // (the water buttons and entries above all), or the search below decides.
+    const inCard = (e: Edges) => e.top >= card.top && e.bottom <= card.bottom;
+    if (fits(usualEdge, tiers[0]!.filter((e) => !inCard(e)))) return usual;
   }
   // Inside the area, the soft lines giving way one at a time, the last first; then above it, all kept again. Once
   // something more than words has to give way, every word line has given way first, so the message sits as near the
@@ -570,14 +572,12 @@ export function edgesSpan(parts: Array<Edges | null | undefined>): Edges | undef
 }
 
 /**
- * The meal cards next to `card` among `cards` (every meal card on Fuel, the card itself included): the nearest wholly
- * above it and the nearest wholly below it. A food message keeps clear of them as of its own meal (ClearOfRows' `beside`).
+ * Every other meal card among `cards` (every meal card on Fuel, the card itself included): those wholly above or
+ * wholly below `card`. A food message keeps clear of them as of its own meal (ClearOfRows' `beside`), so it never
+ * covers another meal while a place clear of them all is free.
  */
-export function mealCardsBeside(cards: Array<Edges | null | undefined>, card: Edges): Edges[] {
-  const measured = cards.filter(isEdges);
-  const above = measured.filter((e) => e.bottom <= card.top).sort((a, b) => b.bottom - a.bottom)[0];
-  const below = measured.filter((e) => e.top >= card.bottom).sort((a, b) => a.top - b.top)[0];
-  return [above, below].filter((e): e is Edges => !!e);
+export function otherMealCards(cards: Array<Edges | null | undefined>, card: Edges): Edges[] {
+  return cards.filter(isEdges).filter((e) => e.bottom <= card.top || e.top >= card.bottom);
 }
 
 /** Edges that were measured: two finite numbers, top above bottom. */

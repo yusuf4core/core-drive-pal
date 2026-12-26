@@ -69,7 +69,7 @@ describe("a food message next to its meal", () => {
   test("Fuel gives the meal's card and the meal cards next to it (card and beside in core)", () => {
     const fuel = read("app/(tabs)/fuel/index.tsx");
     expect(fuel).toContain("const cardOf = (slot: string) => edgesSpan([part(`${slot}:buttons`), part(`${slot}:rows`), part(`${slot}:copy`)]);");
-    expect(fuel).toContain("within: undefined, card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : []");
+    expect(fuel).toContain("within: undefined, card, beside: card ? otherMealCards(slots.map(cardOf), card) : []");
   });
 });
 
