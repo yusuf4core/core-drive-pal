@@ -1,0 +1,402 @@
+[
+ {
+  "name": "Lateral raise",
+  "lib": "lateral-raise",
+  "clip": "lateral-raise"
+ },
+ {
+  "name": "Alternating dumbbell curl",
+  "lib": "db-bicep-curl",
+  "clip": "dumbbell-curl"
+ },
+ {
+  "name": "Barbell bench press",
+  "lib": "bench-press",
+  "clip": "bench-press"
+ },
+ {
+  "name": "Back squat",
+  "lib": "back-squat",
+  "clip": "back-squat"
+ },
+ {
+  "name": "Dumbbell Romanian deadlift",
+  "lib": "db-rdl",
+  "clip": "dumbbell-rdl"
+ },
+ {
+  "name": "Barbell row",
+  "lib": "barbell-row",
+  "clip": "barbell-row"
+ },
+ {
+  "name": "Romanian deadlift",
+  "lib": "rdl",
+  "clip": "romanian-deadlift"
+ },
+ {
+  "name": "Barbell hip thrust",
+  "lib": "hip-thrust",
+  "clip": "hip-thrust"
+ },
+ {
+  "name": "Standing calf raise",
+  "lib": "calf-raise",
+  "clip": "calf-raise"
+ },
+ {
+  "name": "Incline dumbbell press",
+  "lib": "incline-db",
+  "clip": "incline-dumbbell-press"
+ },
+ {
+  "name": "Kneeling cable crunch",
+  "lib": "cable-crunch",
+  "clip": "cable-crunch"
+ },
+ {
+  "name": "Overhead cable tricep extension",
+  "lib": "overhead-cable-ext",
+  "clip": "overhead-cable-ext"
+ },
+ {
+  "name": "Neutral-grip pull-up",
+  "lib": "neutral-pullup",
+  "clip": "neutral-grip-pull-up"
+ },
+ {
+  "name": "Overhead press",
+  "lib": "ohp",
+  "clip": "overhead-press"
+ },
+ {
+  "name": "Cable face pull",
+  "lib": "face-pull",
+  "clip": "face-pull"
+ },
+ {
+  "name": "Seated hip abduction machine",
+  "lib": "hip-abduction",
+  "clip": "hip-abduction"
+ },
+ {
+  "name": "Bodyweight glute bridge",
+  "lib": "glute-bridge",
+  "clip": "glute-bridge"
+ },
+ {
+  "name": "Dead bug",
+  "lib": "dead-bug",
+  "clip": "dead-bug"
+ },
+ {
+  "name": "Decline push-up",
+  "lib": "decline-push-up",
+  "clip": "decline-push-up"
+ },
+ {
+  "name": "Single-arm dumbbell row",
+  "lib": "single-arm-db-row",
+  "clip": "single-arm-db-row"
+ },
+ {
+  "name": "Dumbbell bench press",
+  "lib": "db-bench-press",
+  "clip": "dumbbell-bench-press"
+ },
+ {
+  "name": "Push-up",
+  "lib": "push-up",
+  "clip": "push-up"
+ },
+ {
+  "name": "Incline push-up",
+  "lib": "incline-push-up",
+  "clip": "incline-push-up"
+ },
+ {
+  "name": "Prone back extension",
+  "lib": "prone-back-extension",
+  "clip": "prone-back-extension"
+ },
+ {
+  "name": "Reverse snow angel",
+  "lib": "reverse-snow-angel",
+  "clip": "reverse-snow-angel"
+ },
+ {
+  "name": "Prone Y-T-W raise",
+  "lib": "prone-ytw-raise",
+  "clip": "prone-ytw-raise"
+ },
+ {
+  "name": "Door frame row",
+  "lib": "door-frame-row",
+  "clip": "door-frame-row"
+ },
+ {
+  "name": "Pike push-up",
+  "lib": "pike-push-up",
+  "clip": "pike-push-up"
+ },
+ {
+  "name": "Goblet squat",
+  "lib": "goblet-squat",
+  "clip": "goblet-squat"
+ },
+ {
+  "name": "Bodyweight reverse lunge",
+  "lib": "bw-reverse-lunge",
+  "clip": "bw-reverse-lunge"
+ },
+ {
+  "name": "Bodyweight single-leg RDL",
+  "lib": "bw-single-leg-rdl",
+  "clip": "bw-single-leg-rdl"
+ },
+ {
+  "name": "Single-leg dumbbell calf raise",
+  "lib": "single-leg-db-calf-raise",
+  "clip": "single-leg-db-calf-raise"
+ },
+ {
+  "name": "Bodyweight squat",
+  "lib": "bodyweight-squat",
+  "clip": "bodyweight-squat"
+ },
+ {
+  "name": "Table inverted row",
+  "lib": "table-row",
+  "clip": "table-row"
+ },
+ {
+  "name": "Dumbbell overhead tricep extension",
+  "lib": "db-overhead-tricep",
+  "clip": "db-overhead-tricep"
+ },
+ {
+  "name": "Diamond push-up",
+  "lib": "diamond-push-up",
+  "clip": "diamond-push-up"
+ },
+ {
+  "name": "Single-leg dumbbell RDL",
+  "lib": "single-leg-rdl",
+  "clip": "single-leg-rdl"
+ },
+ {
+  "name": "Dumbbell bent-over row",
+  "lib": "db-bent-over-row",
+  "clip": "dumbbell-row"
+ },
+ {
+  "name": "Dumbbell rear delt fly",
+  "lib": "rear-delt-fly",
+  "clip": "rear-delt-fly"
+ },
+ {
+  "name": "Assisted sissy squat",
+  "lib": "sissy-squat",
+  "clip": "sissy-squat"
+ },
+ {
+  "name": "Hamstring walkout",
+  "lib": "hamstring-walkout",
+  "clip": "hamstring-walkout"
+ },
+ {
+  "name": "Single-leg glute bridge",
+  "lib": "single-leg-bridge",
+  "clip": "single-leg-bridge"
+ },
+ {
+  "name": "Dumbbell curtsy lunge",
+  "lib": "curtsy-lunge",
+  "clip": "curtsy-lunge"
+ },
+ {
+  "name": "Dumbbell thruster",
+  "lib": "thruster-db",
+  "clip": "thruster-db"
+ },
+ {
+  "name": "Rear-foot-elevated split squat (bench)",
+  "lib": "split-squat",
+  "clip": "split-squat"
+ },
+ {
+  "name": "Seated dumbbell press",
+  "lib": "seated-db-press",
+  "clip": "seated-dumbbell-press"
+ },
+ {
+  "name": "Lat pulldown",
+  "lib": "lat-pulldown",
+  "clip": "lat-pulldown"
+ },
+ {
+  "name": "Chest-supported DB row",
+  "lib": "chest-supported-row",
+  "clip": "chest-supported-row"
+ },
+ {
+  "name": "Cable chest fly",
+  "lib": "cable-chest-fly",
+  "clip": "cable-chest-fly"
+ },
+ {
+  "name": "Dumbbell pullover",
+  "lib": "db-pullover",
+  "clip": "db-pullover"
+ },
+ {
+  "name": "Reverse lunge",
+  "lib": "reverse-lunge",
+  "clip": "reverse-lunge"
+ },
+ {
+  "name": "Sliding leg curl",
+  "lib": "sliding-leg-curl",
+  "clip": "sliding-leg-curl"
+ },
+ {
+  "name": "Lying leg curl",
+  "lib": "lying-leg-curl",
+  "clip": "lying-leg-curl"
+ },
+ {
+  "name": "Conventional deadlift",
+  "lib": "conv-deadlift",
+  "clip": "deadlift"
+ },
+ {
+  "name": "Rear-foot-elevated split squat",
+  "lib": "chair-split-squat",
+  "clip": "chair-split-squat"
+ },
+ {
+  "name": "Pec deck machine fly",
+  "lib": "pec-deck-fly",
+  "clip": "pec-deck-fly"
+ },
+ {
+  "name": "Seated leg extension",
+  "lib": "leg-extension",
+  "clip": "leg-extension"
+ },
+ {
+  "name": "Seated leg curl",
+  "lib": "leg-curl",
+  "clip": "leg-curl"
+ },
+ {
+  "name": "Dumbbell chest fly",
+  "lib": "db-chest-fly",
+  "clip": "db-chest-fly"
+ },
+ {
+  "name": "Hanging knee raise",
+  "lib": "hanging-knee-raise",
+  "clip": "hanging-knee-raise"
+ },
+ {
+  "name": "Incline dumbbell curl",
+  "lib": "incline-db-curl",
+  "clip": "incline-db-curl"
+ },
+ {
+  "name": "Cable Pallof press",
+  "lib": "pallof-press",
+  "clip": "pallof-press"
+ },
+ {
+  "name": "Trap bar deadlift",
+  "lib": "trap-bar-deadlift",
+  "clip": "trap-bar-deadlift"
+ },
+ {
+  "name": "Seated cable row",
+  "lib": "cable-seated-row",
+  "clip": "cable-seated-row"
+ },
+ {
+  "name": "Barbell skullcrusher",
+  "lib": "skullcrusher",
+  "clip": "lying-triceps-extension"
+ },
+ {
+  "name": "Bench tricep dip",
+  "lib": "bench-dip",
+  "clip": "bench-dip"
+ },
+ {
+  "name": "Forearm plank",
+  "lib": "front-plank",
+  "clip": "plank"
+ },
+ {
+  "name": "Close-grip barbell bench press",
+  "lib": "close-grip-bench",
+  "clip": "close-grip-bench"
+ },
+ {
+  "name": "Weighted pull-up",
+  "lib": "weighted-pull-up",
+  "clip": "weighted-pull-up"
+ },
+ {
+  "name": "Chin-up",
+  "lib": "chin-up",
+  "clip": "chin-up"
+ },
+ {
+  "name": "Barbell shrug",
+  "lib": "bb-shrug",
+  "clip": "barbell-shrug"
+ },
+ {
+  "name": "Dumbbell front raise",
+  "lib": "front-raise-db",
+  "clip": "front-raise"
+ },
+ {
+  "name": "Barbell bicep curl",
+  "lib": "bb-bicep-curl",
+  "clip": "barbell-curl"
+ },
+ {
+  "name": "Dumbbell hammer curl",
+  "lib": "hammer-curl",
+  "clip": "hammer-curl"
+ },
+ {
+  "name": "Barbell reverse curl",
+  "lib": "reverse-curl",
+  "clip": "reverse-curl"
+ },
+ {
+  "name": "Hanging straight-leg raise",
+  "lib": "hanging-leg-raise",
+  "clip": "hanging-leg-raise"
+ },
+ {
+  "name": "Hack squat",
+  "lib": "hack-squat",
+  "clip": "hack-squat"
+ },
+ {
+  "name": "Rope tricep pushdown",
+  "lib": "rope-tricep-pushdown",
+  "clip": "rope-tricep-pushdown"
+ },
+ {
+  "name": "Seated resistance band row",
+  "lib": "band-row",
+  "clip": "band-row"
+ },
+ {
+  "name": "Band pull-apart",
+  "lib": "band-pull-apart",
+  "clip": "band-pull-apart"
+ }
+]

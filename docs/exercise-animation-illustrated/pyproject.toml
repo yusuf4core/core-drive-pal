@@ -1,0 +1,15 @@
+# The image tools' own Python environment, pinned so a system Python update cannot break renders.
+# Run tools with ./py (see README.md, "Python environment"). Blender is recorded in tools/environment.json.
+[project]
+name = "exercise-images"
+version = "0.1.0"
+description = "4Core exercise image tools (run outside Blender)"
+requires-python = "==3.13.13"
+dependencies = [
+    "numpy==2.3.4",   # the same as Blender 5.3.1 bundles
+    "Pillow==11.3.0",
+]
+
+[tool.uv]
+package = false
+python-preference = "only-managed"   # uv's own Python, never the system or Homebrew one

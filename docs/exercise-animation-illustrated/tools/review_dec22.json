@@ -1,0 +1,199 @@
+{
+ "_about": "Third-pass review, 22 December 2026 (4Core_Exercise_Correction_Review_22_December_2026.pdf), pages 3 to 27: each sheet's verdict as given. 'fixed' is set only once the named fix is made, every check (contact checks included) passes and a fresh independent review gives PASS or MINOR; 'reviewer' marks the two the reviewer must see first. Verdicts are the PDF's and are not changed here.",
+ "bench-press": {
+  "verdict": "VERIFY / FIX",
+  "page": 3,
+  "fix": "smaller, thinner plates or a three-quarter view showing the lower-chest touch and both wrist and elbow stacks",
+  "fixed": true,
+  "did": "Smaller, thinner plates and a raised three-quarter camera: the bar on the lower chest and both wrists over the elbows show."
+ },
+ "face-pull": {
+  "verdict": "REDRAW",
+  "page": 4,
+  "fix": "bifurcated longer rope, hands beside the temples, elbows out and back, anchor at eye height, a camera that shows it",
+  "fixed": true,
+  "did": "Two-strand rope, longer; anchor at eye height; hands beside the temples, elbows out and back; seen from behind at three quarters."
+ },
+ "glute-bridge": {
+  "verdict": "ACCEPT / SPEC",
+  "page": 5,
+  "fix": "start knee 45 to 100 advisory; feet fixed; full sole contact",
+  "fixed": true,
+  "did": "Start knee 45 to 100 and top knee 65 to 100 are warnings, as page 29; feet fixed and flat in every frame (checked in world space)."
+ },
+ "dumbbell-bench-press": {
+  "verdict": "VERIFY / FIX",
+  "page": 6,
+  "fix": "clearer camera showing both wrists over elbows and equal handle depth",
+  "fixed": true,
+  "did": "Seen from the feet, raised: both wrists over the elbows and both handles level."
+ },
+ "door-frame-row": {
+  "verdict": "EXCLUDED",
+  "page": 7
+ },
+ "table-row": {
+  "verdict": "EXCLUDED",
+  "page": 8
+ },
+ "single-leg-bridge": {
+  "verdict": "ACCEPT / SPEC",
+  "page": 9,
+  "fix": "start knee 45 to 100 advisory; stance foot fixed",
+  "fixed": true,
+  "did": "Same ranges as the glute bridge, on the stance leg; stance foot fixed (checked in world space)."
+ },
+ "lat-pulldown": {
+  "verdict": "VERIFY / FIX",
+  "page": 10,
+  "fix": "bar in front of the face and chest, clearly for the woman; no collision",
+  "fixed": false,
+  "did": "Partly: new side view from slightly below, no contact on the way, chin lifted and shoulders lower for the woman. The man's is clear; the independent review still finds the woman's only partly clear. See the question in section 1."
+ },
+ "split-squat": {
+  "verdict": "ACCEPT / SPEC",
+  "page": 11,
+  "fix": "rear foot supported on the bench; rename to rear-foot-elevated split squat (bench)",
+  "fixed": true,
+  "did": "Rear foot rests on the bench in every frame; renamed Rear-foot-elevated split squat (bench) in the app."
+ },
+ "trap-bar-deadlift": {
+  "verdict": "VERIFY / FIX",
+  "page": 12,
+  "fix": "neck in line with the trunk at the start, grip on the handles, plates in frame",
+  "fixed": true,
+  "did": "Neck in line with the trunk at the start; the raised handles were drawn too short to see and now run through both hands; whole plates in frame."
+ },
+ "bench-dip": {
+  "verdict": "ACCEPT / SPEC",
+  "page": 13,
+  "fix": "previous report p. 13 ranges; no deepening",
+  "fixed": true,
+  "did": "Page 13 ranges of the previous report as warnings; the dip was not deepened."
+ },
+ "hack-squat": {
+  "verdict": "VERIFY / FIX",
+  "page": 14,
+  "fix": "clean stray equipment lines; full foot contact; knees track feet",
+  "fixed": true,
+  "did": "Stray lines removed, whole machine in frame, feet flat on the plate, knees in line with the feet."
+ },
+ "pike-push-up": {
+  "verdict": "REDRAW",
+  "page": 15,
+  "fix": "head stops clear of the floor ahead of the hands; forearms more upright",
+  "fixed": false,
+  "did": "Partly: the head now stops above the mat, ahead of the hands, and the forearms are more upright (38 and 44 degrees from the floor, up from 30 and 39), but not as upright as asked. See the question in section 1."
+ },
+ "bw-reverse-lunge": {
+  "verdict": "REDRAW",
+  "page": 16,
+  "fix": "front foot fixed in world space, rear ball down at the end, consistent ground",
+  "fixed": true,
+  "did": "New bodyweight reverse lunge: the front foot does not move (checked in world space), the rear ball of the foot is down at the end."
+ },
+ "hamstring-walkout": {
+  "verdict": "REDRAW",
+  "page": 17,
+  "fix": "one heel clearly out mid-walk, the other fixed; pelvis clearly above the floor",
+  "fixed": true,
+  "did": "One heel at a time steps out while the other stays put; the pelvis stays clear of the mat in every frame."
+ },
+ "lying-triceps-extension": {
+  "verdict": "VERIFY / FIX",
+  "page": 18,
+  "fix": "bar shaft, grip and head separation visible; EZ geometry or rename",
+  "fixed": true,
+  "did": "Smaller plates and a three-quarter camera: shaft, grip and the gap to the head show. A straight bar, so renamed Barbell skullcrusher in the app."
+ },
+ "dumbbell-curl": {
+  "verdict": "VERIFY / FIX",
+  "page": 19,
+  "fix": "mirrored third frame; tint on the front of the upper arm",
+  "fixed": true,
+  "did": "Third frame shows the other arm; the tint is on the front of the upper arm; the woman's joint jump is gone."
+ },
+ "hip-abduction": {
+  "verdict": "REDRAW",
+  "page": 20,
+  "fix": "same lever assembly in both poses, pads on the outer knees, hands on handles",
+  "fixed": true,
+  "did": "One lever assembly turns with each leg; pads on the outer knees in both positions; hands on the handles, clear of the pads."
+ },
+ "sliding-leg-curl": {
+  "verdict": "REDRAW",
+  "page": 21,
+  "fix": "discs under the heels in every phase",
+  "fixed": true,
+  "did": "The discs follow the heels in every frame (checked, at most 3 cm from the heel)."
+ },
+ "hanging-leg-raise": {
+  "verdict": "VERIFY / FIX",
+  "page": 22,
+  "fix": "brighter front abdominal tint; clear gap beneath the feet; curl-the-pelvis cue",
+  "fixed": true,
+  "did": "Front abdominals tinted clearly, clear gap under the feet, and the cue now says to curl the pelvis up."
+ },
+ "prone-ytw-raise": {
+  "verdict": "REDRAW",
+  "page": 23,
+  "fix": "W with elbows down toward the sides (about 45 degrees)",
+  "fixed": true,
+  "did": "The W has the elbows down towards the sides."
+ },
+ "reverse-snow-angel": {
+  "verdict": "REDRAW",
+  "page": 24,
+  "fix": "sweep toward the ears within comfort, or label as reduced range",
+  "fixed": true,
+  "did": "The arms sweep up towards the ears."
+ },
+ "prone-back-extension": {
+  "verdict": "ACCEPT / SPEC",
+  "page": 25
+ },
+ "barbell-row": {
+  "verdict": "VERIFY / FIX",
+  "page": 26,
+  "fix": "smaller plates or oblique view; no thigh collision; close path",
+  "fixed": true,
+  "reviewer": true,
+  "did": "Smaller plates and a three-quarter camera; the bar clears the thighs in every frame, stays close and comes to the abdomen with no forced touch."
+ },
+ "overhead-press": {
+  "verdict": "VERIFY / FIX",
+  "page": 27,
+  "fix": "smaller plates or front three-quarter view, full framing, front delt tint",
+  "fixed": true,
+  "reviewer": true,
+  "did": "Smaller plates, front three-quarter camera, whole bar in frame, front delts tinted; grip just outside the shoulders, no 1.5 times cap."
+ },
+ "weighted-pull-up": {
+  "verdict": "MISSING REDRAW",
+  "page": 28,
+  "fix": "weighted pull-up: show the added weight",
+  "fixed": true,
+  "did": "New: a dip belt with a plate hanging clear of the legs."
+ },
+ "hip-thrust": {
+  "verdict": "MISSING REDRAW",
+  "page": 28,
+  "fix": "padded bar in the hip crease, stable bench, grip, head and neck",
+  "fixed": true,
+  "did": "New: padded bar in the hip crease, shoulder blades on a stable bench, both hands on the bar, chin tucked."
+ },
+ "db-pullover": {
+  "verdict": "MISSING REDRAW",
+  "page": 28,
+  "fix": "two-hand grip, head clearance, controlled overhead range",
+  "fixed": true,
+  "did": "New: both hands under the top plate, the dumbbell clear of the head, a controlled overhead range."
+ },
+ "pec-deck-fly": {
+  "verdict": "MISSING REDRAW",
+  "page": 28,
+  "fix": "handle and pad contact, supported body, horizontal arc",
+  "fixed": true,
+  "did": "New: hands on the handles meeting at chest height, back on the pad, arms moving in a horizontal arc, seen at three quarters."
+ }
+}
