@@ -1,7 +1,7 @@
 import { keyboardSpacerPadding, LOG_BUTTON, logButtonContentPadding, toastClearPadding } from "@4core/core/display";
 import { useIsFocused } from "expo-router";
 import type { ReactNode } from "react";
-import { RefreshControl, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from "react-native";
+import { RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from "react-native";
 import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { KeyboardScroll, SCREEN_KEYBOARD_MODE } from "./keyboard";
 import { useLogButtonRoom } from "./log-button-room";
@@ -11,8 +11,6 @@ import { space } from "./tokens";
 /** What a page watch (lib/page-scroll.ts) listens to on a screen's scroll view. */
 export type ScrollWatchProps = {
   onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  onContentSizeChange: (width: number, height: number) => void;
-  onLayout: (e: LayoutChangeEvent) => void;
 };
 
 type Props = {
