@@ -67,7 +67,8 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
   // With a number pad, Add stays above the floating Done key when the keyboard itself is hidden.
   const footerRoom = usePinnedFooterRoom(Math.max(insets.bottom, space.lg), numberPad);
   // In the form at the largest text sizes, the same, unless the keyboard is drawn (KeyboardScroll makes room then).
-  const inlineRoom = usePinnedFooterRoom(0, numberPad && !useKeyboardOpen());
+  const keyboardOpen = useKeyboardOpen();
+  const inlineRoom = usePinnedFooterRoom(0, numberPad && !keyboardOpen);
   const measure = useFitSheet(fit, insets.bottom);
   const body = { paddingHorizontal: space.xl, paddingBottom: space.xl, gap: space.lg };
   return (

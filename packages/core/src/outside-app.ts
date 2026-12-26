@@ -192,9 +192,17 @@ export const restEndsInApp = (appState: string | null | undefined): boolean => a
  */
 export const LAUNCH_OUTSIDE_CLEAR_MS = 4000;
 
-/** How long to wait before clearing a rest countdown with none running: LAUNCH_OUTSIDE_CLEAR_MS at launch, else none. */
-export function outsideClearDelayMs(atLaunch: boolean): number {
-  return atLaunch ? LAUNCH_OUTSIDE_CLEAR_MS : 0;
+/**
+ * How long to wait before clearing a rest countdown with none running: LAUNCH_OUTSIDE_CLEAR_MS at launch on iOS (the
+ * Live Activity's code is what costs), else none. Android clears its rest notification at once, as before.
+ */
+export function outsideClearDelayMs(atLaunch: boolean, platform: string): number {
+  return atLaunch && platform === "ios" ? LAUNCH_OUTSIDE_CLEAR_MS : 0;
+}
+
+/** Whether the late clear at launch still clears: not when a rest has started in the meantime (it shows that rest). */
+export function lateOutsideClear(restRunning: boolean): boolean {
+  return !restRunning;
 }
 
 /** “4:05” or “1:02:09”. */

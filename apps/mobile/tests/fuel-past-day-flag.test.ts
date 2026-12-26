@@ -45,9 +45,10 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * into FuelDayLayout too; and (small batch 12) a food message shown while Fuel is under the sheet is placed by the
  * water messages' rule with the meal it went to as the tap (food-placement.ts), the water entries' times come from the
  * cached formatDate, and the refs it keeps clear of are held in state so the React Compiler memoises the screen again,
- * the last two carried into FuelDayLayout too.
+ * the last two carried into FuelDayLayout too; and (its round 2) the wait for the food to be drawn stops when Fuel
+ * closes (stopFoodDrawnWait).
  */
-const FUEL_ON_MAIN = "3ae0fe6d2e8a5897327f0ac5f85717ef5399df21e7bb1954ee40c91c0c400955";
+const FUEL_ON_MAIN = "49cd2f8fdee74daf746a286040e06268ff94b40069653aa4be4dacb00ab40da8";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

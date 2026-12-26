@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { FLOATING_RETURN_ROOM, FOOD_DRAWN_WAIT_FRAMES, foodPlacedOnFuel, mealRowsGrew, pinnedFooterBottom, TOAST_SETTLE_FRAMES } from "../src/display.ts";
-import { LAUNCH_OUTSIDE_CLEAR_MS, outsideClearDelayMs } from "../src/outside-app.ts";
+import { LAUNCH_OUTSIDE_CLEAR_MS, lateOutsideClear, outsideClearDelayMs } from "../src/outside-app.ts";
 
 describe("food messages on Fuel", () => {
   it("are placed only with Fuel in front and for the day it shows", () => {
@@ -36,10 +36,20 @@ describe("Add above the floating Done key", () => {
 });
 
 describe("the lock screen rest countdown at launch", () => {
-  it("is cleared once the start has settled, and at once otherwise", () => {
-    expect(outsideClearDelayMs(true)).toBe(LAUNCH_OUTSIDE_CLEAR_MS);
+  it("is cleared once the start has settled on iOS, and at once otherwise", () => {
+    expect(outsideClearDelayMs(true, "ios")).toBe(LAUNCH_OUTSIDE_CLEAR_MS);
     expect(LAUNCH_OUTSIDE_CLEAR_MS).toBeGreaterThanOrEqual(2000);
     expect(LAUNCH_OUTSIDE_CLEAR_MS).toBeLessThanOrEqual(10_000);
-    expect(outsideClearDelayMs(false)).toBe(0);
+    expect(outsideClearDelayMs(false, "ios")).toBe(0);
+  });
+
+  it("is cleared at once on Android, as on main", () => {
+    expect(outsideClearDelayMs(true, "android")).toBe(0);
+    expect(outsideClearDelayMs(false, "android")).toBe(0);
+  });
+
+  it("is not cleared late when a rest has started in the meantime", () => {
+    expect(lateOutsideClear(true)).toBe(false);
+    expect(lateOutsideClear(false)).toBe(true);
   });
 });

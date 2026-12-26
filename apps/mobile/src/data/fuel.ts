@@ -46,7 +46,7 @@ import { dayActivityKcal, dayImportedKcal } from "@4core/core/activities";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { useCallback, useMemo } from "react";
-import { showFoodLogged } from "@/components/fuel/food-placement";
+import { showFoodLogged } from "@/lib/food-placement";
 import { settingsKey, useSettings } from "./settings";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
@@ -476,7 +476,7 @@ export function useFuelActions() {
       // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
       const today = localDateKey();
       if (logged && entries.length > 0 && offersUndo({ kind: "food" }) && days.every((d) => afterLog(d, today, FEATURES.fuelPastDay).undo)) {
-        // On Fuel it keeps clear of the meal the food went to and what a member taps next (components/fuel/food-placement.ts).
+        // On Fuel it keeps clear of the meal the food went to and what a member taps next (lib/food-placement.ts).
         const meals = [...new Set(entries.map((e) => e.meal))];
         showFoodLogged(meals.length === 1 ? meals[0] : undefined, days, (clearOf) =>
           toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } }, ...(clearOf ? { clearOf } : {}) }),

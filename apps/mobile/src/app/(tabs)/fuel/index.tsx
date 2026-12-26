@@ -24,7 +24,7 @@ import { openConfirm } from "@/lib/log-draft";
 import { Card, Chip, edgesInWindow, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast } from "@/ui";
 import { tapMoment } from "@4core/core/repeat-tap";
 import { aroundRefs, FirstWaterEntry, waterAddedClearOf, waterFiguresKeep, waterRemovedMeasure, waterSheetParams } from "@/components/fuel/water-added";
-import { afterFoodDrawn, fuelTabInFront, setFoodPlacement } from "@/components/fuel/food-placement";
+import { afterFoodDrawn, fuelTabInFront, setFoodPlacement, stopFoodDrawnWait } from "@/lib/food-placement";
 import { clearOfRows, foodPlacedOnFuel } from "@4core/core/display";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
@@ -109,6 +109,8 @@ function ClassicFuelScreen() {
     };
     return afterFoodDrawn(() => edgesInWindow(around.get(`${meal}:rows`)), measure);
   }));
+  // Fuel closing during a wait: the message shows at once, as before, and the frame loop stops.
+  useEffect(() => stopFoodDrawnWait, []);
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets

@@ -5,10 +5,10 @@ import { t as tx } from "@/lib/i18n";
 import { ageOn } from "@4core/core/game-replay";
 import { restAlertBody } from "@4core/core/rest-announcements";
 import { focused, isIdle, lastActivityAt, liveEntry, restRemainingSec, endRestCountdown } from "@4core/core/workout-session";
-import { nextSetLine, outsideClearDelayMs, restEndsInApp } from "@4core/core/outside-app";
+import { lateOutsideClear, nextSetLine, outsideClearDelayMs, restEndsInApp } from "@4core/core/outside-app";
 import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Alert, AppState } from "react-native";
+import { Alert, AppState, Platform } from "react-native";
 import { useProfile } from "@/data/queries";
 import { useFinishWorkout, useTrainActions, useWorkoutHistory } from "@/data/train";
 import { haptic } from "@/lib/haptics";
@@ -72,16 +72,16 @@ export function LiveWorkoutSync({ uid }: { uid: string }) {
       // Skipped or ended in the app: the alert still to come goes. Ended while the app is not active: it is left to
       // arrive, and goes when the app is active again (below).
       if (restEndsInApp(AppState.currentState)) void cancelRestEnd();
-      // At launch, one left by a closed app goes once the start has settled (outsideClearDelayMs in core), unless a
-      // rest has started by then.
-      const wait = outsideClearDelayMs(launched.current);
+      // At launch on iOS, one left by a closed app goes once the start has settled (outsideClearDelayMs in core),
+      // unless a rest has started by then (lateOutsideClear).
+      const wait = outsideClearDelayMs(launched.current, Platform.OS);
       launched.current = false;
       if (wait <= 0) {
         restActivity.end();
         return;
       }
       const later = setTimeout(() => {
-        if (!getLive()?.rest) restActivity.end();
+        if (lateOutsideClear(!!getLive()?.rest)) restActivity.end();
       }, wait);
       return () => clearTimeout(later);
     }

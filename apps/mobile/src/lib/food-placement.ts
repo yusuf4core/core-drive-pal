@@ -33,15 +33,35 @@ export function showFoodLogged(meal: string | undefined, dates: readonly string[
 export function afterFoodDrawn(rows: () => { top: number; bottom: number } | undefined, measure: ToastMeasure) {
   const before = rows();
   return (show: (clearOf?: ToastMeasure) => void) => {
+    stopFoodDrawnWait();
     let frames = 0;
+    const done = (clearOf?: ToastMeasure) => {
+      waiting = null;
+      show(clearOf);
+    };
     const step = () => {
       frames += 1;
-      if (mealRowsGrew(before, rows())) return show(measure);
-      if (frames >= FOOD_DRAWN_WAIT_FRAMES) return show();
-      requestAnimationFrame(step);
+      if (mealRowsGrew(before, rows())) return done(measure);
+      if (frames >= FOOD_DRAWN_WAIT_FRAMES) return done();
+      waiting = { frame: requestAnimationFrame(step), show: done };
     };
-    requestAnimationFrame(step);
+    waiting = { frame: requestAnimationFrame(step), show: done };
   };
+}
+
+// The wait now running, if any.
+let waiting: { frame: number; show: (clearOf?: ToastMeasure) => void } | null = null;
+
+/**
+ * Ends a wait still running (Fuel closed during it, or another food logged): its message shows at once at the usual
+ * place, so its Undo is never lost, and the frame loop stops.
+ */
+export function stopFoodDrawnWait(): void {
+  const w = waiting;
+  if (!w) return;
+  waiting = null;
+  cancelAnimationFrame(w.frame);
+  w.show();
 }
 
 type Nav = { getParent?: () => Nav | undefined; getState?: () => { index: number; routeNames?: string[]; routes: Array<{ name: string }> } | undefined };
