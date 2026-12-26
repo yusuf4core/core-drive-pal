@@ -174,6 +174,34 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
 
+## The owner’s instruction of 26 December (figures come only from PR #74; the animation-lead stands down), in force
+
+Sent in chat at about 12:59 UTC on 26 December. Verbatim:
+
+```
+The new exercise figures come from the Meshy session via PR 74. Don't build or change figure assets or exercise-figures-data.ts yourself, and stand down the animation-lead agent (that work is done in the other session). Build the exercise sheet, library and website library against the existing figure data file, so they pick up the new figures automatically. When the Meshy session tells you PR 74 is on main, merge main into your branches, re-run the tests and the first-time-member check, and send me fresh screenshots.
+```
+
+What this means for every agent of the lead’s, from now on:
+
+- **The animation-lead is stood down for good.** It was never started. The hourly check’s first step (start it when the
+  Meshy session is idle) no longer applies: the owner has said otherwise. Meshy credits used by the lead: 0.
+- **Nobody builds or changes figure assets or `packages/core/src/exercise-figures-data.ts`.** Those arrive with PR #74
+  from the owner’s other session. No file of ours may collide with the ones #74 adds (`packages/core/src/exercise-figures.ts`
+  and `exercise-figures-data.ts`, `apps/mobile/src/components/library/ExerciseFigure.tsx`,
+  `apps/mobile/src/lib/exercise-figure-images.ts`).
+- **The sheet, the library and the website read figures in the shape of that data file** (`FIGURE_DATA`: a clip and its
+  positions; image keys `<clip>-<body>-<position>-<scheme>`), through the one figure slot in core. The file is not on
+  main until #74 merges, so until then every exercise shows the placeholder.
+- **When the Meshy session says #74 is on main:** merge main into every open branch of this work, point the slot at
+  #74’s data (one line in our file, none in theirs), re-run the tests and the first-time-member check, and send the
+  owner fresh screenshots.
+- **#74 is larger than figures.** It also changes `exercises.ts`, `exercise-library.ts`, `workout-session.ts`,
+  `muscle-regions.ts`, `plan-engine.ts`, `programmes.ts`, `training-plan.ts`, `onboarding-flow.ts`, four language files,
+  the exercise page, the root layout, `package.json` and the lockfile. Several of those are also changed by PRs of the
+  lead’s (#243 touches `exercises.ts` and `workout-session.ts`; #200 owns `plan-engine.ts` and `programmes.ts`), so
+  whichever merges second will have conflicts to resolve. The owner is told.
+
 ## The owner’s instruction of 26 December (4Core Fuel branding, link and age rule), in force
 
 Sent in chat at about 12:56 UTC on 26 December. Verbatim (the file locations in point 1 are on the owner’s machine; the
@@ -366,7 +394,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 12:56 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 12:59 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -544,6 +572,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **26 Dec 12:59 UTC: A FOURTH INSTRUCTION FROM THE OWNER TODAY: the figures come only from PR #74; the animation-lead stands down.** Recorded verbatim near the top of this file. The animation-lead is stood down for good (never started; Meshy 0 used); nothing of the lead’s builds or changes figure assets or the figure data file; the sheet, library and website read figures in that file’s shape through the one slot in core and show the placeholder until #74 is on main; when the Meshy session says it is, the lead merges main into its branches, re-runs the tests and the first-time check, and sends fresh screenshots. Also today: #241’s code re-review PASS at `3ce81e6` (8093426108: the hold is bounded, a hand scroll a minute later no longer holds a tap; the message’s timer race is fixed; root 8,682, mobile 3,553) and #242’s PASS at `9ffc175` (8093533560: nothing else moved, the hang is gone, the save is the same in effect; it still waits for the owner; root 8,680, mobile 3,560). Started: the 4Core Fuel builder (three pull requests: the app behind a flag that is off, a migration for the owner, the site’s privacy lines for the owner). #243 is with its two reviewers for confirmation; #241’s UX confirmation is on the simulator.
 - **26 Dec 12:56 UTC: A THIRD INSTRUCTION FROM THE OWNER TODAY: 4Core Fuel branding, a link to the drink’s site, and the drink shown from 16.** Recorded verbatim near the top of this file with what it touches (the core age rule, the database’s adults-only insert policy, the privacy policy’s wording, CLAUDE.md, the tests). The lead looked at both logo files (a black and a white wordmark) and copied them to the session scratchpad for the builder. Work item F1 in the plan; a builder is started. #243 round 3 is back (`41c72ab`: the public page text fixed and tested over all 190 pages, the slugs corrected and pinned both ways, headings and screen reader labels in the one source, no “How to do it” heading without steps, the registry swap replaced by passing the pool in; root 8,707, mobile 3,551) and goes to its two reviewers for confirmation.
 - **26 Dec 12:55 UTC: THE OWNER ANSWERED: “Keep them free”.** The best set and the estimated one-rep max on the exercise sheet stay free for everyone; Plus adds the trend over time, the records list and volume, which no screen shows today. Recorded with his two instructions near the top of this file; the plan’s EX6 is updated. Started since his instructions: a builder on the Plus rules and the paywall (branch `claude/plus-offers-no-limits`, flag off, no PR yet) and a writer on the one-page trial proposal (branch `claude/plus-trial-proposal`, a document only, no PR yet).
 - **26 Dec 12:51 UTC: TWO NEW INSTRUCTIONS FROM THE OWNER on 4Core Plus,** recorded verbatim near the top of this file with what the lead found: (1) per-exercise progress insights on the exercise sheet are Plus only, last session’s sets for everyone, and “Exercise progress insights” joins the paywall’s list; before building, the lead checked what is free today (the best set and the estimated one-rep max on the exercise page are, so they stay free unless the owner says otherwise; the trend, the volume and a records list are shown nowhere today). (2) The one-a-day limit on Plus prompts and the once-a-week limit on the streak freeze line go; Plus is offered wherever a Plus feature appears; the hard rules stay (never in a workout, onboarding, push or email; “Not now” as easy as “See Plus”; nothing for under 18s; no urgency); the annual plan comes first and pre-selected on the paywall with the exact saving; and a one-page proposal, no build, on a free trial. A builder is started on the rules and the paywall (flag off) and a writer on the proposal.
