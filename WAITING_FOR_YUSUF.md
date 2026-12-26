@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (09:46 UTC, 26 December)
+## Yusuf: 10 minutes (10:21 UTC, 26 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -77,10 +77,9 @@ then merge. They do not conflict with each other.
 
 1. **Merge #205 (native fixes batch 2).** Reviewed and checked on iPhone and Android cloud simulators. It waits for
    you because it changes native config. It also carries the purchases package pin (11.1.1) that mends main’s iPhone
-   build, broken since #118: no iPhone build from main works until #205 merges. It is up to date with main, but
-   since #238 its check failed (item 1 below). The fix is in at `fa2723e` and the check is green again.
-   If anything else merges first, the lead brings #205 up to date again and says so. After merging: nothing to
-   deploy.
+   build, broken since #118: no iPhone build from main works until #205 merges. Head `5d2be73`: green and up to
+   date with main again, after a one-line fix for #238’s new test, reviewed (item 1 below). If anything else
+   merges first, the lead brings #205 up to date again and says so. After merging: nothing to deploy.
 2. **Merge #206 (Strava deauthorise leftovers; touches `supabase/`), then say “deploy” or “hold”.** “Deploy” means
    the lead runs the held deploy from main: the test project first (all suites), then live, the database before the
    functions, including the two 4Core Plus migrations. Live deploys have been held since 20:08 UTC on 24 December.
@@ -89,11 +88,10 @@ then merge. They do not conflict with each other.
    design. (b) Confirm what Strava’s API Agreement requires when a genuine revoke is never acted on. (c) Add one line
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
-   Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `69b18e1`). Since #238 its check fails (item 4 below); a fix is in progress, so do not merge it until the check
-   is green again. It waits
-   for you because it touches the coach function; only `coach` deploys, no migration. Once it is in, the lead fixes
-   the help lines to call and text (above).
+   Code, UX and a first-time member re-run all passed at `17d4d27`; since then, merges of main and one reviewed fix
+   for #238’s new test (item 4 below). Head `785c8f6`: green and up to date with main again. It waits for you
+   because it touches the coach function; only `coach` deploys, no migration. Once it is in, the lead fixes the help
+   lines to call and text (above).
 5. **Thirty design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. Since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
@@ -132,12 +130,13 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (09:56 UTC, 26 December):** head `fa2723e`: up to date with main (`65cdfae`), mergeable, CI passes: green
-  again. At `23e3edc` CI failed: the React Compiler test that #238 added to main found one more compile error in
-  the run screen on this branch than its list allows (this PR changes that file). Nothing about what it does for
-  members was wrong; the new test was doing its job. The fix is one commit that changes only that test’s file, so
-  the native files are untouched; the lead’s record says a code review follows. The lead brought it up to date
-  again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (10:21 UTC, 26 December):** head `5d2be73`: up to date with main (`65cdfae`), mergeable, CI passes. Why
+  the head moved: after main was merged in, the React Compiler test that #238 added failed on `23e3edc` (the live
+  GPS screen no longer compiled), so one line was removed in the run screen (a lint-disable comment), and the
+  screen compiles as on main. The test on the branch is identical to main’s. Code review of the fix: PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8090656993)). The lead brought it
+  up to date again after each merge to main; its native files are still identical to the checked builds’
+  (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -158,7 +157,7 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (09:46 UTC):** head `e4c7478`: up
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (10:21 UTC):** head `e4c7478`: up
   to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
@@ -228,11 +227,12 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (09:46 UTC):** head `69b18e1`: up to date with main (normal merge commits), no
-  conflicts, but CI fails. The React Compiler test that #238 added to main finds two files on this branch that do
-  not compile here (the plan editor and the coach screen; both compile on main). Nothing about what it does for
-  members is wrong; the new test is doing its job. A builder is making the smallest right change, one commit; a
-  code review follows. Do not merge it until the check is green again.
+  so it is ready for you. **Now (10:21 UTC):** head `785c8f6`: up to date with main, mergeable, CI passes. Why the
+  head moved: after main was merged in, the React Compiler test that #238 added failed on `69b18e1`, because the
+  coach screen and the plan editor no longer compiled (both do on main). The test did its job: it showed #200
+  would have taken two main screens out of the compiler. One commit fixes both with two small changes that do not
+  change behaviour; #200’s own tests pass (35 mobile, 217 core). Code review of the fix: PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8090657313)).
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
@@ -633,8 +633,8 @@ Times and main heads from GitHub.
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **In progress now:** nothing of the lead’s is open for review; a thirteenth small batch (Fuel follow-ups from
-  #238’s first-time run, no PR yet) is being built.
+- **In progress now:** #240, the thirteenth small batch (Fuel follow-ups from #238’s first-time run), is open and
+  in review. Its code and UX reviews passed, and the lead sent it back for a third round to close what they left.
 - **Sixteen fix PRs merged on 25 December:** #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223,
   #225, #227, #229 and #231; and five on 26 December: #232, #234, #235, #237 and #238 (see “Merged since 24
   December, 16:51 UTC”). Every fix PR opened on 25 December is merged. Their leftovers are below; what #218, #219,
