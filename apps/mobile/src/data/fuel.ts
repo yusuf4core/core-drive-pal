@@ -30,6 +30,7 @@ import type { FoodItem } from "@4core/core/foods";
 import { liveCores, liveCoresLoading, previousDay, type LiveCores } from "@4core/core/fuel";
 import type { ClearOfRows } from "@4core/core/display";
 import { offersUndo } from "@4core/core/keep-streak";
+import { unseenRepeat, type LastQuickAdd } from "@4core/core/repeat-tap";
 import { fuelKeys, fuelTakeBacks } from "./fuel-optimistic";
 import { saveOrSay } from "@/lib/save-or-say";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
@@ -424,6 +425,9 @@ export function registerFuelMutations(client: QueryClient) {
   });
 }
 
+/** The last Glass, Bottle or Custom add, for unseenRepeat: one for the app, whichever screen added it. */
+let lastWaterAdd: LastQuickAdd | null = null;
+
 /** The Fuel writes, with haptics, toasts and Undo. Each returns at once: the cache moves first. */
 export function useFuelActions() {
   const uid = useUid() ?? "-";
@@ -484,9 +488,16 @@ export function useFuelActions() {
       toast(removedFromDay(entry.date) ?? t("screens:data.fuel.removedFromFuel"), "default", { action: { label: t("screens:data.fuel.undo"), onPress: () => ok(entry.date) && saveOrSay(addFood.mutateAsync, { uid, entries: [entry] }, say(t("screens:data.fuel.restoreThat"))) } });
       return true;
     },
-    /** `day`: the day it counts for (Fuel past day); today when left out. `clearOf`: the window edges of the buttons tapped, which its toast keeps clear of, so a quick second tap lands. */
-    addWater: (ml: number, day?: string, clearOf?: { top: number; bottom: number }) => {
+    /**
+     * `day`: the day it counts for (Fuel past day); today when left out. `clearOf`: the window edges of the buttons
+     * tapped, which its toast keeps clear of, so a quick second tap lands. `tapAt`: when the button was tapped
+     * (tapMoment in core), so a second tap on the same amount made before this one's result showed adds nothing more
+     * (unseenRepeat in core); false then, as nothing was added.
+     */
+    addWater: (ml: number, day?: string, clearOf?: { top: number; bottom: number }, tapAt?: number) => {
       if (day !== undefined && !ok(day)) return false;
+      const key = `${day ?? localDateKey()}:${Math.round(ml)}`;
+      if (unseenRepeat(lastWaterAdd, { key, at: tapAt ?? performance.now() })) return false;
       crumbSave("water");
       const now = new Date().toISOString();
       const row: WaterRow = { id: randomUUID(), user_id: uid, logged_on: day ?? localDateKey(), logged_at: now, amount_ml: Math.round(ml), created_at: now, updated_at: now };
@@ -497,6 +508,8 @@ export function useFuelActions() {
       void track("log_water");
       haptic.tap();
       toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.undoThat"))) } });
+      // The entry, the total and the message are drawn from here, in the next frame.
+      lastWaterAdd = { key, shownAt: performance.now() };
       return true;
     },
     /** `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the next entry tapped is removed, never undone. */

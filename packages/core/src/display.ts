@@ -266,10 +266,13 @@ type Edges = { top: number; bottom: number };
 /**
  * A `clearOf` for a toast that must keep clear of several rows of chips and of a figure they change (clearOfRows):
  * `rows` the chips (Fuel's Glass and Bottle, and the water entries), `keep` what the toast must never hide (the water
- * total and its bar), `under` the bottom edge of the screen's bar, in the window. `top` and `bottom` span the rows, so
- * code that knows only plain edges still keeps clear of them.
+ * total and its bar), `under` the bottom edge of the screen's bar, in the window. `soft` is what it keeps clear of
+ * whenever there is room (the line saying how much of the total came from 4Core cans), given up only when no place
+ * clears it as well. `within` is the top of the part of the screen the toast may move to (the water card's top), so
+ * it never covers the card above. `top` and `bottom` span the rows, so code that knows only plain edges still keeps
+ * clear of them.
  */
-export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number };
+export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number; soft?: Edges[]; within?: number };
 
 /**
  * Where a toast sits (its distance from the bottom of the view it is drawn in) when it must keep clear of the buttons
@@ -293,11 +296,13 @@ export function toastBottomClearOf(p: { containerBottom: number; bottom: number;
 }
 
 /**
- * Where the Removed water message sits, so the next chip tapped is removed, never undone, and the total stays in view.
- * Only the part of each row that is on screen counts (between the bar, `under`, and the bottom). The usual place is
- * kept when it covers no chip and not the total. Otherwise the nearest place to the usual one (never lower) that
- * covers neither, `gap` clear: just above or just below a row or the total. With no such place under the bar, it sits
- * at the top, just under the bar. The same layout always gives the same place.
+ * Where a water message (Added or Removed) sits among the rows it keeps clear of, so the next chip tapped is removed,
+ * never undone, and the total stays in view. Only the part of each row that is on screen counts (between the bar,
+ * `under`, and the bottom). The usual place is kept when it covers nothing. Otherwise the nearest place to the usual
+ * one (never lower, and never above `within`) that covers nothing, `gap` clear: just above or just below a row, the
+ * total or a `soft` line. When no place clears the `soft` lines too, they give way, and the same is tried again
+ * without them: they are words only, never a target, and come back when the message goes. With no such place under
+ * the bar, it sits at the top, just under the bar. The same layout always gives the same place.
  */
 export function toastBottomAmongRows(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf: ClearOfRows; topLimit?: number; gap?: number }): number {
   const { containerBottom: h, bottom: usual, toastHeight: th, clearOf } = p;
@@ -310,15 +315,24 @@ export function toastBottomAmongRows(p: { containerBottom: number; bottom: numbe
   };
   const chips = clearOf.rows.map(onScreen).filter((e): e is Edges => e !== null);
   const keep = onScreen(clearOf.keep);
-  const blocked = keep ? [...chips, keep] : chips;
-  // A toast whose bottom edge is at `edge` (window y) covers none of them.
-  const clear = (edge: number) => blocked.every((b) => b.bottom <= edge - th || b.top >= edge);
+  const hard = keep ? [...chips, keep] : chips;
+  const soft = (clearOf.soft ?? []).map(onScreen).filter((e): e is Edges => e !== null);
+  // The highest a message may go: under the bar, and not above the area it belongs to.
+  const ceiling = Math.max(top, clearOf.within !== undefined && Number.isFinite(clearOf.within) ? clearOf.within : -Infinity);
   const usualEdge = h - usual;
-  if (!chips.length || clear(usualEdge)) return usual;
-  const places = blocked
-    .flatMap((b) => [b.top - gap, b.bottom + gap + th])
-    .filter((edge) => edge <= usualEdge && edge - th >= top + gap && clear(edge));
-  if (places.length) return h - Math.max(...places);
+  if (!chips.length) return usual;
+  // The place nearest the usual one that covers none of `blocked`, or null.
+  const placeClearOf = (blocked: Edges[]): number | null => {
+    // A toast whose bottom edge is at `edge` (window y) covers none of them.
+    const clear = (edge: number) => blocked.every((e) => e.bottom <= edge - th || e.top >= edge);
+    if (clear(usualEdge)) return usual;
+    const places = blocked
+      .flatMap((e) => [e.top - gap, e.bottom + gap + th])
+      .filter((edge) => edge <= usualEdge && edge - th >= ceiling + gap && clear(edge));
+    return places.length ? h - Math.max(...places) : null;
+  };
+  const found = (soft.length ? placeClearOf([...hard, ...soft]) : null) ?? placeClearOf(hard);
+  if (found !== null) return found;
   // Just under the bar, and never off the top of the screen, whatever the bar's edge said.
   return Math.max(0, Math.min(h - (top + gap + th), h - th));
 }
@@ -383,17 +397,35 @@ export function chipsAfterAdding(chips: Array<Edges | null | undefined>, rowGap:
  * toastBottomAmongRows. Rows not measured are left out; with none measured, undefined (the toast shows in its usual
  * place).
  */
-export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?: Edges | null; under?: number } = {}): ClearOfRows | undefined {
-  const measured = rows.filter((r): r is Edges => !!r && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.bottom > r.top);
+export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?: Edges | null; under?: number; soft?: Array<Edges | null | undefined>; within?: number } = {}): ClearOfRows | undefined {
+  const measured = rows.filter(isEdges);
   if (!measured.length) return undefined;
-  const keep = more.keep && Number.isFinite(more.keep.top) && Number.isFinite(more.keep.bottom) && more.keep.bottom > more.keep.top ? { top: more.keep.top, bottom: more.keep.bottom } : undefined;
+  const keep = isEdges(more.keep) ? { top: more.keep.top, bottom: more.keep.bottom } : undefined;
+  const soft = (more.soft ?? []).filter(isEdges).map((r) => ({ top: r.top, bottom: r.bottom }));
   return {
     top: Math.min(...measured.map((r) => r.top)),
     bottom: Math.max(...measured.map((r) => r.bottom)),
     rows: measured.map((r) => ({ top: r.top, bottom: r.bottom })),
     ...(keep ? { keep } : {}),
     ...(more.under !== undefined && Number.isFinite(more.under) ? { under: more.under } : {}),
+    ...(soft.length ? { soft } : {}),
+    ...(more.within !== undefined && Number.isFinite(more.within) ? { within: more.within } : {}),
   };
+}
+
+/** Edges that were measured: two finite numbers, top above bottom. */
+function isEdges(r: Edges | null | undefined): r is Edges {
+  return !!r && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.bottom > r.top;
+}
+
+/**
+ * The top and bottom of several views taken as one block (the water card's heading with its percentage, and the total
+ * under it), so a toast keeps clear of all of it. Views not measured are left out; with none, undefined.
+ */
+export function spanOf(parts: Array<Edges | null | undefined>): Edges | undefined {
+  const measured = parts.filter(isEdges);
+  if (!measured.length) return undefined;
+  return { top: Math.min(...measured.map((r) => r.top)), bottom: Math.max(...measured.map((r) => r.bottom)) };
 }
 
 /**
@@ -412,13 +444,16 @@ export function clearOfFromParams(top: unknown, bottom: unknown, windowHeight?: 
 /**
  * A clearOfRows carried to a sheet as one route value, so Custom's Added message (shown once the water sheet closes)
  * keeps clear of the same chips and total as Glass and Bottle. Whole points: rows as "top,bottom" joined by ";", then
- * "|" and the kept figure (or nothing), then "|" and the bar's edge (or nothing). None when there is nothing to keep
- * clear of.
+ * "|" and the kept figure (or nothing), then "|" and the bar's edge (or nothing); and, only when there are any, "|"
+ * and the soft lines joined by ";", then "|" and the top of the area (`within`, or nothing). None when there is
+ * nothing to keep clear of.
  */
 export function clearOfRowsParams(c: ClearOfRows | null | undefined): { clearRows: string } | Record<string, never> {
   if (!c || !c.rows.length) return {};
   const pair = (e: Edges) => `${Math.round(e.top)},${Math.round(e.bottom)}`;
-  return { clearRows: [c.rows.map(pair).join(";"), c.keep ? pair(c.keep) : "", c.under !== undefined ? String(Math.round(c.under)) : ""].join("|") };
+  const parts = [c.rows.map(pair).join(";"), c.keep ? pair(c.keep) : "", c.under !== undefined ? String(Math.round(c.under)) : ""];
+  if (c.soft?.length || c.within !== undefined) parts.push((c.soft ?? []).map(pair).join(";"), c.within !== undefined ? String(Math.round(c.within)) : "");
+  return { clearRows: parts.join("|") };
 }
 
 /**
@@ -428,14 +463,15 @@ export function clearOfRowsParams(c: ClearOfRows | null | undefined): { clearRow
  */
 export function clearOfRowsFromParams(value: unknown, windowHeight?: number): ClearOfRows | undefined {
   if (typeof value !== "string" || value === "") return undefined;
-  const [rowsPart = "", keepPart = "", underPart = ""] = value.split("|");
+  const [rowsPart = "", keepPart = "", underPart = "", softPart = "", withinPart = ""] = value.split("|");
   const hold = (n: number, max = windowHeight) => (max === undefined || !Number.isFinite(n) ? n : routeEdge(n, max));
   const edges = (s: string): Edges | undefined => {
     const [t, b] = s.split(",").map((n) => hold(n.trim() === "" ? NaN : Number(n)));
     return Number.isFinite(t) && Number.isFinite(b) && b! > t! ? { top: t!, bottom: b! } : undefined;
   };
   const under = hold(underPart.trim() === "" ? NaN : Number(underPart), windowHeight === undefined ? undefined : windowHeight * BAR_EDGE_MAX_SHARE);
-  return clearOfRows(rowsPart.split(";").map(edges), { keep: edges(keepPart) ?? null, ...(Number.isFinite(under) ? { under } : {}) });
+  const within = hold(withinPart.trim() === "" ? NaN : Number(withinPart));
+  return clearOfRows(rowsPart.split(";").map(edges), { keep: edges(keepPart) ?? null, ...(Number.isFinite(under) ? { under } : {}), soft: softPart.split(";").map(edges), ...(Number.isFinite(within) ? { within } : {}) });
 }
 
 /** The route values for clearOfFromParams, or none when there is nothing to keep clear of. */

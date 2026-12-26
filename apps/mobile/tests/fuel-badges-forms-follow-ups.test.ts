@@ -21,11 +21,14 @@ describe("the Added message keeps clear of the entries and the total", () => {
   const shared = read("components/fuel/water-added.tsx");
   test("one rule: the water buttons, the entries with room for one more (or the first one's place), the total and the bar's edge", () => {
     expect(shared).toContain("chipsAfterAdding([...v.chips].map(edgesInWindow), space.sm, { block: edgesInWindow(v.firstEntry.current), blockGap: space.md })");
-    expect(shared).toContain("clearOfRows([edgesInWindow(v.row.current), ...more, entries], { keep: edgesInWindow(v.total.current), under: v.under }) ?? edgesInWindow(v.row.current)");
+    // Since small batch 11 the figures (the heading with its percentage, the total, the can line and the card's top)
+    // come from waterFiguresKeep, shared with the Removed message.
+    expect(shared).toContain("clearOfRows([edgesInWindow(v.row.current), ...more, entries], waterFiguresKeep(v)) ?? edgesInWindow(v.row.current)");
   });
   test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%s: Glass, Bottle and Custom all use that one rule", (file) => {
     const src = read(file);
-    expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight, rows: [drinksBlock, waterEntries] });");
+    expect(src).toContain("const figures = () => ({ header: waterHeader, total: waterTotal, canNote, under: headerHeight });");
+    expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, rows: [drinksBlock, waterEntries] });");
     // Small batch 10: the Drinks list and the entries' block (with its hint) are kept clear of too.
     // The rows only, not the Drinks heading, so at the largest text the message can sit between the buttons and the rows.
     expect(src).toContain("<View ref={drinksBlock} style={{ gap: space.sm }}>\n");
@@ -40,9 +43,11 @@ describe("the Added message keeps clear of the entries and the total", () => {
   });
   test("each tap still calls the water action once, and Custom carries the same clearOf to the sheet", () => {
     const fuel = read("app/(tabs)/fuel/index.tsx");
-    expect(fuel).toContain("const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());");
-    expect(fuel).toContain("onPress={() => addWater(250)}");
-    expect(fuel).toContain("onPress={() => addWater(500)}");
+    // Since small batch 11 each tap carries when it was touched (tapMoment), so an unseen repeat adds nothing more.
+    expect(fuel).toContain("const addWater = (ml: number, tapAt: number) => actions.addWater(ml, undefined, clearOfAdded(), tapAt);");
+    expect(fuel).toContain("onPress={(at) => addWater(250, at)}");
+    expect(fuel).toContain("onPress={(at) => addWater(500, at)}");
+    expect(fuel).toContain("onPress={(e) => onPress(tapMoment(e.nativeEvent.timestamp, performance.now()))}");
     expect(fuel).toContain("onPress={() => router.push({ pathname: \"/log/water\", params: waterSheetParams(clearOfAdded()) })} />");
     const layout = read("components/fuel/FuelDayLayout.tsx");
     expect(layout).toContain("onPress={() => on.addWater(250, clearOfAdded())}");

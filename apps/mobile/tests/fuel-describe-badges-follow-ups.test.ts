@@ -9,8 +9,9 @@ const read = (path: string) => readFileSync(join(import.meta.dir, "..", "src", p
 describe("1 and 2. water messages keep clear of what was tapped", () => {
   test("Removing an entry keeps the message clear of the entries and Glass and Bottle, on both Fuel screens", () => {
     expect(read("data/fuel.ts")).toContain('"default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync');
-    // The entries are measured as they will be once the tapped one is gone (chipsAfterRemoval leaves out w.id).
-    const rows = "clearOfRows([edgesInWindow(waterRow.current), waterChipsAfter(w.id)], { keep: edgesInWindow(waterTotal.current), under: headerHeight })";
+    // The entries are measured as they will be once the tapped one is gone (chipsAfterRemoval leaves out w.id). Since
+    // small batch 11 the Removed message keeps clear of the Drinks rows, the hint and the heading too (waterRemovedClearOf).
+    const rows = "waterRemovedClearOf({ ...figures(), row: waterRow, rows: [drinksBlock, waterHint], entriesAfter: waterChipsAfter(w.id) })";
     const after = "const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);";
     for (const [file, call] of [["app/(tabs)/fuel/index.tsx", "actions.removeWater(w, "], ["components/fuel/FuelDayLayout.tsx", "on.removeWater(w, "]] as const) {
       const src = read(file);

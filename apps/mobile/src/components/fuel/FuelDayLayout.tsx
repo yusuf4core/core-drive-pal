@@ -25,8 +25,8 @@ import { EmptyState } from "@/ui/EmptyState";
 import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
 import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
-import { chipsAfterRemoval, clearOfRows, type ClearOfRows } from "@4core/core/display";
-import { FirstWaterEntry, waterAddedClearOf } from "@/components/fuel/water-added";
+import { chipsAfterRemoval, type ClearOfRows } from "@4core/core/display";
+import { FirstWaterEntry, waterAddedClearOf, waterRemovedClearOf } from "@/components/fuel/water-added";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -119,7 +119,12 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   // clear of too: the member may tap a drink or an entry next.
   const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
   const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
-  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight, rows: [drinksBlock, waterEntries] });
+  // The card's heading with its “% of target”, the can line and the entries' hint, for both water messages (WaterFigures).
+  const waterHeader = useRef<ComponentRef<typeof View> | null>(null);
+  const canNote = useRef<ComponentRef<typeof View> | null>(null);
+  const waterHint = useRef<ComponentRef<typeof View> | null>(null);
+  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, under: headerHeight });
+  const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, rows: [drinksBlock, waterEntries] });
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -226,7 +231,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
           })}
 
           <Card style={{ gap: space.md }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
+            <View ref={waterHeader} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                 <Droplet size={18} color={c.core.hydration} />
                 <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
@@ -245,7 +250,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => on.customWater(clearOfAdded())} />
               </View>
             ) : null}
-            {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
+            {canMl > 0 ? <View ref={canNote}><Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text></View> : null}
             {drinks.length ? (
               <View style={{ gap: space.sm }}>
                 {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
@@ -265,7 +270,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             {editable && !water.length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
             {water.length ? (
               <View ref={waterEntries} style={{ gap: space.sm }}>
-                {editable ? <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text> : null}
+                {editable ? <View ref={waterHint}><Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text></View> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {
                     const time = new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
@@ -274,7 +279,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), waterChipsAfter(w.id)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }))} /></View>
+                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, waterRemovedClearOf({ ...figures(), row: waterRow, rows: [drinksBlock, waterHint], entriesAfter: waterChipsAfter(w.id) }))} /></View>
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>
