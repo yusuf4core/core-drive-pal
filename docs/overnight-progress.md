@@ -1,7 +1,8 @@
 # Overnight build: progress
 
 Kept by the lead planner (Fable 5.2). Updated after every step. If a session stops, the next one resumes from here:
-read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
+read `docs/REQUESTS.md` on main FIRST (the single list of everything the owner has asked for; his standing rule of
+26 December, quoted below), then this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 
 ## Morning summary, 26 December 2026 (written 26 Dec 07:17 UTC)
 
@@ -173,6 +174,79 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December
   with their work intact.
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
+
+## The owner’s standing rule of 26 December (nothing asked for gets dropped), in force. READ FIRST.
+
+The owner’s words, in full:
+
+> STANDING RULE: NOTHING I ASK FOR GETS DROPPED
+> 1. Keep docs/REQUESTS.md on main as the single list of everything I have asked for, across all sessions. Build it now
+>    from this session's history, overnight-progress.md, plan-2027.md, WAITING_FOR_YUSUF.md and the PR descriptions.
+>    Include requests I sent to other sessions (the Meshy session's figure work) as items owned by them.
+> 2. One row per request: date asked, what I asked (my words, short), owner (which session or agent), status (not
+>    started / in progress / in review / waiting for Yusuf / done), and the PR or commit that delivers it. "Done" needs
+>    evidence: merged PR, test result or screenshot. Never mark done from a builder's say-so alone.
+> 3. Every new instruction from me goes into the file before any work starts on it. If a later instruction changes an
+>    earlier one, update the row and note what changed. Never delete a row; only I can mark one dropped.
+> 4. Add to CLAUDE.md: "Every session reads docs/REQUESTS.md first." Re-read it at the start of every session, after any
+>    usage-limit pause, and at each hourly check. Before saying any work is finished, check it against the list.
+> 5. Each morning summary starts with: requests not started, requests stuck for more than a day, and anything at risk
+>    of being missed.
+> 6. If something can't be done (blocked, conflicts with a rule, or needs me), say so in the row and in the summary.
+>    Never silently skip it.
+
+How the lead carries it out:
+
+- `docs/REQUESTS.md` is in #254 (branch `claude/requests-list`): the rules, every request of 26 December as rows 26-01
+  to 26-38, and the CLAUDE.md line. A writer is adding 21 to 25 December with evidence; a different agent reviews the
+  whole list; then it merges (documents only). Until it is on main, the branch is the list.
+- From now on: a new instruction from the owner is added as rows (a small docs PR to main, or a commit on #254 while it
+  is open) BEFORE any builder starts on it. Statuses are updated when a PR opens, passes review, merges or is put to
+  the owner. “Done” only with a merged PR, a recorded test result or a screenshot.
+- Each hourly check and each morning summary re-reads the list. The morning summary starts with: not started; stuck
+  for more than a day; at risk of being missed.
+- Why it exists: the 4Core Plus mark options the owner asked for on 24 December were made then (three options, on main
+  in `docs/screenshots/plus-brand/`) but were not the kinds he wanted, were hard to find, and the code drew one before
+  he had picked; he asked again on 26 December.
+
+## The owner’s instruction of 26 December (two 4Core Plus items: the mark, and wider nutrient tracking), in force
+
+The owner’s words, in full:
+
+> Two 4Core Plus items (spec updated):
+>
+> 1. PLUS BRANDING (not built yet: do this first). A 4Core Plus mark: the 4Core logo with "Plus" or "+" in stylised
+>    type. Make 3 options (e.g. "4Core Plus" wordmark, "4Core+" lockup, and the 4 mark with a "+" badge), each in light
+>    and dark, at paywall size, badge size (small, on locked features) and app-icon-adjacent size. Put them in
+>    docs/screenshots/plus-brand/ and on the Ready list for me to choose; don't use any until I pick. Use the
+>    frontend-design and apple-design skills. Brand purple #5802AE, Saira for type. Then use the chosen mark on the
+>    paywall, Plus badges, the Profile Plus card and Plus previews.
+>
+> 2. WIDER NUTRIENT TRACKING (Plus). Track and show micronutrients beyond the free calories and macros: creatine,
+>    potassium, magnesium, sodium, calcium, iron, vitamin D and the other common vitamins and minerals where food data
+>    allows.
+>    - Data: from Open Food Facts and our UK list where present; show "partly tracked" when logged foods lack the data,
+>      never a falsely low total.
+>    - Creatine: from supplement logging (add a simple supplement log: name, amount) and from 4Core Fuel cans once can
+>      data exists; amount only, no target, no claims about what it does.
+>    - Minerals and vitamins: shown against UK reference intakes, plain words, no health claims.
+>    - Free members see their macros as now plus a Plus preview of the nutrients card (adults only); under 18s see no
+>      Plus.
+>    - Add it to the paywall feature list.
+>    Big design change rules: build, screenshots light and dark to the Ready list, merge flag-off.
+
+The lead’s readings:
+
+- The mark (rows 26-31, 26-32): three new options to the three kinds he names, each at three sizes in context, light and
+  dark, as SVG sources and PNGs under `docs/screenshots/plus-brand/2026-12-26/`, with the 24 December pictures kept. The
+  code stops drawing any mark until he picks (one constant, null until then). Branch `claude/plus-brand-options`. On the
+  Ready list when reviewed. The chosen mark goes on the paywall, badges, the Profile card and previews after his pick.
+- Nutrients (rows 26-33 to 26-38): three stages, each its own PR behind a flag `nutrients` (off) and behind Plus.
+  Stage 1 (started): find what nutrient data the food sources hold, a one-page plan, and the pure rules in core with
+  tests (the partly tracked rule, totals against reference intakes, creatine as an amount only). No reference number
+  ships until a reviewer has checked it against the published table. Stage 2: the data columns and the supplement log
+  (a migration: waits for the owner) and the api. Stage 3: the nutrients card, the Plus preview for free adults, the
+  paywall row, screenshots. Whatever a free member sees today stays free. Under 18s see nothing of it.
 
 ## The owner’s instruction of 26 December (the widgets’ streak icon), in force
 
@@ -413,7 +487,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 14:15 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 14:25 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -591,6 +665,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **26 Dec 14:25 UTC: TWO MORE INSTRUCTIONS FROM THE OWNER: a standing rule that nothing he asks for gets dropped (`docs/REQUESTS.md`), and two 4Core Plus items (the Plus mark options, wider nutrient tracking). Both recorded verbatim near the top of this file. The list came first: #254 opened with every request of 26 December before either new item was started.** #254 (`db954a8`, branch `claude/requests-list`, documents only): `docs/REQUESTS.md` with the rules and rows 26-01 to 26-38, and the CLAUDE.md line. The owner’s 19 messages in this session were pulled from the session record into a local scratch file (not in the repository) for the writer, who is adding 21 to 25 December with evidence. The lead also saved the rule to its memory. THE PLUS MARK: three options were made on 24 December and are on main (`docs/screenshots/plus-brand/`, merged with #118: the 4 with PLUS slanted, with Plus in a pill, with Plus over the four Cores’ colours), shown in `docs/review/DESIGN_PROPOSALS.md`; they are not the three kinds the owner now names, are at two sizes, and `PLUS_MARK_OPTION = "a"` is drawn behind the flag before any pick. A builder is making the three new options to his brief and stopping the code drawing a mark until he picks (branch `claude/plus-brand-options`). NUTRIENTS: stage 1 builder started (branch `claude/nutrients-core`): the facts, the plan, the pure rules. Also this half hour: the Fuel builder finished (#247 `eecb667`: the two code-review fixes, the refusal line “You can’t join the waitlist yet.”, the link at body weight, the legal document’s changes, six pictures retaken; #248 `bd0f234`: two test cases, and its local run 653 of 653; NEW #253 `cd6b824`, core only: a coach reply naming the 4Core Fuel drink, its waitlist or 4corefuel.com is refused, merging cleanly with #200; root 8,797): all three are with the Fuel code reviewer. #250 is at `18589bb` (the reviews’ points made; the new button’s words moved out of `screens.json` into `exerciseSheet.json`) and back with both its reviewers. #252 UX review PASS (8095076034: no entry other than the one under the finger removed in 14 pairs; none of 10 careful second taps held; the original move not reproduced) and with the first-time tester. #249’s share card now reads the shared flame (`e8bf731`); its code review is running. #251’s builder has the code review’s fixes and the device check.
 - **26 Dec 14:15 UTC: reviews in on six PRs; nothing merged this hour; the simulator is the bottleneck.** WIDGET STREAK ICON (#249, `e8bf731`, JavaScript only): the iPhone widgets draw the app’s flame from a PNG the app writes into the widgets’ shared folder (neither SwiftUI nor Glance can draw a path in a widget), filled in Energy with a streak and a muted outline with none; the Android widgets gain the same flame before the words; one source in core (`streak-flame.ts`, `STREAK_FLAME_PATH`, pinned to lucide’s shipped flame); seen on the simulator with no rebuild (12 screenshots; the lead compared the medium and small widgets with the app’s badge and sent four to the owner); the share card now reads the same constant (its old path was lucide’s earlier drawing of the same shape; four snapshot lines). Not seen: Android on a device, a tinted home screen, VoiceOver. Two one-line conflicts with #205 in the Android widget file, resolution written in the PR. Builder’s counts: root 8,681, mobile 3,557. Code review started (with the question of a hand-written PNG encoder against two committed assets); UX review to follow on the simulator. WATER FIX (#252, `4b541af`): code review PASS (8094983410): every way the list can move is held or safe; six mutations, all that can change a result caught; earlier batches’ assertions kept; root 8,751, mobile 3,561; clean with the other open branches. Its UX review holds the simulator and local stack since 13:57. PLUS (#245): code re-review PASS at `f7fdc0f` (8094798787; root 8,730, mobile 3,567); UX review queued. The reviewer also noted that commits on main carry an author address made of this machine’s login and host name (222 of the last 300 on main, checked by the lead); put to the owner, who chooses the git identity; nothing changed. FUEL CARD (#247): UX review PASS at `bebf0f7` to merge with the flag off (8094592165), NOT ready to switch on: the linked site (opened by the lead to confirm) leads with product claims, doses and three caffeine levels, one tap from members aged 16 and 17, while the card makes no claims; the lead’s recommendation to the owner is to keep the flag off until the solicitor has seen the site too; also for the owner: whether the cans the app already logs are the drink; the logo file’s transparent border. Small fixes with the builder: a plain line when the database refuses a join, the link at body weight; plus the code review’s two fixes, two cases for #248 and the coach rule PR. WEBSITE LIBRARY (#250): code review PASS at `96496a5` (8094943868: switch off byte-identical to main; 190 pages equal core; every data mutation caught; hostile markup escaped; the body diagram’s licence met; root 8,932, site 315); UX review CHANGES NEEDED (8094581720): the empty figure square on every page (the lead’s decision: no figure block until a figure is approved, the muscle map leads; for the owner to confirm against his “clean placeholder”), a clear button, the dark muscle map’s colours backwards, a footer link when the switch is on, small landmarks and targets; content gaps from core listed for the owner. For the owner: figures on the website are not automatic (a script and a commit after #74), and whichever of #74 and #250 merges second needs that script run. The builder has both reviews’ points. EXERCISE SHEET (#251): code review CHANGES NEEDED at `0de6352` (8095064229): a double tap on Swap swaps twice (today’s Swap screen has the same gap: both get a guard); one flag-off pair opens a different page; three untested rules; two set formats (the existing one wins); the page loses two controls with the flag on (put back). Passed: under 18 at 16 and 17 over all 210 exercises; the logger stays mounted under the sheet; one view; no figure asset; 18 of 21 mutations caught; root 8,751, mobile 3,602. The device check and screenshots are still owed (the builder twice missed the simulator); it has the fixes and goes in again. A separate small fix is owed for a 30,000-sequence test in `onboarding-polish.test.mjs` that sits near the 5 s default timeout and fails under load.
 - **26 Dec 13:48 UTC: the website library (#250) and the exercise sheet (#251) are open, both with their switch off, both in review. The widget streak icon has a PR (#249); its builder is waiting for the simulator.** #250 (`96496a5`, branch `claude/exercise-library-site`; site switch `exerciseLibrary` false): `/exercises/` with search and four filters, and a page for each of the 190 public exercises (muscle map from the app’s own body diagram, safety note, cues, common mistakes, alternatives, Get the app, a placeholder where the figure will go); a new core file `exercise-site.ts`; `bun run site:exercises` writes two committed files inside `apps/site` (`data/exercises.json`, `data/body.svg`) and refuses to run with a member’s exercises loaded; a test regenerates them and fails on any byte of difference; switch off, `dist` is identical to main’s, 25 files of 25; once #74 is on main, `bun run site:exercises -- --figures` copies the approved stills in. 24 screenshots (the lead looked at four and sent two to the owner). Builder’s counts: root 8,932 before a one-word fix it did not re-run after (the reviewer runs it), mobile 3,552, site 315. For the owner: the permanent addresses, the store buttons saying Coming soon, the male body on the map, no structured data, and the content gaps from core. Code review and UX review (in a browser on this machine) started. #251 (`0de6352`, branch `claude/exercise-sheet`; flag `exerciseSheet` false): the one sheet as a form sheet (figure placeholder, name, equipment, difficulty, muscle map with names, the sections core gives, history with the best set and for adults the estimated one-rep max, an empty named place for Plus insights, alternatives); one tap on the exercise’s name in both logger views, the session preview and planned lists; “How to do it” in the menu opens the same sheet; Swap goes through the existing swap; the exercise page draws the same view with the flag on; rules in `exercise-sheet-view.ts`. Prefill: the logger already fills sets from the last session on main for planned, added and swapped exercises, so nothing was changed. Against #74: the same six conflicts #74 has with main, plus one small hunk in `library/[id].tsx`. Builder’s counts: root 8,788 with one unrelated timeout (a 30,000-sequence date-of-birth test under load, passing alone), mobile 3,602. Owed: the device check and every screenshot (both locks were held; the builder is back in the queue for them, up to 100 minutes). For the owner: not-for-launch exercises keep the old page; Swap has no undo; sheet heights; the collection button; no steps exist. Code review started. Locks at 13:47 UTC: the Fuel card’s UX reviewer holds the simulator and the local stack (since 13:36); queued behind it: the Plus paywall’s UX review, the widget check, the exercise sheet’s device check. #245’s code confirmation and small batch 15 are still running; the Fuel builder has its fixes and the coach rule.
 - **26 Dec 13:39 UTC: main `857a4d7` passes its full check (root 8,739, mobile 3,559, both typechecks clean, site build ok; `54f20dd` before it: 8,708 and 3,551; GitHub’s check green on both). THE UNAIMED WATER REMOVAL IS A REGRESSION #241 PUT ON MAIN; small batch 15 is being built to close it. The Fuel PRs’ code review is in; the Plus PR has its follow-ups and screenshots.** The removal: the rule never records where the water list is on screen; if the list moves in a way the rule did not predict, a quick second tap goes through at once and removes what is now under the finger. Before #241 main held that tap about 0.35 s, so it was dropped (the #240 fault) instead. Shown at rule level on both versions (a 90 pt move at +300 ms: main removes nothing, #241 removes the wrong entry). Only on main; no build or update since, so no phone has it; Undo restores. The fix (branch `claude/small-batch-15`): store the list’s top at each removal; a second tap on an earlier entry goes only if the top has not moved, otherwise it is held as a page move. What moved the list in the tester’s run is unconfirmed (a scroll the rule did not predict, or the “percent of target” line wrapping); the tester’s steps include a recording that tells them apart. Fuel code review: #247 CHANGES NEEDED at `d6dab76` (8094339115): a test would not catch the logo showing with the flag off, and a link that cannot open says nothing; #248 PASS at `113e4d0` (8094329647; on the local stack: rls 652 of 652 across 91 tables, fuel 16 of 16); #246 PASS at `4c1bdac` (8094330015). Checked: flag off is main’s card at every age; from 16 with the flag on; the logo files are the owner’s, scaled only; the link is exact and opens the browser; no email without the tap; the three merge together cleanly (8,734 and 3,566 with main). For the owner: whether the cans are the drink; asking the solicitor before pushing the migration avoids a reversing one; a one-hour edge on a 16th birthday in summer time (database UTC date, phone local date; on main too). A GAP ON MAIN TODAY, WITH THE FLAG ON OR OFF: the coach’s reply check lets through lines such as “4Core Fuel is great for energy” and “4corefuel.com”, against the owner’s rule of nothing about the drink in the coach’s replies; the Fuel builder is closing it in its own core-only PR (`claude/coach-never-names-the-drink`), with the rule in a new file and the smallest hunk in `coach.ts` so it merges with #200; it takes effect at the next function deploy, which the owner controls. The builder also has #247’s two fixes, the legal document’s creatine line turned into a question, and two test cases for #248. #247’s screenshots are in (`bebf0f7`, 12 pictures; the lead looked at the flag-on light and dark and sent them to the owner); its UX review is on the simulator. #245: follow-ups and 26 screenshots at `f7fdc0f` (three new tests, each shown to fail when its rule is broken; yearly first in the key information, copy version `2026-12-26.2`; one clean spoken sentence per plan; “record history”; builder’s counts root 8,730, mobile 3,567); the lead looked at the paywall in light and dark and sent both to the owner; back with the code reviewer; UX review queued behind #247’s.
