@@ -78,7 +78,7 @@ then merge. They do not conflict with each other.
 1. **Merge #205 (native fixes batch 2).** Reviewed and checked on iPhone and Android cloud simulators. It waits for
    you because it changes native config. It also carries the purchases package pin (11.1.1) that mends main’s iPhone
    build, broken since #118: no iPhone build from main works until #205 merges. It is up to date with main, but
-   since #238 its check fails (item 1 below). A fix is in progress: do not merge it until the check is green again.
+   since #238 its check failed (item 1 below). The fix is in at `fa2723e` and the check is green again.
    If anything else merges first, the lead brings #205 up to date again and says so. After merging: nothing to
    deploy.
 2. **Merge #206 (Strava deauthorise leftovers; touches `supabase/`), then say “deploy” or “hold”.** “Deploy” means
@@ -132,12 +132,12 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (09:46 UTC, 26 December):** head `23e3edc`: up to date with main (`65cdfae`), no conflicts, but CI fails.
-  The React Compiler test that #238 added to main finds one more compile error in the run screen on this branch
-  than its list allows (this PR changes that file). Nothing about what it does for members is wrong; the new test is
-  doing its job. A builder is making the smallest right change, one commit, with the native files untouched; a code
-  review follows. Do not merge it until the check is green again. The lead brought it up to date again after each
-  merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (09:56 UTC, 26 December):** head `fa2723e`: up to date with main (`65cdfae`), mergeable, CI passes: green
+  again. At `23e3edc` CI failed: the React Compiler test that #238 added to main found one more compile error in
+  the run screen on this branch than its list allows (this PR changes that file). Nothing about what it does for
+  members was wrong; the new test was doing its job. The fix is one commit that changes only that test’s file, so
+  the native files are untouched; the lead’s record says a code review follows. The lead brought it up to date
+  again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
