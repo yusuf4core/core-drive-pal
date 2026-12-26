@@ -38,7 +38,7 @@ export function FuelDayScreen() {
   const hintDismissed = useDayHintDismissed();
   const change = useCalorieChanges().data?.findLast((x) => x.date >= previousDay(today, 3));
   const lastToast = useRef(0);
-  // Where the page is and when it last moved, for the water entries' quick-tap rule (lib/page-scroll.ts).
+  // When the page last scrolled, for the water entries' quick-tap rule (lib/page-scroll.ts).
   const [page] = useState(pageWatch);
   const isToday = day === today;
   // The date on params: only for a day before today, so today's sheets open exactly as they do on main.
@@ -101,7 +101,7 @@ export function FuelDayScreen() {
           remove: (e) => actions.removeFood(e),
           addWater: (ml, clearOf) => actions.addWater(ml, isToday ? undefined : day, clearOf),
           customWater: (clearOf) => writeAllowed(day) && router.push({ pathname: "/log/water", params: { ...dated, ...waterSheetParams(clearOf) } }),
-          removeWater: (w, clearOf, tapAt, position, listHeight) => actions.removeWater(w, clearOf, tapAt, position, listHeight, page.now()),
+          removeWater: (w, clearOf, tapAt, position, listTop) => actions.removeWater(w, clearOf, tapAt, position, listTop, page.now()),
           readOnlyTap: (line) => {
             const now = Date.now();
             if (now - lastToast.current < READ_ONLY_TOAST_MS) return;

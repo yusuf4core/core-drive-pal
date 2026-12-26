@@ -53,8 +53,10 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * and (its round 2) how tall the list is, measured on the list, so an earlier entry goes only while no row went.
  * Small batch 14: the screen also watches its page (lib/page-scroll.ts) and passes it with each removal, so an earlier
  * entry goes when the page had room below to spare, and a page that scrolled back holds taps until it has stopped.
+ * Small batch 15: in place of the list's height and the room below, the list's top on screen is measured at each tap
+ * (edgesInWindow), so an earlier entry goes only while the list has not moved, whatever moved it.
  */
-const FUEL_ON_MAIN = "3d1efcf6a259b0bb04c1620c474995821b9d7fe29bd987f91efe2c7f56f2ffc0";
+const FUEL_ON_MAIN = "dec6cbb7e8e62a25a21599277f66755fa7adb420a98a2e8322db342b37afeed1";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -226,7 +228,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     // Small batch 13: the entry's place in the list follows the touch time (unseenRemoval in core).
     // Small batch 14: and the page it is on (lib/page-scroll.ts).
-    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure, tapAt\?: number, position\?: number, listHeight\?: number \| null, page\?: PageNow\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
+    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure, tapAt\?: number, position\?: number, listTop\?: number \| null, page\?: PageNow\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
     expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}, tapAt\?: number\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
     expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
     // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.
