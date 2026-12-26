@@ -10,25 +10,18 @@ const scroll = (y: number, content: number, view: number, insetBottom = 0) =>
   ({ nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 390, height: content }, layoutMeasurement: { width: 390, height: view }, contentInset: { top: 0, left: 0, right: 0, bottom: insetBottom } } }) as never;
 
 describe("1. the page the water entries are on", () => {
-  test("a page watch says nothing until the page has said where it is", () => {
+  test("a page watch says nothing until the page has scrolled", () => {
     const page = pageWatch();
-    expect(page.now()).toEqual({ roomBelow: null, scrolledAt: null });
-    page.props.onContentSizeChange(390, 2000);
-    page.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } } } as never);
-    expect(page.now().roomBelow).toBe(null);
+    expect(page.now()).toEqual({ scrolledAt: null });
   });
 
-  test("it reads the room below and the time of the last scroll from the scroll view", () => {
+  test("it reads the time of the last scroll from the scroll view (small batch 15: only that)", () => {
     const page = pageWatch();
     const before = performance.now();
     page.props.onScroll(scroll(1100, 2000, 800, 20));
     const now = page.now();
-    expect(now.roomBelow).toBe(120);
     expect(now.scrolledAt).toBeGreaterThanOrEqual(before);
-    // A content size change alone (a row gone) moves nothing until the page scrolls: the room follows it.
-    page.props.onContentSizeChange(390, 1950);
-    expect(page.now().roomBelow).toBe(70);
-    expect(page.now().scrolledAt).toBe(now.scrolledAt);
+    expect(Object.keys(page.props)).toEqual(["onScroll"]);
   });
 
   test("Screen hands the watch to its scroll view, and both Fuel screens pass the page with each removal", () => {
