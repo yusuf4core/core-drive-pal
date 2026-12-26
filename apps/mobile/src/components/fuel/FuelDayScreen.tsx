@@ -98,7 +98,7 @@ export function FuelDayScreen() {
           remove: (e) => actions.removeFood(e),
           addWater: (ml, clearOf) => actions.addWater(ml, isToday ? undefined : day, clearOf),
           customWater: (clearOf) => writeAllowed(day) && router.push({ pathname: "/log/water", params: { ...dated, ...waterSheetParams(clearOf) } }),
-          removeWater: (w, clearOf, tapAt) => actions.removeWater(w, clearOf, tapAt),
+          removeWater: (w, clearOf, tapAt, position) => actions.removeWater(w, clearOf, tapAt, position),
           readOnlyTap: (line) => {
             const now = Date.now();
             if (now - lastToast.current < READ_ONLY_TOAST_MS) return;

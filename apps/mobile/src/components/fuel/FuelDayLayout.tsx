@@ -72,7 +72,7 @@ export type FuelDayLayoutProps<W extends DayWater> = {
     /** `clearOf`: the Glass and Bottle row, for the toast after the water sheet closes. */
     customWater: (clearOf?: ClearOfRows | { top: number; bottom: number }) => void;
     /** `clearOf`: the water chips on screen and the total, which the Removed message keeps clear of. */
-    removeWater: (w: W, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number) => void;
+    removeWater: (w: W, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number, position?: number) => void;
     /** A tap on a row or glass on a day that can only be looked at: says why nothing happens. */
     readOnlyTap: (line: string) => void;
     retry: () => void;
@@ -283,14 +283,14 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
               <View style={{ gap: space.sm }}>
                 {editable ? <View ref={waterHint}><Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text></View> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
-                  {laterLast(water, glassLater).map((w) => {
+                  {laterLast(water, glassLater).map((w, i) => {
                     const time = formatDate(new Date(w.logged_at), { hour: "2-digit", minute: "2-digit" });
                     const label = glassLater(w) ? fmt.water(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time });
                     // Read aloud as on main's Fuel: "500 millilitres", not "500 ml".
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={(e) => on.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }), tapMoment(e.nativeEvent.timestamp, performance.now()))} /></View>
+                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={(e) => on.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }), tapMoment(e.nativeEvent.timestamp, performance.now()), i)} /></View>
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>

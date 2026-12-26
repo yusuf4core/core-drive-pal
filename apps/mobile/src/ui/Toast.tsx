@@ -24,7 +24,8 @@ export type ToastMeasure = () => ClearOf | undefined | false;
  * As a function, it is measured again each frame until the screen settles, and the toast shows only then, placed
  * against the screen as it is (toastPlacementSettled in core), never against where things were before a change.
  */
-type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; clearOf?: ClearOf | ToastMeasure };
+/** onEnd: told once when this message goes: its time is up, it is used or dismissed, or another takes its place. */
+type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; clearOf?: ClearOf | ToastMeasure; onEnd?: () => void };
 type ToastState = { id: number; message: string; tone: Tone; action?: Action; clearOf?: ClearOf; measure?: ToastMeasure; settling?: boolean } | null;
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
@@ -76,6 +77,13 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   const placed = useRef(0);
   const [shield, setShield] = useState<{ x: number; width: number; height: number; bottom: number } | null>(null);
   const shieldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The showing message's onEnd, told once as it goes.
+  const ending = useRef<(() => void) | null>(null);
+  const ended = useCallback(() => {
+    const end = ending.current;
+    ending.current = null;
+    end?.();
+  }, []);
   const hide = useCallback(() => {
     setToast(null);
     if (!frame.current) return;
@@ -103,6 +111,9 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     const given = options.clearOf;
     const measure = typeof given === "function" ? given : undefined;
     const first = typeof given === "function" ? given() || undefined : given;
+    // The message on show now goes: it is told before this one takes its place.
+    ended();
+    ending.current = options.onEnd ?? null;
     setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}), ...(first ? { clearOf: first } : {}), ...(measure ? { measure, settling: true } : {}) });
     const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, afterSheet: options.afterSheet === true, ...(options.durationMs ? { requested: options.durationMs } : {}) });
     timer.current = ms === null ? null : setTimeout(hide, ms);
@@ -110,7 +121,7 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     // Volumes in words, so VoiceOver says “8 fluid ounces”, not “8 f l oz”.
     const spoken = spokenVolumes(message);
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(options.action ? t("screens:ui.toast.isAvailable", { message: spoken, label: options.action.label }) : spoken);
-  }, [hide]);
+  }, [hide, ended]);
 
   // The member moved to another screen: a plain message about the last one goes (never an error or one with an action), with no tap hold (it is a new screen).
   const showing = useRef<ToastState>(null);
@@ -123,6 +134,10 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     if (timer.current) clearTimeout(timer.current);
     setToast(null);
   }, [route]);
+  // Gone by any way (its time, used, dismissed, a new screen): its onEnd is told. Replaced, it is told in show.
+  useEffect(() => {
+    if (!toast) ended();
+  }, [toast, ended]);
 
   // A toast measured by a function shows once what it keeps clear of stops moving: measured each frame until two
   // measures in a row agree, or TOAST_SETTLE_FRAMES pass (toastPlacementSettled in core). Until then it is drawn

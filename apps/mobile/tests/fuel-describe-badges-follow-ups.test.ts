@@ -8,7 +8,8 @@ const read = (path: string) => readFileSync(join(import.meta.dir, "..", "src", p
 
 describe("1 and 2. water messages keep clear of what was tapped", () => {
   test("Removing an entry keeps the message clear of the entries and Glass and Bottle, on both Fuel screens", () => {
-    expect(read("data/fuel.ts")).toContain('"default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync');
+    // Small batch 13: Undo restores every entry removed while the message showed (restoreAll).
+    expect(read("data/fuel.ts")).toContain('toast(message, "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: restoreAll }');
     // Since small batch 11 the Removed message keeps clear of the figures and Drinks rows too, by the order in core
     // (WaterFigures). Since its round 3 it is measured once the tapped entry has gone and the screen has settled
     // (waterRemovedMeasure, which waits while w.id is still drawn and then measures the entries left).

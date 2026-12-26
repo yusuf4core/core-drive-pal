@@ -42,10 +42,10 @@ export function unseenRepeat(last: LastQuickAdd | null | undefined, tap: { key: 
 }
 
 // Removing water entries. When one goes, the entry after it slides into its place about a tenth of a second after the
-// tap. A second tap started before the member could have seen that (the entry gone and its Removed message drawn) was
-// aimed at the entry they saw, which has already gone: it would remove a drink they never chose, and the one Undo
-// would bring back only that one. So it removes nothing. A tap after the result showed is a real one: two removals in a
-// row stay two removals.
+// tap. A second tap on that place started before the member could have seen that (the entry gone and its Removed
+// message drawn) was aimed at the entry they saw, which has already gone: it would remove a drink they never chose. So
+// it removes nothing. An entry before the removed one never moves, so a quick tap on it is always the one the member
+// meant, and a tap after the result showed is a real one too: two removals in a row stay two removals.
 
 /**
  * The longest a removal's result is waited for. The Removed message shows well within this even on a slow screen (its
@@ -64,17 +64,36 @@ export const REMOVAL_SHOWN_BY_MS = 600;
  */
 export const REMOVAL_SEEN_AFTER_MS = 250;
 
-/** The last water removal: when it was tapped (tapMoment) and, once known, when its result was drawn (`shownAt`). */
-export type LastRemoval = { tappedAt: number; shownAt: number | null };
+/**
+ * The last water removal: when it was tapped (tapMoment) and, once known, when its result was drawn (`shownAt`).
+ * `position`: where the removed entry was in the list on screen (0 first), when known.
+ */
+export type LastRemoval = { tappedAt: number; shownAt: number | null; position?: number | null };
+
+/** A list position that can be compared: a whole number, 0 or more. */
+const isPosition = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
+
+/**
+ * Whether the entry at `tapped` (its place in the list as drawn when it was touched) is one a removal at `removed` did
+ * not move. Entries are laid out in list order, so only those after the removed one slide into its place; those before
+ * it stay exactly where they were. The removed entry itself, anything after it, or a position not known is never
+ * taken to be still.
+ */
+export function stillAfterRemoval(removed: number | null | undefined, tapped: number | null | undefined): boolean {
+  return isPosition(removed) && isPosition(tapped) && tapped < removed;
+}
 
 /**
  * Whether a removal tapped at `tapAt` came before the last removal's result could have been seen (REMOVAL_SEEN_AFTER_MS
- * after it was drawn, or after REMOVAL_SHOWN_BY_MS when it has not been yet), so it removes nothing. A tap from before the last
- * removal, or with no time that can be compared, is a tap the member meant.
+ * after it was drawn, or after REMOVAL_SHOWN_BY_MS when it has not been yet), so it removes nothing. Only an entry that
+ * may have slid under the finger is held back: one the last removal did not move (`position` before the removed one's,
+ * stillAfterRemoval) is the entry the member saw there, so it goes. A tap from before the last removal, or with no time
+ * that can be compared, is a tap the member meant.
  */
-export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: number): boolean {
+export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: number, position?: number | null): boolean {
   if (!last || !Number.isFinite(tapAt) || !Number.isFinite(last.tappedAt)) return false;
   if (tapAt < last.tappedAt) return false;
+  if (stillAfterRemoval(last.position, position)) return false;
   const latest = last.tappedAt + REMOVAL_SHOWN_BY_MS;
   const shown = last.shownAt !== null && Number.isFinite(last.shownAt) ? Math.min(Math.max(last.shownAt, last.tappedAt), latest) : latest;
   return tapAt < shown + REMOVAL_SEEN_AFTER_MS;

@@ -48,9 +48,10 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * the last two carried into FuelDayLayout too; and (its round 2) the wait for the food to be drawn stops when Fuel
  * closes (stopFoodDrawnWait); and (its round 3) a water entry passes when it was touched, so a removal tapped before the
  * last one showed removes nothing (unseenRemoval), carried into FuelDayLayout too, and a food message sits next to its
- * meal's card, clear of the meal cards beside it, else at the usual place (`card` and `beside`).
+ * meal's card, clear of the meal cards beside it, else at the usual place (`card` and `beside`). Small batch 13: each
+ * water entry also passes its place in the list, so a quick tap on an entry the last removal did not move goes through.
  */
-const FUEL_ON_MAIN = "56ecf9f569649866d85a0e13904fdfb288c6d5892bca5a994392c513801c246f";
+const FUEL_ON_MAIN = "28ead7c82c8cc5a8915003a4a15aeba8eb03bd6d3e8394f9cb84629358f72502";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -220,7 +221,8 @@ describe("Fuel with the day selector flag on", () => {
     expect(data).toMatch(/updateFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\], logged\?: string\) => \{\s*const days = \[\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\];\s*if \(!ok\(\.\.\.days\)\) return false;/);
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
-    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure, tapAt\?: number\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
+    // Small batch 13: the entry's place in the list follows the touch time (unseenRemoval in core).
+    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure, tapAt\?: number, position\?: number\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
     expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}, tapAt\?: number\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
     expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
     // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.
@@ -249,7 +251,8 @@ describe("Fuel with the day selector flag on", () => {
     expect(read("src/app/log/index.tsx")).not.toMatch(/useLogDay|useWriteDay/);
     expect(data).toContain("onPress: () => ok(entry.date) && saveOrSay(addFood.mutateAsync, { uid, entries: [entry] },");
     expect(data).toContain("onPress: () => ok(row.logged_on) && saveOrSay(deleteWaterM.mutateAsync, { uid, row },");
-    expect(data).toContain("onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true },");
+    // Small batch 13: one Undo restores every entry removed while its message showed, each checked on the tap.
+    expect(data).toContain("for (const row of run.rows) void (ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true },");
   });
 
   test("the midnight prompt's button writes to the day it names", () => {
@@ -291,7 +294,8 @@ describe("Fuel with the day selector flag on", () => {
   test("something added after its day ended shows no time and comes last", () => {
     const layout = read("src/components/fuel/FuelDayLayout.tsx");
     expect(layout).toContain("{laterLast(s.entries, entryLater).map((e) => (");
-    expect(layout).toContain("{laterLast(water, glassLater).map((w) => {");
+    // Small batch 13: each glass also passes its place in the list (i).
+    expect(layout).toContain("{laterLast(water, glassLater).map((w, i) => {");
     expect(layout).toContain("const label = glassLater(w) ? fmt.water(w.amount_ml) :");
     expect(layout.split("noTime={entryLater(e)}").length - 1).toBe(4);
     // A row put back by Undo keeps its time: the rule also reads the entry's own time.
