@@ -45,6 +45,7 @@ Medium. Trunk and spine guidance is well sourced; knee, hip and shoulder numbers
 ```pose-rules
 {
   "camera": {"view": "three-quarter side", "azimuth": 58, "elevation": 12, "whole": ["plate"], "why": "Past the smaller plates: the grip, the bar's gap to the thighs and abdomen, and the flat back."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 125, "elevation": 20, "whole": ["plate", "sleeve"], "why": "From in front the back muscles were out of sight. From behind and above they lead, with both hands on the bar and the flat back."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "trapezius"],

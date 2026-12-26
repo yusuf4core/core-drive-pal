@@ -39,6 +39,7 @@ High for the shape and start/end angles; end shoulder upper bound 110 allows sli
 ```pose-rules
 {
   "camera": {"view": "three-quarter side", "azimuth": 70, "elevation": 5, "why": "Shows the arm at horizontal and the vertical trunk while separating the two arms."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 15, "why": "From the side the dumbbells hid the hands. Turned to the front both hands show on the handles, and the arms stop level with the shoulders."},
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "pectorals"],

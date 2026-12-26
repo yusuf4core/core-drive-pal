@@ -42,6 +42,7 @@ Medium. Hinge, grip, flat back and pull path are well sourced. Trunk range refle
 ```pose-rules
 {
   "camera": {"view": "side, turned slightly to the front", "azimuth": 80, "elevation": 10, "why": "Hinge angle, flat back, knee bend and elbow path are sagittal; slight turn and elevation show both arms."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 137, "elevation": 22, "why": "As the barbell row: from behind and above the working back leads, and both hands show on the handles."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],

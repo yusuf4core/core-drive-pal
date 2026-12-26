@@ -38,6 +38,7 @@ Medium. Elbow range is from one study; bench angle from coaching sources, which 
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Shows the arms hanging behind the reclined torso and staying vertical as the elbow bends."},
+  "figure_camera": {"view": "raised three-quarter", "azimuth": 60, "elevation": 34, "why": "From the side the dumbbells hid both hands. From above and in front both palms show on the handles, the biceps leads, and the arms still hang behind the reclined trunk."},
   "symmetric": true,
   "middle": false,
   "muscles": ["biceps"],

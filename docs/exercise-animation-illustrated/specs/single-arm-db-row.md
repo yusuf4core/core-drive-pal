@@ -45,6 +45,7 @@ Medium. Body set-up and cues are well sourced and agree. The end elbow and shoul
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "From the working-arm side: flat back, trunk angle, elbow path above the back and vertical forearm read clearly."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 115, "elevation": 25, "why": "From a little behind and above the back leads, the supporting hand and knee show on the bench, and the working hand shows on the handle."},
   "symmetric": false,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid"],

@@ -44,6 +44,7 @@ Medium to high. Lockout and bar path are well sourced; start elbow and shoulder 
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 35, "elevation": 4, "whole": ["plate"], "why": "The bar on the front of the shoulders, both hands, the wrists over the elbows and the front deltoids show past the smaller plates."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 125, "elevation": 5, "whole": ["plate", "sleeve"], "why": "From in front the braced stomach was the most coloured. From behind the shoulders lead; the grip, the bar over the feet and the straight lockout still show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "lateral deltoid", "triceps"],

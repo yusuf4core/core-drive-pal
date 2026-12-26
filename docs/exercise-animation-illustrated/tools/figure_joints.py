@@ -1,4 +1,4 @@
-"""Corrective shapes for the figures' elbows, knees and hips (redesign, December 2026). Runs inside Blender, called by
+"""Corrective shapes for the figures' elbows, knees, hips and raised shoulders (redesign, December 2026). Runs inside Blender, called by
 figure_body.py once the rig is final.
 
 The armature preserves volume (dual quaternions), which keeps a limb round, but in a deep bend the two halves of the
@@ -15,8 +15,8 @@ from mathutils import Matrix, Quaternion, Vector
 
 # joint: (upper bone or None for the trunk, lower bone, far end of the lower bone, bends in degrees, reach in metres)
 JOINTS = {
-    "elbow": ("upperarm", "lowerarm", "hand", (60, 90, 115, 140), 0.17),
-    "knee": ("thigh", "calf", "foot", (50, 80, 105, 130), 0.24),
+    "elbow": ("upperarm", "lowerarm", "hand", (60, 90, 115, 140, 150), 0.17),
+    "knee": ("thigh", "calf", "foot", (50, 80, 95, 110, 130), 0.24),
     "hip": (None, "thigh", "calf", (55, 80, 105, 125), 0.24),
 }
 START = 20.0      # degrees: no change up to here
@@ -171,6 +171,100 @@ def clean_weights(rig, o, groin=0.16, armpit=0.10, passes=300, power=1.0):
                 (g or o.vertex_groups.new(name=b)).add([int(i)], float(w[k]), "REPLACE")
             elif g:
                 g.remove([int(i)])
+
+
+# Arms overhead, as the solver poses them (each bone's own turn from rest; the right side is the left's mirror).
+RAISED = {
+    "raised_138": {"clavicle": (0.9765, 0.0119, -0.0061, 0.2151), "upperarm": (0.4686, 0.5996, -0.631, 0.1506),
+                   "upperarm_twist_01": (0.5962, 0, 0.8028, 0), "upperarm_twist_02": (0.8934, 0, 0.4493, 0),
+                   "scapula": (0.945, 0.1252, 0, 0.3022)},
+    "raised_170": {"clavicle": (0.9592, 0.04, 0, 0.2799), "upperarm": (0.4298, 0.6008, -0.5335, 0.4119),
+                   "upperarm_twist_01": (0.6274, 0, 0.7787, 0), "upperarm_twist_02": (0.902, 0, 0.4316, 0),
+                   "scapula": (0.9179, 0.0306, 0, 0.3956)},
+}
+RAISED_FROM = 95.0                 # degrees the arm is up before anything changes
+RAISED_REACH = 0.22                # metres round the shoulder joint
+RAISED_VOLUME, RAISED_GROWTH = 1.08, 2.5   # how far the skin is evened out: the joint's cone, and its most stretched skin
+
+
+def raised(rig, o, W):
+    """The shoulder with the arm overhead. The collarbone's lift and the arm's turn blow the skin round the joint up
+    to one and a half times its volume and pull the armpit out thin; the skin is evened out in the raised pose until
+    the shoulder has its own size back, and kept as shapes driven by how far the arm is up."""
+    rest = np.array([v.co[:] for v in o.data.vertices])
+    E = np.array([e.vertices[:] for e in o.data.edges])
+    tri = np.array([t.vertices[:] for t in o.data.loop_triangles])
+    k = 1 / np.maximum(np.linalg.norm(rest[E[:, 0]] - rest[E[:, 1]], axis=1), 1e-4)
+    n = len(rest)
+    tot = np.bincount(E[:, 0], k, n) + np.bincount(E[:, 1], k, n)
+
+    def even(Q, m):
+        A = np.stack([np.bincount(E[:, 0], k * Q[E[:, 1], a], n) + np.bincount(E[:, 1], k * Q[E[:, 0], a], n)
+                      for a in range(3)], 1) / tot[:, None]
+        return Q + 0.5 * m[:, None] * (A - Q)
+
+    def area(P):
+        return np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
+    trunk = ("spine_01", "spine_02", "spine_03", "pelvis")
+    for s in "lr":
+        c0 = np.array(rig.data.bones[f"upperarm_{s}"].head_local[:])
+        dist = np.linalg.norm(rest - c0, axis=1)
+        arm = np.array(rig.data.bones[f"lowerarm_{s}"].head_local[:]) - c0
+        along = (rest - c0) @ arm / (arm @ arm)
+        # Round the shoulder only: evening out the arm further down made it thin above the elbow.
+        m = np.clip((RAISED_REACH - dist) / 0.07, 0, 1) * np.clip((0.52 - along) / 0.2, 0, 1)
+        own = np.array([sum(w for b, w in ws if b in trunk or (b.endswith(f"_{s}") and b.startswith(
+            ("clavicle", "scapula", "upperarm")))) for ws in W])
+        near = (dist < 0.13) & (own > 0.5)
+        T = tri[near[tri].all(1)]
+        ix = np.nonzero(m > 0)[0]
+        keys, at = [], []
+        for name, pose in RAISED.items():
+            reset(rig)
+            for b, q in pose.items():
+                pb = rig.pose.bones[f"{b}_{s}"]
+                pb.rotation_mode = "QUATERNION"
+                pb.rotation_quaternion = q if s == "l" else (q[0], q[1], -q[2], -q[3])
+            bpy.context.view_layer.update()
+            c = np.array(rig.pose.bones[f"upperarm_{s}"].head[:])
+            P = _ev(o)
+            Q, a0, v0 = P.copy(), area(rest[T]), cone(rest[T], c0)
+            first = (cone(P[T], c) / v0, np.percentile(area(P[T]) / a0, 99))
+            for turns in range(40):
+                v, g = cone(Q[T], c) / v0, np.percentile(area(Q[T]) / a0, 99)
+                if v < 0.95 or (v <= RAISED_VOLUME and g <= RAISED_GROWTH):
+                    break
+                Q = even(Q, m)
+            key = o.shape_key_add(name=f"{name}_{s}", from_mix=False)
+            key.value = 1.0
+            R = turn(W, rig, ix)
+            co = rest.copy()
+            for _ in range(5):      # the smoothing after the armature gives some of it back: look and go on
+                co[ix] += np.einsum("kji,kj->ki", R, (Q - _ev(o))[ix])
+                key.data.foreach_set("co", co.ravel())
+                o.data.update()
+            Z = _ev(o)
+            print("RAISED", key.name, "volume %.2f stretch %.2f" % first, "->", "%.2f %.2f" % (
+                cone(Z[T], c) / v0, np.percentile(area(Z[T]) / a0, 99)), "left over %.1f mm" % (
+                np.linalg.norm(Z - Q, axis=1).max() * 1000))
+            key.value = 0.0
+            keys.append(key)
+            pb = rig.pose.bones
+            at.append((pb[f"lowerarm_{s}"].head - pb[f"elev_ref_{s}"].head).length)
+        reset(rig)
+        L = (rig.data.bones[f"lowerarm_{s}"].head_local - rig.data.bones[f"upperarm_{s}"].head_local).length
+        stops = [2 * L * math.sin(math.radians(RAISED_FROM / 2))] + at
+        print("RAISED stops", s, [round(x, 3) for x in stops])
+        for i, key in enumerate(keys):
+            dr = key.driver_add("value").driver
+            dr.type = "SCRIPTED"
+            v = dr.variables.new()
+            v.name, v.type = "d", "LOC_DIFF"
+            for t, b in zip(v.targets, (f"lowerarm_{s}", f"elev_ref_{s}")):
+                t.id, t.bone_target, t.transform_space = rig, b, "WORLD_SPACE"
+            up = f"(d-{stops[i]:.4f})/{stops[i + 1] - stops[i]:.4f}"
+            dr.expression = (f"max(0,min(1,{up}))" if i + 2 == len(stops) else
+                             f"max(0,min({up},({stops[i + 2]:.4f}-d)/{stops[i + 2] - stops[i + 1]:.4f}))")
 
 
 def add(rig, o):
@@ -328,3 +422,4 @@ def add(rig, o):
                     dr = next(d for d in o.data.shape_keys.animation_data.drivers if f'"{k.name}"' in d.data_path).driver
                     dr.expression = f"({dr.expression}) if x*{sg}>0 else 0"
     print("JOINTS", report)
+    raised(rig, o, W)

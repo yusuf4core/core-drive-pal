@@ -24,7 +24,10 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 FINGERS = ("index", "middle", "ring", "pinky")
 JOINTS = {"shoulder": ("upperarm", 0.13), "elbow": ("lowerarm", 0.10), "hip": ("thigh", 0.15), "knee": ("calf", 0.13)}
-HANDLES = ("bar", "db_", "dumbbell", "latbar", "handle", "ez", "rope", "barbell")
+HANDLES = ("bar", "db_", "dumbbell", "latbar", "handle", "ez", "rope", "barbell", "trap_handle", "pullup_bar",
+           "vh_grip", "band", "hack_handle", "abd_handle")
+NOT_HANDLES = ("plate", "head", "collar", "rope_stop", "rope_clip", "band_sole", "db_l_head", "db_r_head", "db_head")
+CUPPED = ("goblet-squat", "db-pullover")   # the palms hold the dumbbell's end, not its handle: every part of it counts
 
 
 def tris_of(o):
@@ -141,7 +144,10 @@ def main():
             o = o.parent
             n.append(o.name)
         return n
-    handles = [o for o in kit if any(x.startswith(HANDLES) for x in top_name(o)) and not o.name.startswith(("plate", "head", "collar"))]
+    handles = [o for o in kit if any(x.startswith(HANDLES) for x in top_name(o)) and not o.name.startswith(NOT_HANDLES)]
+    cupped = os.path.basename(out).startswith(CUPPED)
+    if cupped:
+        handles = [o for o in kit if any(x.startswith("db") for x in top_name(o))]
     trees = []
     for o in handles:
         scl = np.array(o.matrix_world.decompose()[2][:])
@@ -203,6 +209,22 @@ def main():
             _, o, tr, I, R = best
             gap = {}
             touch = {}
+            if cupped:       # the nearest part of the dumbbell to each part of the hand
+                for part, ix in skin[s].items():
+                    lo = 9.0
+                    for o2, t2 in trees:
+                        R2 = o2.matrix_world.to_quaternion().to_matrix().to_4x4()
+                        R2.translation = o2.matrix_world.translation
+                        I2 = R2.inverted()
+                        for i in ix:
+                            q = I2 @ Vector(pl[i])
+                            loc, nor, _, dist = t2.find_nearest(q, 0.12)
+                            if loc is not None:
+                                # Beside a rim the nearest face can look away though the point is outside: inside is well behind it.
+                                lo = min(lo, -dist if (q - loc).dot(nor) < -0.5 * dist else dist)
+                    gap[part] = lo * 100
+                rec["hands"][s] = {"on": "dumbbell", "gap": {k: round(v, 2) for k, v in gap.items()}}
+                continue
             for part, ix in skin[s].items():
                 lo, at = 9.0, None
                 for i in ix:
@@ -223,8 +245,13 @@ def main():
             I3 = I.to_3x3()
             origin = hm @ Vector((0, g.get("along", 0.09), g.get("palm", 0.02) + 0.015))
             pn = hm.to_3x3().col[2].normalized()
-            a1 = tr.ray_cast(I @ (origin - pn * 0.06), I3 @ pn, 0.12)
-            a2 = tr.ray_cast(I @ (origin + pn * 0.06), I3 @ -pn, 0.12)
+            y_ = hm.to_3x3().col[1].normalized()
+            for step in (0, 1, -1, 2, -2, 3, -3, 4, -4):      # a thin rope can lie a little up or down the hand from there
+                o_ = origin + y_ * 0.007 * step
+                a1 = tr.ray_cast(I @ (o_ - pn * 0.06), I3 @ pn, 0.12)
+                a2 = tr.ray_cast(I @ (o_ + pn * 0.06), I3 @ -pn, 0.12)
+                if a1[0] is not None and a2[0] is not None:
+                    break
             if a1[0] is not None and a2[0] is not None:
                 ctr = R @ ((a1[0] + a2[0]) / 2)
                 yy = hm.to_3x3().col[1].normalized()

@@ -46,6 +46,7 @@ Medium: grip, touch point and muscles are well sourced; bottom elbow and shoulde
 ```pose-rules
 {
   "camera": {"view": "three-quarter", "azimuth": 45, "elevation": 20, "whole": ["plate", "shaft", "sleeve"], "why": "Side component shows bar height and elbow bend; the front, elevated component shows the narrow grip and tucked elbows."},
+  "figure_camera": {"view": "three-quarter from the head", "azimuth": 120, "elevation": 8, "whole": ["plate", "sleeve"], "why": "At the bottom the triceps was a thin strip from the front. From the head's side it shows under the upper arm, with the narrow grip, the tucked elbow and the bar on the lower chest."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps", "pectorals", "anterior deltoid"],

@@ -42,6 +42,7 @@ Medium. The pinned elbows, upright trunk and full extension are agreed by five s
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Elbow angle, the upper arm staying at the side, trunk lean and lumbar arch all read from the side."},
+  "figure_camera": {"view": "rear side", "azimuth": 115, "elevation": 8, "why": "The triceps are on the back of the arm: from a little behind they lead, and both fists show on the two ends of the rope."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],

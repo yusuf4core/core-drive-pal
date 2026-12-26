@@ -46,6 +46,7 @@ Medium. Arm positions and ranges are well sourced (ACE, Human Kinetics, Maeo pro
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "whole": ["cable_pulley", "cable_carriage"], "why": "Elbow angle, upper arm beside the ear, trunk lean and lumbar arch all read from the side."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 60, "elevation": 6, "why": "From the side the two arms lay over each other. Turned, both triceps, both elbows by the head and both fists show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],

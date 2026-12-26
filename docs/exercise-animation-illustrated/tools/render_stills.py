@@ -108,7 +108,7 @@ def render(ex, body):
             opts[k] = cam[k]
     cmd = [BLENDER, "-b", os.path.join(pose_frames.DATA, "build", "textured", f"{ex}.{body}.blend"), "-P",
            os.path.join(HERE, "flat_stills.py"), "--", RAW, ex, body, json.dumps(frames), str(cam.get("azimuth_" + body, cam["azimuth"])),
-           str(cam["elevation"]), ",".join(regions), json.dumps(opts)]
+           str(cam.get("elevation_" + body, cam["elevation"])), ",".join(regions), json.dumps(opts)]
     for attempt in range(2):   # Blender now and then stalls at 0% CPU in the background: kill it and try once more
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=RENDER_TIMEOUT_S)

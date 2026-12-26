@@ -210,6 +210,42 @@ def install(p, rig):
         return cache[key]
 
     p.grip_fingers = grip_fingers
+    # The fingers round a handle that lies square across the palm, in the hand's frame (library.held_fingers): taken
+    # from a bar held at an angle they carried its diagonal, and the man's little finger went a centimetre into it.
+    p.held_square = lambda P, side, r: {f"{n}_{side}": m.copy() for n, m in at(
+        P, side, Vector((0, p.GRIP_ALONG, p.grip_out(r))), r, 0).items()}
+    p.palm_plane = palm * PRESS
+
+    def held_flat(P, side, in_=62.0, lift=0.0, round_=None):
+        """The hand laid flat against a surface, in the hand's own frame: each segment of each finger is turned until its
+        own flesh lies on it. The thumb lies on it too, pointing `in_` degrees across from the fingers' line.
+        lift: the surface this far out from the palm's flesh, for a thick palm that holds the fingers off it.
+        round_: the surface is the side of an upright cylinder this thick (radius), its axis along the fingers."""
+        I = P.rest[f"hand_{side}"].inverted()
+        z, out = palm * PRESS + lift, {}
+        sx = 1 if (I @ P.rest[f"pinky_01_{side}"].translation).x > 0 else -1
+        for f in FINGERS + ("thumb",):
+            at_ = (I @ P.rest[f"{f}_01_{side}"]).translation.copy()
+            if f == "thumb":
+                head = Vector((-sx * math.sin(math.radians(in_)), math.cos(math.radians(in_)), 0))
+            else:
+                tip = I @ P.rest[f"{f}_03_{side}"].translation
+                head = Vector(((tip.x - at_.x) * 0.1, tip.y - at_.y, 0)).normalized()
+            for i in (1, 2, 3):
+                m, ln = I @ P.rest[f"{f}_0{i}_{side}"], P.length[f"{f}_0{i}_{side}"]
+                fl = PRESS * sizes[side][f"{f}{i}"]
+                want = z - fl
+                if round_:
+                    x = min(abs(at_.x + head.x * ln), 0.85 * (round_ + fl))
+                    want = z + round_ - math.sqrt((round_ + fl) ** 2 - x * x)
+                up = max(-0.8 if round_ else -0.5, min(0.8 if round_ else 0.6, (want - at_.z) / ln))
+                d = head * math.sqrt(1 - up * up) + Vector((0, 0, up))
+                rot = m.to_3x3().col[1].rotation_difference(d).to_matrix() @ m.to_3x3()
+                out[f"{f}_0{i}_{side}"] = Matrix.Translation(at_) @ rot.to_4x4()
+                at_ = at_ + d * ln
+        return out
+
+    p.held_flat = held_flat
     square = p.hand_on_bar
 
     def hand_on_bar(P, side, grip, palm_hint, elbow_pole, bar_r, iters=4, hand_dir=None):

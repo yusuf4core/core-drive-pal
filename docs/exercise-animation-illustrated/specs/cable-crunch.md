@@ -40,6 +40,7 @@ Low to medium. The movement description agrees across sources, but no source giv
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Spinal flexion, hip position over the knees and the fixed rope position are all in the sagittal plane."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 2, "why": "From the side the abs were a thin edge. Turned to the front they lead, and both fists show on the rope by the head."},
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "obliques"],

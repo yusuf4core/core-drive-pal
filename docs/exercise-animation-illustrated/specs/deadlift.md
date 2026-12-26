@@ -41,6 +41,7 @@ Medium. Trunk at liftoff, lockout and bar position are sourced. Start knee, hip 
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 10, "why": "From the pure side the near plates covered about a quarter of the figure (the visibility check allows 15). Turned 40 degrees, as for the trap bar."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 130, "elevation": 8, "whole": ["plate", "sleeve"], "why": "From the front the working hips and hamstrings were behind the thighs. From behind, as for the Romanian deadlift, they lead, and both hands and the flat back show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["glutes", "hamstrings", "quadriceps", "upper back", "forearms"],

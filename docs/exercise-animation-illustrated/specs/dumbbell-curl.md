@@ -43,6 +43,7 @@ High for posture, grip and the elbow range. Medium for the exact top elbow angle
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 5, "why": "Shows both arms: the working elbow fully bent by the side, the resting arm hanging straight."},
+  "figure_camera": {"view": "three-quarter side", "azimuth": -70, "elevation": 20, "why": "From the curling arm's own side: its palm shows on the handle and its biceps leads, with the other arm hanging."},
   "frames": {"middle": 133},
   "symmetry_advisory": ["middle"],
   "symmetric": false,

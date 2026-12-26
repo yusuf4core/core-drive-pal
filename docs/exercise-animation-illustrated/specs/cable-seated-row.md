@@ -42,6 +42,7 @@ Medium. High for the positions; elbow and shoulder end ranges are coaching stand
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Trunk angle, straight arm reach and the elbow passing behind the trunk are all sagittal."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 120, "elevation": 14, "why": "From behind the side the lats and mid back lead, and both hands show on the V-handle at the belly."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],

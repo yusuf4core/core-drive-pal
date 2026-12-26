@@ -68,10 +68,14 @@ def main():
     if "build" in steps:
         def build(c):
             e, b = c
+            # Blender can exit 0 after a crash in the script: only a result written by this very run counts. (An hour's
+            # grace used to let the last good build stand in for a crashed one: found 26 December 2026.)
+            before = os.path.getmtime(measures(e, b)) if os.path.exists(measures(e, b)) else 0.0
             code = run([BLENDER, "-b", "--factory-startup", "-P", os.path.join(HERE, "meshy_textured.py"), "--", "build", b,
                         e, bodies[b]], env, os.path.join(logs, f"build.{e}.{b}.log"))
-            ok = code == 0 and os.path.exists(measures(e, b)) and \
-                os.path.getmtime(measures(e, b)) >= os.path.getmtime(os.path.join(logs, f"build.{e}.{b}.log")) - 3600
+            log = open(os.path.join(logs, f"build.{e}.{b}.log"), errors="replace").read()
+            ok = code == 0 and "Traceback (most recent call last)" not in log and os.path.exists(measures(e, b)) and \
+                os.path.getmtime(measures(e, b)) > before
             print("built" if ok else "BUILD FAILED", e, b, flush=True)
             return ok
         built = list(pool.map(build, clips))

@@ -37,6 +37,7 @@ High for posture, stance and depth. Medium for the exact trunk and ankle ranges 
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Depth, trunk lean, shin angle and heel contact are all judged in the sagittal plane."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 40, "elevation": 10, "why": "From the side the hands hid the dumbbell. Turned to the front, the two palms on its top end, the elbows inside the knees and the depth all show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],

@@ -34,14 +34,14 @@ Pass.
 | start (frame 0) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 175 / 175 | 170 to 180 |
 | start (frame 0) | Trunk from vertical | pass | 4 | -5 to 5 |
-| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass | 2.9 (load alone 0.0) | -5 to 5 |
+| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass | 3.0 (load alone 0.0) | -5 to 5 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | end (frame 64) | Knee (inside angle) | pass | 57 / 57 | 45 to 75 |
 | end (frame 64) | Hip (inside angle, trunk to thigh) | pass (advisory) | 50 / 50 | 40 to 80 |
 | end (frame 64) | Trunk from vertical | pass (advisory) | 39 | 25 to 50 |
 | end (frame 64) | Ankle (shin from vertical) | pass (advisory) | 32 / 32 | 25 to 45 |
-| end (frame 64) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | -1.4 (load alone -0.0) | -5 to 5 |
+| end (frame 64) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | -1.3 (load alone -0.0) | -5 to 5 |
 | end (frame 64) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
 | end (frame 64) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | clip | Knees track over the toes while they are bent 30° or more (° between knee line and foot line, seen from above) | pass (advisory) | 0.0 to 3.5 | 0 to 12, every frame |
@@ -76,8 +76,8 @@ Pass. 3 warning(s).
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -2 / -2 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | end (frame 64) | Trunk from vertical | warning | -97 | -95 to -80 |
-| end (frame 64) | Elbow (inside angle) | pass | 77 / 77 | 70 to 105 |
-| end (frame 64) | Shoulder (upper arm to trunk) | pass | 52 / 52 | 40 to 75 |
+| end (frame 64) | Elbow (inside angle) | pass | 72 / 72 | 70 to 105 |
+| end (frame 64) | Shoulder (upper arm to trunk) | pass | 55 / 55 | 40 to 75 |
 | end (frame 64) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -2 / -2 | within 10 of neutral |
 | end (frame 64) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | clip | Touch point from the shoulder joints, towards the feet (cm) | warning | 20 | 6 to 18 at bottom |
@@ -93,7 +93,7 @@ Pass.
 | start (frame 0) | Trunk from vertical | pass | -12 | -30 to 0 |
 | start (frame 0) | Elbow (inside angle) | pass | 168 / 168 | 160 to 180 |
 | start (frame 0) | Shoulder (upper arm to trunk) | pass | 153 / 153 | 150 to 180 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | end (frame 38) | Knee (inside angle) | pass | 91 / 91 | 80 to 110 |
 | end (frame 38) | Hip (inside angle, trunk to thigh) | pass | 108 / 108 | 80 to 125 |
@@ -121,9 +121,9 @@ Pass.
 | end (frame 38) | Hip (inside angle, trunk to thigh) | pass | 111 / 111 | 80 to 125 |
 | end (frame 38) | Trunk from vertical | pass | -19 | -30 to 0 |
 | end (frame 38) | Elbow (inside angle) | pass (advisory) | 41 / 41 | 40 to 100 |
-| end (frame 38) | Shoulder (upper arm to trunk) | pass | 21 / 21 | 10 to 60 |
+| end (frame 38) | Shoulder (upper arm to trunk) | pass | 20 / 20 | 10 to 60 |
 | end (frame 38) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -1 / -1 | within 10 of neutral |
-| end (frame 38) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| end (frame 38) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | clip | Bar finishes under the chin, at the upper to mid chest (cm from the chin down to the bar) | dropped (coach review) | | |
 
 ## lateral-raise.male
@@ -159,7 +159,7 @@ Pass.
 | start (frame 0) | Elbow (inside angle) | pass | 163 / 163 | 150 to 180 |
 | start (frame 0) | Shoulder (upper arm to trunk) | pass | 18 / 18 | 0 to 20 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (shoulder) | at most 5 |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | end (frame 40) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
 | end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 180 / 180 | 170 to 180 |
 | end (frame 40) | Trunk from vertical | pass | 0 | -5 to 5 |
@@ -197,15 +197,15 @@ Pass.
 | --- | --- | --- | --- | --- |
 | start (frame 0) | Knee (inside angle) | pass | 178 / 178 | 165 to 180 |
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 179 / 179 | 165 to 180 |
-| start (frame 0) | Trunk from vertical | pass (advisory) | 73 | 65 to 82 |
+| start (frame 0) | Trunk from vertical | pass (advisory) | 72 | 65 to 82 |
 | start (frame 0) | Elbow (inside angle) | pass | 175 / 175 | 160 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass (advisory) | 64 / 64 | 55 to 85 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +3 / -0 | within 10 of neutral |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass (advisory) | 63 / 63 | 55 to 85 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +3 / +0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | end (frame 51) | Knee (inside angle) | pass | 178 / 178 | 165 to 180 |
 | end (frame 51) | Hip (inside angle, trunk to thigh) | pass | 175 / 175 | 165 to 180 |
-| end (frame 51) | Trunk from vertical | pass (advisory) | 81 | 78 to 90 |
-| end (frame 51) | Elbow (inside angle) | pass | 75 / 75 | 60 to 105 |
+| end (frame 51) | Trunk from vertical | pass (advisory) | 80 | 78 to 90 |
+| end (frame 51) | Elbow (inside angle) | pass | 73 / 73 | 60 to 105 |
 | end (frame 51) | Shoulder (upper arm to trunk) | pass (advisory) | 31 / 31 | 5 to 40 |
 | end (frame 51) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +3 / -0 | within 10 of neutral |
 | end (frame 51) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
@@ -240,14 +240,14 @@ Pass.
 | start (frame 0) | Knee (inside angle) | pass | 176 / 176 | 170 to 180 |
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 173 / 173 | 170 to 180 |
 | start (frame 0) | Trunk from vertical | pass | 0 | -5 to 5 |
-| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass | -4.8 (load alone 0.5) | -5 to 5 |
+| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass | -4.5 (load alone 1.0) | -5 to 5 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | end (frame 80) | Knee (inside angle) | pass | 158 / 158 | 145 to 170 |
 | end (frame 80) | Hip (inside angle, trunk to thigh) | pass | 86 / 86 | 70 to 115 |
 | end (frame 80) | Trunk from vertical | pass | 74 | 55 to 85 |
 | end (frame 80) | Ankle (shin from vertical) | pass | 2 / 2 | 0 to 12 |
-| end (frame 80) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass | 2.8 (load alone 2.7) | -5 to 5 |
+| end (frame 80) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass | 2.5 (load alone 2.1) | -5 to 5 |
 | end (frame 80) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
 | end (frame 80) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | clip | Knee angle changes little (no squatting the weight) | pass (advisory) | 18 | at most 20 |

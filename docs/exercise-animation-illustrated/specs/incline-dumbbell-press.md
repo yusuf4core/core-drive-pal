@@ -38,6 +38,7 @@ Medium to high. Bench angle and elbow flare are well sourced. Shoulder angle val
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 80, "elevation": 10, "why": "Reads bench angle, vertical forearms and elbow bend; the slight turn shows both dumbbells."},
+  "figure_camera": {"view": "raised three-quarter", "azimuth": 35, "elevation": 20, "why": "From the side the dumbbells hid both hands and merged into one row of discs. Turned towards the front both grips, the chest and the bench's angle show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid", "triceps"],

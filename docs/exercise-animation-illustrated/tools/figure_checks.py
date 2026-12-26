@@ -30,7 +30,15 @@ ROUND = {"index": 140, "middle": 140, "ring": 140, "pinky": 110, "thumb": 120}  
 WRIST = 20.0              # degrees between the back of the hand and the forearm
 # Hands' distance apart as a multiple of the shoulder joints'. Clips not listed have a grip rule in the frame checks.
 WIDTH = {"back-squat": (1.2, 2.2), "romanian-deadlift": (1.0, 1.8)}
-EMPTY_HANDS = {"push-up"}
+# Nothing in the hands: they lie on the floor or a bench, or move freely (the contact checks measure those).
+EMPTY_HANDS = {"push-up", "incline-push-up", "decline-push-up", "diamond-push-up", "pike-push-up", "plank", "dead-bug",
+               "glute-bridge", "single-leg-bridge", "hamstring-walkout", "sliding-leg-curl", "prone-back-extension",
+               "reverse-snow-angel", "prone-ytw-raise", "bodyweight-squat", "bw-reverse-lunge", "chair-split-squat",
+               "bw-single-leg-rdl", "bench-dip"}
+# One dumbbell in one hand; what the other hand does (a bench, an upright, free) is in the contact checks.
+ONE_HAND = {"single-leg-rdl": "r", "single-arm-db-row": "l", "single-leg-db-calf-raise": "l"}
+# The palms under or round the end of one dumbbell: no handle to wrap, so palm and digits must each touch it.
+CUPPED = {"goblet-squat", "db-pullover"}
 
 
 def measure(clip):
@@ -68,11 +76,21 @@ def judge(clip):
             v = [r["narrow"] for r in rows]
             rule(f"{j.capitalize()}: never pinched (thinnest place, share of rest)", min(v) >= NARROW, f"{min(v):.2f}",
                  f"at least {NARROW}")
-    if ex not in EMPTY_HANDS:
-        ok = all(s in f["hands"] and "gap" in f["hands"][s] and "round" in f["hands"][s] for f in F for s in "lr")
-        rule("Both hands on the bar or handle, every frame", ok, "yes" if ok else "no", "yes")
+    if ex in CUPPED:
+        ok = all(s in f["hands"] and "gap" in f["hands"][s] for f in F for s in "lr")
+        rule("Both hands on the dumbbell, every frame", ok, "yes" if ok else "no", "yes")
         if ok:
-            H = [f["hands"][s] for f in F for s in "lr"]
+            for d in ("palm", "index", "middle", "ring", "pinky", "thumb"):
+                v = [min(g for k, g in f["hands"][s]["gap"].items() if k.startswith(d)) for f in F for s in "lr"]
+                rule(f"{d.capitalize()} touches the dumbbell (cm)", PRESS[0] <= min(v) and max(v) <= PRESS[1], span(v),
+                     f"{PRESS[0]} to {PRESS[1]}")
+    elif ex not in EMPTY_HANDS:
+        sides = ONE_HAND.get(ex, "lr")
+        ok = all(s in f["hands"] and "gap" in f["hands"][s] and "round" in f["hands"][s] for f in F for s in sides)
+        rule("Both hands on the bar or handle, every frame" if sides == "lr" else "The working hand on the handle, every frame",
+             ok, "yes" if ok else "no", "yes")
+        if ok:
+            H = [f["hands"][s] for f in F for s in sides]
             v = [h["gap"]["palm"] for h in H]
             rule("Palm against the handle (cm)", PRESS[0] <= min(v) and max(v) <= PRESS[1], span(v), f"{PRESS[0]} to {PRESS[1]}")
             for d in ("index", "middle", "ring", "pinky", "thumb"):

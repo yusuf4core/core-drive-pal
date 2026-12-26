@@ -48,6 +48,7 @@ Medium. Arm path, elbow bend and end height are well sourced. The bent-over trun
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 20, "why": "Shows both the flat bent-over trunk and the arms arcing out to shoulder height, which a side view hides."},
+  "figure_camera": {"view": "rear three-quarter, raised", "azimuth": 150, "elevation": 30, "why": "The rear shoulders and upper back face away from a front camera. From behind and above they lead, and both arms open level."},
   "symmetric": true,
   "middle": false,
   "muscles": ["rear deltoid", "upper back"],

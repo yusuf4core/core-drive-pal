@@ -302,7 +302,7 @@ def figure_kit(body_name):
         elif figure_part(o, body_name) is None:
             for q in o.data.polygons:
                 q.use_smooth = False
-            if o.name.startswith("plate") or "_head" in o.name:
+            if o.name.startswith(("plate", "trap_plate")) or "_head" in o.name:
                 f = o.copy()
                 f.data = o.data.copy()
                 co = np.array([v.co[:] for v in f.data.vertices])

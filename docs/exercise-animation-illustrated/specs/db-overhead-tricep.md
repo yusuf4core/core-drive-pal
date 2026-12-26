@@ -40,6 +40,7 @@ High for posture and arm position (ACE plus two others). Medium for the end elbo
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Shows the vertical upper arm, the elbow angle and any lumbar arch."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 125, "elevation": 10, "why": "From the side the two arms and dumbbells lay over each other. From behind both hands, the elbows by the head and the triceps show."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],

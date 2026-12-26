@@ -21,7 +21,6 @@ from figure_batches import BATCHES, folder  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 BG = {"light": "#ffffff", "dark": "#151515"}
-SHOTS = [(b, p) for b in ("male", "female") for p in ("start", "end")]
 
 
 def still(ex, b, p, mode, size, bg):
@@ -30,6 +29,22 @@ def still(ex, b, p, mode, size, bg):
     t = Image.new("RGBA", im.size, bg)
     t.alpha_composite(im)
     return t.convert("RGB")
+
+
+def shots(ex):
+    """An exercise with a middle picture (the thruster's squat) shows all three."""
+    mid = os.path.exists(os.path.join(clip_set.root(), "out", "stills", "png", f"{ex}-male-middle-light.png"))
+    return [(b, p) for b in ("male", "female") for p in (("start", "middle", "end") if mid else ("start", "end"))]
+
+
+def strip(ex, mode, k):
+    """Every picture of an exercise side by side, 4k wide: three a body are cut narrower, the figure in the middle."""
+    row, S = Image.new("RGB", (4 * k, k), BG[mode]), shots(ex)
+    w = 4 * k // len(S)
+    for j, (b, p) in enumerate(S):
+        im = still(ex, b, p, mode, k, BG[mode])
+        row.paste(im.crop(((k - w) // 2, 0, (k - w) // 2 + w, k)), (j * w, 0))
+    return row
 
 
 def overview(batch, mode, path):
@@ -41,8 +56,7 @@ def overview(batch, mode, path):
     for i, ex in enumerate(exs):
         x0, y0 = (i % cols) * 4 * k, (i // cols) * (k + head)
         d.text((x0 + 8, y0 + 3), ex, fill="#55555D" if mode == "light" else "#B8B8C0", font=f)
-        for j, (b, p) in enumerate(SHOTS):
-            o.paste(still(ex, b, p, mode, k, BG[mode]), (x0 + j * k, y0 + head))
+        o.paste(strip(ex, mode, k), (x0, y0 + head))
     o.save(path, optimize=True)
 
 
@@ -66,6 +80,7 @@ def main():
     if "--draft" in sys.argv:
         d = sys.argv[sys.argv.index("--draft") + 1]
         for m in BG:
+            os.makedirs(d, exist_ok=True)
             overview(batch, m, os.path.join(d, f"all-{m}.png"))
         return
     out = os.path.join(ROOT, "coach-review", folder(batch))
@@ -77,8 +92,8 @@ def main():
     for ex in exs:
         o = Image.new("RGB", (2400, 1200), "white")
         for r, m in enumerate(BG):
-            for i, (b, p) in enumerate(SHOTS):
-                o.paste(still(ex, b, p, m, 600, BG[m]), (i * 600, r * 600))
+            o.paste(strip(ex, m, 600), (0, r * 600))
+            for b, p in shots(ex):
                 shutil.copy(os.path.join(R, "out", "stills", "webp", f"{ex}-{b}-{p}-{m}.webp"), out)
         o.save(os.path.join(out, f"{ex}-sheet.png"), optimize=True)
     for src in ("CHECKS.md", "POSE_CHECKS.md", "CONTACT_CHECKS.md", "FIGURE_CHECKS.md", "out/BALANCE_CHECKS.md"):

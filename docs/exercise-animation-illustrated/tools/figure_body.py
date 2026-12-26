@@ -356,6 +356,39 @@ def rigid_shoes(o, rig):
     print("FIGURE soles flat, from", round(float(z.min()), 4))
 
 
+FOREARM = {"female": 0.148}   # elbow to wrist as a share of her height. MakeHuman's came out at 0.134, against 0.146 in
+                              # the usual tables (Drillis and Contini, in Winter) and 0.152 on the man.
+
+
+def long_forearms(name, body, rig):
+    """Her forearms brought to a normal length: the skin between elbow and wrist is spread along the bone, the hand
+    moves out whole."""
+    if name not in FOREARM:
+        return
+    H = world(body)[:, 2].max()
+    names = {g.index: g.name for g in body.vertex_groups}
+    for s in "lr":
+        b = rig.data.bones
+        a, w = b[f"lowerarm_{s}"].head_local.copy(), b[f"hand_{s}"].head_local.copy()
+        L, d = (w - a).length, (w - a).normalized()
+        extra = FOREARM[name] * H - L
+        part = ("lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
+        for v in body.data.vertices:
+            m = sum(g.weight for g in v.groups if names[g.group].endswith(f"_{s}") and names[g.group].startswith(part))
+            if m > 0:
+                v.co += d * extra * min(1.0, max(0.0, (v.co - a).dot(d) / L)) * min(1.0, m * 2)
+        activate(rig)
+        bpy.ops.object.mode_set(mode="EDIT")
+        eb = rig.data.edit_bones
+        old = [(e, e.head.copy(), e.tail.copy()) for e in eb if e.name.endswith(f"_{s}")]
+        for e, h, t in old:
+            if e.name.startswith(part[1:]):
+                e.head, e.tail = h + d * extra, t + d * extra
+        eb[f"lowerarm_{s}"].tail = eb[f"lowerarm_{s}"].head + (eb[f"lowerarm_{s}"].tail - eb[f"lowerarm_{s}"].head) * (1 + extra / L)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        print("FIGURE forearm", s, "%.1f cm to %.1f cm" % (L * 100, (L + extra) * 100))
+
+
 def main():
     name, out = sys.argv[sys.argv.index("--") + 1:][:2]
     spec = BODIES[name]
@@ -414,6 +447,7 @@ def main():
         o.matrix_world = mw
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         o.parent = rig
+    long_forearms(name, body, rig)
     plain_chest(body, rig, name == "male")
     square_hands(rig)
     rigid_shoes(shoes, rig)

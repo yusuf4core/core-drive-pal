@@ -40,6 +40,7 @@ High for posture, elbow bend and depth (ACE, PMC, Sussex agree). Medium for the 
 ```pose-rules
 {
   "camera": {"view": "from the feet, raised", "azimuth": 0, "elevation": 35, "why": "Both arms open to the sides in view. From the spec's raised side camera the far arm projected up and the near one below the bench: the independent review read it as one arm up and one hanging (FAIL)."},
+  "figure_camera": {"view": "from the feet, turned", "azimuth": 20, "elevation": 20, "why": "Turned and lower than before: it reads as lying flat on a bench, both arms open out to the sides, and the soft elbow bend shows."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid"],
