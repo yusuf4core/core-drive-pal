@@ -30,37 +30,6 @@ export class OfflineError extends MemberError {
   }
 }
 
-/** How the auth server answered a check of the session: its HTTP status and words, when it answered. */
-export type AuthCheckError = { status?: number | null | undefined; message?: string | null | undefined };
-
-/**
- * The session on the phone belongs to an account the server no longer has (deleted, or a reset database): the server
- * refused it (401 or 403) or said the user does not exist. Also a session already taken off the phone (“Auth session
- * missing!”): the app signs a gone account out by itself, and a save that started a moment earlier meets that. Being
- * offline is neither. A save that met either is no one's failure.
- */
-export function accountGone(error: AuthCheckError | null | undefined): boolean {
-  if (!error) return false;
-  return error.status === 401 || error.status === 403 || /does not exist|not found|session missing/i.test(error.message ?? "");
-}
-
-/** No one is signed in, as far as the server knows. `gone`: the session's account is no longer there (accountGone). */
-export class SignedOutError extends MemberError {
-  constructor(readonly gone: boolean) {
-    super(t("errors:member.signedOut"));
-    this.name = "SignedOutError";
-  }
-}
-
-/**
- * A save that failed only because the session's account is gone. Nothing failed for a member: the app is signing that
- * session out, so the save is neither logged as an error nor shown as one, and the answers on the phone are kept.
- * Offline, or any other refusal, is still a failure.
- */
-export function quietSignOut(e: unknown): boolean {
-  return e instanceof SignedOutError && e.gone;
-}
-
 export type DbError = { message: string; code?: string | null };
 
 /** The profile trigger's 16+ refusal (20261203110000_row_level_security.sql): check_violation with these words. */

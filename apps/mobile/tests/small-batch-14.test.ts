@@ -56,24 +56,3 @@ describe("2. a message hidden while a finger is on it", () => {
     expect(toast).toMatch(/const pressOut = \(\) => \{\s*const left = paused\.current;\s*paused\.current = null;\s*const \{ restartMs \} = toastTimerOnPress\(\{ phase: "out", remainingMs: left, reduceMotion: still \}\);\s*if \(restartMs === null\) return;/);
   });
 });
-
-describe("item 5: a plan save for a gone account is quiet", () => {
-  const hook = read("lib/use-save-onboarding.ts");
-
-  test("returns before logging or failing, and keeps the answers", () => {
-    const quiet = hook.indexOf("if (quietSignOut(error)) return;");
-    expect(quiet).toBeGreaterThan(-1);
-    expect(quiet).toBeLessThan(hook.indexOf('console.error("Saving the plan failed"'));
-    expect(quiet).toBeLessThan(hook.indexOf('setState("failed")'));
-    // The answers are only cleared after a save that went through.
-    expect(hook).toContain("saveOnboarding(db, answers, { localDay: localDateKey() }).then(() => finish())");
-  });
-
-  test("any other failure, offline included, still logs and shows the error screen", () => {
-    expect(hook).toContain('console.error("Saving the plan failed", error);\n        setState("failed");');
-  });
-
-  test("sign-in is untouched: auth signs a gone account out by the same test", () => {
-    expect(read("lib/auth.tsx")).toContain("error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message)");
-  });
-});
