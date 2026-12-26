@@ -6,6 +6,9 @@ Every clip is still marked needs coach review.
 
 215 exercises: 64 done, 11 failed, 140 not started.
 
+The figures being redrawn as the muscle map are not counted here. They wait for approval: see `COACH_REVIEW.md`,
+“The rest of the library”.
+
 <!-- STILLS -->
 ## Flat-figure stills (December 2026)
 

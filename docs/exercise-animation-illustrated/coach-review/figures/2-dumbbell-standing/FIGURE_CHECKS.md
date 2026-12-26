@@ -264,9 +264,9 @@ This batch only: 28 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Shoulder: keeps its volume (share of rest) | 0.96 to 0.97 | 0.75 to 1.25 | pass |
+| Shoulder: keeps its volume (share of rest) | 0.96 to 0.98 | 0.75 to 1.25 | pass |
 | Shoulder: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Shoulder: no stretched skin (99% of patches grow by at most) | 1.64x | at most 3.0x | pass |
+| Shoulder: no stretched skin (99% of patches grow by at most) | 1.63x | at most 3.0x | pass |
 | Elbow: keeps its volume (share of rest) | 1.00 to 1.01 | 0.75 to 1.25 | pass |
 | Elbow: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
 | Elbow: no stretched skin (99% of patches grow by at most) | 1.77x | at most 3.0x | pass |
@@ -279,16 +279,16 @@ This batch only: 28 clips (each exercise, man and woman).
 | Knee: no stretched skin (99% of patches grow by at most) | 1.13x | at most 3.0x | pass |
 | Knee: never pinched (thinnest place, share of rest) | 0.99 | at least 0.85 | pass |
 | Both hands on the bar or handle, every frame | yes | yes | pass |
-| Palm against the handle (cm) | -0.34 to -0.33 | -0.8 to 0.5 | pass |
+| Palm against the handle (cm) | -0.33 to -0.32 | -0.8 to 0.5 | pass |
 | Index finger touches the handle (cm) | -0.19 to -0.18 | -0.8 to 0.5 | pass |
-| Index finger wrapped round it (degrees) | 167 to 167 | at least 140 | pass |
+| Index finger wrapped round it (degrees) | 169 to 169 | at least 140 | pass |
 | Middle finger touches the handle (cm) | -0.10 to -0.09 | -0.8 to 0.5 | pass |
 | Middle finger wrapped round it (degrees) | 186 to 186 | at least 140 | pass |
-| Ring finger touches the handle (cm) | -0.20 to -0.20 | -0.8 to 0.5 | pass |
-| Ring finger wrapped round it (degrees) | 180 to 180 | at least 140 | pass |
+| Ring finger touches the handle (cm) | -0.20 to -0.19 | -0.8 to 0.5 | pass |
+| Ring finger wrapped round it (degrees) | 178 to 178 | at least 140 | pass |
 | Pinky finger touches the handle (cm) | -0.17 to -0.16 | -0.8 to 0.5 | pass |
-| Pinky finger wrapped round it (degrees) | 136 to 136 | at least 110 | pass |
-| Thumb touches the handle (cm) | -0.20 to -0.19 | -0.8 to 0.5 | pass |
+| Pinky finger wrapped round it (degrees) | 133 to 133 | at least 110 | pass |
+| Thumb touches the handle (cm) | -0.23 to -0.22 | -0.8 to 0.5 | pass |
 | Thumb wrapped round it (degrees) | 195 to 195 | at least 120 | pass |
 | Wrists straight over the forearms (degrees) | 0 to 0 | at most 20 | pass |
 

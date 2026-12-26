@@ -2518,6 +2518,57 @@
     "triceps": 1
    }
   },
+  "prone-ytw-raise": {
+   "id": "prone-ytw-raise",
+   "name": "Prone Y-T-W raise",
+   "primary": [
+    "upper_back",
+    "rear_delts"
+   ],
+   "secondary": [
+    "lower_back"
+   ],
+   "map": {
+    "back-deltoids": 1,
+    "upper-back": 1,
+    "lower-back": 0.5
+   }
+  },
+  "prone-back-extension": {
+   "id": "prone-back-extension",
+   "name": "Prone back extension",
+   "primary": [
+    "upper_back",
+    "lower_back"
+   ],
+   "secondary": [
+    "glutes",
+    "rear_delts"
+   ],
+   "map": {
+    "upper-back": 1,
+    "lower-back": 1,
+    "back-deltoids": 0.5,
+    "gluteal": 0.5
+   }
+  },
+  "reverse-snow-angel": {
+   "id": "reverse-snow-angel",
+   "name": "Reverse snow angel",
+   "primary": [
+    "upper_back",
+    "rear_delts"
+   ],
+   "secondary": [
+    "lats",
+    "lower_back"
+   ],
+   "map": {
+    "back-deltoids": 1,
+    "upper-back": 1,
+    "lower-back": 0.5
+   }
+  },
   "weighted-pull-up": {
    "id": "weighted-pull-up",
    "name": "Weighted pull-up",

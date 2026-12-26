@@ -40,6 +40,7 @@ High.
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Depth, trunk-to-shin parallel, heel contact and spine position are sagittal."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 62, "elevation": 8, "why": "The front of the thighs leads, and depth and trunk angle still read."},
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],

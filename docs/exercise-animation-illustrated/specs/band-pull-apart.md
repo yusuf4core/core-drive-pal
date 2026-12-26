@@ -36,6 +36,7 @@ Medium. The shape is sourced; the angles are derived.
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 30, "elevation": 12, "why": "Shows the band meeting the chest and both arms opening level."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 60, "elevation": 8, "why": "The whole band shows, short at the start and stretched across the chest at the end, and reads level. From behind the body hid the band; from higher up it looked diagonal (independent review, 26 December 2026)."},
   "symmetric": true,
   "middle": false,
   "muscles": ["rear deltoid", "upper back", "trapezius"],

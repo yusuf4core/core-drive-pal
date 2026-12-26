@@ -1050,7 +1050,7 @@ def make_mat(y0, y1, width):
 # Push-up
 
 def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7, 0.3), back=0.01, diamond=False,
-                 beside=None, gap=0.05, draw=0.0):
+                 beside=None, gap=0.05, draw=0.0, off=0.05):
     """hands: hand width as a multiple of the shoulder joints' width. hand_h, foot_h: the height of a box under the
     hands (incline push-up) or under the toes (decline push-up). yaw: how far the fingers turn out. back: how far
     towards the feet the wrists sit from the shoulder joints at the top. diamond: hands together under the chest,
@@ -1139,8 +1139,8 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
         if plain:
             return float(pts[(cats == "trunk") & body_like(kinds), 2].min()) - gap
         over = pts[:, 1] < wy + 0.04 if hand_h else np.ones(len(pts), bool)
-        return min(lowest(pts, (cats == "trunk") & body_like(kinds) & over) - hand_h - 0.05,
-                   lowest(pts, (cats == "head") & over) - hand_h - 0.03)
+        return min(lowest(pts, (cats == "trunk") & body_like(kinds) & over) - hand_h - off,
+                   lowest(pts, (cats == "head") & over) - hand_h - (off - 0.02))
 
     rounds = 3 if beside is None else 5
     for rnd in range(rounds):
@@ -1206,11 +1206,11 @@ def make_incline_push_up(c):
 
 
 def make_decline_push_up(c):
-    return make_push_up(c, foot_h=0.6096, **PU_REPLACE)
+    return make_push_up(c, foot_h=0.6096, off=0.075 if c.figure and not c.female else 0.05, **PU_REPLACE)
 
 
 def make_diamond_push_up(c):
-    return make_push_up(c, yaw=-42.0, pole=(0.8, 0.8, 0.3), back=0.10 * c.B.height / 1.8, diamond=True)
+    return make_push_up(c, yaw=-34.0 if c.figure and c.female else -42.0, off=0.065 if c.figure and not c.female else 0.05, pole=(0.8, 0.8, 0.3), back=0.10 * c.B.height / 1.8, diamond=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1219,7 +1219,7 @@ def make_diamond_push_up(c):
 def make_plank(c):
     P, B = c.P, c.B
     hand_frames(c)
-    balls, PITCH = even_toes(c, B.hip.x * 1.1, 62.0)
+    balls, PITCH = even_toes(c, B.hip.x * 1.1, 50.0 if c.figure else 62.0)
     st = {"eh": 0.045, "theta": 8.0, "wh": c.palm["l"][2] + 0.002}
 
     def body(rise):
@@ -1265,6 +1265,10 @@ def make_plank(c):
         mid = P.head("lowerarm_l").y - B.fore / 2
         st["eh"] -= 0.7 * (float(fa[fa[:, 1] > mid, 2].min()) + 0.002)
         st["wh"] = max(c.palm["l"][2] - 0.001, st["wh"] - 0.7 * (float(fa[fa[:, 1] <= mid, 2].min()) + 0.002))
+    if c.figure:     # the ball of the thumb is the lowest part of a figure's flat hand
+        settle(c, at(0.0))
+        pts, cats, kinds = points(c)
+        st["wh"] += max(0.0, -0.003 - float(pts[cats == "hand", 2].min()))
     settle(c, at(0.0))
     fixed = {s: P.head(f"lowerarm_{s}").copy() for s in "lr"}
     theta0 = st["theta"]
@@ -1275,7 +1279,7 @@ def make_plank(c):
         at(0.45 * u, fixed)()
         return {"hands": 1.0}
 
-    make_mat(-1.6 * B.height / 1.8, 0.35, 0.62)
+    make_mat(-(1.88 if c.figure else 1.6) * B.height / 1.8, 0.35, 0.62)
     return pose, None, 0.014
 
 
@@ -2478,7 +2482,9 @@ def make_cable_crunch(c):
     k = B.height / 1.80
     TOP, SPINE, NECK, HEAD = 8.0, 70.0, -20.0, -12.0
     SHARE = (0.30, 0.35, 0.35)
-    ROPE_R, GAP = 0.012, (1.82 if c.female else 0.6)
+    if c.figure and c.female:
+        SPINE, SHARE = 73.0, (0.28, 0.36, 0.36)     # her curl read as a straight back hinging (independent review, 26 December 2026)
+    ROPE_R, GAP = 0.012, ((2.6 if c.figure else 1.82) if c.female else 0.6)
     st = {"hz": B.thigh + 0.06, "beta": 2.0, "pitch": {"l": 160.0, "r": 160.0}, "gx": 0.05}
     l1 = {s: (P.rest[f"calf_{s}"].translation - P.rest[f"thigh_{s}"].translation).length for s in "lr"}
     l2 = {s: (P.rest[f"foot_{s}"].translation - P.rest[f"calf_{s}"].translation).length for s in "lr"}
@@ -2683,7 +2689,7 @@ def make_cable_crunch(c):
             st["gz"] = float(gz)
             st["gy"] = p.bisect(clear, -0.05, 0.15, iters=11) if clear(-0.05) < 0 < clear(0.15) else 0.06
             set_grip()
-            if knot_clear() >= (0.034 if c.figure else 0.022):
+            if knot_clear() >= ((0.044 if c.female else 0.034) if c.figure else 0.022):
                 done = True
                 break
         if done:
@@ -3562,6 +3568,11 @@ def make_hack_squat(c):
         sled.append(box(f"hack_pad_arm_{s}", (0.04, pad_y - y_sh + 0.10, 0.04), (sx * PX * k, (y_sh + pad_y) / 2 + 0.05, sh_top[s] + 0.09), "frame"))
         h = g0[s]
         sled.append(cyl(f"hack_handle_{s}", HANDLE_R, 0.15 if c.figure else 0.20, (h.x, h.y + (0.01 if c.figure else 0.04), h.z), "Y", "steel"))
+        if c.figure:      # an arm from each handle back to the sled, so neither hangs in the air
+            sled.append(box(f"hack_handle_arm_{s}", (0.03, pad_y + 0.12 - h.y - 0.07, 0.03), (h.x, (pad_y + 0.12 + h.y + 0.07) / 2, h.z), "frame"))
+            sled.append(box(f"hack_handle_bar_{s}", (abs(h.x) + 0.015, 0.04, 0.04), (sx * (abs(h.x) + 0.015) / 2, pad_y + 0.10, h.z), "frame"))
+    if c.figure:
+        sled.append(box("hack_sled_top", (0.08, 0.04, g0["l"].z - pad_z1 + 0.02), (0, pad_y + 0.10, (g0["l"].z + pad_z1) / 2), "frame"))
     for o in sled:
         c.props[o.name] = o
     bpy.context.view_layer.update()
@@ -3647,7 +3658,7 @@ def make_hip_abduction(c):
         return Matrix.Translation((h.x, h.y, 0)) @ Matrix.Rotation(D(sx * deg), 4, "Z") @ Matrix.Translation((-h.x, -h.y, 0))
 
     def handles():
-        return {s: Vector((sx * (abs(hips[s].x) + 0.24), hips[s].y + (0.08 if c.figure else 0.02), hip_z + 0.02)) for s, sx in (("l", 1), ("r", -1))}
+        return {s: Vector((sx * (abs(hips[s].x) + 0.24), hips[s].y + (0.08 if c.figure else 0.02), hip_z + ((-0.02 if c.female else -0.07) if c.figure else 0.02))) for s, sx in (("l", 1), ("r", -1))}
 
     turns = {}
 
@@ -3712,7 +3723,11 @@ def make_hip_abduction(c):
     box("abd_seat_post", (0.08, 0.08, seat_top - 0.08), (0, hips["l"].y + 0.05, (seat_top - 0.08) / 2), "frame")
     box("abd_back", (0.34, 0.07, back_top - hip_z - 0.07), (0, pad_y + 0.035, (back_top + hip_z + 0.07) / 2), "pad")
     box("abd_back_post", (0.06, 0.06, hip_z + 0.50), (0, pad_y + 0.10, (hip_z + 0.50) / 2), "frame")
-    box("abd_base", (0.80, 1.10, 0.04), (0, hips["l"].y - 0.20, 0.02), "frame")
+    if c.figure:      # a beam and a cross foot: the solid floor slab was the largest shape in the picture
+        box("abd_base", (0.10, 0.90, 0.04), (0, hips["l"].y - 0.10, 0.02), "frame")
+        box("abd_foot", (0.50, 0.08, 0.04), (0, pad_y + 0.10, 0.02), "frame")
+    else:
+        box("abd_base", (0.80, 1.10, 0.04), (0, hips["l"].y - 0.20, 0.02), "frame")
     g0 = handles()
     for s, sx in (("l", 1), ("r", -1)):
         cyl(f"abd_handle_{s}", HANDLE_R, 0.20, (g0[s].x, g0[s].y, g0[s].z), "Y", "steel")
@@ -4227,7 +4242,7 @@ def make_bw_single_leg_rdl(c, db=False):
     l1 = (P.rest["calf_r"].translation - P.rest["thigh_r"].translation).length
     l2 = (P.rest["foot_r"].translation - P.rest["calf_r"].translation).length
     d = straight_reach(c, ARM)
-    MID = -0.04                      # the balance point: a little in front of the ankle, over the middle of the foot
+    MID = -0.062 if c.figure and c.female and not db else -0.04                      # the balance point: a little in front of the ankle, over the middle of the foot
     st = {"hy": 0.0, "gx": -0.06, "g": None, "fwd": 0.0}
     if db:
         # The dumbbell in the right hand, opposite the standing leg (Legion, Sweat), hanging straight down.
@@ -4300,7 +4315,7 @@ def make_bw_single_leg_rdl(c, db=False):
                         P.pose[n] = turn @ P.matrix(n) if n == "hand_r" else turn @ P.pose[n]
                 st["g"] = figure_handle(c, "r", DB_R, turn @ Matrix.Translation(g))
                 continue
-            wide = 0.13 if c.figure and db else 0.04      # the free hand passes outside the standing thigh
+            wide = 0.13 if c.figure and (db or c.female) else 0.04      # the free hand passes outside the standing thigh
             p.arm_ik(P, side, sh + Vector((sx * wide, 0, -math.sqrt(d * d - wide * wide) if c.figure else -d)),
                      Vector((sx * 0.3, 1.0, 0)))
             curl_fingers(P, side)
@@ -6304,7 +6319,8 @@ def make_pec_deck(c):
     box("pec_foot", (0.60, 0.08, 0.03), (0, POST_Y, 0.015), "frame")
     box("pec_stack", (0.26, 0.14, 0.70), (0, POST_Y + 0.12, 0.40), "plate")
     span = 2 * abs(piv["l"].x)
-    box("pec_cross", (span + 0.10, 0.06, 0.06), (0, (piv["l"].y + POST_Y) / 2, TOP + 0.07), "frame")
+    # A figure's: straight over the pivots, which hang from it (half way back to the post, they hung in the air).
+    box("pec_cross", (span + 0.10, 0.06, 0.06), (0, piv["l"].y if c.figure else (piv["l"].y + POST_Y) / 2, TOP + 0.07), "frame")
     box("pec_arm", (0.06, POST_Y - piv["l"].y + 0.04, 0.06), (0, (piv["l"].y + POST_Y) / 2, TOP + 0.07), "frame")
     for s in "lr":
         cyl(f"pec_pivot_{s}", 0.04, 0.06, (piv[s].x, piv[s].y, TOP + 0.01), "Z", "steel")
@@ -6667,6 +6683,8 @@ def make_pallof_press(c):
         if hand_body_gap(q, qc) >= 0.015:
             break
         y0 -= 0.01
+    if c.figure:
+        zc += 0.06       # the pulley level with the pressed-out hands (independent review, 26 December 2026)
     pulley = Vector((X0, (st["g0"].y + st["g1"].y) / 2, zc))
     before = set(bpy.data.objects)
     make_cable_station(Vector((0, 0.0, zc)))
@@ -7190,6 +7208,11 @@ def make_band_row(c):
             a0 = grip_axis(Vector((g0.x, g0.y, g0.z)), side)
             ax = a0.lerp(Vector((0, 0, 1)), t).normalized()
             hold_handle(c, side, sx, g, ax, Vector((sx * st["px"], 0.7, -0.9)), R_H + 0.004, held[side])
+            if c.figure:      # the band turns with the fist: square to the forearm, so the wrist stays straight
+                for _ in range(3):
+                    f_ = (P.head(f"hand_{side}") - P.head(f"lowerarm_{side}")).normalized()
+                    ax = (ax - f_ * ax.dot(f_)).normalized()
+                    hold_handle(c, side, sx, g, ax, Vector((sx * st["px"], 0.7, -0.9)), R_H + 0.004, held[side])
             out[side] = (g, ax)
         return out
 
@@ -7210,6 +7233,8 @@ def make_band_row(c):
     # Pulled in: fists just in front of the lower ribs, a little wider than the waist's middle, 1.5 cm clear.
     y1 = front + 0.05
     x1 = 0.135 * k
+    if c.figure:
+        st["px"], y1 = 0.15, front - 0.038
     while near_trunk(Vector((x1, y1, z1))) < 0.015 and y1 > front - 0.20:
         y1 -= 0.005
     g1 = Vector((x1, y1, z1))
@@ -7219,7 +7244,7 @@ def make_band_row(c):
         P.apply()
         bpy.context.view_layer.update()
         return pass_through.Through(B, c.parts).measure()["arms_cm"]
-    while arms_in() > 0.3 and st["px"] < 0.8:
+    while arms_in() > (0.7 if c.figure else 0.3) and st["px"] < 0.8:
         st["px"] += 0.05
 
     # Stretched: out over the shins until the more bent elbow is BEND0.
@@ -7399,11 +7424,11 @@ def make_bench_dip(c):
     hand_frames(c)
     H = 0.45 * k                     # bench top
     E = 0.0                          # the bench's front edge (it lies behind the body, +y)
-    TOP_BEND, LOW_BEND = 8.0, 56.0   # bottom: elbows about 124 inside, the upper arms 45 to 60 behind (was 90 flexion)
+    TOP_BEND, LOW_BEND = 8.0, 66.0 if c.figure and not c.female else 56.0   # bottom: elbows about 124 inside, the upper arms 45 to 60 behind (was 90 flexion)
     LEAN_TOP, LEAN_LOW = 2.0, 3.0
     PITCH = 0.0                      # feet flat on the floor (bent-knee version; was 30, on the heels)
     KNEE_TOP = 120.0                 # knee inside angle at the top: the feet are placed from it
-    hand_x = B.shoulder.x * 1.0
+    hand_x = B.shoulder.x * (1.07 if c.figure and c.female else 1.0)
     wz = {s: H + c.palm[s][2] + 0.008 for s in "lr"}
     st = {"hy": -0.25, "wy": 0.095, "dr": 0.0, "ank_y": -1.0, "ank_z": 0.1}  # wy was 0.11: hands nearer the edge
 
@@ -7527,7 +7552,7 @@ def make_bodyweight_squat(c, goblet=False):
             KNEE = 124.8
     A_TOP = 6.0 if goblet else 4.0  # standing: the lean from the ankles that puts the shoulders over the feet
     BLEND = (3.0, 40.0) if goblet else None
-    LEAN_EXP = 1.6 if goblet else 1.0  # over 1: the trunk leans early, so the shoulders stay over the feet on the way
+    LEAN_EXP = 1.6 if goblet else 1.35 if c.figure and not c.female else 1.0  # over 1: the trunk leans early, so the shoulders stay over the feet on the way
     st_k = {"k0": 6.0}
     st = {"lean": 35.0, "out0": 0.055, "out": 0.055}
 
@@ -7536,7 +7561,7 @@ def make_bodyweight_squat(c, goblet=False):
         # then never reach their full length, so the knees do not snap as the squat starts.
         hc = p.sagittal_hip(B, al, lerp(st_k["k0"], KNEE, u), lerp(A_TOP, ANKLE, u), toe_out)
         P.reset()
-        p.trunk_pose(P, B, hc, lean, neck=-0.45 * lean, head=-0.1 * lean)
+        p.trunk_pose(P, B, hc, lean, neck=(-0.42 if c.figure and not c.female else -0.45) * lean, head=-0.1 * lean)
         return shoulders(P).y
 
     st["lean"] = p.bisect(lambda l: body(1.0, l) - (mid_y - FWD), -10, 70)
@@ -7564,7 +7589,15 @@ def make_bodyweight_squat(c, goblet=False):
         if goblet:
             m = hold()
             return {"balance_cm": (mid_y - shoulders(P).y) * 100, "midfoot_y": mid_y, "props": {"db": m}}
-        hang_arms(c, out=lerp(st["out0"], st["out"], smoothstep(u, 0.0, 0.4)))
+        if c.figure:      # by the sides standing, reaching forward as a counterbalance at the bottom (the form spec's choice)
+            a = D(78.0 * smoothstep(u, 0.0, 0.9))
+            for side, sx in (("l", 1), ("r", -1)):
+                sh = P.head(f"upperarm_{side}")
+                w = sh + Vector((sx * st["out0"], -math.sin(a) * c.reach * 0.97 - 0.035 * math.cos(a), -math.cos(a) * c.reach * 0.975))
+                p.arm_ik(P, side, w, Vector((sx * 0.5, 1.0 - u, -u)))
+                curl_fingers(P, side)
+        else:
+            hang_arms(c, out=lerp(st["out0"], st["out"], smoothstep(u, 0.0, 0.4)))
         return {"balance_cm": (mid_y - shoulders(P).y) * 100, "midfoot_y": mid_y}
 
     if goblet:
@@ -7863,7 +7896,7 @@ def make_front_raise(c, lateral=False, hinge=False):
         TURN = 12.0
         BEND = 160.0 if c.female else 157.0     # a soft bend that shows (independent review, 25 December 2026: 170 looked locked, 162 barely bent)
     d_arm = straight_reach(c, BEND)
-    grip_x = max(B.shoulder.x, reach_in + (0.035 if c.figure and c.female else 0.015))
+    grip_x = max(B.shoulder.x, reach_in + (0.050 if c.figure and c.female else 0.015))
     st = {"low": 0.0}
     ARM = ("clavicle_", "upperarm_", "lowerarm_", "hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")
 
@@ -8388,8 +8421,8 @@ def make_glute_bridge(c, single=False, walk=False):
     towards the middle and does the work; the left leg is held straight, its thigh alongside the right one."""
     P, B = c.P, c.B
     hand_frames(c)
-    toe_out, half = 4.0, B.hip.x * 1.3
-    fx = {"l": half, "r": half * 0.35 if single else half}
+    toe_out, half = 4.0, B.hip.x * (1.15 if c.figure and c.female else 1.0 if c.figure else 1.3)
+    fx = {"l": half, "r": half * (0.1 if c.figure and not c.female else 0.35) if single else half}
     # Feet far enough from the hips for the knees to be at about 90 to 100 degrees at the top (ACE, NASM: 85 to 110).
     # The knees this far behind the ankles at the top; the body sinks this far into the mat. With the shins upright
     # (-9.5, 19 December 2026) the knee closed to 68 to 70 against the spec's 85 to 110: coach to check.
@@ -8451,8 +8484,9 @@ def make_glute_bridge(c, single=False, walk=False):
                 trunk(lean, n, hz, nose(n))
                 return (P.matrix("head") @ occiput).z - 0.004
 
-            neck = p.bisect(nod, -30.0, 50.0, iters=12) if nod(-30.0) * nod(50.0) < 0 else \
-                min((abs(nod(n)), n) for n in range(-30, 51, 5))[1]
+            TOP_N = 75.0 if c.figure else 50.0
+            neck = p.bisect(nod, -30.0, TOP_N, iters=12) if nod(-30.0) * nod(TOP_N) < 0 else \
+                min((abs(nod(n)), n) for n in range(-30, int(TOP_N) + 1, 5))[1]
         if flat:
             st["nose"] = lean + neck * 1.3
         return hz, neck, neck * 0.3 if flat else nose(neck)
@@ -8984,7 +9018,7 @@ def make_chin_up(c, neutral=False, weighted=False):
     P, B = c.P, c.B
     r = p.PullUpBar.r
     bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + HANG_CLEAR
-    BEAM_Y, BEAM_UP = -0.34, 0.15  # the beam: in front of the lifter and above the handles, which hang from it
+    BEAM_Y, BEAM_UP = -0.34, 0.27 if c.figure else 0.15  # the beam: in front of the lifter and above the handles, which hang from it
     if neutral:
         box("beam", (1.43, 0.06, 0.06), (0, BEAM_Y, bar_z + BEAM_UP), "frame")
         for sx in (1, -1):
@@ -9025,12 +9059,32 @@ def make_chin_up(c, neutral=False, weighted=False):
             P.aim(f"calf_{side}", a)
             P.rotate(f"foot_{side}", p.rot_x(lerp(0.0, 9.0, rise)))
 
+    def hands_line(rise):
+        """The hand's line and palm. A figure's hand rolls back on the bar half way up, where the forearm leans most
+        (32 degrees), so the wrist stays straight."""
+        if not c.figure or weighted:
+            return hd, pn
+        if neutral:     # square on the handle
+            h = Vector((0, 0, 1))
+            return h, Vector((0, 1, 0))
+        a = D(3.0 + 16.0 * math.exp(-((rise - 0.58) / 0.26) ** 2))
+        h = Vector((0, math.sin(a), math.cos(a)))
+        return h, (face - h * face.dot(h)).normalized()
+
+    HOLD_R = r + (0.0025 if c.figure and neutral else 0.0)
+    SW = (0.11 if c.female else 0.135) if c.figure and neutral else 0.0     # and the shoulders swing back a little more, so the forearms lean less
+    BY = 0.087 if c.figure and not c.female else 0.055     # how far the shoulders pass behind the bar: his face clears it
+
+    grips_ = held_fingers(c, HOLD_R) if c.figure and neutral else {}
+
     def pose(u, f=None):
         rise = u
+        hl_, pl_ = hands_line(rise)
+        at_ = Vector((0, 0, bar_z))
         body(rise, Vector((0, 0, 0)))
         sc = shoulders(P)
         sh = P.head("upperarm_l")
-        w = Vector((grip_x, 0, bar_z)) - hd * p.GRIP_ALONG - pn * p.grip_out(r)
+        w = at_ + Vector((grip_x, 0, 0)) - hl_ * p.GRIP_ALONG - pl_ * p.grip_out(HOLD_R)
         chin_rel = ((P.matrix("head") @ B.chin_local) - sh).z
         top_z = chin_target - chin_rel  # shoulder height with the chin over the bar
 
@@ -9046,14 +9100,20 @@ def make_chin_up(c, neutral=False, weighted=False):
         drift = 0.075 * rise
         for _ in range(3):
             v = shoulder_z(drift) + chin_rel - (bar_z + r)
-            drift = 0.075 * rise + 0.055 * math.exp(-((v + 0.08) ** 2) / (2 * 0.06 ** 2))
+            drift = SW * math.exp(-((rise - 0.55) / 0.25) ** 2) + 0.075 * rise + BY * math.exp(-((v + 0.08) ** 2) / (2 * 0.06 ** 2))
         body(rise, Vector((0, drift, shoulder_z(drift) + (sc.z - sh.z))) - sc)
         palm = 0.0
         for side, sx in (("l", 1), ("r", -1)):
-            g = Vector((sx * grip_x, 0, bar_z))
+            g = at_ + Vector((sx * grip_x, 0, 0))
+            if neutral and c.figure:      # the hold every other handle has, on a handle that stays level and still
+                g = Vector((sx * B.shoulder.x, -p.grip_out(HOLD_R), bar_z))
+                hold_handle(c, side, sx, g, (0, 1, 0), Vector((sx * 0.30, -1, -0.3)), HOLD_R, grips_[side])
+                st[side] = g
+                palm = max(palm, math.degrees(P.matrix(f"hand_{side}").to_3x3().col[2].angle(Vector((-sx, 0, 0)))))
+                continue
             # Elbows a little further in front (0.18 out, was 0.25): with the longer arms they flared 8.4 to 8.9 cm.
             p.hand_on_bar(P, side, g, palm_hint=tuple(face), elbow_pole=(sx * 1, -0.35, -0.4) if weighted
-                          else (sx * 0.18, -1, -0.3), bar_r=r, hand_dir=tuple(hd))
+                          else (sx * (0.30 if c.figure and neutral else 0.18), -1, -0.3), bar_r=HOLD_R, hand_dir=tuple(hl_))
             # The side of the hand that is on the bar (the hand bone's z, which every bar grip is posed with). The
             # plane of the knuckles is no use on a closed hand: on these hands it sits 37 to 44 degrees round from it.
             n = P.matrix(f"hand_{side}").to_3x3().col[2]
@@ -9089,7 +9149,7 @@ def make_chin_up(c, neutral=False, weighted=False):
         return out
 
     if weighted:
-        PLATE_R, PLATE_T, PLATE_DOWN = 0.11, 0.035, 0.27
+        PLATE_R, PLATE_T, PLATE_DOWN = (0.14, 0.035, 0.34) if c.figure else (0.11, 0.035, 0.27)
         settle(c, lambda: pose(0.0))
         belt, st["front"] = dip_belt(c, 0.075 * B.height / 1.8)
         c.props["load_plate"] = cyl("load_plate", PLATE_R, PLATE_T, (0, 0, 0), "Y", "plate", verts=40)
@@ -9443,6 +9503,8 @@ def make_prone_floor(c, kind):
     reach = straight_reach(c, 172.0)
     LIFT = {"prone-back-extension": 17.0}.get(kind, 0.0)
     HW = {"prone-ytw-raise": 0.125, "reverse-snow-angel": 0.088}.get(kind, 0.0)
+    if c.figure and HW:     # a figure's closed fist and forearm reach further down
+        HW += {"prone-ytw-raise": 0.0 if c.female else 0.026, "reverse-snow-angel": 0.013 if c.female else 0.021}[kind]
     st = {"theta": 3.0, "lean": 87.0, "neck": -20.0, "towel": None}
 
     def trunk(lift, theta=None):

@@ -515,14 +515,14 @@ Pass.
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 179 / 179 | 170 to 180 |
 | start (frame 0) | Trunk from vertical | pass | -0 | -5 to 5 |
 | start (frame 0) | Elbow (inside angle) | pass | 172 / 172 | 155 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass | 22 / 22 | 0 to 30 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass | 23 / 23 | 0 to 30 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | end (frame 40) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
 | end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 180 / 180 | 170 to 180 |
 | end (frame 40) | Trunk from vertical | pass | 0 | -5 to 5 |
 | end (frame 40) | Elbow (inside angle) | pass | 172 / 172 | 155 to 180 |
-| end (frame 40) | Shoulder (upper arm to trunk) | pass | 91 / 91 | 80 to 110 |
+| end (frame 40) | Shoulder (upper arm to trunk) | pass | 92 / 92 | 80 to 110 |
 | end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
 | end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 
@@ -553,7 +553,7 @@ Pass.
 | start (frame 0) | Knee (inside angle) | pass | 175 / 175 | 170 to 180 |
 | start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
 | start (frame 0) | Trunk from vertical | pass | 3 | -5 to 5 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | end (frame 64) | Knee (inside angle) | pass | 53 / 53 | 45 to 90 |
 | end (frame 64) | Hip (inside angle, trunk to thigh) | pass | 56 / 56 | 45 to 90 |
@@ -561,3 +561,4 @@ Pass.
 | end (frame 64) | Ankle (shin from vertical) | pass | 33 / 33 | 15 to 45 |
 | end (frame 64) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
 | end (frame 64) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+

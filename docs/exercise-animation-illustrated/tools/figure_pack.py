@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import toolenv  # noqa: E402
 toolenv.require()
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageChops, ImageDraw, ImageFont  # noqa: E402
 import clip_set  # noqa: E402
 from figure_batches import BATCHES, folder  # noqa: E402
 
@@ -38,12 +38,15 @@ def shots(ex):
 
 
 def strip(ex, mode, k):
-    """Every picture of an exercise side by side, 4k wide: three a body are cut narrower, the figure in the middle."""
+    """Every picture of an exercise side by side, 4k wide: three a body are cut narrower where the figure fits."""
     row, S = Image.new("RGB", (4 * k, k), BG[mode]), shots(ex)
     w = 4 * k // len(S)
-    for j, (b, p) in enumerate(S):
-        im = still(ex, b, p, mode, k, BG[mode])
-        row.paste(im.crop(((k - w) // 2, 0, (k - w) // 2 + w, k)), (j * w, 0))
+    ims, cut = [still(ex, b, p, mode, k, BG[mode]) for b, p in S], (k - w) // 2
+    # A lying figure or one with its arms out would lose its ends: those are drawn smaller and whole instead.
+    blank = lambda im: ImageChops.difference(im, Image.new("RGB", im.size, BG[mode])).point(lambda v: 255 if v > 8 else 0).getbbox() is None
+    fits = not cut or all(blank(im.crop((0, 0, cut, k))) and blank(im.crop((k - cut, 0, k, k))) for im in ims)
+    for j, im in enumerate(ims):
+        row.paste(im.crop((cut, 0, cut + w, k)) if fits else im.resize((w, w), Image.LANCZOS), (j * w, 0 if fits else (k - w) // 2))
     return row
 
 

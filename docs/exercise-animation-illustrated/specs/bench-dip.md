@@ -40,6 +40,7 @@ Medium. Elbow depth, trunk lean and shoulder extension are sourced; the hip and 
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Elbow bend, the upper arm angle behind the body and hips staying near the bench read from the side."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 110, "elevation": 7, "why": "The backs of both arms lead, both hands show on the bench’s edge, and the hips read in front of it."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps"],

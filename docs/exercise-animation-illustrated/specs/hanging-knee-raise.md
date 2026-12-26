@@ -45,6 +45,7 @@ Medium: the end height is well sourced; the trunk lean and spine flexion at the 
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 25, "elevation": 12, "why": "The upright no longer hides the body; both knees and the bent hips show."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 8, "why": "The abdominals lead and the knees rise in view, clear of the posts."},
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "hip flexors", "obliques"],

@@ -36,6 +36,7 @@ Medium for the shape, low for the numbers.
 ```pose-rules
 {
   "camera": {"view": "rear three-quarter", "azimuth": 130, "elevation": 14, "why": "The back muscles show, with the elbows drawing back and the band round the feet."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 130, "elevation": 14, "why": "The back leads, and the band runs from both feet to both fists."},
   "symmetric": true,
   "middle": false,
   "muscles": ["upper back", "lats", "rear deltoid", "biceps"],

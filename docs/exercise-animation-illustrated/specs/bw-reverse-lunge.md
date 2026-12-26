@@ -41,6 +41,7 @@ Medium to high. Depth, knee and hip numbers come from Comfort et al. and match c
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Front and rear knee angles, shin angle, stride length and trunk lean are all sagittal."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 65, "elevation": 8, "why": "The front leg’s thigh and hip lead, and both knees show."},
   "symmetric": false,
   "middle": "The right foot stepping back, the left foot planted",
   "muscles": ["quadriceps", "glutes"],

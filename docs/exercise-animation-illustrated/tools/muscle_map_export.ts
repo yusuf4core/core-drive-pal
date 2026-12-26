@@ -29,9 +29,16 @@ for (const [view, file] of Object.entries(VIEWS)) {
 }
 
 const library = (JSON.parse(readFileSync(join(HERE, "muscle-weights.json"), "utf8")) as { _library: Record<string, string> })._library;
+// Three exercises the app gains with its own branch (claude/exercise-stills-screen, PR 74), copied from exercises.ts
+// there. Once that branch is merged the app's own entry is used and these are never read.
+const PENDING: Record<string, { id: string; name: string; primaryMuscles: string[]; secondaryMuscles: string[] }> = {
+  "prone-ytw-raise": { id: "prone-ytw-raise", name: "Prone Y-T-W raise", primaryMuscles: ["upper_back", "rear_delts"], secondaryMuscles: ["lower_back"] },
+  "prone-back-extension": { id: "prone-back-extension", name: "Prone back extension", primaryMuscles: ["upper_back", "lower_back"], secondaryMuscles: ["glutes", "rear_delts"] },
+  "reverse-snow-angel": { id: "reverse-snow-angel", name: "Reverse snow angel", primaryMuscles: ["upper_back", "rear_delts"], secondaryMuscles: ["lats", "lower_back"] },
+};
 const exercises: Record<string, unknown> = {};
 for (const [clip, id] of Object.entries(library)) {
-  const ex = exerciseById(id);
+  const ex = exerciseById(id) ?? (PENDING[id] as unknown as ReturnType<typeof exerciseById>);
   if (!ex) continue; // added on the app branch, not here yet
   exercises[clip] = {
     id,

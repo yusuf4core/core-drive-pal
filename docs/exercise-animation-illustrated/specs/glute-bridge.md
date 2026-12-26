@@ -44,6 +44,7 @@ High for the top alignment and foot placement; medium for the trunk angle number
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Sagittal movement: hip height, the shoulder to knee line and knee angle only read from the side."},
+  "figure_camera": {"view": "from the feet, low", "azimuth": 38, "elevation": 2, "why": "From low by the feet the glutes lead; from the side the hamstrings covered more."},
   "symmetric": true,
   "middle": false,
   "muscles": ["glutes", "hamstrings"],

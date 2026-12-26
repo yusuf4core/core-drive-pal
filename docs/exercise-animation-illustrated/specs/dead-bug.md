@@ -37,6 +37,7 @@ High for positions (all four sources give 90/90 tabletop and contralateral reach
 ```pose-rules
 {
   "camera": {"view": "front three-quarter, raised", "azimuth": 60, "elevation": 25, "why": "Separates the four limbs so the opposite arm and leg pattern and the flat back both read."},
+  "figure_camera": {"view": "front three-quarter, raised", "azimuth": 60, "elevation": 25, "why": "The abdominals lead and the opposite arm and leg read apart."},
   "symmetric": false,
   "middle": false,
   "muscles": ["abdominals", "obliques"],

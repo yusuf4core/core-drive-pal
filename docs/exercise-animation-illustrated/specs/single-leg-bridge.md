@@ -40,6 +40,7 @@ Medium. Knee 90 degrees and neutral hip extension are directly sourced; the trun
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 15, "why": "Hip extension and the shoulder to knee line are sagittal; working leg nearest the camera, slight elevation separates the free leg."},
+  "figure_camera": {"view": "from the feet, low, right side", "azimuth": -30, "elevation": 3, "why": "The working right leg is the near one and the glutes lead."},
   "symmetric": false,
   "middle": false,
   "muscles": ["glutes", "hamstrings"],

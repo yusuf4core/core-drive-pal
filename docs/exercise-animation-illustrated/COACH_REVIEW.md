@@ -72,8 +72,6 @@ In the round before, her push-up was a Fail for a pointed chest. That is fixed. 
 
 The lats differ because the app’s male and female drawings differ there.
 
-The conventional deadlift has not been tried on the new bodies. It waits until these six are approved.
-
 ### Third round, 26 December 2026
 
 Yusuf approved the six in principle, asked for four fixes, then for the rest of the library in the same style. Nothing merges until he approves the full set.
@@ -110,17 +108,118 @@ Her chest also came to a corner in the new pulldown. The cause was a smoothing s
 
 It called the style ready to roll out.
 
+### The rest of the library, 26 December 2026
+
+The other 70 exercises, redrawn in the approved style in five batches grouped by equipment. With the six pilots that is 76. Pictures and check results: `coach-review/figures/<batch>/`, with a `README.md`, `all-light.png` and `all-dark.png` in each. Nothing here is signed off by a coach, and nothing merges until Yusuf approves the full set.
+
+| Batch | Exercises | Form, pose, contact, joint and hand checks | Primary leads |
+| --- | --- | --- | --- |
+| Pilot | 6 | 12 of 12 clips | 48 of 48 pictures |
+| 1. Barbell and bench | 17 | 34 of 34 | 128 of 136 |
+| 2. Standing dumbbells | 14 | 28 of 28 | 112 of 112 |
+| 3. Cables and machines | 14 | 28 of 28 | 112 of 112 |
+| 4. Floor and bodyweight | 13 | 24 of 26 | 104 of 104 |
+| 5. Squats, bars and bands | 12 | 24 of 24 | 96 of 96 |
+
+No limit was changed. What fails is marked **blocked: rule query**:
+
+- **Barbell curl, primary leads (8 pictures).** The app lists the forearms as a secondary muscle. In a curl they face the viewer whenever the hands do, and they cover more than the biceps. No view that shows the hands passes. Question: may the forearms be left uncoloured for this exercise, or may its limit differ?
+- **Pike push-up (both bodies).** The same question as before the redraw. See “Decisions” below.
+
+**The conventional deadlift now passes every check on both bodies, with no limit loosened**, and the reviewer passed both. The new bodies’ natural thigh length was what it needed.
+
+**The old library is unchanged.** All 76 exercises were rebuilt on the old bodies, man and woman (152 clips): every joint is exactly where it was.
+
+**The three lying-face-down raises** are not in the app on this branch, so their muscles are copied from the PR 74 branch until it merges.
+
+**Shrug:** the app lists the upper back as a primary muscle, so it is coloured strongly with the traps. Worth a coach’s look.
+
+**Independent review, 26 December 2026.** By a separate Claude reviewer, from the pictures alone. Not a coach, and not a sign-off. Counted by body: 75 Pass, 65 Minor, 0 Fail. The nine exercises that failed a first look were changed and looked at again. After its last look, the band pull-apart’s camera was lowered so the band reads level, as it asked; that last view has not been looked at again.
+
+| Batch | Exercise | Man | Woman | What is left |
+| --- | --- | --- | --- | --- |
+| 1 | `deadlift` | Pass | Pass |  |
+| 1 | `trap-bar-deadlift` | Minor | Minor | Small points on the grip and equipment |
+| 1 | `barbell-row` | Minor | Minor |  |
+| 1 | `hip-thrust` | Minor | Minor |  |
+| 1 | `overhead-press` | Minor | Minor | Seen from behind: from the front the abs, a secondary muscle, out-colour the shoulders |
+| 1 | `close-grip-bench` | Pass | Pass |  |
+| 1 | `lying-triceps-extension` | Pass | Pass |  |
+| 1 | `barbell-shrug` | Minor | Minor |  |
+| 1 | `barbell-curl` | Pass | Pass | Blocked: rule query. See below |
+| 1 | `reverse-curl` | Pass | Pass |  |
+| 1 | `dumbbell-bench-press` | Pass | Pass |  |
+| 1 | `incline-dumbbell-press` | Pass | Pass |  |
+| 1 | `seated-dumbbell-press` | Minor | Minor |  |
+| 1 | `db-chest-fly` | Minor | Minor |  |
+| 1 | `db-pullover` | Minor | Minor |  |
+| 1 | `chest-supported-row` | Pass | Minor |  |
+| 1 | `incline-db-curl` | Minor | Minor |  |
+| 2 | `dumbbell-rdl` | Pass | Pass |  |
+| 2 | `single-leg-rdl` | Minor | Minor | The standing leg is the far one |
+| 2 | `goblet-squat` | Minor | Minor | Fingers look flat and the weight sits low |
+| 2 | `reverse-lunge` | Pass | Pass |  |
+| 2 | `split-squat` | Minor | Minor |  |
+| 2 | `thruster-db` | Pass | Minor | Her weights overlap |
+| 2 | `single-leg-db-calf-raise` | Minor | Minor |  |
+| 2 | `dumbbell-row` | Minor | Minor |  |
+| 2 | `single-arm-db-row` | Pass | Pass |  |
+| 2 | `rear-delt-fly` | Minor | Minor |  |
+| 2 | `front-raise` | Pass | Pass |  |
+| 2 | `dumbbell-curl` | Pass | Pass |  |
+| 2 | `hammer-curl` | Pass | Pass |  |
+| 2 | `db-overhead-tricep` | Pass | Minor |  |
+| 3 | `cable-seated-row` | Minor | Minor | The pulley looks high. It is set there to keep the shoulder range in the spec |
+| 3 | `face-pull` | Minor | Minor |  |
+| 3 | `cable-chest-fly` | Minor | Minor |  |
+| 3 | `cable-crunch` | Minor | Pass | His near arm hides most of the abs |
+| 3 | `overhead-cable-ext` | Minor | Minor |  |
+| 3 | `rope-tricep-pushdown` | Pass | Pass |  |
+| 3 | `pallof-press` | Minor | Minor | The cable comes out of the back of the hand, with no clip |
+| 3 | `pec-deck-fly` | Pass | Minor | Her headrest sits high and her lower back is off the pad |
+| 3 | `leg-extension` | Pass | Pass |  |
+| 3 | `leg-curl` | Pass | Pass |  |
+| 3 | `lying-leg-curl` | Pass | Pass |  |
+| 3 | `hip-abduction` | Minor | Pass | His far shoulder looks cut off, with no far hand in view |
+| 3 | `hack-squat` | Minor | Minor | Both shoes merge into one grey shape on the plate |
+| 3 | `calf-raise` | Pass | Pass | The arrow is faint in dark |
+| 4 | `incline-push-up` | Pass | Pass |  |
+| 4 | `decline-push-up` | Minor | Minor | Seen nearly head-on, so the body line is hard to judge. The box is tall |
+| 4 | `diamond-push-up` | Minor | Minor | The hands do not read as a diamond |
+| 4 | `pike-push-up` | Pass | Pass | Blocked: rule query, as before |
+| 4 | `plank` | Pass | Pass |  |
+| 4 | `dead-bug` | Pass | Pass |  |
+| 4 | `glute-bridge` | Minor | Pass | His head does not read as a head from this side |
+| 4 | `single-leg-bridge` | Minor | Pass | His head, as in the glute bridge |
+| 4 | `hamstring-walkout` | Pass | Pass |  |
+| 4 | `sliding-leg-curl` | Pass | Pass |  |
+| 4 | `prone-back-extension` | Minor | Minor | The near hand is in the air, not at the head. The near shoe curls up. The forehead pad looks stray |
+| 4 | `reverse-snow-angel` | Minor | Minor | The near wrist bends sharply at the end |
+| 4 | `prone-ytw-raise` | Pass | Pass |  |
+| 5 | `bodyweight-squat` | Pass | Pass |  |
+| 5 | `bw-reverse-lunge` | Pass | Pass |  |
+| 5 | `chair-split-squat` | Pass | Pass |  |
+| 5 | `bw-single-leg-rdl` | Pass | Pass |  |
+| 5 | `bench-dip` | Pass | Pass |  |
+| 5 | `neutral-grip-pull-up` | Pass | Minor | Her beam is almost cropped out |
+| 5 | `chin-up` | Pass | Pass |  |
+| 5 | `weighted-pull-up` | Minor | Minor | The plate is half hidden and the belt looks stiff. From the front the plate shows, but the forearms out-colour the lats |
+| 5 | `hanging-knee-raise` | Pass | Pass |  |
+| 5 | `hanging-leg-raise` | Pass | Pass |  |
+| 5 | `band-row` | Minor | Minor | The loop’s ends stick out past the soles, and the strands pass over the fists |
+| 5 | `band-pull-apart` | Minor | Minor | The rear shoulder is only a sliver at the end. Camera lowered since |
+
 ### Meshy credits, pilot
 
 | Date | What | Why | Credits |
 | --- | --- | --- | --- |
 | 25 December 2026 | nothing bought | The faults were in the joints, weights and grips. The CC0 body bends better than a generated one and has separate fingers | 0 |
 
-Nothing was bought for the second or third round either. The balance is still 935.
+Nothing was bought for the second or third round, or for the five batches. The balance is still 935.
 
 ### Why the conventional deadlift has no picture
 
-Both stills’ joint angles pass for the man and the woman. Three set-up checks on the movement fail for both: at the floor the shoulders are 17 cm in front of the bar (wanted 0 to 8), the bar is 2.2 cm (man) and 3.1 cm (woman) from the middle of the foot (wanted within 2), and the hips rise before the shoulders, with the trunk turning 19 and 15 degrees (wanted at most 15). Both clips also have one joint jump, at the hands. The likely cause is the old bodies’ short thighs. The new figures have natural proportions and may fix it. That has not been tried: the pilot comes first.
+Both stills’ joint angles pass for the man and the woman. Three set-up checks on the movement fail for both: at the floor the shoulders are 17 cm in front of the bar (wanted 0 to 8), the bar is 2.2 cm (man) and 3.1 cm (woman) from the middle of the foot (wanted within 2), and the hips rise before the shoulders, with the trunk turning 19 and 15 degrees (wanted at most 15). Both clips also have one joint jump, at the hands. The likely cause is the old bodies’ short thighs. The new figures have natural proportions, and that fixed it: on them the deadlift passes every check (26 December 2026). The old bodies’ version still has no picture.
 
 ## Third-pass review, 22 December 2026
 

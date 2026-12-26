@@ -337,10 +337,10 @@ bun tools/muscle_weights.ts
 The MPFB placeholder characters (for testing the pipeline only) are built with
 `tools/make_bodies.py`; see `LICENCES.md`.
 
-## Muscle-map figures (pilot, December 2026)
+## Muscle-map figures (December 2026)
 
 New bodies drawn as the in-app muscle map. They live in a set of their own (`out/bodies/figure`, `CLIP_SET=figure`), so
-the 71 existing exercises are not touched. Sources and licences: `STYLE_STUDY.md`.
+the existing exercises are not touched. Sources and licences: `STYLE_STUDY.md`.
 
 Read the regions, colours and muscles from the app (`--check` only compares, and runs in `bun test`):
 
@@ -388,6 +388,13 @@ CLIP_SET=figure ./py tools/balance_checks.py back-squat
 
 ```bash
 python3 tools/tests/test_figure_colours.py
+```
+
+The exercises are grouped by equipment in `tools/figure_batches.py`. Copy a finished batch, with its sheets and check
+results, to `coach-review/figures`:
+
+```bash
+CLIP_SET=figure ./py tools/figure_pack.py 4-floor-bodyweight
 ```
 
 - `tools/figure_joints.py`: evened-out weights at the groin and armpits, corrective shapes for elbows, knees and hips,

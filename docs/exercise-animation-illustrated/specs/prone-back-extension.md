@@ -33,6 +33,7 @@ Medium. The lift height is "a few centimetres" in every source; the trunk angle 
 ```pose-rules
 {
   "camera": {"view": "front three-quarter, raised", "azimuth": 55, "elevation": 32, "why": "Shows the chest lift off the mat and the elbows out."},
+  "figure_camera": {"view": "rear three-quarter, raised", "azimuth": 118, "elevation": 35, "why": "The lower back leads and the lift of the chest off the mat shows."},
   "symmetric": true,
   "muscles": ["lower back", "trapezius"],
   "start": {"trunk": [82, 98], "hip": [160, 180], "knee": [160, 180], "elbow": [15, 80], "shoulder": [60, 135], "spine": "neutral", "advisory": ["hip"]},

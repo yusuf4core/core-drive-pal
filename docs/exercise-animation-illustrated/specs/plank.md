@@ -40,6 +40,7 @@ High for alignment. Medium for the exact trunk tilt, which depends on forearm le
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "The straight head-to-heel line and elbows under the shoulders show only from the side."},
+  "figure_camera": {"view": "side, level with the floor", "azimuth": 90, "elevation": -5, "why": "Level with the floor the front of the trunk, which does the work, shows under the body and the straight line reads best."},
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "obliques"],

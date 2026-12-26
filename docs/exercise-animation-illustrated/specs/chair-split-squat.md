@@ -50,6 +50,7 @@ High for the end front hip, trunk and shank (measured in PMC12408075) and for se
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Depth, front knee and hip, shin and trunk angles and the rear foot on the chair read from the side."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 65, "elevation": 8, "why": "The front leg’s thigh and hip lead, and the back foot shows on the bench."},
   "symmetric": false,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],

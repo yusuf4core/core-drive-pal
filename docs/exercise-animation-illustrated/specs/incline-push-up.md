@@ -40,6 +40,7 @@ Medium. Elbow flare and depth are well sourced; trunk angle depends on bench hei
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Plank line, elbow bend and chest depth to the bench read from the side; slight elevation keeps the far arm visible."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 33, "elevation": 12, "why": "The chest leads and both hands show on the box; from the side the arm hides it."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "triceps", "anterior deltoid"],

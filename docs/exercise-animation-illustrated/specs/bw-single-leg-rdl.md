@@ -49,6 +49,7 @@ Medium. Trunk depth and standing knee are well sourced. The standing hip range a
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Sagittal hinge: trunk angle, flat back, soft standing knee and head-to-heel line read from the side."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 110, "elevation": 8, "why": "The standing leg’s hamstrings and glutes lead and the flat back reads."},
   "symmetric": false,
   "middle": false,
   "muscles": ["hamstrings", "glutes"],

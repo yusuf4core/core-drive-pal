@@ -40,9 +40,9 @@ Pass.
 
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.5 (rope_l, frame 2) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.3 (strand_l, frame 45) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (mat in foot, frame 2) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (mat in foot, frame 0) | at most 1.0 |
 
 ## cable-crunch.male
 
@@ -149,7 +149,7 @@ Pass.
 | Foot stays put, left: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Feet on the hack plate every frame: nearest gap (cm) | pass | -0.0 to -0.0 | at most 1.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 16.7 (hack_handle_l, frame 6) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 14.3 (hack_handle_bar_l, frame 0) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.7 (hack_shoulder_pad_l in head, frame 20) | at most 1.0 |
 
@@ -162,7 +162,7 @@ Pass.
 | Foot stays put, left: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Feet on the hack plate every frame: nearest gap (cm) | pass | -0.0 to -0.0 | at most 1.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 21.3 (hack_handle_l, frame 0) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 14.7 (hack_handle_bar_r, frame 18) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.3 (hack_shoulder_pad_r in head, frame 120) | at most 1.0 |
 

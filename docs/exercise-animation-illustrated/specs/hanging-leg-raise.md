@@ -42,6 +42,7 @@ Medium: end height and straight legs are sourced; trunk tilt and lumbar flexion 
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 25, "elevation": 12, "why": "From the front, turned 25 degrees and a little raised (third-pass review, 22 December 2026, page 22): the abdominal tint sits on the front of the trunk where it reads as the abs, and the hands, pelvis and legs are clear of the frame. From 50 degrees the tint read as columns down the sides."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 45, "elevation": 8, "why": "The abdominals lead and the legs rise in view, clear of the posts."},
   "symmetric": true,
   "middle": false,
   "muscles": ["abdominals", "obliques", "hip flexors"],

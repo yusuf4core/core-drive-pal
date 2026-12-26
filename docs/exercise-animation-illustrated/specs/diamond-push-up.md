@@ -45,6 +45,7 @@ Medium: hand placement and alignment are well sourced; elbow and shoulder angles
 ```pose-rules
 {
   "camera": {"view": "three-quarter", "azimuth": 60, "elevation": 20, "why": "Side component shows the body line and depth; the elevated front component shows the diamond hands and elbows tracking back."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 42, "elevation": 15, "why": "Both hands show together under the chest, with the back of the near arm and the chest leading."},
   "symmetric": true,
   "middle": false,
   "muscles": ["triceps", "pectorals", "anterior deltoid"],

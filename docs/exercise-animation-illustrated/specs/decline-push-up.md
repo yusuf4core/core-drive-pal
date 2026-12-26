@@ -38,6 +38,7 @@ Medium. Body line, depth and 45 degree elbow are sourced (NASM, ACE). Trunk and 
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Shows the straight body line on the decline, hip sag or pike, depth and elbow angle."},
+  "figure_camera": {"view": "front three-quarter, level", "azimuth": 30, "elevation": 0, "why": "Face down the chest shows from the front at floor level; the feet on the box and both hands stay in view."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid", "triceps"],
