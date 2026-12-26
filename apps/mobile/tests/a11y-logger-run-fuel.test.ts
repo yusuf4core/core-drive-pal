@@ -263,12 +263,12 @@ describe("A-025 and the run figures' spoken labels", () => {
 describe("A-002: switches on the always-dark screens use the immersive mark purple", () => {
   // immersive.accent is too light under the switch's white thumb; accentMark keeps 3:1 (text-contrast.test.ts).
   test("the spoken splits switch on the run screen", () => {
-    expect(fn(run, "CuesRow")).toContain("trackColor={{ true: immersive.accentMark }}");
+    expect(fn(run, "CuesRow")).toContain("{...switchColours(immersive.accentMark, on)}");
   });
 
   test("the together strip's switch follows its ground: immersive.accentMark on dark, accentMark on the theme", () => {
     const strip = read("src/components/together/TogetherStrip.tsx");
-    expect(strip).toContain("trackColor={{ true: tone.mark }}");
+    expect(strip).toContain("{...switchColours(tone.mark, settings.showWeights)}");
     expect(strip).toContain("mark: immersive.accentMark");
     expect(strip).toContain("mark: c.accentMark");
   });

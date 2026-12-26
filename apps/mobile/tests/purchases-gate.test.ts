@@ -178,9 +178,9 @@ describe("with Plus off, the app is as it was", () => {
     expect(read("src/data/plus.ts")).toMatch(/row: \(uid: string\) => \["plus-row", uid\]/);
     expect(read("src/data/plus.ts")).toMatch(/store: \(uid: string\) => \["plus-store", uid\]/);
   });
-  test("react-native-purchases is pinned exactly", () => {
+  test("react-native-purchases is pinned exactly (which major: tests/purchases-pin.test.ts)", () => {
     const pkg = JSON.parse(read("package.json")) as { dependencies: Record<string, string> };
-    expect(pkg.dependencies["react-native-purchases"]).toBe("12.4.0");
+    expect(pkg.dependencies["react-native-purchases"]).toMatch(/^\d+\.\d+\.\d+$/);
   });
   test("the pretend store never writes a purchase record", () => {
     expect(read("src/app/plus.tsx")).toMatch(/if \(!fakeStore\) \{\n\s*const shown/);

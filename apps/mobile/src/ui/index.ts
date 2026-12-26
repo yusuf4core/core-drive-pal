@@ -1,5 +1,6 @@
 // The 4Core design system for the native app. Copy rules: British English, short, no em dashes, no emoji.
 export * from "./tokens";
+export * from "./switch-colours";
 export * from "./theme";
 export * from "./fonts";
 export * from "./Text";

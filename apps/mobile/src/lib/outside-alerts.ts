@@ -20,6 +20,15 @@ export async function shouldAskForOutsideAlerts(need: OutsideNeed): Promise<bool
   return asksForOutsideAlerts({ platform: Platform.OS, need, permission, askedBefore: asked !== null });
 }
 
+/**
+ * Another primer is about to ask for notifications (a friend request, a notification switch): that counts as this
+ * phone's one ask too, so a member who says no there is never asked again at the first rest or session. Android 13
+ * and later still offers the prompt after one refusal, so without this it would ask twice.
+ */
+export async function markOutsideAlertsAsked(): Promise<void> {
+  await AsyncStorage.setItem(ASKED_KEY, "1").catch(() => undefined);
+}
+
 let asking = false;
 
 /**

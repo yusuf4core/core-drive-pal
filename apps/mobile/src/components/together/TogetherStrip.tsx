@@ -11,7 +11,7 @@ import { Pressable, Switch, useWindowDimensions, View } from "react-native";
 import { Avatar } from "@/components/squad/Avatar";
 import { useMyTogether, useSendLive, useTogetherActions, useTogetherMembers, type LiveLine } from "@/data/together";
 import { useUnits } from "@/lib/prefs";
-import { immersive, radius, space, Text, useColours } from "@/ui";
+import { immersive, radius, space, switchColours, Text, useColours } from "@/ui";
 
 export type StripMember = LiveMember & { avatarPath: string | null; me: boolean };
 
@@ -88,7 +88,7 @@ export function StripView({ members, restUntil, onDark = false, onPress, setting
             <Text variant="bodyStrong" style={{ color: tone.text }}>{tx("screens:together.togetherStrip.showMyWeights")}</Text>
             <Text variant="caption" style={{ color: tone.muted }}>{tx("screens:together.togetherStrip.friendsHereSeeTheLast")}</Text>
           </View>
-          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} trackColor={{ true: tone.mark }} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
+          <Switch value={settings.showWeights} onValueChange={settings.onShowWeights} {...switchColours(tone.mark, settings.showWeights)} accessibilityLabel={tx("screens:together.togetherStrip.showMyWeights")} />
         </View>
       ) : null}
       {me ? (

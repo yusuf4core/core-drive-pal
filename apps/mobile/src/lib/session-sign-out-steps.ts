@@ -3,15 +3,15 @@
 export type SessionSurfaces = {
   hideOutside: () => void;
   showOutside: () => void;
-  cancelRestEnd: () => Promise<void>;
+  clearRestAlerts: () => Promise<void>;
   parkGpsSession: () => Promise<void>;
   endGpsSession: (finished: null) => Promise<unknown>;
 };
 
-/** Nothing on the lock screen or in the shade, the rest alert cancelled, and a run in progress kept, paused. */
+/** Nothing on the lock screen or in the shade (a Rest over included), the rest alert cancelled, and a run kept, paused. */
 export async function leaveSessions(s: SessionSurfaces): Promise<void> {
   s.hideOutside();
-  await s.cancelRestEnd().catch(() => undefined);
+  await s.clearRestAlerts().catch(() => undefined);
   await s.parkGpsSession();
 }
 

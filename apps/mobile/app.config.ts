@@ -1,4 +1,13 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { coreColours, coreTextColours, palette } from "./src/ui/tokens.ts";
+
+// Native colours (plugins/with-native-fixes.js) come from the design tokens, as every colour in the app does.
+const nativeColours = (mode: "light" | "dark") => ({
+  accent: palette[mode].accent,
+  // Dialog buttons: the purple on the light dialog, the lighter purple that reads on the dark one.
+  alertAccent: palette[mode].accentText,
+  widget: { bg: palette[mode].surface, text: palette[mode].text, muted: palette[mode].textMuted, streakText: coreTextColours[mode].energy, core: coreColours[mode] },
+});
 
 // Google sign-in needs the iOS client ID's reversed form as a URL scheme. Without the ID the plugin is left out and the
 // Google button is hidden (src/lib/social-sign-in.ts).
@@ -167,6 +176,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         ],
       },
     ],
+    // Android: the 4Core mark as every notification's icon, dialogs in light and dark with purple buttons, no touch
+    // breadcrumbs in native crash reports, and the widget picker's previews. After expo-widgets,
+    // whose widget files it adds to.
+    ["./plugins/with-native-fixes", { light: nativeColours("light"), dark: nativeColours("dark") }],
     [
       "expo-splash-screen",
       {

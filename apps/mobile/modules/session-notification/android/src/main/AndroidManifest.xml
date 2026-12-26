@@ -1,3 +1,16 @@
-<manifest>
-
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- The rest countdown as a short foreground service, which posts Rest over on time (RestTimerService). shortService
+       needs no FOREGROUND_SERVICE_* type permission, no permission screen and no Play declaration. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <!-- Keeps the processor awake for the rest of the rest (3 minutes at most), so Rest over comes on time in a pocket. -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <application>
+    <service
+      android:name="com.fourcorenutrition.sessionnotification.RestTimerService"
+      android:exported="false"
+      android:foregroundServiceType="shortService" />
+    <receiver
+      android:name="com.fourcorenutrition.sessionnotification.RunActionReceiver"
+      android:exported="false" />
+  </application>
 </manifest>

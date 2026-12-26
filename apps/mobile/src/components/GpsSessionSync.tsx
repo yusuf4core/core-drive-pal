@@ -4,7 +4,8 @@ import { router, useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { Alert } from "react-native";
 import { useFinishRun } from "@/data/run";
-import { endGpsSession, loadGpsSession, useGpsSession } from "@/lib/gps-recorder";
+import { endGpsSession, getGpsRun, loadGpsSession, pauseGpsSession, useGpsSession } from "@/lib/gps-recorder";
+import { onRunNotificationPause } from "@/lib/outside-app";
 import { useCoachPauseWhileRunning } from "@/lib/coach-pause";
 
 /**
@@ -25,6 +26,16 @@ export function GpsSessionSync({ uid }: { uid: string }) {
   useEffect(() => {
     void loadGpsSession(uid);
   }, [uid]);
+
+  // Pause from the Android notification: the same pause as the run screen's button, with or without 4Core in front.
+  useEffect(
+    () =>
+      onRunNotificationPause(() => {
+        const r = getGpsRun();
+        if (r && r.status !== "paused") void pauseGpsSession();
+      }),
+    [],
+  );
 
   useEffect(() => {
     // Only the member's own: another member's session is dropped by loadGpsSession, and never opened meanwhile.

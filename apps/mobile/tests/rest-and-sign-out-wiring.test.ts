@@ -11,13 +11,13 @@ describe("sign-out hands the steps the real surfaces", () => {
   const src = read("lib/session-sign-out.ts");
 
   test("each surface is the real function of the same name, nothing wrapped or swapped", () => {
-    expect(src).toContain("const surfaces: SessionSurfaces = { hideOutside, showOutside, cancelRestEnd, parkGpsSession, endGpsSession };");
+    expect(src).toContain("const surfaces: SessionSurfaces = { hideOutside, showOutside, clearRestAlerts, parkGpsSession, endGpsSession };");
   });
 
   test("from the modules that own them", () => {
     expect(src).toContain('import { endGpsSession, parkGpsSession } from "./gps-recorder";');
     expect(src).toContain('import { hideOutside, showOutside } from "./outside-app";');
-    expect(src).toContain('import { cancelRestEnd } from "./rest-timer";');
+    expect(src).toContain('import { clearRestAlerts } from "./rest-timer";');
   });
 
   test("sign-out keeps the run, a gone account discards it, sign-in shows again", () => {

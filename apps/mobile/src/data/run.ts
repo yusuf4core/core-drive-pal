@@ -12,6 +12,25 @@ import { currentWeekSetting } from "@/lib/prefs";
 import { track } from "@/lib/analytics";
 
 export function useFinishRun() {
+  const save = useSaveRun();
+  return useCallback(
+    (run: GpsRun): Promise<"finished" | "discarded"> => {
+      // Safe to repeat: a second Finish for the same session (from the notification and the screen) gets the first's
+      // result and saves nothing more.
+      const running = finishing.get(run.id);
+      if (running) return running;
+      const done = save(run).finally(() => finishing.delete(run.id));
+      finishing.set(run.id, done);
+      return done;
+    },
+    [save],
+  );
+}
+
+/** Saves in progress, by session id. */
+const finishing = new Map<string, Promise<"finished" | "discarded">>();
+
+function useSaveRun() {
   const plan = useActivePlan();
   const week = useWeekWorkouts();
   const { finish } = useTrainActions();

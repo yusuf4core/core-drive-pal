@@ -235,11 +235,18 @@ describe("asking to show the rest timer and runs outside the app", () => {
 });
 
 describe("Rest over", () => {
-  it("is one alert: every rest schedules the same identifier, so a new one replaces the last and it never shows twice", () => {
+  it("is one alert on iPhone: every rest schedules the same identifier, so a new one replaces the last", () => {
+    const a = restAlertPlan({ platform: "ios", endsAt: 151_000, now: 1000 });
+    const b = restAlertPlan({ platform: "ios", endsAt: 166_000, now: 2000 });
+    expect(a).toEqual({ identifier: REST_ALERT_ID, date: 151_000, channelId: null });
+    expect(b.identifier).toBe(a.identifier);
+  });
+
+  it("has one identifier per rest on Android, so the rest service can take away its own rest's alert and never the next", () => {
     const a = restAlertPlan({ platform: "android", endsAt: 151_000, now: 1000 });
     const b = restAlertPlan({ platform: "android", endsAt: 166_000, now: 2000 });
-    expect(a).toEqual({ identifier: REST_ALERT_ID, date: 151_000, channelId: REST_ALERT_CHANNEL });
-    expect(b.identifier).toBe(a.identifier);
+    expect(a).toEqual({ identifier: "rest-end-151000", date: 151_000, channelId: REST_ALERT_CHANNEL });
+    expect(b.identifier).toBe("rest-end-166000");
   });
 
   it("goes on its own Android channel; iPhone has none", () => {

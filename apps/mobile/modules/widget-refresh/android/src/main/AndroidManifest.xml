@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Redraws the home-screen widgets without the app: at midnight (its own inexact alarm, no permission), and when the
+         time, time zone or language changes, after a restart and after an update. Each of these system broadcasts may
+         still reach a receiver declared here. RECEIVE_BOOT_COMPLETED is already declared by expo-notifications. -->
+    <receiver
+      android:name="com.fourcorenutrition.widgetrefresh.WidgetRefreshReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

@@ -59,10 +59,74 @@ export type RunOutside = {
   /** “5 minutes 20 seconds per kilometre”, for VoiceOver. Empty before there is a pace. */
   paceSpoken: string;
   url: string;
+  /** Paused by the member: location is off. Auto-paused is not paused: location stays on to notice moving again. */
+  paused: boolean;
+  /** The buttons on the Android notification, in order (runActions). */
+  actions: RunAction[];
 };
 
-/** A GPS session's time, distance and average pace. */
-export function runOutside(r: GpsRun, now: number): RunOutside {
+export type RunActionId = "pause" | "resume" | "finish";
+export type RunAction = {
+  id: RunActionId;
+  /** “Pause”, “Resume” or “Finish”, as on the run screen. */
+  label: string;
+  /**
+   * Pause only: done where the member is, without opening 4Core (it only stops location), by a broadcast only 4Core
+   * can receive. Android offers it that way only while 4Core's recorder is there to do it (on the location service's
+   * own notification, which goes with the app, and while the app listens); otherwise the button opens the link.
+   */
+  inPlace: boolean;
+  /**
+   * The link that opens the run screen to do it there: Resume starts location, which Android allows only with 4Core
+   * in front, and Finish asks “Finish?” and saves exactly as the run screen's own Finish does. It carries this
+   * launch's token (runLinkAction).
+   */
+  url: string;
+};
+
+/**
+ * The run screen's link for an action from the notification, such as “fourcore://run?action=finish&token=…”. The
+ * token is made fresh each time 4Core starts and never leaves the phone except in the notification.
+ */
+export const runActionLink = (id: RunActionId, token: string): string => `${OUTSIDE_LINKS.run}?action=${id}&token=${encodeURIComponent(token)}`;
+
+const firstParam = (param: unknown): unknown => (Array.isArray(param) ? param[0] : param);
+
+/** The action a run screen link names, or null for anything else (a plain open, or a value that is not ours). */
+export function runActionFromLink(param: unknown): RunActionId | null {
+  const value = firstParam(param);
+  return value === "pause" || value === "resume" || value === "finish" ? value : null;
+}
+
+/** The shortest token runLinkAction accepts: anything shorter cannot be ours (lib/outside-app.ts makes a UUID). */
+export const RUN_LINK_TOKEN_MIN = 16;
+
+/**
+ * What a run screen link may do. Links are public: any web page or app can open fourcore://run?action=…, so a link
+ * changes a recording only when it carries this launch's token, which only 4Core's own notification has. Any other
+ * link (no token, a wrong or old one, or 4Core started again since) only opens the run screen, where the member taps
+ * the button. With the token, Pause and Resume happen at once, and Finish asks “Finish?” as the button does.
+ */
+export function runLinkAction(params: { action?: unknown; token?: unknown }, expected: string): RunActionId | null {
+  const action = runActionFromLink(params.action);
+  const token = firstParam(params.token);
+  if (!action || expected.length < RUN_LINK_TOKEN_MIN || typeof token !== "string" || token !== expected) return null;
+  return action;
+}
+
+/**
+ * Recording or auto-paused: Pause and Finish. Paused: Resume and Finish. The same as the run screen's own buttons.
+ * Without a token (none made yet), no buttons: a link without one could do nothing.
+ */
+export function runActions(status: GpsRun["status"], token: string): RunAction[] {
+  if (token.length < RUN_LINK_TOKEN_MIN) return [];
+  const finish: RunAction = { id: "finish", label: tx("screens:run.index.finish2"), inPlace: false, url: runActionLink("finish", token) };
+  if (status === "paused") return [{ id: "resume", label: tx("screens:run.index.resume"), inPlace: false, url: runActionLink("resume", token) }, finish];
+  return [{ id: "pause", label: tx("screens:run.index.pause"), inPlace: true, url: runActionLink("pause", token) }, finish];
+}
+
+/** A GPS session's time, distance and average pace. `token` is for the notification's buttons (runActions). */
+export function runOutside(r: GpsRun, now: number, token = ""): RunOutside {
   const seconds = movingSec(r, now);
   const distance = formatGpsDistance(r.distanceM, r.unit);
   const paceSec = averagePace(r, now);
@@ -82,6 +146,8 @@ export function runOutside(r: GpsRun, now: number): RunOutside {
     paceUnit: paceUnit(r.unit),
     paceSpoken: pace ? spokenPace(paceSec, r.unit) : "",
     url: OUTSIDE_LINKS.run,
+    paused: r.status === "paused",
+    actions: runActions(r.status, token),
   };
 }
 
@@ -155,8 +221,56 @@ export function notificationsRowValue(onCount: number, permission: Pick<AlertPer
 
 // ---------------------------------------------------------------- Rest over
 
-/** The one end-of-rest alert: a new rest replaces the one still to come, so Rest over never shows twice. */
+/**
+ * The end-of-rest alert. On iPhone one identifier: a new rest replaces the one still to come. On Android one per rest
+ * (restAlertId): the rest service takes away the alert of its own rest at zero, outside the app's in-order queue, and
+ * must never take the next rest's. The app still cancels every earlier one before scheduling, so there is one to come.
+ */
 export const REST_ALERT_ID = "rest-end";
+
+/** The alert's identifier for a rest ending at endsAt: “rest-end” on iPhone, “rest-end-<endsAt>” on Android. */
+export function restAlertId(platform: string, endsAt: number): string {
+  return platform === "android" ? `${REST_ALERT_ID}-${Math.round(endsAt)}` : REST_ALERT_ID;
+}
+
+const isPlainRestAlertId = (id: string): boolean => id === REST_ALERT_ID || /^rest-end-\d+$/.test(id);
+
+/**
+ * The tag inside expo-notifications' identifier for a notification it did not post itself
+ * (“expo-notifications://foreign_notifications?tag=…&id=…”), or null. A Rest over that Android's rest service posted
+ * before 4Core was closed and opened again comes back from getPresentedNotificationsAsync in that form.
+ */
+export function foreignNotificationTag(id: string): string | null {
+  const m = /^expo-notifications:\/\/foreign_notifications\?(?:[^#]*&)?tag=([^&#]*)/.exec(id);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1].replace(/\+/g, " "));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether an identifier is a rest alert's, from either platform: what the app cancels and clears. Also the form
+ * expo-notifications gives a Rest over the rest service posted before a restart (foreignNotificationTag).
+ */
+export const isRestAlertId = (id: string): boolean => {
+  if (isPlainRestAlertId(id)) return true;
+  const tag = foreignNotificationTag(id);
+  return tag !== null && isPlainRestAlertId(tag);
+};
+
+/**
+ * The rest alerts to take out of the shade: every identifier scheduled since launch (the rest service posts under
+ * them too, with no data to find) and every rest alert showing, except keep (the new rest's own, still to come, or
+ * null when the workout is over). On Android each rest has its own identifier, so without this a Rest over would stay
+ * for every set; with it the shade never holds more than one.
+ */
+export function restAlertsToDismiss(scheduled: Iterable<string>, showing: readonly string[], keep: string | null): string[] {
+  const ids = new Set([...scheduled, ...showing.filter(isRestAlertId)]);
+  if (keep !== null) ids.delete(keep);
+  return [...ids];
+}
 /** Its Android channel: high importance, so it sounds and shows over the screen, named so a member can find it. */
 export const REST_ALERT_CHANNEL = "rest-over";
 
@@ -167,15 +281,82 @@ export type RestAlertPlan = { identifier: string; date: number; channelId: strin
  * left (the logger is already there). Android gets its own channel; iPhone has none.
  *
  * On Android the alert is an AlarmManager alarm. Without the exact alarm permission (none in the manifest, and
- * Android 14 denies it by default) Android treats it as inexact and may deliver it later than endsAt. The app cannot
- * post it itself at the end of rest: Android pauses the app's timers while it is in the background.
+ * Android 14 denies it by default) Android treats it as inexact and may deliver it later than endsAt. The app's own
+ * timers pause in the background, so the on-time Rest over comes from a short foreground service instead
+ * (restOverDelivery); this alarm stays as its backup.
  */
 export function restAlertPlan(input: { platform: string; endsAt: number; now: number }): RestAlertPlan | null {
   const { platform, endsAt, now } = input;
   if (platform !== "ios" && platform !== "android") return null;
   if (endsAt - now < 1000) return null;
-  return { identifier: REST_ALERT_ID, date: endsAt, channelId: platform === "android" ? REST_ALERT_CHANNEL : null };
+  return { identifier: restAlertId(platform, endsAt), date: endsAt, channelId: platform === "android" ? REST_ALERT_CHANNEL : null };
 }
+
+/**
+ * Android posts Rest over itself, on time, from a short foreground service (modules/session-notification) that shows
+ * the rest countdown. Android stops such a service 3 minutes after it starts. It needs no permission and no Play
+ * declaration, which a longer-running kind would.
+ */
+export const REST_SERVICE_LIMIT_MS = 3 * 60_000;
+/** Room before that limit, so the service has posted Rest over and stopped well before Android would stop it. */
+export const REST_SERVICE_MARGIN_MS = 15_000;
+/** The longest rest the service may carry, counted from now: 2 minutes 45 seconds. */
+export const REST_SERVICE_MAX_MS = REST_SERVICE_LIMIT_MS - REST_SERVICE_MARGIN_MS;
+
+export type RestOverDelivery = {
+  /** Android: the service posts Rest over at zero and takes the alarm away, so it is told once and on time. */
+  service: boolean;
+  /**
+   * The scheduled alert (restAlertPlan). Always kept: on iPhone it is the alert; on Android it is the backup for
+   * rests longer than the service may run and for a service Android stopped, and late (inexact) when it is used.
+   */
+  alarm: RestAlertPlan | null;
+};
+
+/**
+ * How Rest over reaches a member who is not in the app, for a rest ending at endsAt and asked about now (the app is
+ * in front: a rest starts or changes only there, and Android lets the service start only then).
+ * - Android, with 1 second to 2 minutes 45 seconds left: the service, with the alarm as its backup.
+ * - Android, with more left: the alarm alone, which may be late. +15 s that takes a rest past the limit ends the
+ *   service the same way.
+ * - iPhone: the alarm alone, which iOS delivers on time.
+ * - Web, or under a second left: nothing (the logger is already there).
+ */
+export function restOverDelivery(input: { platform: string; endsAt: number; now: number }): RestOverDelivery {
+  const alarm = restAlertPlan(input);
+  const left = input.endsAt - input.now;
+  return { service: alarm !== null && input.platform === "android" && left <= REST_SERVICE_MAX_MS, alarm };
+}
+
+/** What the app does with the rest service when a rest starts or changes (restServiceStep). */
+export type RestServiceStep = "none" | "start" | "keep" | "restart";
+
+/**
+ * The rest service for a rest ending at endsAt, asked about now, with the service running since startedAt (null when
+ * none runs) and whether it has reached the foreground (inForeground: its startForeground has returned). Android
+ * allows a short service 3 minutes from when it starts, so each rest gets its own window:
+ * - none: the rest is too long (or too short) for the service; one running stops, and the alarm carries Rest over.
+ * - start: none runs, and the rest fits from now.
+ * - keep: the running service can carry the changed rest within its own window (+15 s, or a new label).
+ * - restart: the running service cannot (a new rest after part of a window is spent), but a fresh one can, from now.
+ *   Only once the running one is in the foreground: stopping a service before its startForeground ends the app.
+ *   Before that, the new rest gets the alarm (“none”).
+ */
+export function restServiceStep(input: { endsAt: number; now: number; startedAt: number | null; inForeground: boolean }): RestServiceStep {
+  const { endsAt, now, startedAt, inForeground } = input;
+  const left = endsAt - now;
+  if (left < 1000 || left > REST_SERVICE_MAX_MS) return "none";
+  if (startedAt === null) return "start";
+  if (endsAt - startedAt <= REST_SERVICE_MAX_MS) return "keep";
+  return inForeground ? "restart" : "none";
+}
+
+/**
+ * Whether the service, at the end of rest, posts Rest over: only when the app is not in front, and not when the
+ * scheduled alert of the same rest is already showing (it was on time after all): one Rest over, one sound. In front, the logger
+ * buzzes instead (restEndsInApp). Either way it takes the alarm away, so Rest over is never told twice.
+ */
+export const restServicePosts = (appInFront: boolean, alertShowing = false): boolean => !appInFront && !alertShowing;
 
 /**
  * Whether the end of rest is the app's to tell: only while the app is active (in front, the logger buzzes). Then the
