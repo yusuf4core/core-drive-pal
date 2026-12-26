@@ -242,7 +242,6 @@
     "earnedA11y_one": "{{name}}: earned. {{how}}.",
     "earnedA11y_other": "{{name}}: earned {{count}} times. {{how}}.",
     "lockedA11y": "{{name}}: not earned yet. {{how}} to earn it.",
-    "reachedA11y": "{{name}}: locked. {{how}}.",
     "liftTotalVolume": "Lift {{weight}} total volume",
     "liftedTotalVolume": "You lifted {{weight}} in total",
     "locked": "Locked",

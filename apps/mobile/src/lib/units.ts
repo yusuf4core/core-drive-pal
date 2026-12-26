@@ -1,6 +1,6 @@
 // The member's units as small formatters for screens. Values are always stored in metric.
 import { energyLabel, formatEnergy, formatWeight } from "@4core/core/units";
-import { formatWater, formatWaterProgress, shownWaterSum, shownWaterTotal, spokenWater, spokenWaterProgress, waterPercent } from "@4core/core/water-units";
+import { formatWater, formatWaterProgress, shownWaterTotal, spokenWater, spokenWaterProgress, waterPercent } from "@4core/core/water-units";
 import { useMemo } from "react";
 import { usePrefs } from "./prefs";
 
@@ -26,23 +26,18 @@ export function useFormat() {
       /**
        * A day's total shown beside its target: under the target it never reads as the target's own figure
        * (shownWaterTotal in core), so the total and "of 3 L" agree with the Hydration line and the spoken label.
-       * `parts` are the amounts listed with it (hydrationPartsMl in core): in fl oz the total is their shown sum.
        */
-      waterTotalOf: (totalMl: number, targetMl: number, parts?: readonly number[]) => formatWater(shownWaterTotal(totalMl, targetMl, u.liquid, parts), u.liquid),
-      /** A day's total with no target beside it: in fl oz, the shown sum of `parts` (shownWaterSum in core). */
-      waterTotal: (totalMl: number, parts?: readonly number[]) => formatWater(shownWaterSum(totalMl, u.liquid, parts), u.liquid),
+      waterTotalOf: (totalMl: number, targetMl: number) => formatWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid),
       /** The same, for screen readers. */
-      waterTotalSpoken: (totalMl: number, parts?: readonly number[]) => spokenWater(shownWaterSum(totalMl, u.liquid, parts), u.liquid),
-      /** The same, for screen readers. */
-      waterTotalOfSpoken: (totalMl: number, targetMl: number, parts?: readonly number[]) => spokenWater(shownWaterTotal(totalMl, targetMl, u.liquid, parts), u.liquid),
+      waterTotalOfSpoken: (totalMl: number, targetMl: number) => spokenWater(shownWaterTotal(totalMl, targetMl, u.liquid), u.liquid),
       /** The percentage beside waterTotalOf, rounded down from the same figures so the two agree (waterPercent in core). */
-      waterPercent: (totalMl: number, targetMl: number, parts?: readonly number[]) => waterPercent(totalMl, targetMl, u.liquid, parts),
+      waterPercent: (totalMl: number, targetMl: number) => waterPercent(totalMl, targetMl, u.liquid),
       /** "250 ml of 3 L". */
-      waterOf: (totalMl: number, targetMl: number, parts?: readonly number[]) => formatWaterProgress(totalMl, targetMl, u.liquid, parts),
+      waterOf: (totalMl: number, targetMl: number) => formatWaterProgress(totalMl, targetMl, u.liquid),
       /** For screen readers: "250 millilitres", "8 fluid ounces". */
       waterSpoken: (ml: number) => spokenWater(ml, u.liquid),
       /** For screen readers: "250 millilitres of 3 litres". */
-      waterOfSpoken: (totalMl: number, targetMl: number, parts?: readonly number[]) => spokenWaterProgress(totalMl, targetMl, u.liquid, parts),
+      waterOfSpoken: (totalMl: number, targetMl: number) => spokenWaterProgress(totalMl, targetMl, u.liquid),
       weight: (kg: number, dp = 1) => formatWeight(kg, u.weight, dp),
     }),
     [u, hidden],

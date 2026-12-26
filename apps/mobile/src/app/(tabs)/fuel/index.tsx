@@ -1,5 +1,5 @@
 import { t } from "@/lib/i18n";
-import { canFluidMl, dayHydrationMl, ENERGY_FILLS, hydrationPartsMl } from "@4core/core/cores";
+import { canFluidMl, dayHydrationMl, ENERGY_FILLS } from "@4core/core/cores";
 import { caffeineState, localDateKey, longDate } from "@4core/core/data";
 import { draftFromEntry, draftsFromEntries, fuelDay, slotEntries, previousDay, waterQuickLabel, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import { goalLabel, type GoalType } from "@4core/core/goals";
@@ -60,8 +60,6 @@ function ClassicFuelScreen() {
   const canMl = canFluidMl(todayEntries);
   const targets = cores?.targets;
   const hydrationTotal = dayHydrationMl(water.data ?? [], todayEntries);
-  // The amounts listed under the total (each glass, and the cans' line): in fl oz the total is their shown sum.
-  const hydrationParts = hydrationPartsMl(water.data ?? [], todayEntries);
   // Why today’s target is above the rest-day one, so a moving target is never a surprise.
   const waterReason = cores ? waterTargetLine(cores.waterTrainingMl, fmt.liquid(cores.waterTrainingMl)) : null;
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
@@ -209,10 +207,10 @@ function ClassicFuelScreen() {
             <Droplet size={18} color={c.core.hydration} />
             <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
           </View>
-          <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0, hydrationParts) })}</Text>
+          <Text variant="label" tone="accent">{t("screens:tabs.fuel.ofTarget", { waterPct: fmt.waterPercent(hydrationTotal, targets?.waterMl ?? 0) })}</Text>
         </View>
         <View ref={waterTotal} style={{ gap: space.md }}>
-          <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0, hydrationParts)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
+          <Text variant="title" accessibilityLabel={fmt.waterOfSpoken(hydrationTotal, targets?.waterMl ?? 0)}>{fmt.waterTotalOf(hydrationTotal, targets?.waterMl ?? 0)} <Text variant="caption" tone="muted">/ {fmt.liquidTotal(targets?.waterMl ?? 0)}</Text></Text>
           {waterReason ? <Text variant="caption" tone="muted">{waterReason}</Text> : null}
           <Bar pct={waterPct} colour={c.core.hydration} />
         </View>

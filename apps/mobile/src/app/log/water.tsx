@@ -1,5 +1,5 @@
 import { t as tx } from "@/lib/i18n";
-import { canFluidMl, dayHydrationMl, hydrationPartsMl } from "@4core/core/cores";
+import { canFluidMl, dayHydrationMl } from "@4core/core/cores";
 import { liquidToMl } from "@4core/core/units";
 import { useFormat } from "@/lib/units";
 import { localDateKey } from "@4core/core/data";
@@ -50,8 +50,6 @@ function TodayWaterSheet() {
   const todayFood = (food.data ?? []).filter((e) => e.date === localDateKey());
   const canMl = canFluidMl(todayFood);
   const total = dayHydrationMl(water.data ?? [], todayFood);
-  // In fl oz the total is the sum of the amounts as Fuel lists them (hydrationPartsMl in core).
-  const parts = hydrationPartsMl(water.data ?? [], todayFood);
   // Off while nothing is typed, and while the field shows its error, until the amount can be added.
   const addOff = waterAddDisabled({ typed: text, ml, unit: fmt.units.liquid, tried });
   // The typed amount through the one water rule, as the rest of the sheet: “Add 1.5 L”, not “Add 1500 ml”.
@@ -65,8 +63,8 @@ function TodayWaterSheet() {
   };
   return (
     <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={addLabel} accessibilityLabel={spokenVolumes(addLabel)} onPress={() => add(Math.round(ml))} disabled={addOff} />}>
-      <View accessible accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target, parts)}, ${canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.waterSpoken(target), liquid: fmt.waterSpoken(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.waterSpoken(target) })}`}>
-        <Text variant="display">{fmt.waterTotalOf(total, target, parts)}</Text>
+      <View accessible accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target)}, ${canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.waterSpoken(target), liquid: fmt.waterSpoken(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.waterSpoken(target) })}`}>
+        <Text variant="display">{fmt.waterTotalOf(total, target)}</Text>
         <Text tone="muted">{canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.liquidTotal(target), liquid: fmt.liquid(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.liquidTotal(target) })}</Text>
       </View>
       <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
@@ -97,7 +95,6 @@ function WaterSheetFor({ day }: { day: string }) {
   const dayFood = (food.data ?? []).filter((e) => e.date === day);
   const canMl = canFluidMl(dayFood);
   const total = dayHydrationMl(water.data ?? [], dayFood);
-  const parts = hydrationPartsMl(water.data ?? [], dayFood);
   // As the today sheet (follow-ups 7): Add is off until the amount can be added, says the amount by the one water rule,
   // and the total beside its target reads, and is read aloud, the same everywhere.
   const addOff = waterAddDisabled({ typed: text, ml, unit: fmt.units.liquid, tried });
@@ -117,8 +114,8 @@ function WaterSheetFor({ day }: { day: string }) {
     <SheetScreen numberPad title={tx("screens:log.water.waterLog")} footer={<Button label={addLabel} accessibilityLabel={spokenVolumes(addLabel)} onPress={() => add(Math.round(ml))} disabled={addOff} />}>
       <LogDayTag day={day} today={localDateKey()} />
       {/* The total is that day's, so the line under it, written and spoken, never says “today” (waterSheetLine in core). */}
-      <View accessible accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target, parts)}, ${waterSheetLine(day, localDateKey(), fmt.waterSpoken(target), canMl > 0 ? fmt.waterSpoken(canMl) : undefined)}`}>
-        <Text variant="display">{fmt.waterTotalOf(total, target, parts)}</Text>
+      <View accessible accessibilityLabel={`${fmt.waterTotalOfSpoken(total, target)}, ${waterSheetLine(day, localDateKey(), fmt.waterSpoken(target), canMl > 0 ? fmt.waterSpoken(canMl) : undefined)}`}>
+        <Text variant="display">{fmt.waterTotalOf(total, target)}</Text>
         <Text tone="muted">{waterSheetLine(day, localDateKey(), fmt.liquidTotal(target), canMl > 0 ? fmt.liquid(canMl) : undefined)}</Text>
       </View>
       <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
