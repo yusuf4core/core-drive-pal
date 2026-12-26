@@ -16,10 +16,11 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 import clip_set  # noqa: E402
 import figure_style as F  # noqa: E402
+from figure_batches import BATCHES  # noqa: E402
 from test_figure_colours import chroma  # noqa: E402
 
 LEAD = 1.25
-PILOT = ["back-squat", "bench-press", "romanian-deadlift", "push-up", "lateral-raise", "lat-pulldown"]
+PILOT = BATCHES["pilot"]
 
 
 def areas(path, mode):

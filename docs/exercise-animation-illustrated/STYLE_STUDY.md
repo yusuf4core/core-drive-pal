@@ -45,6 +45,10 @@ The map is a flat front and back drawing. `tools/figure_regions.py` wraps those 
 (collarbone, chest, navel, knee, elbow, wrist), eases the borders over 14 mm and draws the lines again at 4 mm. Down the
 sides, where the front and back drawings meet, the shapes are only as exact as a flat map allows.
 
+One correction, waiting for Yusuf: the app’s female back draws the lats in to the spine, its male back does not.
+`tools/map_proposal.py` holds six corrected shapes, and the figures are painted from them. `tools/muscle-map.json` stays an
+exact copy of the app.
+
 Heads are one smooth form with the hair painted on as a flat shape (`tools/figure_head.py`), in the same style as the
 muscles. The app’s map has no colour for hair, so its grey is ours. Traps and inner thighs have no zone of their own in the
 app, so they are coloured only where the map gives them full weight.

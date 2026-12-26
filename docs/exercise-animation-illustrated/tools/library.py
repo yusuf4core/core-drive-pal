@@ -430,6 +430,8 @@ def make_bench_press(c, grip=1.8, touch=0.20,   # decision 1: was 1.58 and 0.13 
             trunk()
             pts, zu, zg, zh, gl, hd = lows()
             st["hz"] -= min(zu, zg) - H + 0.006
+        if c.figure and abs(zu - zg) > 0.01:
+            continue      # no lean rests both the shoulders and the hips with this much arch: try less
         if nod(0.0) >= 0:
             break
     if nod(-35.0) * nod(30.0) < 0:
@@ -2151,11 +2153,14 @@ def make_lat_pulldown(c):
     UP, DOWN, FOREARM, ELBOW, DEPRESS = -4.0, -14.0, 23.0, 138.0, 7.0   # DOWN -18 changed nothing (bar 1.5 under the chin on the woman)
     # Her elbows may bend 2 degrees further, to 40 inside, the coach's limit (21 December 2026, second pass: a 2.0 grip
     # tripped the grip check).
-    ELBOW = (139.0 if c.figure else 140.0) if c.female else ELBOW
+    ELBOW = (139.6 if c.figure else 140.0) if c.female else ELBOW
     # Her bar stopped at chin height: her shoulders go further down and her chin lifts a little as the bar comes in, so it
     # finishes clearly below the chin (third-pass review, 22 December 2026, page 10).
     DEPRESS, CHIN_UP = (12.0, 6.0 if c.figure else 12.0) if c.female else (DEPRESS, 0.0)
     UNDER_CHIN = 0.06
+    if c.figure:      # to the upper chest, leaning back a little with the chest up (Yusuf, December 2026)
+        UP, DOWN, DEPRESS, CHIN_UP, UNDER_CHIN = -12.0, -24.5, 25.0, 4.0, 0.16
+    CHEST = 0.12 if c.figure else 0.0      # the breastbone lifts to the bar: extension of the upper back
     d = straight_reach(c, 166.0)
     face = rigid_points(c, ["head", "neck_01"], kinds=("body", "hair"))
     st = {"tilt": 0.0, "grip_x": B.shoulder.x * 1.6}
@@ -2163,7 +2168,8 @@ def make_lat_pulldown(c):
     def body(u):
         P.reset()
         lean = lerp(UP, DOWN, smoothstep(u, 0.0, 1.0))
-        p.trunk_pose(P, B, Vector((0, 0, hip_z)), lean, neck=-CHIN_UP * smoothstep(u, 0.0, 0.8))  # head in line with the spine
+        up = CHEST * smoothstep(u, 0.0, 0.9)
+        p.trunk_pose(P, B, Vector((0, 0, hip_z)), lean, neck=-CHIN_UP * smoothstep(u, 0.0, 0.8), spine_share=(0.0, up, up))  # head in line with the spine
         # Shoulders down and back as the bar comes down: the pull starts from the shoulder blades.
         depress_shoulders(P, DEPRESS * smoothstep(u, 0.0, 0.7))
         hip = P.head("thigh_l")
@@ -2214,6 +2220,15 @@ def make_lat_pulldown(c):
             return None
         while z > sz - 0.05 and strain(z - 0.015, away) <= 0:
             z -= 0.015
+        if c.figure:      # nearer the shoulders' own height the arms open out again: look below the first stop too
+            for k in range(1, 13):
+                if z - k * 0.01 < sz + 0.03:
+                    break
+                s_ = strain(z - k * 0.01, away)
+                if os.environ.get("LIB_DEBUG"):
+                    print("PULLDOWN below %.3f away %.3f strain %.1f" % (z - k * 0.01 - sz, away, s_))
+                if s_ <= 0:
+                    return z - k * 0.01
         lo, hi = z - 0.015, z
         for _ in range(7):
             mid = (lo + hi) / 2
@@ -2224,7 +2239,7 @@ def make_lat_pulldown(c):
     # (these bodies' upper arms are short for their forearms, so a narrow grip stops the bar at the face). The bar
     # stays close to the chest if it can.
     best = None
-    for away in (0.0, 0.01, 0.02) if c.figure else (0.0, 0.01, 0.02, 0.025):
+    for away in (0.0, 0.01, 0.02, 0.028) if c.figure else (0.0, 0.01, 0.02, 0.025):
         for mult in (1.6, 1.7, 1.8, 1.88 if c.figure else 1.9):
             st["grip_x"] = B.shoulder.x * mult
             z = lowest(away)
@@ -2248,7 +2263,7 @@ def make_lat_pulldown(c):
         body(0.0)
         sh = shoulders(P)
         dx = grip_x - P.head("upperarm_l").x
-        y = sh.y
+        y = sh.y - (0.05 if c.figure else 0.0)     # arms reach a little forward, to the cable
         b = Vector((0, y, sh.z + math.sqrt(d * d - dx * dx - (y + go - sh.y) ** 2) + p.GRIP_ALONG))
         if z is not None:
             b.z = z
@@ -2290,7 +2305,7 @@ def make_lat_pulldown(c):
         b = top.lerp(low, u)
         f = face()
         near = f[np.abs(f[:, 2] - b.z) < r + 0.02]
-        ys.append(b.y if not len(near) else min(b.y, float(near[:, 1].min()) - r - (0.03 if c.figure and c.female else 0.02)))
+        ys.append(b.y if not len(near) else min(b.y, float(near[:, 1].min()) - r - (0.035 if c.figure else 0.02)))
     for _ in range(2):
         ys = [min(ys[i], sum(ys[max(0, min(N, k))] for k in range(i - 2, i + 3)) / 5) for i in range(N + 1)]
 
@@ -2300,6 +2315,8 @@ def make_lat_pulldown(c):
         return lerp(vals[i], vals[i + 1], x - i)
 
     pulley = Vector((0, top.y, top.z + 0.42))
+    if c.figure:     # the seat sits just behind the cable: it hangs upright at the bottom, never leaning away from the lifter
+        pulley = Vector((0, low.y - 0.03, top.z + 0.90))
 
     def pose(u, f=None):
         body(u)
@@ -7591,6 +7608,7 @@ def make_front_raise(c, lateral=False, hinge=False):
         # the frame check wants 3 to 20 degrees of bend).
         LEAN, BEND = 66.0, 164.0
     if c.figure and lateral:
+        TURN = 12.0
         BEND = 160.0 if c.female else 157.0     # a soft bend that shows (independent review, 25 December 2026: 170 looked locked, 162 barely bent)
     d_arm = straight_reach(c, BEND)
     grip_x = max(B.shoulder.x, reach_in + 0.015)
@@ -7623,7 +7641,10 @@ def make_front_raise(c, lateral=False, hinge=False):
             pn = p.rot_x(-th) @ Vector((0, 1, 0))  # palms face the thighs at the bottom, the floor at the top
             g = w + hd * p.GRIP_ALONG + pn * go
             # Elbows point out and a little up: the slight bend ACE describes, with the elbows leading.
-            p.hand_on_bar(P, side, g, palm_hint=pn, elbow_pole=Vector((sx * 1.0, 0, 0)) - d * 0.3 - pn * 0.3, bar_r=r)
+            pole = Vector((sx * 1.0, 0, 0)) - d * 0.3 - pn * 0.3
+            if c.figure and lateral:      # the elbows lead, a little above the hands: a bend you can see from the front
+                pole = pole.lerp(Vector((sx * 0.35, 0, 0)) - pn, smoothstep(u, 0.1, 0.8))
+            p.hand_on_bar(P, side, g, palm_hint=pn, elbow_pole=pole, bar_r=r)
             m = Matrix.Translation(g)
             wr = P.head(f"hand_{side}")
             axis = P.matrix(f"hand_{side}").to_3x3().col[1]
@@ -9007,12 +9028,16 @@ def make_deadlift(c):
     TRUNK_LO = 70.0  # trunk from upright on the floor (sources: 50 to 75)
     PROTRACT = 14.0  # the loaded arms hang long: the shoulder blades slide forward round the ribs
     DEPRESS = 10.0  # and down (the bar pulls them; the arms hang their full length)
+    ASIDE, NECK = 0.055, 0.25  # room between the hands and the legs; how much the neck lifts against the lean
+    if c.figure:
+        E_ = lambda n, v: float(os.environ.get(n, v))
+        A_LO, TRUNK_LO, ASIDE, NECK = E_("T_ALO", 14.0), E_("T_TR", 70.0), E_("T_AS", 0.075), E_("T_NK", 0.15)
     st = {"grip_x": 0.275 * k, "cloth": 0.0}
 
     def legs(kn, an, lean=0.0):
         hc = p.sagittal_hip(B, al, kn, an, toe_out)
         P.reset()
-        p.trunk_pose(P, B, hc, lean, neck=-0.25 * lean, head=-0.1 * lean)
+        p.trunk_pose(P, B, hc, lean, neck=-NECK * lean, head=-0.1 * lean)
         rot = ms.trunk_rot(P)
         for sd, sx in (("l", 1), ("r", -1)):
             fwd = Matrix.Rotation(math.radians(sx * PROTRACT * smoothstep(lean, 10.0, 50.0)), 3, rot @ Vector((0, 0, 1)))
@@ -9107,7 +9132,7 @@ def make_deadlift(c):
 
     for h in (0.0, 0.15, 0.3, 0.45, 0.6, 0.8, 1.0):
         b = settle(c, lambda: path(h))
-        st["grip_x"] = max(st["grip_x"], widest_leg(b.z) + 0.055)
+        st["grip_x"] = max(st["grip_x"], widest_leg(b.z) + ASIDE)
     # Up the thighs the shorts stand further off the rigid legs than at lockout: clear them everywhere.
     for h in (0.6, 0.68, 0.76, 0.84, 0.92):
         b = settle(c, lambda: path(h))

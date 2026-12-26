@@ -53,4 +53,4 @@ def role(label, clip):
 def palette(labels, clip, mode):
     """Label number -> #rrggbb."""
     c = colours(mode)
-    return {int(k): c[role(v, clip)] for k, v in labels.items()}
+    return {int(k): mix(c["skin"], c["hair"], v["mix"]) if "mix" in v else c[role(v, clip)] for k, v in labels.items()}

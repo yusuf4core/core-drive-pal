@@ -3,9 +3,10 @@ import numpy as np
 
 # Height of the hairline above the head joint, as a share of the head's height, from the forehead (0) to the back (1).
 AT = [0.00, 0.14, 0.30, 0.40, 0.46, 0.50, 0.55, 0.64, 0.70, 0.80, 1.00]
-LINE = {"male": [0.76, 0.76, 0.72, 0.60, 0.22, 0.22, 0.42, 0.40, 0.05, -0.12, -0.12],
-        "female": [0.79, 0.78, 0.72, 0.60, 0.36, 0.36, 0.42, 0.40, 0.12, 0.00, 0.00]}
+LINE = {"male": [0.87, 0.86, 0.79, 0.64, 0.22, 0.22, 0.42, 0.40, 0.05, -0.12, -0.12],
+        "female": [0.89, 0.87, 0.78, 0.63, 0.36, 0.36, 0.42, 0.40, 0.12, 0.00, 0.00]}
 DEEP = {"male": 0.0055, "female": 0.0045}     # how far the hair stands off the head (m)
+FADE = {"male": 0.034, "female": 0.016}         # the hair's colour comes in over this height (m): his is cropped short
 EASE = 0.035                                  # over this height it comes in from nothing
 
 

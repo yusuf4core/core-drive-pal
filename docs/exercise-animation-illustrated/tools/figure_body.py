@@ -204,8 +204,16 @@ def plain_chest(o, rig, body_male):
     sh = rig.data.bones["upperarm_l"].head_local
     bm = bmesh.new()
     bm.from_mesh(o.data)
+    for sx in (1, -1):         # the small dense ring of the nipple becomes one point of the plain skin
+        near = [v for v in bm.verts if 0.04 < v.co.x * sx < sh.x and sh.z - 0.28 < v.co.z < sh.z and v.co.y < sh.y]
+        # its tightest spot: the point with most neighbours within 5 mm
+        tip = max(near, key=lambda v: sum((u.co - v.co).length < 0.005 for u in near)).co.copy()
+        ring = [v for v in near if (v.co - tip).length < 0.009]
+        print("FIGURE nipple ring", len(ring), "points to one at", [round(q, 3) for q in tip])
+        bmesh.ops.pointmerge(bm, verts=ring, merge_co=sum((v.co for v in ring), Vector()) / len(ring))
+    bm.to_mesh(o.data)
     tree = BVHTree.FromBMesh(bm)
-    step, X, Z = 0.004, sh.x * 1.25, (sh.z - 0.36, sh.z + 0.06)
+    step, X, Z = 0.004, sh.x * 1.25, (sh.z - 0.36, sh.z + 0.12)
     xs, zs = np.arange(-X, X, step), np.arange(*Z, step)
     D = np.full((len(zs), len(xs)), np.nan)
     for i, z in enumerate(zs):
@@ -214,33 +222,44 @@ def plain_chest(o, rig, body_male):
             D[i, j] = hit.y if hit else np.nan
     bm.free()
     D = np.where(np.isnan(D) | (D > sh.y + 0.04), sh.y + 0.04, D)
-    k = np.exp(-0.5 * (np.arange(-30, 31) * step / (0.017 if body_male else 0.024)) ** 2)
+    k = np.exp(-0.5 * (np.arange(-30, 31) * step / (0.022 if body_male else 0.030)) ** 2)
     k /= k.sum()
     B = D
     for ax in (0, 1):
         B = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 30, mode="edge"), k, "valid"), ax, B)
+    if not body_male:      # a wide blur rounds her chest off with no corner at the top; then it is brought back to its depth
+        B = sh.y + (B - sh.y) * (sh.y - D.min()) / (sh.y - B.min())
     co = np.array([v.co[:] for v in o.data.vertices])
     fx, fz = (co[:, 0] + X) / step, (co[:, 2] - Z[0]) / step
     j, i = np.clip(fx.astype(int), 0, len(xs) - 2), np.clip(fz.astype(int), 0, len(zs) - 2)
     u, v = np.clip(fx - j, 0, 1), np.clip(fz - i, 0, 1)
     at = lambda M: (M[i, j] * (1 - u) + M[i, j + 1] * u) * (1 - v) + (M[i + 1, j] * (1 - u) + M[i + 1, j + 1] * u) * v
     ease = lambda q, lo, hi: np.clip((q - lo) / (hi - lo), 0, 1)
-    w = (ease(co[:, 2], sh.z - 0.31, sh.z - 0.25) * (1 - ease(co[:, 2], sh.z - 0.06, sh.z))
-         * (1 - ease(np.abs(co[:, 0]), sh.x * 0.8, sh.x * 1.05)) * (1 - ease(co[:, 1], sh.y - 0.04, sh.y)))
-    front = 1 - ease(np.abs(co[:, 1] - at(D)), 0.01, 0.05)       # skin seen from in front, and the fold just under it
-    w = w * front
-    co[:, 1] += w * (at(B) - co[:, 1])
-    # And the small dense ring of the nipple is spread out among its neighbours.
+    w = (ease(co[:, 2], sh.z - 0.31, sh.z - 0.25) * (1 - ease(co[:, 2], sh.z - (0.06 if body_male else 0.0), sh.z + (0.0 if body_male else 0.06)))
+         * (1 - ease(np.abs(co[:, 0]), sh.x * (0.8 if body_male else 0.65), sh.x * 1.05)) * (1 - ease(co[:, 1], sh.y - 0.04, sh.y)))
+    # Skin seen from in front goes to the rounded form. Skin turned away from that view (the sides, the fold underneath)
+    # is carried along by its neighbours, so nothing tears between what moves and what does not.
+    seen = np.abs(co[:, 1] - at(D)) < 0.006
+    move = np.where(seen, w * (at(B) - co[:, 1]), 0.0)
     E = np.array([e.vertices[:] for e in o.data.edges])
     deg = np.maximum(np.bincount(E.ravel(), minlength=len(co)), 1)
-    near = (co[:, 0] > 0.04) & (co[:, 0] < sh.x) & (co[:, 2] < sh.z) & (co[:, 2] > sh.z - 0.28)
-    tip = co[near][co[near][:, 1].argmin()]
-    w = np.clip(1.6 - np.linalg.norm(np.abs(co) * [1, 0, 1] - tip * [1, 0, 1], axis=1) / 0.045, 0, 1) * (co[:, 1] < sh.y - 0.04)
-    for _ in range(60):
-        A = np.zeros_like(co)
-        np.add.at(A, E[:, 0], co[E[:, 1]])
-        np.add.at(A, E[:, 1], co[E[:, 0]])
-        co += (0.5 * w)[:, None] * (A / deg[:, None] - co)
+    free = (w > 0) & ~seen
+    for _ in range(400):
+        A = np.bincount(E[:, 0], move[E[:, 1]], len(co)) + np.bincount(E[:, 1], move[E[:, 0]], len(co))
+        move[free] = (A / deg)[free]
+    co[:, 1] += move
+    # The side of her chest, between the two, evened out over distance.
+    if not body_male:
+        soft = free.astype(float)
+        for _ in range(6):
+            soft = np.maximum(soft, 0.8 * (np.bincount(E[:, 0], soft[E[:, 1]], len(co)) + np.bincount(E[:, 1], soft[E[:, 0]], len(co))) / deg)
+        soft *= np.clip(w * 3, 0, 1)
+        for _ in range(60):
+            near = 1 / np.maximum(np.linalg.norm(co[E[:, 0]] - co[E[:, 1]], axis=1), 1e-4)
+            tot = np.bincount(E[:, 0], near, len(co)) + np.bincount(E[:, 1], near, len(co))
+            A = np.stack([np.bincount(E[:, 0], near * co[E[:, 1], a], len(co)) + np.bincount(E[:, 1], near * co[E[:, 0], a], len(co))
+                          for a in range(3)], 1)
+            co += (0.5 * soft)[:, None] * (A / tot[:, None] - co)
     o.data.vertices.foreach_set("co", co.ravel())
 
 

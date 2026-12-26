@@ -42,7 +42,7 @@ High for posture and depth; trunk and shoulder numbers are derived from body geo
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Body line, hip sag and elbow depth are sagittal; slight elevation separates the two arms."},
-  "figure_camera": {"view": "front three-quarter", "azimuth": 33, "elevation": 2, "why": "From the side the working chest was hidden behind the arm. Turned towards the head and nearly level, the chest leads and the straight body line still reads."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 33, "azimuth_male": 37, "elevation": 2, "why": "From the side the working chest was hidden behind the arm. Turned towards the head and nearly level, the chest leads and the straight body line still reads."},
   "symmetric": true,
   "middle": false,
   "muscles": ["pectorals", "triceps", "anterior deltoid"],

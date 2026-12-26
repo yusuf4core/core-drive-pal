@@ -31,6 +31,9 @@ Third-pass review, 22 December 2026: now side, azimuth 108, elevation -9. The ba
 
 Front three-quarter, azimuth 45, elevation 10. A front view shows the wide grip and the elbows travelling down to the sides; a side view shows the trunk lean and the bar reaching the chest. Forty-five degrees shows both. The machine column must not block the figure.
 
+## The form we teach (Yusuf, 26 December 2026)
+Bar to the upper chest, with a slight lean back and the chest up, so the cable runs in front of the face. Finishing at chin or neck height is not the form we teach.
+
 ## Common faults
 - Leaning far back (more than 30 degrees) or rocking back to move the weight.
 - Rounding or crunching the trunk forward at the bottom.
@@ -48,7 +51,7 @@ Medium. Start, trunk lean and grip are well sourced. End elbow and shoulder numb
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 108, "elevation": -9, "why": "From slightly below, the whole bar runs under the chin. The bar in front of the face and chest shows on both bodies, with the lats."},
-  "figure_camera": {"view": "rear three-quarter", "azimuth": 138, "azimuth_male": 130, "elevation": 10, "why": "From behind, the head hid the bar at the bottom. Turned towards the side, the bar shows in front of the face with both hands on it, and the lats still lead."},
+  "figure_camera": {"view": "rear side", "azimuth": 112, "azimuth_male": 107, "elevation": 5, "why": "Nearly side on, the bar shows on the upper chest and the cable runs clear of the face, with the small lean back. A little from behind, the lats lead."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back"],

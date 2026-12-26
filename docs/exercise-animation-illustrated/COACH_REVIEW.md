@@ -74,13 +74,49 @@ The lats differ because the app’s male and female drawings differ there.
 
 The conventional deadlift has not been tried on the new bodies. It waits until these six are approved.
 
+### Third round, 26 December 2026
+
+Yusuf approved the six in principle, asked for four fixes, then for the rest of the library in the same style. Nothing merges until he approves the full set.
+
+| Asked for | Done |
+| --- | --- |
+| Lateral raise: hands visible, elbow bend readable | Seen a little from the side and from above, weights turned 12 degrees. Both hands show on the handles. The elbows sit a little above the hands, so the bend shows |
+| Lat pulldown: bar to the upper chest | The bar finishes 14 to 16 cm under the chin, with a small lean back and the chest up. The seat sits just behind the cable, so it hangs upright and clear of the face |
+| No cap look | The hairline curves up over the forehead and fades into the skin |
+| His chest edge on the push-up | One clean edge. The stray dash is gone |
+| Her hip rings on the bench press | Gone. They were the edges of two inner-thigh shapes drawn over each other |
+| Why her lats cover more than his | The app’s own two drawings disagree. See below |
+
+Her chest also came to a corner in the new pulldown. The cause was a smoothing step that left two points under the skin. Both chests were rebuilt as plain rounded forms.
+
+**The lats: a fault in the app’s map, not only in the figures.** The muscle map uses `react-native-body-highlighter`. On its male back, the lats lie down the sides, with the lower trapezius and lower back between them. That is anatomically right. On its female back, the lats run in to the spine and the trapezius and lower back are cut short. So the same exercise colours far more of her back than of his.
+
+- **Proposed fix:** six corrected shapes for the female back (trapezius, lats and lower back, left and right), in `tools/map-proposal.json`. Picture: `coach-review/muscle-map/lats-proposal.png` (man today, woman today, woman proposed).
+- **The figures already use the proposal.** The app is not changed. If Yusuf says no, `FIGURE_MAP=app zsh tools/build_figures.sh` paints exactly what the app draws today.
+- If he says yes, the app needs the same six shapes, and its licence notice must stop saying the shapes are unchanged.
+
+**Checks.** 12 of 12 clips pass the frame, pose, contact, and joint and hand checks on every frame. 48 of 48 pictures pass the primary-leads check. No limit was changed.
+
+**Independent review, 26 December 2026, final pictures.** By a separate Claude reviewer from the pictures alone. Not a coach, and not a sign-off.
+
+| Exercise | Man | Woman | What it found |
+| --- | --- | --- | --- |
+| Back squat | Pass | Minor | Her far hand is mostly hidden by her face at the bottom |
+| Bench press | Pass | Pass | A small dark gap by his neck |
+| Romanian deadlift | Pass | Pass | A small notch and pale spot at his hip |
+| Push-up | Pass | Minor | Her near elbow sits behind the wrist. A loose lilac chip past her forearm |
+| Lateral raise | Minor | Minor | The near hand looks lower than the far one, from the angle. Few fingers show |
+| Lat pulldown | Minor | Minor | The far elbow looks cut off behind the back. His far hand barely showed, so his view was turned 5 degrees after this review |
+
+It called the style ready to roll out.
+
 ### Meshy credits, pilot
 
 | Date | What | Why | Credits |
 | --- | --- | --- | --- |
 | 25 December 2026 | nothing bought | The faults were in the joints, weights and grips. The CC0 body bends better than a generated one and has separate fingers | 0 |
 
-Nothing was bought for the second round either. The balance is still 935.
+Nothing was bought for the second or third round either. The balance is still 935.
 
 ### Why the conventional deadlift has no picture
 
