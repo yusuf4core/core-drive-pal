@@ -30,6 +30,36 @@ export class OfflineError extends MemberError {
   }
 }
 
+/** How the auth server answered a check of the session: its HTTP status and words, when it answered. */
+export type AuthCheckError = { status?: number | null | undefined; message?: string | null | undefined };
+
+/**
+ * The session is already off the phone: the auth library answered “Auth session missing!”. It answers so when it has
+ * removed the session itself (a session the server no longer has, a refresh token refused) or the app signed out, and
+ * in each case it has told the app (SIGNED_OUT), which is on its way to the welcome screen. A 401 or 403 is not this:
+ * the library keeps the session then. Being offline is not this either.
+ */
+export function sessionGoneFromPhone(error: AuthCheckError | null | undefined): boolean {
+  return !!error && /session missing/i.test(error.message ?? "");
+}
+
+/** No one is signed in, as far as the server knows. `sessionGone`: the session is already off the phone (sessionGoneFromPhone). */
+export class SignedOutError extends MemberError {
+  constructor(readonly sessionGone: boolean) {
+    super(t("errors:member.signedOut"));
+    this.name = "SignedOutError";
+  }
+}
+
+/**
+ * A save that failed only because the session is already off the phone. Nothing failed for a member: the app is
+ * signing out, so the save is neither logged as an error nor shown as one, and the answers on the phone are kept.
+ * A 401 or 403 with the session kept, offline, or any other refusal is still a failure, shown with Retry.
+ */
+export function quietSignOut(e: unknown): boolean {
+  return e instanceof SignedOutError && e.sessionGone;
+}
+
 export type DbError = { message: string; code?: string | null };
 
 /** The profile trigger's 16+ refusal (20261203110000_row_level_security.sql): check_violation with these words. */

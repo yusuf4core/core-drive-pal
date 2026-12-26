@@ -1,11 +1,18 @@
 import { createClient, type SupabaseClient, type SupabaseClientOptions } from "@supabase/supabase-js";
 import { currentLanguage, LANGUAGE_HEADER, t } from "@4core/core/i18n";
-import { MemberError, memberErrorFrom, TRY_AGAIN } from "@4core/core/member-error";
+import { MemberError, memberErrorFrom, sessionGoneFromPhone, SignedOutError, TRY_AGAIN } from "@4core/core/member-error";
 import type { Database } from "./database.types";
 
 export type { Database } from "./database.types";
 // What a member may see of an error (rules in core member-error.ts). The app shows memberMessage(e), never e.message.
-export { isUniqueViolation, MemberError, memberMessage, OfflineError, UnderAgeError } from "@4core/core/member-error";
+export {
+  isUniqueViolation,
+  MemberError,
+  memberMessage,
+  OfflineError,
+  SignedOutError,
+  UnderAgeError,
+} from "@4core/core/member-error";
 export type Db = SupabaseClient<Database>;
 export type Tables<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
 export type TablesInsert<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Insert"];
@@ -67,6 +74,6 @@ export function unwrapRpcMaybe<T>(result: Result<T>): T | null {
 
 export async function currentUserId(db: Db): Promise<string> {
   const { data, error } = await db.auth.getUser();
-  if (error || !data.user) throw new MemberError(t("errors:member.signedOut"));
+  if (error || !data.user) throw new SignedOutError(sessionGoneFromPhone(error));
   return data.user.id;
 }
