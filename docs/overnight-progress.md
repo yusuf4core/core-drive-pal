@@ -174,6 +174,43 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
 
+## The owner’s two further instructions of 26 December (4Core Plus), in force
+
+Both sent in chat at about 12:51 UTC on 26 December. Verbatim. The second came a few minutes after the first and replaces
+the first’s “counted in the one-a-day limit”: there is no limit now.
+
+First (an addition to the exercise sheet task):
+
+```
+Addition to the exercise sheet task (spec updated):
+- Everyone: last session's weights, sets and reps on the sheet, also prefilled in the logger.
+- 4Core Plus only: per-exercise progress insights on the sheet, from the library and from a workout: trend over time, best sets and personal records, estimated one-rep max, volume. Free adults see a small Plus preview in that spot (one of the agreed Plus entry points, counted in the one-a-day limit; tapping it opens the paywall). Under 18s see neither the insights nor the preview, and no one-rep max wording.
+- Free members keep their progress on the muscle map and everywhere else it is today.
+- Before building: check whether any per-exercise progress (e.g. best lifts, PR history) is shown to free members on main today. If it is, tell me before moving it behind Plus; nothing that was free moves to Plus without my yes.
+- Add "Exercise progress insights" to the paywall's feature list.
+```
+
+Second (the Plus prompt rules, the paywall, and a proposal):
+
+```
+4Core Plus change (spec updated): remove the one-a-day limit on Plus prompts and the once-a-week limit on the streak-freeze line. Offer Plus wherever a Plus feature appears. Keep: never during a workout, never in onboarding, push or email; "Not now" always as easy as "See Plus"; no Plus anywhere for under 18s; no fake urgency or countdowns. Update the core rules and tests to match (remove the frequency tests, keep the under-18 and in-workout tests).
+Also add: annual plan shown first and pre-selected on the paywall, with the exact saving.
+Separately, write me a one-page proposal (no build): a free trial (7 vs 14 vs 30 days) and a skippable trial offer straight after onboarding, with what the UK subscription rules and store rules require for each.
+```
+
+What the lead found for “before building” (told to the owner in chat; the question waits for his answer):
+
+- Free on main today, per exercise: on the exercise page, the best set, the estimated one-rep max (adults only), the
+  number of sessions and “last done”; on the workout summary, in History and on a Squad post, the personal best lines
+  for that workout; the personal best celebration. Nothing of these is behind Plus (the Plus flag is off).
+- Not shown anywhere today: a trend over time, volume per exercise, or a list of records. The maths is in core
+  (`exercise-progress.ts`) but no screen uses it.
+- So the trend, the volume and the records list can be Plus without taking anything away. The best set and the
+  estimated one-rep max are free today: they stay free unless the owner says yes to moving them.
+
+Work: the Plus rules change and the paywall change are built behind the Plus flag (off); the per-exercise insights wait
+for the owner’s answer on the best set and the estimated one-rep max; the trial proposal is a document only.
+
 ## The owner’s instruction of 26 December (exercise library and exercise sheet), in force
 
 Sent in chat at about 12:05 UTC on 26 December. Verbatim:
@@ -289,7 +326,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 12:46 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 12:51 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -467,6 +504,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **26 Dec 12:51 UTC: TWO NEW INSTRUCTIONS FROM THE OWNER on 4Core Plus,** recorded verbatim near the top of this file with what the lead found: (1) per-exercise progress insights on the exercise sheet are Plus only, last session’s sets for everyone, and “Exercise progress insights” joins the paywall’s list; before building, the lead checked what is free today (the best set and the estimated one-rep max on the exercise page are, so they stay free unless the owner says otherwise; the trend, the volume and a records list are shown nowhere today). (2) The one-a-day limit on Plus prompts and the once-a-week limit on the streak freeze line go; Plus is offered wherever a Plus feature appears; the hard rules stay (never in a workout, onboarding, push or email; “Not now” as easy as “See Plus”; nothing for under 18s; no urgency); the annual plan comes first and pre-selected on the paywall with the exact saving; and a one-page proposal, no build, on a free trial. A builder is started on the rules and the paywall (flag off) and a writer on the proposal.
 - **26 Dec 12:46 UTC: #241 and #242 round 2 built; re-reviews started.** #241 (`3ce81e6`, CI green): a scroll counts toward the hold only when its last step came within 0.6 s of the removal’s tap, and the whole hold ends at most 1.3 s after that tap, so the member’s own later scrolling holds nothing; the message component’s `ended()` no longer touches the hide timer; root 8,682, mobile 3,553. #242 (`9ffc175`, CI green; still waits for the owner): the save stays quiet only for the auth library’s “session missing” answer; a 403 or 401 behaves as main (the error screen with Retry); after a quiet return the state is “signing out”, which becomes the error screen if no sign-out arrives within 3 s; the save’s state moved into a small hook with tests of the state it ends in; the other option (sign the member out at once when the account is gone) is written in the PR as the owner’s choice; root 8,680, mobile 3,560. Neither was seen on the simulator this round (the UX review held the locks). Code re-review of both and a UX confirmation of #241 started. #243’s builder is on round 3.
 - **26 Dec 12:39 UTC: #243 round 3 (both reviews asked for changes); #241’s UX review PASS at the head before its round 2 (8093080098).** #243 code review (8093146021): one blocking finding, the public page descriptions are wrong for a number of exercises (“with no equipment” on at least 16 that need a bar, a box, a rope or added weight; a singular verb after plural names; “with other equipment”); everything else checked by its own code: all 210 launch exercises match today’s page, the logger’s “How to do it” and the library row field by field; a sweep of 96,320 under-18 histories found none of the banned words; the figure slot builds exactly the 592 image keys PR #74 has; 190 public exercises; root 8,692, mobile 3,551. Non-blocking: the public form’s swap of the registry (safe today, the wrong shape), the cap on recent applied too early, a gap in the slug pin, hyphen against space in search. #243 wording review (8093084696): the same faults in the public text, titles without the brand and promising “how to do it” when no exercise has steps, 124 descriptions too long; slugs to fix before they are public; two formats for a set on one card; headings and screen reader labels not yet in the one source; the under-18 history passes; none of the 190 descriptions has a health claim, medical advice, a promise of results or a drink claim. The lead’s calls: muscle names under the small map are the exercise page’s (so the website matches the app); no “How to do it” heading until an exercise has steps, the cues shown as “Cues” with the general-cues line where that is what they are; one way to write a set on the sheet. For the owner’s content list: gym shorthand in exercise names (“DB”, “RDL”) and near-duplicate pages (Burpee and Burpee for reps). #241’s UX review saw, at the page’s end, second taps held up to about 1 s and going from about 1.25 s, nothing unaimed removed, and the largest-text case fixed; it also noted, not from this PR, that when a “Removed” message re-shows in a different place the place it left is not protected (the reviewer’s own Undo tap landed on “Join the waitlist”, undone at once on a throwaway member), and that a message with Undo follows the member to another tab: both for the next batch.
 - **26 Dec 12:31 UTC: #243 has the lead’s two rules (`f423e4c`); a code review and a wording review started.** Under 18: the new history’s best set is the heaviest set of 3 reps or more, ties to more reps, no best line at all when only singles or doubles are logged; last session’s sets are listed as logged for everyone; today’s page and adults are unchanged. The website library leaves out 20 entries (not 21: the builder corrected its count): the 15 logged in minutes, the 4 benchmark tests and one conditioning round; 190 public exercises, pinned. Builder’s counts: root 8,692, mobile 3,551, both typechecks clean, build ok. Two fresh reviewers: code (its own comparison over every exercise; the figure slot against PR #74; the public form’s handling of the registry) and wording (every string, all 190 page titles and descriptions, the slugs, the under-18 lines).
