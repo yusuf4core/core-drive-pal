@@ -521,7 +521,8 @@ Times and main heads from GitHub.
   tap never reaches the app’s code).
 - **#232’s Android gaps are covered:** its Android pass reached only quick field switches and big figures. #234’s
   run then checked the rest bar, the last set of an exercise, Up next, the view switch and “1 rep” on Android, at
-  default text in light.
+  default text in light. Not reached on Android: the big best-lift line, dark mode and the largest text (all
+  checked on iPhone).
 - **Not seen in #235’s first-time run:** the check-in line (the seeded member has no weigh-ins; the UX reviewer saw
   it on screen in the first round) and Undo on Android.
 - **On-screen checks now prove which code ran.** Every on-screen check restarts the local dev server from the commit
@@ -570,7 +571,8 @@ Times and main heads from GitHub.
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **In progress now:** nothing of the lead’s is open for review.
+- **In progress now:** nothing of the lead’s is open for review; an eleventh small batch (Fuel follow-ups from #235’s
+  run, no PR yet) is being built.
 - **Sixteen fix PRs merged on 25 December:** #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223,
   #225, #227, #229 and #231; and #232, #234 and #235 on 26 December (see “Merged since 24 December, 16:51 UTC”).
   Every fix PR opened on 25 December is merged. Their leftovers are below; what #218, #219, #220, #223, #225, #227,
