@@ -2,7 +2,7 @@ import { listParts, t } from "@/lib/i18n";
 import { isImported, sharedWithOthers } from "@4core/core/activity-sources";
 import { isMinutesCardio, pastSetLabels } from "@4core/core/cardio-entry";
 import { describeComparison } from "@4core/core/share";
-import { prInUnit } from "@4core/core/share-cards";
+import { prOnScreen } from "@4core/core/share-cards";
 import { countedSets, workoutDateLabel } from "@4core/core/train";
 import { formatClock, setText, timingSummary } from "@4core/core/workout-session";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -78,7 +78,7 @@ export default function WorkoutScreen() {
               <Trophy size={18} color={c.accentText} />
               <Text variant="label" tone="accent">{t("screens:workout.id.newPersonalBest")}</Text>
             </View>
-            {w.prs.map((p) => prInUnit(p, unit)).map((p) => <Text key={p} variant="bodyStrong">{p}</Text>)}
+            {w.prs.map((p) => prOnScreen(p, unit)).map((p) => <Text key={p} variant="bodyStrong">{p}</Text>)}
           </Card>
         ) : null}
 

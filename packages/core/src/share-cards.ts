@@ -1,7 +1,7 @@
 // What goes on each share card: the words and numbers, worked out from a workout. How a card is drawn lives in the app
 // (apps/mobile/src/components/share). Two privacy rules hold everywhere: a first name only (none under 16), and
 // never the member's bodyweight. Progress photos are never offered as a default. Pure.
-import { t, locale } from "./i18n.ts";
+import { t, locale, formatNumber } from "./i18n.ts";
 import { oneOnOneMetric, scoreText, type OneOnOneMetric, type OneOnOneOutcome } from "./one-on-one.ts";
 import { exerciseById, canonicalExerciseId } from "./exercises.ts";
 import { weightsForExercise } from "./muscle-map.ts";
@@ -12,7 +12,7 @@ import { setsVolume } from "./workout-session.ts";
 import { sharedWithOthers } from "./activity-sources.ts";
 import { activityById } from "./activities.ts";
 import { formatDuration, formatPace, formatTrackedWeight, isAssistedExercise, unitAmount } from "./tracking.ts";
-import { formatDistance as formatDistanceIn, formatTonnage, liftWeightValue, METRIC, type Units, type WeightUnit } from "./units.ts";
+import { formatDistance as formatDistanceIn, formatTonnage, liftDecimals, liftWeightValue, METRIC, type Units, type WeightUnit } from "./units.ts";
 import type { CoreId } from "./cores.ts";
 import { leagueTierName, type LeagueTier } from "./game.ts";
 import { gpsKind, trimRouteEnds, type GpsKind } from "./gps-run.ts";
@@ -154,6 +154,14 @@ const tidyPr = (p: string) => p.replace(/(\d)\s*kg\s*[x×]\s*(\d)/g, "$1 kg × $
 /** A saved personal best ("80 kg × 8") in the member's weight unit. */
 export const prInUnit = (p: string, unit: WeightUnit) =>
   unit === "kg" ? tidyPr(p) : tidyPr(p).replace(/(\d+(?:\.\d+)?) kg/g, (_m, kg: string) => t("share:shareCards.lb", { weightValue: liftWeightValue(Number(kg), "lb") }));
+/**
+ * A saved personal best as a screen shows it (the summary, History, a Squad post): prInUnit, with its figures through the
+ * app's number formatting, as the set rows above it write them (setText): “Machine hack squat 105 kg × 8,000”. On screen
+ * only: what is saved and what share cards draw (prInUnit) never change.
+ */
+export const prOnScreen = (p: string, unit: WeightUnit) =>
+  prInUnit(p, unit).replace(/(\d+(?:\.\d+)?) (kg|lb) × (\d+)\b/g, (_m, weight: string, u: WeightUnit, reps: string) =>
+    `${formatNumber(Number(weight), { maximumFractionDigits: liftDecimals(u) })} ${u} × ${formatNumber(Number(reps))}`);
 
 export const streakText = (days: number) => t("share:shareCards.dayStreak", { days });
 

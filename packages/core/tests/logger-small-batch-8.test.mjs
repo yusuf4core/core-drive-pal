@@ -74,8 +74,9 @@ describe("2 and 3. the rest bar's one move, and moving on to the next exercise",
   it("buttons clear and the name above the top: the list comes down just far enough to show it, if the card fits", () => {
     // The card from the name (210) to the buttons' bottom (680) fits: down 216, and Start set stays clear of the bar.
     expect(clearOfRestBarShowingName({ ...base, buttonsTop: 600, buttonsBottom: 680, nameTop: 210 })).toBe(284);
-    // Too tall to fit: no move down, the buttons stay clear where they are.
-    expect(clearOfRestBarShowingName({ ...base, buttonsTop: 1000, buttonsBottom: 1080, nameTop: 210 })).toBeNull();
+    // Too tall to fit (changed in batch 9): the card comes down as far as Start set stays clear, 84 of the 216 the name
+    // needs, so the fields above the buttons show. It stayed put before.
+    expect(clearOfRestBarShowingName({ ...base, buttonsTop: 1000, buttonsBottom: 1080, nameTop: 210 })).toBe(416);
   });
 
   it("never above the list's start; stays put when nothing needs to change", () => {
@@ -107,7 +108,10 @@ describe("2 and 3. the rest bar's one move, and moving on to the next exercise",
         fitsCases++;
         expect(nameTop - now).toBeGreaterThanOrEqual(visibleTop + gap - 1e-6);
       }
-      if (!fits) expect(now).toBe(old);
+      // Under the bar and too tall to fit: exactly #231's lift. Clear already (changed in batch 9): down, never further
+      // than the name needs (and the bar allows, above).
+      if (!fits && buttonsBottom + gap > restTop) expect(now).toBe(old);
+      if (!fits && buttonsBottom + gap <= restTop) expect(now).toBeGreaterThanOrEqual(Math.min(0, nameTop - (visibleTop + gap)) - 1e-6);
     }
     expect(fitsCases).toBeGreaterThan(1000);
   });

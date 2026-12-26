@@ -289,7 +289,8 @@ describe("logger follow-ups 3", () => {
     expect(logger).not.toContain("notePlan");
     // Logger leftovers: the one scroll is FocusView's, once, when an exercise is opened from Up next; the note and its
     // controls never scroll. Batch 7 adds the second, also FocusView's: once, as the rest bar arrives over Start set.
-    expect(logger.match(/scrollTo\(/g)?.length).toBe(2);
+    // Batch 9 adds the third: once, as a view opens after a switch between Focus view and List view.
+    expect(logger.match(/scrollTo\(/g)?.length).toBe(3);
     const controls = logger.slice(logger.indexOf("function SetControls("), logger.indexOf("function Stepper("));
     expect(controls).not.toContain("scrollTo(");
     expect(logger).not.toContain("onScroll=");
