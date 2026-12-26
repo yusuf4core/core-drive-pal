@@ -9,7 +9,7 @@
 //   time from Start set to its tick.
 // - A set ticked without Start set gets no duration, and the rest before it is not counted.
 // - No set for 30 minutes: ask to finish, ending at the last set.
-import { t as tx } from "./i18n.ts";
+import { formatNumber, t as tx } from "./i18n.ts";
 import { allExercises, canonicalExerciseId, exerciseById, findExerciseByName, smartSwapAlternatives, type EquipmentType, type Exercise, type MuscleZone } from "./exercises.ts";
 import { canRecordLiftPr } from "./exercise-progress.ts";
 import { est1RM, type ExerciseTemplate, type LoggedExercise, type LoggedSet, type Programme, type ProgrammeDay, type WorkoutEntry } from "./programmes.ts";
@@ -20,7 +20,7 @@ import { feedbackAdjustment, type SessionFeedback } from "./session-feedback.ts"
 import { missedStreak, muscleMapTrim, REDUCE_AFTER_MISSES, REDUCE_SHARE, type Lighter } from "./adaptive-training.ts";
 import { estimateSessionMinutes, doubleProgression, exerciseTier } from "./training-plan.ts";
 import { workoutCredit, workingSetsDone, type WorkoutCredit } from "./workout-credit.ts";
-import { liftWeightValue, type WeightUnit } from "./units.ts";
+import { liftFigure, liftWeightValue, type WeightUnit } from "./units.ts";
 import { restLengthText } from "./preferences.ts";
 import { formatTrackedWeight, isAssistedExercise, showsRepsInput, showsWeightInput, UNIT_LABELS, UNIT_WORDS, unitAmount, unitStep, type SetUnit, type TrackingType } from "./tracking.ts";
 
@@ -151,11 +151,14 @@ export function setInputLabels(exerciseId: string, name: string, unit: WeightUni
 export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: string, name: string, unit: WeightUnit = "kg"): string {
   const meta = exerciseMeta(exerciseId, name);
   const type = meta?.trackingType ?? "strength";
-  if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${liftWeightValue(set.weightKg, unit)} ${unit}` : ""}`;
-  if (type === "time" || type === "cardio" || type === "intervals") return tx("train:workoutSession.sec", { reps: set.reps });
-  if (type === "bodyweight") return tx("train:workoutSession.repsBodyweight", { reps: set.reps });
-  if (type === "band") return tx("train:workoutSession.repsBand", { reps: set.reps });
-  return `${set.reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta), unit)}`;
+  // Every figure through the app's number formatting (“8,000 reps”, “1,102.3 lb”), as the logger's note writes it
+  // (keptText in typed-field.ts): the row and the note read alike.
+  const reps = formatNumber(set.reps);
+  if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${liftFigure(set.weightKg, unit)} ${unit}` : ""}`;
+  if (type === "time" || type === "cardio" || type === "intervals") return tx("train:workoutSession.sec", { reps });
+  if (type === "bodyweight") return tx("train:workoutSession.repsBodyweight", { reps });
+  if (type === "band") return tx("train:workoutSession.repsBand", { reps });
+  return `${reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta), unit, true)}`;
 }
 
 /** The amount in a plan: "8-12 reps", "800 m", "30 sec", "6 rounds". */
@@ -394,6 +397,22 @@ export function upNextCounts(e: { sets: ReadonlyArray<{ done?: boolean; setType?
   const working = e.sets.filter((s) => s.setType !== "warmup");
   const counted = working.length > 0 ? working : e.sets;
   return { done: counted.filter((s) => s.done).length, total: counted.length };
+}
+
+/**
+ * Whether Up next's row for an exercise shows a set under way there: the workout's running set (`activeSetId`) is one of
+ * its sets, a warm-up included, started and then left for another exercise. Its count alone (“0/3”) gave no sign of it.
+ */
+export function upNextRunning(e: { sets: ReadonlyArray<{ id: string; done?: boolean }> }, activeSetId: string | null | undefined): boolean {
+  return Boolean(activeSetId) && e.sets.some((s) => s.id === activeSetId && !s.done);
+}
+
+/**
+ * What a screen reader hears after Up next's row (upNextSpoken) while a set is under way there: that a set is in
+ * progress and for how long (`clock`, in words).
+ */
+export function upNextRunningSpoken(clock: string): string {
+  return tx("train:workoutSession.upNextRunning", { clock });
 }
 
 /**

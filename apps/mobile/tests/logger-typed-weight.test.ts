@@ -35,7 +35,8 @@ describe("the logger saves what the member types", () => {
     expect(stepper).toContain("const held = useRef(saved);");
     // Each field takes the held figure in its own onFocus, every time, and on every touch, from the live workout:
     // never a render's copy (Android: weight 200, type 1, reps, weight, 1351 went back to 200).
-    expect(input).toContain("onFocus={() => { editing.current = true; hold(current(), shown); }}");
+    // Batch 8: onFocus also selects the figure when no request of the field's own did (selectOnFocus, below).
+    expect(input).toContain("onFocus={() => { editing.current = true; hold(current(), shown); if (Platform.OS");
     expect(input).toContain("onPressIn={() => hold(current(), shown)}");
     // Each tap starts the typing afresh from the text the field shows (typingFrom in core).
     expect(stepper).toContain("from.current = typingFrom(text);");
@@ -58,7 +59,17 @@ describe("the logger saves what the member types", () => {
   test("the app never sets or reads the cursor: no selection prop, no selection handler, no cursor rules", () => {
     expect(input).not.toMatch(/\bselection=/);
     expect(input).not.toContain("onSelectionChange");
-    expect(logger).not.toMatch(/fieldSelection|cursorMoved|tappedInto|HOLD_CAP_MS|setSelection|setNativeProps|\.focus\(\)|\.clear\(\)/);
+    // One exception (batch 8): a field that took the keyboard with no focus request of its own selects its figure, as
+    // selectTextOnFocus would have, only at focus and only against the text the app last heard, so the phone ignores it
+    // once the member has typed (selectOnFocus in core). Nothing else sets the cursor.
+    const select = "if (Platform.OS === \"ios\" && selectOnFocus(requestSent.current)) input.current?.setSelection(0, shown.length);";
+    expect(input).toContain(select);
+    // And one named exception for focus (batch 8): the wrapper around the field's own focus request, which drops a tap's
+    // late request (guardPressFocus, sendsPressFocus in core). It keeps the request it wraps and calls only that.
+    const wrapper = ["const request = node.focus.bind(node);", "node.focus = () => {", "    request();\n"];
+    for (const line of wrapper) expect(logger.split(line)).toHaveLength(2);
+    const rest = wrapper.reduce((text, line) => text.replace(line, ""), logger.replace(select, ""));
+    expect(rest).not.toMatch(/fieldSelection|cursorMoved|tappedInto|HOLD_CAP_MS|setSelection|setNativeProps|\.focus\b|\brequest\(\)|\.clear\(\)/);
     // Selecting the number on focus is the platform's own.
     expect(input).toContain("selectTextOnFocus");
   });
@@ -73,7 +84,10 @@ describe("the logger saves what the member types", () => {
   test("on blur the field shows the saved figure; nothing waits for blur to save", () => {
     expect(input).toContain("onEndEditing={() => { editing.current = false; keep(null); onEdited?.(); }}");
     expect(logger).not.toMatch(/onEndEditing=\{\(e\)/);
-    expect(logger).not.toMatch(/onBlur=/);
+    // Batch 8: blur only forgets that the field's own focus request went out (press-focus.ts in core); it saves nothing.
+    const blur = "onBlur={() => { requestSent.current = false; }}";
+    expect(input).toContain(blur);
+    expect(logger.replace(blur, "")).not.toMatch(/onBlur=/);
   });
 
   test("a text not saved as typed says why, once, under the buttons, and once to a screen reader", () => {
