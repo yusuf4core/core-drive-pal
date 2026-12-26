@@ -325,7 +325,6 @@ function Live({ run, onLeave }: { run: GpsRun; onLeave: () => void }) {
     if (fromNotification === "pause" && run.status !== "paused") void pauseGpsSession();
     if (fromNotification === "resume" && run.status === "paused") void resumeGpsSession();
     if (fromNotification === "finish") finish();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [action, token]);
 
   // The figures are fitted to the room they have, and never larger with the text size (they are already past the
