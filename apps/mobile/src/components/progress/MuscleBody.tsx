@@ -5,7 +5,8 @@ import { partForRegion, regionForPart } from "@4core/core/muscle-map";
 import type { MuscleRegion } from "@4core/core/muscle-regions";
 import Body, { type ExtendedBodyPart, type Slug } from "react-native-body-highlighter";
 import { View } from "react-native";
-import { useColours, useScheme } from "@/ui";
+// From the theme itself, not "@/ui", so a component test can draw the map (tests/README.md).
+import { useColours, useScheme } from "@/ui/theme";
 
 export type Shade = { region: MuscleRegion; color: string };
 

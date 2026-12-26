@@ -30,6 +30,7 @@ import { haptic } from "@/lib/haptics";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
 import { FEATURES } from "@/lib/features";
+import { openExercise } from "@/lib/open-exercise";
 import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
 import { Button, Card, ChevronRight, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -147,12 +148,13 @@ export default function SessionScreen() {
         ) : (
           detail?.exercises.map((e, i) => {
             const spoken = tx("screens:session.dayId.setOf", { count: e.sets, name: e.name, targetText: targetWithAim(e.reps, e.exerciseId, e.name, Array.from(e.plannedSets, (s) => s.reps)), restText: restText(e.restSec), targetHintSpoken: targetHintSpoken({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, view) });
-            // The name opens the exercise page (how to do it), and a move with a note shows it before the targets.
+            // The name opens the exercise page (how to do it), or with FEATURES.exerciseSheet the exercise sheet
+            // (exerciseOpenTarget in core), and a move with a note shows it before the targets.
             const page = exercisePageFor(e.exerciseId, e.name);
             return (
             <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={spoken}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
-                <Pressable onPress={() => page && router.push({ pathname: "/library/[id]", params: { id: page.id } })} accessibilityRole={page ? "button" : "text"} accessibilityLabel={spoken} accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined} style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.md }, pressed && page && { opacity: 0.7 }]}>
+                <Pressable onPress={() => page && openExercise(page.id, e.name)} accessibilityRole={page ? "button" : "text"} accessibilityLabel={spoken} accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined} style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.md }, pressed && page && { opacity: 0.7 }]}>
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
                     <Text variant="label" tone="accent">{i + 1}</Text>
                   </View>

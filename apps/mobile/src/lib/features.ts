@@ -45,6 +45,11 @@ export const FEATURES = {
   /** Plan editor extras: Copy to another day under each session and the live Sets a week bars. A big design change,
    * off until the owner approves it. Preview: fourcore://dev/plan-editor-extras. */
   planEditorExtras: false,
+  /** The exercise sheet: one pop-up sheet for an exercise (figure, muscles, cues, your history, alternatives), opened by a
+   * tap on its name in a workout, from How to do it and from the session preview, with Swap in a workout. A big design
+   * change, off until the owner approves it. Off, every tap opens today's exercise page as before. Preview:
+   * fourcore://dev/exercise-sheet. */
+  exerciseSheet: false,
 } as const;
 
 /**

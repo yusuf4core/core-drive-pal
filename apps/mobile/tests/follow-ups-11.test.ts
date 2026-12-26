@@ -9,7 +9,9 @@ const read = (p: string) => readFileSync(join(SRC, p), "utf8");
 
 describe("follow-ups 11", () => {
   test("How to do it from the logger opens with a Close control, read aloud", () => {
-    expect(read("app/logger/index.tsx")).toContain('params: { id: pick.pageId, from: PAGE_FROM_LOGGER }');
+    // With the exercise sheet off, How to do it pushes the page with from: PAGE_FROM_LOGGER (exerciseOpenTarget in core).
+    expect(read("app/logger/index.tsx")).toContain("openExercise(pick.pageId, e.name, { key: e.key })");
+    expect(read("lib/open-exercise.ts")).toContain("exerciseOpenTarget(exerciseId, name, FEATURES.exerciseSheet, workout)");
     const page = read("app/library/[id].tsx");
     expect(page).toContain("exercisePageCloses(from) ? { headerRight: () => <IconButton");
     expect(page).toContain('label={t("screens:library.id.closeBackToWorkout")}');

@@ -54,7 +54,11 @@ import {
   type LiveWorkout,
 } from "@4core/core/workout-session";
 import type { SessionFeeling } from "@4core/core/session-feedback";
-import { liveExerciseMenu, PAGE_FROM_LOGGER } from "@4core/core/exercise-library";
+import { liveExerciseMenu } from "@4core/core/exercise-library";
+import { nameOpensSheet, sheetWords } from "@4core/core/exercise-sheet-view";
+import { useExerciseSheetHint } from "@/lib/exercise-sheet-hint";
+import { FEATURES } from "@/lib/features";
+import { openExercise } from "@/lib/open-exercise";
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAlertMessage, finishAnywayTitle, finishSaveState, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
@@ -587,16 +591,20 @@ function ListView({ w, now, barRoom }: { w: LiveWorkout; now: number; barRoom: b
 function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
   const c = useColours();
   const view = useTrainingView();
+  // The exercise sheet (FEATURES.exerciseSheet): the name opens it, and the first time one line says so.
+  const opensSheet = nameOpensSheet(e.exerciseId, e.name, FEATURES.exerciseSheet);
+  const [hint, hintSeen] = useExerciseSheetHint(opensSheet && focused(w).exercise?.key === e.key);
   return (
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="heading">{liveExerciseTitle(e)}</Text>
+          {opensSheet ? <ExerciseName e={e} onOpen={hintSeen} /> : <Text variant="heading">{liveExerciseTitle(e)}</Text>}
           {/* Each part wraps whole, with its dot in the gap before it: a dot never starts or ends a line. */}
           {liveExerciseParts(e, view).length ? <DotLine parts={liveExerciseParts(e, view)} /> : null}
         </View>
         <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={tx("screens:logger.index.optionsFor", { name: e.name })} size={36} onPress={() => exerciseOptions(w, e)} />
       </View>
+      {hint ? <SheetHint onDismiss={hintSeen} /> : null}
       {e.suggestion ? <Text variant="caption" tone="accent">{e.suggestion}</Text> : null}
       {e.note ? (
         <Pressable onPress={() => editNote(e)} accessibilityRole="button" accessibilityHint={tx("screens:logger.index.editsTheNote")}>
@@ -607,12 +615,46 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
   );
 }
 
+/**
+ * The exercise's name as a button that opens its sheet over the workout (FEATURES.exerciseSheet). At least 44 pt tall,
+ * and above the sets, so it is never hit when aiming at a weight, the reps or the tick.
+ */
+function ExerciseName({ e, onOpen }: { e: LiveExercise; onOpen: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        onOpen();
+        openExercise(e.exerciseId, e.name, { key: e.key });
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={liveExerciseTitle(e)}
+      accessibilityHint={sheetWords().openHint}
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+    >
+      <Text variant="heading">{liveExerciseTitle(e)}</Text>
+    </Pressable>
+  );
+}
+
+/** The exercise sheet's first-use hint in a workout: one line, once, with Got it. */
+function SheetHint({ onDismiss }: { onDismiss: () => void }) {
+  const c = useColours();
+  const words = sheetWords();
+  return (
+    <View accessibilityRole="summary" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md, backgroundColor: c.accentSoft, borderRadius: radius.inner, paddingStart: space.md, paddingEnd: space.xs }}>
+      <Text variant="caption" style={{ flexShrink: 1, paddingVertical: space.sm }}>{words.firstUseHint}</Text>
+      <Button label={words.firstUseDismiss} variant="ghost" onPress={onDismiss} />
+    </View>
+  );
+}
+
 function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
   // The menu's order and its "How to do it" row (only for a move with a page) come from core.
   const menu = liveExerciseMenu(e.exerciseId, e.name, !!e.note);
   const run = (pick: (typeof menu)[number]) => {
-    // The exercise page opens over the logger: the workout and its rest clock keep running underneath.
-    if (pick.action === "how-to" && pick.pageId) router.push({ pathname: "/library/[id]", params: { id: pick.pageId, from: PAGE_FROM_LOGGER } });
+    // The exercise page (or, with FEATURES.exerciseSheet, the same sheet as a tap on the name) opens over the logger:
+    // the workout and its rest clock keep running underneath. Where it goes is exerciseOpenTarget in core.
+    if (pick.action === "how-to" && pick.pageId) openExercise(pick.pageId, e.name, { key: e.key });
     if (pick.action === "swap") router.push({ pathname: "/logger/swap", params: { key: e.key } });
     if (pick.action === "add-set") apply((x) => addSet(x, e.key));
     if (pick.action === "add-warm-up") apply((x) => addWarmupSet(x, e.key));

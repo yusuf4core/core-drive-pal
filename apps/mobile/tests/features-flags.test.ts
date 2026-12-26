@@ -24,6 +24,7 @@ const EXPECTED: Readonly<Record<string, boolean>> = {
   dietSetting: false,
   collections: false,
   planEditorExtras: false,
+  exerciseSheet: false,
 };
 
 const WHAT_TO_DO =

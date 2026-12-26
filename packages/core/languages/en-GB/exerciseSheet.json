@@ -10,6 +10,17 @@
     "difficulty": "Difficulty"
   },
   "swap": "Swap exercise",
+  "app": {
+    "close": "Close",
+    "openHint": "Opens how to do it, the muscles it works and your history.",
+    "openAlternativeHint": "Shows this exercise instead.",
+    "swapAction": "Swap",
+    "swapped": "Swapped for {{name}}",
+    "figurePlaceholder": "No picture yet",
+    "firstUseHint": "Tap an exercise’s name to see how to do it. Your workout keeps going.",
+    "firstUseDismiss": "Got it",
+    "previewNote": "Preview: buttons here do nothing."
+  },
   "swapFor": "Swap {{name}} for {{alternative}}",
   "spoken": {
     "figurePlaceholder": "No picture yet for {{name}}",
