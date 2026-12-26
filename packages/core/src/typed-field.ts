@@ -161,7 +161,7 @@ export function keptText(figure: number, field: WeightUnit | SetCount): string {
   // row read “8,000 reps” and “1,102.3 lb” alike. Metres and the other counts are grouped in both (unitAmount).
   if (field === "lb" || field === "kg") return tx("screens:logger.index.keptWeight", { figure: formatNumber(figure, { maximumFractionDigits: liftDecimals(field) }), unit: field });
   if (field === "reps") return tx("screens:logger.index.keptReps", { count: figure, v: formatNumber(figure) });
-  if (field === "seconds") return tx("train:workoutSession.sec", { reps: formatNumber(figure) });
+  if (field === "seconds") return tx("train:workoutSession.secCount", { count: figure, reps: formatNumber(figure) });
   return unitAmount(figure, field);
 }
 

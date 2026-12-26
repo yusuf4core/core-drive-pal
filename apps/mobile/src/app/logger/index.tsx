@@ -1,6 +1,6 @@
 import { listParts, t as tx } from "@/lib/i18n";
 import { describeComparison } from "@4core/core/share";
-import { prInUnit } from "@4core/core/share-cards";
+import { prOnScreen } from "@4core/core/share-cards";
 import {
   exerciseMeta,
   activeSetElapsedSec,
@@ -89,7 +89,7 @@ import { Button, Card, checkboxRole, fixed, tabListRole, tabRole, IconButton, im
 import { askText, showOptions } from "@/ui/OptionSheet";
 import { fitDigitsSize, STEPPER, stepperFieldHeight } from "@/ui/fit-digits";
 import { noteArea, notePlace, noteStays, NOTE_GAP, type NoteForm, type NotePlace } from "@4core/core/logger-note";
-import { clearOfRestBar, movedOnScroll, openedExerciseScroll, openedExerciseScrollWhen, scrollOffsetOf } from "@4core/core/logger-scroll";
+import { clearOfRestBar, movedOnScroll, openedExerciseScroll, openedExerciseScrollWhen, scrollOffsetOf, viewSwitchScroll } from "@4core/core/logger-scroll";
 import { useReduceMotion } from "@/lib/motion";
 import { selectOnFocus, sendsPressFocus } from "@4core/core/press-focus";
 import { afterKeyboardCloses, keyboardIsUp } from "@/ui/keyboard";
@@ -132,9 +132,10 @@ const apply = (change: (w: LiveWorkout) => LiveWorkout) => updateLive(change);
 
 /**
  * What bounds the note on screen: the scrolling area, the row pinned over its top and the rest bar (noteArea in core).
- * `startRow` is the set's Start set row, kept clear of the rest bar when it comes up (clearOfRestBar in core).
+ * `startRow` is the set's Start set row, kept clear of the rest bar when it comes up (clearOfRestBar in core). `shown` is
+ * the view last on screen, so a view that opens after a switch knows it (useViewSwitchMove).
  */
-type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null>; startRow: RefObject<ComponentRef<typeof View> | null> };
+type NoteBounds = { scroll: RefObject<KeyboardScrollRef | null>; pinned: RefObject<ComponentRef<typeof View> | null>; restBar: RefObject<ComponentRef<typeof View> | null>; startRow: RefObject<ComponentRef<typeof View> | null>; shown: RefObject<LiveWorkout["view"] | null> };
 const LoggerScroll = createContext<NoteBounds | null>(null);
 
 /**
@@ -200,7 +201,8 @@ function Logger({ w }: { w: LiveWorkout }) {
   const pinned = useRef<ComponentRef<typeof View> | null>(null);
   const restBar = useRef<ComponentRef<typeof View> | null>(null);
   const startRow = useRef<ComponentRef<typeof View> | null>(null);
-  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar, startRow }).current;
+  const shownView = useRef<LiveWorkout["view"] | null>(null);
+  const bounds = useRef<NoteBounds>({ scroll, pinned, restBar, startRow, shown: shownView }).current;
 
   const confirmDiscard = () =>
     Alert.alert(tx("screens:logger.index.discardWorkout"), tx("screens:logger.index.yourUnfinishedSetsAndNotes"), [
@@ -364,8 +366,11 @@ function FocusView({ w, now, onFinish, barRoom }: { w: LiveWorkout; now: number;
       cancelAnimationFrame(frame);
     };
   }, [exKey, bounds]);
-  // When the rest bar comes up over Start set, the list scrolls up just enough, once, as the bar arrives (useRestBarMove).
-  useRestBarMove({ w, barRoom, card, cardY, nameWithRest });
+  // Opened by a switch from List view: one move brings the exercise's card into view (useViewSwitchMove). When the rest
+  // bar comes up over Start set, the list scrolls up just enough, once, as the bar arrives (useRestBarMove); after a
+  // switch the switch's move does that, so it is one move, never two.
+  const switched = useViewSwitchMove({ w, card, cardY });
+  useRestBarMove({ w, barRoom, card, cardY, nameWithRest, switched });
   if (!ex) {
     return (
       <Card style={{ alignItems: "center", gap: space.sm }}>
@@ -440,8 +445,11 @@ type NameWithRest = { key: string; restStartedAt: number };
  * one move also keeps that exercise's card top, its name, in view (clearOfRestBarShowingName); with the keypad up it
  * waits for the keyboard to close, as the Up next move does.
  */
-function useRestBarMove({ w, barRoom, card, cardY, nameWithRest }: { w: LiveWorkout; barRoom: boolean; card: RefObject<ComponentRef<typeof View> | null>; cardY: RefObject<number>; nameWithRest?: RefObject<NameWithRest | null> }) {
+function useRestBarMove({ w, barRoom, card, cardY, nameWithRest, switched }: { w: LiveWorkout; barRoom: boolean; card: RefObject<ComponentRef<typeof View> | null>; cardY: RefObject<number>; nameWithRest?: RefObject<NameWithRest | null>; switched: boolean }) {
   const bounds = useContext(LoggerScroll);
+  // A view opened by a switch: its first run is the switch's move (useViewSwitchMove), which keeps the buttons clear of
+  // the bar itself.
+  const afterSwitch = useRef(switched);
   // Each rest by its start: a tick during a rest starts a new one, and that one gets its move too. `barRoom`: the bar
   // has been measured, so the list's room for it at the end is there (the first rest of a workout waits for it), and
   // the scroll is never clamped short of it.
@@ -449,7 +457,9 @@ function useRestBarMove({ w, barRoom, card, cardY, nameWithRest }: { w: LiveWork
   const reduceMotion = useReduceMotion();
   const exKey = focused(w).exercise?.key ?? null;
   useEffect(() => {
-    if (!restKey) return;
+    const skip = afterSwitch.current;
+    afterSwitch.current = false;
+    if (!restKey || skip) return;
     const named = nameWithRest?.current ?? null;
     if (nameWithRest) nameWithRest.current = null;
     const showName = named !== null && named.key === exKey && named.restStartedAt === w.rest?.startedAt;
@@ -490,6 +500,57 @@ function useRestBarMove({ w, barRoom, card, cardY, nameWithRest }: { w: LiveWork
 }
 
 /**
+ * Switching between Focus view and List view: the list kept its offset, so the exercise the member is on could be out of
+ * sight (above, after Up next, or below). The view that opens after a switch scrolls once, with no animation, so the
+ * open exercise's card shows with Start set and the tick clear of the rest bar, or of the screen's foot
+ * (viewSwitchScroll in core). With the keypad up it waits for the keyboard to close, as the Up next move does. Returns
+ * whether this view opened after a switch (never the logger's first view).
+ */
+function useViewSwitchMove({ w, card, cardY }: { w: LiveWorkout; card: RefObject<ComponentRef<typeof View> | null>; cardY: RefObject<number> }): boolean {
+  const bounds = useContext(LoggerScroll);
+  const [switched] = useState(() => {
+    const before = bounds?.shown.current ?? null;
+    return before !== null && before !== w.view;
+  });
+  useEffect(() => {
+    if (bounds) bounds.shown.current = w.view;
+  }, [bounds, w.view]);
+  useEffect(() => {
+    if (!switched) return;
+    let frame = 0;
+    const move = () => {
+      frame = requestAnimationFrame(() => {
+        // A second frame: the new view and its rows have been laid out by then.
+        frame = requestAnimationFrame(() => {
+          const scroller = bounds?.scroll.current as unknown as { getNativeScrollRef?: () => unknown } | null;
+          const resting = Boolean(getLive()?.rest);
+          void Promise.all([inWindow(scroller?.getNativeScrollRef?.() ?? scroller), inWindow(bounds?.pinned.current ?? null), inWindow(resting ? (bounds?.restBar.current ?? null) : null), inWindow(bounds?.startRow.current ?? null), inWindow(card.current)]).then(([area, pinnedArea, bar, row, top]) => {
+            if (!area || !top) return;
+            const y = viewSwitchScroll({
+              cardTop: top.top,
+              buttons: row,
+              bottom: bar?.top ?? area.bottom,
+              visibleTop: Math.max(area.top, pinnedArea?.bottom ?? area.top),
+              offset: scrollOffsetOf({ y: cardY.current, top: top.top, listTop: area.top }),
+              gap: space.md,
+            });
+            if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: false });
+          });
+        });
+      });
+    };
+    const stop = keyboardIsUp() ? afterKeyboardCloses(move) : (move(), () => {});
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
+    // Once, as the view opens after a switch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return switched;
+}
+
+/**
  * List view: every exercise's card. The card with the open set is measured, and that set's row holds Start and the
  * tick, so the rest bar's move keeps them clear of the bar as in Focus view (useRestBarMove).
  */
@@ -499,7 +560,8 @@ function ListView({ w, now, barRoom }: { w: LiveWorkout; now: number; barRoom: b
   const openKey = focused(w).exercise?.key ?? null;
   // Each card's place in the list, so the open one's is known as soon as the open set moves to another card.
   const places = useRef(new Map<string, number>());
-  useRestBarMove({ w, barRoom, card, cardY });
+  const switched = useViewSwitchMove({ w, card, cardY });
+  useRestBarMove({ w, barRoom, card, cardY, switched });
   useEffect(() => {
     cardY.current = places.current.get(openKey ?? "") ?? 0;
   }, [openKey]);
@@ -1293,7 +1355,7 @@ function FinishSummary({ f }: { f: Finished }) {
             <Trophy size={18} color={immersive.accentSoft} />
             <Text variant="label" accessibilityRole="header" style={{ color: immersive.accentSoft }}>{tx("screens:logger.index.newPersonalBest")}</Text>
           </View>
-          {summary.prs.map((p) => prInUnit(p, units.weight)).map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
+          {summary.prs.map((p) => prOnScreen(p, units.weight)).map((p) => <Text key={p} variant="bodyStrong" style={{ color: DARK.text }}>{p}</Text>)}
         </View>
       ) : null}
 
