@@ -1,10 +1,11 @@
 import { t } from "@/lib/i18n";
-import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastBottomClearOf, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { useReduceMotion } from "@/lib/motion";
+import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastBottomClearOf, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastMotion, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useScreenReader } from "./system-settings";
 import { Text } from "./Text";
@@ -82,6 +83,8 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   const [toastHeight, setToastHeight] = useState(TOAST_HEIGHT);
   const stacked = toastStacked(fontScale);
   const reader = useScreenReader();
+  // Reduce Motion: the toast appears and goes with nothing moving (toastMotion in core).
+  const still = useReduceMotion();
   const readerRef = useRef(reader);
   readerRef.current = reader;
 
@@ -142,8 +145,9 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
           {toast ? (
             <Animated.View
               key={toast.id}
-              entering={FadeInDown.duration(200)}
-              exiting={FadeOutDown.duration(160)}
+              // Placed clear of rows (a clearOf), it fades where it sits, so it never rises over the row below it.
+              entering={{ rise: FadeInDown.duration(200), fade: FadeIn.duration(200), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}
+              exiting={{ rise: FadeOutDown.duration(160), fade: FadeOut.duration(160), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
               onAccessibilityEscape={dismiss}

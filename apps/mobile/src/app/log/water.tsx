@@ -8,7 +8,7 @@ import { waterSheetLine } from "@4core/core/fuel-past-day";
 import { spokenVolumes, spokenWaterUnit } from "@4core/core/water-units";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { LogDayTag } from "@/components/fuel/DaySelector";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
 import { waterSheetClearOf } from "@/components/fuel/water-added";
@@ -29,7 +29,8 @@ export default function WaterSheet() {
  */
 function useClearOf() {
   const params = useLocalSearchParams<{ clearRows?: string; clearTop?: string; clearBottom?: string }>();
-  return waterSheetClearOf(params);
+  // Held to the window: the values come from the route, which a hand-made link can fill with anything.
+  return waterSheetClearOf(params, useWindowDimensions().height);
 }
 
 function TodayWaterSheet() {

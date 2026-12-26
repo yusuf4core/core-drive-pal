@@ -31,9 +31,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * message keeps clear of, carried into FuelDayLayout too; and (fuel, badges and forms follow-ups) the Added message after
  * Glass and Bottle keeps clear of the entries and the total too (chipsAfterAdding), carried into FuelDayLayout too; and
  * in their round 2 Custom uses the same rule (through the water sheet's route) and the first glass of a day keeps clear
- * of where the first entry will appear (waterAddedClearOf, FirstWaterEntry), carried into FuelDayLayout too.
+ * of where the first entry will appear (waterAddedClearOf, FirstWaterEntry), carried into FuelDayLayout too; and (small
+ * batch 10) the Added message keeps clear of the Drinks rows and the entries’ block with its hint, carried into
+ * FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "b9a0d9ea46bcf6673b7db300ddd5b7edb6a675b9489a6073d29bad71ba75cd7c";
+const FUEL_ON_MAIN = "3b722a236be61e5c55595b411a06fd9cfb73343ab1a31307547e5c3d43b8231e";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
