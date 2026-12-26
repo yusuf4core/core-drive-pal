@@ -35,6 +35,7 @@ import { formatDate } from "@4core/core/i18n";
 import { usePullRefresh } from "@/lib/pull-refresh";
 import { FuelDayScreen } from "@/components/fuel/FuelDayScreen";
 import { FEATURES } from "@/lib/features";
+import { pageWatch } from "@/lib/page-scroll";
 
 export default function FuelScreen() {
   // Fuel with a day selector is a proposal behind a flag. Off: Fuel below, exactly as on main.
@@ -82,6 +83,7 @@ function ClassicFuelScreen() {
   // yesterday”, and the waitlist button. Kept clear as the Drinks rows are (WaterFigures' `around`).
   // Made once and held in state, not read from a ref while drawing, so the React Compiler keeps this screen memoised.
   const [around] = useState(() => aroundRefs(new Map<string, ComponentRef<typeof View>>()));
+  const [page] = useState(pageWatch);
   const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, around: around.views(), under: headerHeight });
   const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });
   // `tapAt`: when the button was touched, so a second tap made before this one showed adds nothing more (repeat-tap.ts in core).
@@ -98,7 +100,8 @@ function ClassicFuelScreen() {
   // Measured once the entry has gone and the screen has settled (waterRemovedMeasure).
   // `tapAt`: when the entry was touched, and `position` its place in the list, so a tap made before the last removal
   // showed, on an entry that removal moved, removes nothing (repeat-tap.ts in core).
-  const removeWater = (w: Parameters<typeof actions.removeWater>[0], tapAt: number, position: number) => actions.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }), tapAt, position, waterListHeight.current);
+  // The page as its scroll view last said: a list a row shorter scrolls it back only near its end (lib/page-scroll.ts).
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0], tapAt: number, position: number) => actions.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }), tapAt, position, waterListHeight.current, page.now());
   // A food message (“... logged to Breakfast”) shown while Fuel is the tab under the sheet: placed by the water
   // messages' rule once the food is drawn, with the meal it went to as the tap. Its buttons and rows stay clear first,
   // then the water buttons, entries and figures, the Drinks rows and everything else a member taps (food-placement.ts).
@@ -159,7 +162,7 @@ function ClassicFuelScreen() {
   };
 
   return (
-    <Screen nativeHeader logButton clearToast refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton clearToast refreshing={refreshing} onRefresh={refresh} scrollWatch={page.props}>
       <Text variant="label" tone="muted" style={{ marginTop: -space.sm }}>
         {longDate()}{profile.data?.goal ? ` · ${goalLabel(profile.data.goal as GoalType)}` : ""}
       </Text>

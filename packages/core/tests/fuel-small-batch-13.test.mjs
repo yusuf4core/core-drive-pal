@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { TOAST_AFTER_PRESS_MS, toastActionAllowed, toastDuration, toastEndsOnMemberChange, toastTimerOnPress } from "../src/display.ts";
-import { REMOVAL_SEEN_AFTER_MS, REMOVAL_SHOWN_BY_MS, stillAfterRemoval, unseenRemoval } from "../src/repeat-tap.ts";
+import { PAGE_MOVE_SEEN_AFTER_MS, REMOVAL_SEEN_AFTER_MS, REMOVAL_SHOWN_BY_MS, stillAfterRemoval, unseenRemoval } from "../src/repeat-tap.ts";
 import { joinRemovalRun, removedRunMessage, rowsToRestore } from "../src/water-removals.ts";
 
 // Two rows of chips: 44 pt each with an 8 pt gap.
@@ -41,8 +41,10 @@ describe("a quick second removal", () => {
       expect(unseenRemoval(last, at, 0, ONE_ROW)).toBe(true);
       expect(unseenRemoval(last, at, 1, ONE_ROW)).toBe(true);
     }
-    // Once the window has passed, it is a tap the member saw: it goes.
-    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS, 0, ONE_ROW)).toBe(false);
+    // Once the window has passed, it is a tap the member saw: it goes. Small batch 14: a page that scrolled back is
+    // held for the longer page window, from the end of the movement (here the result drawn: no scroll seen).
+    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS - 1, 0, ONE_ROW)).toBe(true);
+    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS, 0, ONE_ROW)).toBe(false);
   });
 
   it("treats a list height it cannot know as possibly moved", () => {
