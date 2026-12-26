@@ -373,4 +373,24 @@ describe("music and Spotify on the site", () => {
   });
 });
 
+describe("4Core Fuel (the drink, not the site’s own name)", () => {
+  // The owner’s logo files (1980 by 813, transparent), straight scaled for the web, never recoloured or cropped.
+  test.each(["black", "white"])("the %s logo is served at 240 and 480 wide, at its own proportions, transparent", (colour) => {
+    for (const width of [240, 480]) {
+      const png = readFileSync(join(out, `4corefuel-logo-${colour}-${width}.png`));
+      expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+      expect(png.readUInt32BE(16)).toBe(width);
+      expect(Math.abs(png.readUInt32BE(20) - (width * 813) / 1980)).toBeLessThan(1);
+      expect(png[25]).toBe(6); // RGBA
+    }
+  });
+
+  test("the privacy policy says the waitlist is open from 16, and links the drinks website", () => {
+    const html = read("privacy.html");
+    expect(html).toContain("4Core Fuel waitlist: that you joined and when. Members aged 16 and over</td>");
+    expect(html).not.toMatch(/waitlist[^<]*18 and over|never news, offers or the 4Core Fuel waitlist/);
+    expect(html).toContain('our drinks website, <a href="https://4corefuel.com">4corefuel.com</a>');
+  });
+});
+
 process.on("exit", () => rmSync(out, { recursive: true, force: true }));
