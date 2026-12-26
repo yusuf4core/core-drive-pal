@@ -58,21 +58,23 @@ describe("the lock screen rest countdown at launch", () => {
 // Round 2, after the UX review.
 
 describe("two quick taps on the water entries", () => {
-  // As measured on the simulator: the Removed message drawn 95 ms after the first tap.
-  const last = { tappedAt: 1000, shownAt: 1095 };
+  // As measured on the simulator: the Removed message drawn 95 ms after the first tap. The list of entries stays where
+  // it was on screen (`listTop`, the same at both taps): these are the taps on the place the removed entry was.
+  const TOP = 400;
+  const last = { tappedAt: 1000, shownAt: 1095, listTop: TOP };
 
   it("drop a removal tapped before the last one's result could have been seen and reacted to", () => {
     // The 120 ms pair, and the review's pair about 0.3 s apart (303 ms measured).
-    expect(unseenRemoval(last, 1120)).toBe(true);
-    expect(unseenRemoval(last, 1303)).toBe(true);
-    expect(unseenRemoval(last, 1000)).toBe(true);
-    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS - 1)).toBe(true);
+    expect(unseenRemoval(last, 1120, null, TOP)).toBe(true);
+    expect(unseenRemoval(last, 1303, null, TOP)).toBe(true);
+    expect(unseenRemoval(last, 1000, null, TOP)).toBe(true);
+    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS - 1, null, TOP)).toBe(true);
   });
 
   it("keep a removal tapped after that: two removals in a row stay two", () => {
-    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS)).toBe(false);
-    expect(unseenRemoval(last, 1500)).toBe(false);
-    expect(unseenRemoval(last, 2500)).toBe(false);
+    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS, null, TOP)).toBe(false);
+    expect(unseenRemoval(last, 1500, null, TOP)).toBe(false);
+    expect(unseenRemoval(last, 2500, null, TOP)).toBe(false);
   });
 
   it("allow more time than a repeated quick add, but under half a second in all", () => {
@@ -82,23 +84,23 @@ describe("two quick taps on the water entries", () => {
   });
 
   it("wait for a result not drawn yet, but never longer than REMOVAL_SHOWN_BY_MS", () => {
-    const waiting = { tappedAt: 1000, shownAt: null };
-    expect(unseenRemoval(waiting, 1300)).toBe(true);
-    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS - 1)).toBe(true);
-    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS)).toBe(false);
+    const waiting = { tappedAt: 1000, shownAt: null, listTop: TOP };
+    expect(unseenRemoval(waiting, 1300, null, TOP)).toBe(true);
+    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS - 1, null, TOP)).toBe(true);
+    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS, null, TOP)).toBe(false);
     // A result drawn very late counts from the cap.
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: 5000 }, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS)).toBe(false);
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: 5000, listTop: TOP }, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS, null, TOP)).toBe(false);
     expect(REMOVAL_SHOWN_BY_MS).toBeLessThanOrEqual(1000);
   });
 
   it("never hold back the first removal, a tap from before the last one, or a time that cannot be compared", () => {
     expect(unseenRemoval(null, 1000)).toBe(false);
     expect(unseenRemoval(undefined, 1000)).toBe(false);
-    expect(unseenRemoval(last, 900)).toBe(false);
-    expect(unseenRemoval(last, Number.NaN)).toBe(false);
-    expect(unseenRemoval({ tappedAt: Number.NaN, shownAt: 1095 }, 1100)).toBe(false);
+    expect(unseenRemoval(last, 900, null, TOP)).toBe(false);
+    expect(unseenRemoval(last, Number.NaN, null, TOP)).toBe(false);
+    expect(unseenRemoval({ tappedAt: Number.NaN, shownAt: 1095, listTop: TOP }, 1100, null, TOP)).toBe(false);
     // A drawn time before the tap (another clock) counts from the tap.
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: 10 }, 1000 + REMOVAL_SEEN_AFTER_MS)).toBe(false);
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: 10, listTop: TOP }, 1000 + REMOVAL_SEEN_AFTER_MS, null, TOP)).toBe(false);
   });
 });
 
