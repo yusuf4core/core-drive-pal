@@ -3,11 +3,11 @@ import { canFluidMl, dayHydrationMl } from "@4core/core/cores";
 import { liquidToMl } from "@4core/core/units";
 import { useFormat } from "@/lib/units";
 import { localDateKey } from "@4core/core/data";
-import { waterAddDisabled, waterAmountError } from "@4core/core/fuel";
+import { waterAddDisabled, waterAmountError, waterAmountPlaceholder } from "@4core/core/fuel";
 import { waterSheetLine } from "@4core/core/fuel-past-day";
 import { spokenVolumes, spokenWaterUnit } from "@4core/core/water-units";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { LogDayTag } from "@/components/fuel/DaySelector";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
@@ -55,9 +55,13 @@ function TodayWaterSheet() {
   // The typed amount through the one water rule, as the rest of the sheet: “Add 1.5 L”, not “Add 1500 ml”.
   const addLabel = text ? tx("screens:log.water.add", { value: fmt.water(oz ? ml : Math.round(ml) || 0) }) : tx("screens:log.water.add2");
   const target = cores?.targets.waterMl ?? 0;
+  // One add each time the sheet opens: it closes on the first, so a second tap while it goes adds nothing more.
+  const added = useRef(false);
   const add = (amount: number) => {
+    if (added.current) return;
     setTried((n) => n + 1);
     if (waterAmountError(amount)) return;
+    added.current = true;
     actions.addWater(amount, undefined, clearOf);
     router.back();
   };
@@ -67,7 +71,7 @@ function TodayWaterSheet() {
         <Text variant="display">{fmt.waterTotalOf(total, target)}</Text>
         <Text tone="muted">{canMl > 0 ? tx("screens:log.water.ofTargetCans", { target: fmt.liquidTotal(target), liquid: fmt.liquid(canMl) }) : tx("screens:log.water.ofTarget", { target: fmt.liquidTotal(target) })}</Text>
       </View>
-      <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
+      <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={waterAmountPlaceholder(fmt.units.liquid)} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {(oz ? [12, 24, 32] : [330, 750, 1000]).map((v) => {
           const amount = oz ? liquidToMl(v, "fl-oz") : v;
@@ -100,10 +104,14 @@ function WaterSheetFor({ day }: { day: string }) {
   const addOff = waterAddDisabled({ typed: text, ml, unit: fmt.units.liquid, tried });
   const addLabel = text ? tx("screens:log.water.add", { value: fmt.water(oz ? ml : Math.round(ml) || 0) }) : tx("screens:log.water.add2");
   const target = cores?.targets.waterMl ?? 0;
+  // One add each time the sheet opens, as on the today sheet.
+  const added = useRef(false);
   const add = (amount: number) => {
+    if (added.current) return;
     setTried((n) => n + 1);
     if (waterAmountError(amount)) return;
     const add = (to: string) => {
+      added.current = true;
       actions.addWater(amount, to, clearOf);
       router.back();
     };
@@ -118,7 +126,7 @@ function WaterSheetFor({ day }: { day: string }) {
         <Text variant="display">{fmt.waterTotalOf(total, target)}</Text>
         <Text tone="muted">{waterSheetLine(day, localDateKey(), fmt.liquidTotal(target), canMl > 0 ? fmt.liquid(canMl) : undefined)}</Text>
       </View>
-      <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={oz ? "24" : "750"} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
+      <TextField label={(oz ? tx("screens:log.water.customAmountFlOz") : tx("screens:log.water.customAmountMl"))} accessibilityLabel={tx("screens:log.water.customAmountSpoken", { unit: spokenWaterUnit(fmt.units.liquid) })} value={text} onChangeText={(t) => setText(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder={waterAmountPlaceholder(fmt.units.liquid)} autoFocus error={tried ? error : null} attempt={tried} returnKeyType="done" onSubmitEditing={() => add(Math.round(ml))} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
         {(oz ? [12, 24, 32] : [330, 750, 1000]).map((v) => {
           const amount = oz ? liquidToMl(v, "fl-oz") : v;
