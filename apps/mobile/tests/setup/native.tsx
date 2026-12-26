@@ -416,6 +416,10 @@ mock.module("react-native-keyboard-controller", () => ({
 const svgNames = ["Svg", "Path", "Circle", "Rect", "Line", "Polyline", "Polygon", "Ellipse", "G", "Defs", "ClipPath", "LinearGradient", "Stop"];
 const svg = Object.fromEntries(svgNames.map((n) => [n, host(n === "Svg" ? "RNSVGSvgView" : `RNSVG${n}`)]));
 mock.module("react-native-svg", () => ({ ...svg, default: svg.Svg }));
+// The body diagram (components/progress/MuscleBody.tsx): its built files do not load under Bun, so one plain element.
+mock.module("react-native-body-highlighter", () => ({ default: host("BodyHighlighter") }));
+// Pictures (the exercise sheet's figure): a plain image element.
+mock.module("expo-image", () => ({ Image: host("ExpoImage") }));
 
 // Fonts: loaded at once (ui/fonts.ts and the font packages import expo-font, a native module). A font file is its path,
 // as Metro makes it an asset reference.

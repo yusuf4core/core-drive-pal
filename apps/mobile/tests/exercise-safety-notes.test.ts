@@ -41,7 +41,8 @@ describe("exercise page safety note", () => {
 describe("session preview", () => {
   test("each exercise's name opens its page, and a move with a note shows it before the targets", () => {
     expect(preview).toContain("const page = exercisePageFor(e.exerciseId, e.name);");
-    expect(preview).toContain('onPress={() => page && router.push({ pathname: "/library/[id]", params: { id: page.id } })}');
+    // With the exercise sheet off, openExercise pushes the page with { id: page.id }, as before (pageOpenTarget in core).
+    expect(preview).toContain("onPress={() => page && openExercise(page.id)}");
     expect(preview).toContain('accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined}');
     const drawn = preview.indexOf("{page?.safety ? <SafetyNote note={page.safety} /> : null}");
     expect(drawn).toBeGreaterThan(preview.indexOf("exerciseTitle(e.exerciseId, e.name, e.reps)"));

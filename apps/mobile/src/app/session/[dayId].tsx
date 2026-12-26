@@ -1,5 +1,6 @@
 import { t as tx } from "@/lib/i18n";
 import { exercisePageFor, showsOneRepMax } from "@4core/core/exercise-library";
+import { nameOpensSheet } from "@4core/core/exercise-sheet-view";
 import { e1rmLine, e1rmTrend, failureGuidance, isDeloadWeek, pct1rmFor, weeklySetsByMuscle, weeklySetsText } from "@4core/core/advanced-training";
 import { isCardioDay } from "@4core/core/cardio-entry";
 import { intervalsForDay, plannedRoundsLine } from "@4core/core/intervals";
@@ -30,6 +31,8 @@ import { haptic } from "@/lib/haptics";
 import { useTrainingView } from "@/lib/advanced-mode";
 import { useLive } from "@/lib/live-workout";
 import { FEATURES } from "@/lib/features";
+import { openExercise } from "@/lib/open-exercise";
+import { InfoMark } from "@/components/exercise-sheet/InfoMark";
 import { useWeekSetting, useUnits } from "@/lib/prefs";
 import { formatWeight } from "@4core/core/units";
 import { Button, Card, ChevronRight, EmptyState, radius, space, Text, useColours } from "@/ui";
@@ -147,17 +150,21 @@ export default function SessionScreen() {
         ) : (
           detail?.exercises.map((e, i) => {
             const spoken = tx("screens:session.dayId.setOf", { count: e.sets, name: e.name, targetText: targetWithAim(e.reps, e.exerciseId, e.name, Array.from(e.plannedSets, (s) => s.reps)), restText: restText(e.restSec), targetHintSpoken: targetHintSpoken({ id: e.exerciseId, name: e.name, targetRpe: e.targetRpe }, view) });
-            // The name opens the exercise page (how to do it), and a move with a note shows it before the targets.
+            // The name opens the exercise page (how to do it), or with FEATURES.exerciseSheet the exercise sheet
+            // (exerciseOpenTarget in core), and a move with a note shows it before the targets.
             const page = exercisePageFor(e.exerciseId, e.name);
             return (
             <Card key={`${e.exerciseId}-${i}`} style={{ gap: space.sm }} accessibilityLabel={spoken}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.md }}>
-                <Pressable onPress={() => page && router.push({ pathname: "/library/[id]", params: { id: page.id } })} accessibilityRole={page ? "button" : "text"} accessibilityLabel={spoken} accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined} style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.md }, pressed && page && { opacity: 0.7 }]}>
+                <Pressable onPress={() => page && openExercise(page.id)} accessibilityRole={page ? "button" : "text"} accessibilityLabel={spoken} accessibilityHint={page ? tx("screens:session.dayId.opensHowToDoIt") : undefined} style={({ pressed }) => [{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.md }, pressed && page && { opacity: 0.7 }]}>
                   <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
                     <Text variant="label" tone="accent">{i + 1}</Text>
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text variant="subheading">{exerciseTitle(e.exerciseId, e.name, e.reps)}</Text>
+                    <Text variant="subheading">
+                      {exerciseTitle(e.exerciseId, e.name, e.reps)}
+                      {nameOpensSheet(e.exerciseId, e.name, FEATURES.exerciseSheet) ? <InfoMark size={14} /> : null}
+                    </Text>
                     <DotLine parts={targetSummaryParts({ id: e.exerciseId, name: e.name, reps: e.reps, sets: e.sets, restSec: e.restSec, targetRpe: e.targetRpe }, view, Array.from(e.plannedSets, (s) => s.reps))} />
                   </View>
                   {page ? <ChevronRight size={18} color={c.textMuted} /> : null}

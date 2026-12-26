@@ -306,6 +306,7 @@ function RootStack() {
           <Stack.Screen name="why-plan" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="logger/index" options={{ presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
           <Stack.Screen name="logger/swap" options={sheet(c, [0.6, 1])} />
+          <Stack.Screen name="exercise/[id]" options={sheet(c, [0.75, 1])} />
           <Stack.Screen name="run/index" options={{ presentation: "fullScreenModal", gestureEnabled: false, statusBarStyle: "light" }} />
           <Stack.Screen name="logger/add" options={sheet(c, [1])} />
           <Stack.Screen name="music/apps" options={sheet(c, [0.75, 1])} />

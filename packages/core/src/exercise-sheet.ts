@@ -16,7 +16,8 @@ import { exerciseMuscleWeights, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion
 import type { LoggedSet, WorkoutEntry } from "./programmes.ts";
 import { isAssistedExercise, showsWeightInput } from "./tracking.ts";
 import { liftWeightValue, liftFigure, type WeightUnit } from "./units.ts";
-import { setText, swapAlternatives } from "./workout-session.ts";
+import { swapChoices } from "./swap-choices.ts";
+import { setText } from "./workout-session.ts";
 
 // ---------------------------------------------------------------- Launch
 
@@ -160,12 +161,12 @@ export type SheetAlternative = {
   slug: string | null;
   name: string;
   equipment: Choice<EquipmentType>;
-  /** For a screen reader on the Swap control: "Swap Barbell bench press for Incline barbell press". */
+  /** For a screen reader on the Swap control: "Swap Barbell bench press for Incline barbell press, Barbell". */
   swapSpoken: string;
 };
 
 /**
- * What it can be swapped for, in the order the logger's Swap offers them (swapAlternatives, called as it is): same
+ * What it can be swapped for, in the order the logger's Swap offers them (swapChoices, as Swap calls it): same
  * muscles, the same equipment first, then other equipment in `owned`. Swap is asked for every candidate, then
  * not-for-launch exercises, and any `keep` refuses, are taken out, keeping the order, so the list is still full.
  * The public page's `keep` takes out everything that is not a built-in exercise with a public page, by id: a member's
@@ -173,16 +174,19 @@ export type SheetAlternative = {
  */
 export function alternativesFor(id: string, owned: readonly EquipmentType[] = ALL_EQUIPMENT, limit = 8, keep: (e: Exercise) => boolean = () => true): SheetAlternative[] {
   const ex = exerciseById(canonicalExerciseId(id, ""));
-  return swapAlternatives(id, [...owned], Number.MAX_SAFE_INTEGER)
+  return swapChoices(id, owned, Number.MAX_SAFE_INTEGER)
     .filter((e) => isForLaunch(e.id) && keep(e))
     .slice(0, limit)
-    .map((e) => ({
-      id: e.id,
-      slug: e.custom ? null : exerciseSlug(e.id),
-      name: e.name,
-      equipment: choice(EQUIPMENT_TYPES, e.equipment),
-      swapSpoken: t("exerciseSheet:swapFor", { name: ex?.name ?? "", alternative: e.name }),
-    }));
+    .map((e) => {
+      const equipment = choice(EQUIPMENT_TYPES, e.equipment);
+      return {
+        id: e.id,
+        slug: e.custom ? null : exerciseSlug(e.id),
+        name: e.name,
+        equipment,
+        swapSpoken: t("exerciseSheet:swapFor", { name: ex?.name ?? "", alternative: e.name, equipment: equipment.label }),
+      };
+    });
 }
 
 export type ExerciseSheet = ExerciseContent & {
@@ -275,7 +279,9 @@ function spokenSet(set: Pick<LoggedSet, "weightKg" | "reps">, ex: Exercise, unit
 export type ExerciseHistory = {
   /** "Your history". */
   heading: string;
-  /** While never logged: what the card says instead ("Not done yet. Your best set shows here once you log it."). */
+  /** In a workout, once a working set of it is done: "Today" and each set so far, as the logger writes it. */
+  today: { heading: string; sets: SetLine[] } | null;
+  /** While never logged, and nothing done today: what the card says instead ("Not done yet. Your best set shows here once you log it."). */
   empty: string | null;
   /** The latest finished workout with it: "Last session, 8 Dec", then each working set as the logger writes it. */
   lastSession: { heading: string; date: string; sets: SetLine[] } | null;
@@ -286,8 +292,8 @@ export type ExerciseHistory = {
   best: { label: string; set: SetLine } | null;
   /** Under 18 with sets logged but none of 3 reps or more: "Your best set shows here after a set of 3 reps or more." */
   note: string | null;
-  /** Estimated one-rep max in kg, for a loaded lift. Always null under 18 (showsOneRepMax). */
-  oneRepMax: { label: string; kg: number } | null;
+  /** Estimated one-rep max in kg, for a loaded lift, with one plain line saying what it is. Always null under 18 (showsOneRepMax). */
+  oneRepMax: { label: string; kg: number; explain: string } | null;
   sessions: { count: number; text: string };
 };
 
@@ -305,11 +311,14 @@ const oneSet = (ex: Exercise, w: WorkoutEntry, set: LoggedSet): WorkoutEntry => 
  * the best set. Warm-ups and unticked sets never count. The adult best, the 1RM and every label come from
  * exerciseStats and historyLines, so the under-18 rules there hold here: no one-rep max and no max wording.
  */
-export function exerciseHistory(ex: Exercise, history: readonly WorkoutEntry[], age: number, today: string, unit: WeightUnit = "kg"): ExerciseHistory {
+export function exerciseHistory(ex: Exercise, history: readonly WorkoutEntry[], age: number, today: string, unit: WeightUnit = "kg", todaySets: readonly LoggedSet[] = []): ExerciseHistory {
   const lines = historyLines(ex, age);
   const heading = t("screens:library.id.yourHistory");
   const stats = exerciseStats(ex, [...history], age, unit);
-  if (!stats) return { heading, empty: lines.empty, lastSession: null, best: null, note: null, oneRepMax: null, sessions: { count: 0, text: t("exerciseSheet:history.sessions", { count: 0 }) } };
+  // In a workout: the working sets of it done so far today, written as the logger writes them, above last session.
+  const done = todaySets.filter((s) => s.done && s.setType !== "warmup");
+  const todayPart = done.length ? { heading: t("exerciseSheet:history.today"), sets: done.map((s) => setLine(s, ex, unit)) } : null;
+  if (!stats) return { heading, today: todayPart, empty: todayPart ? null : lines.empty, lastSession: null, best: null, note: null, oneRepMax: null, sessions: { count: 0, text: t("exerciseSheet:history.sessions", { count: 0 }) } };
   // The latest workout with a working set of it: the latest date, then the latest finish that day.
   const worked = history
     .map((w) => ({ w, sets: w.exercises.filter((e) => canonicalExerciseId(e.exerciseId, e.name) === ex.id).flatMap((e) => e.sets).filter((s) => s.done && s.setType !== "warmup") }))
@@ -320,11 +329,12 @@ export function exerciseHistory(ex: Exercise, history: readonly WorkoutEntry[], 
   const best = youthLift ? youthBestSet(worked) : adultBestSet(ex, worked, stats.bestSet, age, unit);
   return {
     heading,
+    today: todayPart,
     empty: null,
     lastSession: { heading: t("exerciseSheet:history.lastSession", { date: sessionDate(last.w.date, today) }), date: last.w.date, sets: last.sets.map((s) => setLine(s, ex, unit)) },
     best: best ? { label: lines.best, set: setLine(best, ex, unit) } : null,
     note: youthLift && !best ? t("exerciseSheet:history.youthBestSetNote", { count: YOUTH_BEST_SET_MIN_REPS }) : null,
-    oneRepMax: stats.est1RM ? { label: t("screens:library.id.estimated1rm"), kg: stats.est1RM } : null,
+    oneRepMax: stats.est1RM ? { label: t("screens:library.id.estimated1rm"), kg: stats.est1RM, explain: t("exerciseSheet:history.oneRepMaxExplain") } : null,
     sessions: { count: stats.sessions, text: t("exerciseSheet:history.sessions", { count: stats.sessions }) },
   };
 }

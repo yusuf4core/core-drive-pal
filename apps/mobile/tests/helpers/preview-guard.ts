@@ -51,6 +51,9 @@ const ALLOWED_PACKAGES: RegExp[] = [
   /^react-native-safe-area-context$/,
   /^react-native-keyboard-controller$/,
   /^react-native-body-highlighter\/dist\/assets\//,
+  // The body diagram itself (components/progress/MuscleBody.tsx): it imports only react, react-native-svg and its own
+  // drawings, and draws an SVG. Read on 26 December 2026 for the exercise sheet preview.
+  /^react-native-body-highlighter$/,
   /^lucide-react-native$/,
   /^expo-image$/,
   /^expo-haptics$/,

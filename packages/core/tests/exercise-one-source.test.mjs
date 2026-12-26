@@ -18,6 +18,7 @@ import {
 import { EXERCISE_SLUGS, exerciseIdForSlug, exerciseSlug, RETIRED_SLUGS } from "../src/exercise-slugs.ts";
 import { languageResources, t } from "../src/i18n.ts";
 import { setText, swapAlternatives } from "../src/workout-session.ts";
+import { swapChoices } from "../src/swap-choices.ts";
 
 afterEach(() => setCustomExercises([]));
 
@@ -118,7 +119,7 @@ describe("every reader gives the same content for the same exercise", () => {
       favouriteAdd: "Add Barbell bench press to favourites",
       favouriteRemove: "Remove Barbell bench press from favourites",
     });
-    expect(bench.alternatives[0].swapSpoken).toBe(`Swap Barbell bench press for ${bench.alternatives[0].name}`);
+    expect(bench.alternatives[0].swapSpoken).toBe(`Swap Barbell bench press for ${bench.alternatives[0].name}, ${bench.alternatives[0].equipment.label}`);
     expect(exerciseSheet("hammer-curl").spoken.muscleMap).toBe(`Muscle map. Main: ${joinedNames(exerciseSheet("hammer-curl").muscles.primary).toLowerCase()}.`);
   });
 
@@ -194,17 +195,17 @@ describe("no public page for blocks of minutes, sport, classes, benchmarks and t
 describe("alternatives", () => {
   it("come in the order Swap offers them, without not-for-launch ones", () => {
     for (const id of ["bench-press", "inverted-row", "glute-bridge", "back-squat", "push-up"]) {
-      const swap = swapAlternatives(id, ["dumbbell", "bodyweight"], 64).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
+      const swap = swapChoices(id, ["dumbbell", "bodyweight"], 64).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
       expect(exerciseSheet(id, { owned: ["dumbbell", "bodyweight"] }).alternatives.map((a) => a.id)).toEqual(swap);
     }
-    expect(alternativesFor("bench-press", ["barbell"]).map((a) => a.id)).toEqual(swapAlternatives("bench-press", ["barbell"]).filter((e) => isForLaunch(e.id)).map((e) => e.id));
+    expect(alternativesFor("bench-press", ["barbell"]).map((a) => a.id)).toEqual(swapChoices("bench-press", ["barbell"]).filter((e) => isForLaunch(e.id)).map((e) => e.id));
   });
 
   it("for every launch exercise in the app: Swap's own list, in Swap's order, not-for-launch taken out, still full", () => {
     setCustomExercises([customExerciseFromRow({ ...ownRow, name: "Leg press machine", primary_muscles: ["quads"] })]);
     for (const ex of LAUNCH) {
       for (const owned of [ALL_EQUIPMENT, ["dumbbell", "bodyweight"]]) {
-        const swap = swapAlternatives(ex.id, owned, 500).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
+        const swap = swapChoices(ex.id, owned, 500).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
         expect([ex.id, alternativesFor(ex.id, owned).map((a) => a.id)]).toEqual([ex.id, swap]);
       }
     }
@@ -236,13 +237,14 @@ describe("alternatives", () => {
 
   it("on public pages: Swap's order with everything but public built-in pages taken out, and as many as at 41c72ab", () => {
     for (const page of publicLibrary().exercises) {
-      const swap = swapAlternatives(page.id, ALL_EQUIPMENT, 500).filter((e) => !e.custom && isForLaunch(e.id) && hasPublicPage(e.id)).slice(0, 8).map((e) => exerciseSlug(e.id));
+      const swap = swapChoices(page.id, ALL_EQUIPMENT, 500).filter((e) => !e.custom && isForLaunch(e.id) && hasPublicPage(e.id)).slice(0, 8).map((e) => exerciseSlug(e.id));
       expect([page.id, page.alternatives.map((a) => a.slug)]).toEqual([page.id, swap]);
     }
-    // How many alternatives each page has: 173 have 8; the rest have every one there is. Unchanged since 41c72ab.
+    // How many alternatives each page has: 173 have 8; the rest have every one there is. Unchanged since 41c72ab, except
+    // that a strength exercise no longer offers a measured test (wrist curl 5 to 4; cardio pages keep main's list).
     const counts = {};
     for (const page of publicLibrary().exercises) counts[page.alternatives.length] = (counts[page.alternatives.length] ?? 0) + 1;
-    expect(counts).toEqual({ 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 1, 6: 1, 8: 173 });
+    expect(counts).toEqual({ 0: 1, 1: 2, 2: 3, 3: 4, 4: 6, 6: 1, 8: 173 });
   });
 });
 
@@ -281,7 +283,7 @@ describe("history", () => {
     expect(h.heading).toBe("Your history");
     expect(h.lastSession).toEqual({ heading: "Last session, 8 Dec", date: "2026-12-08", sets: [line("8 reps · 60 kg", "8 reps at 60 kilograms"), line("6 reps · 47.5 kg", "6 reps at 47.5 kilograms")] });
     expect(h.best).toEqual({ label: "Best set", set: line("1 rep · 100 kg", "1 rep at 100 kilograms") });
-    expect(h.oneRepMax).toEqual({ label: "Estimated one-rep max", kg: 100 });
+    expect(h.oneRepMax).toEqual({ label: "Estimated one-rep max", kg: 100, explain: "An estimate of the most you could lift once, worked out from your best set." });
     expect([h.sessions, h.empty, h.note]).toEqual([{ count: 2, text: "2 sessions" }, null, null]);
     expect(exerciseHistory(bench, history, 30, "2027-01-03").lastSession.heading).toBe("Last session, 8 Dec 2026");
   });
@@ -304,6 +306,7 @@ describe("history", () => {
     const h = exerciseHistory(bench, heavy, 15, "2026-12-26");
     expect(h).toEqual({
       heading: "Your history",
+      today: null,
       empty: null,
       lastSession: { heading: "Last session, 20 Dec", date: "2026-12-20", sets: [line("1 rep · 90 kg", "1 rep at 90 kilograms"), line("2 reps · 85 kg", "2 reps at 85 kilograms")] },
       best: null,
@@ -324,8 +327,32 @@ describe("history", () => {
     }
   });
 
+  it("in a workout, shows today's working sets first, and never says Not done yet once one is done", () => {
+    const today = [set(40, 8), set(40, 8, { setType: "warmup" }), set(42.5, 6, { done: false })];
+    const fresh = exerciseHistory(bench, [], 30, "2026-12-26", "kg", today);
+    expect(fresh.today).toEqual({ heading: "Today", sets: [line("8 reps · 40 kg", "8 reps at 40 kilograms")] });
+    expect(fresh.empty).toBeNull();
+    // With history: today above last session, last session unchanged.
+    const withPast = exerciseHistory(bench, history, 30, "2026-12-26", "kg", today);
+    expect(withPast.today.sets.map((s) => s.text)).toEqual(["8 reps · 40 kg"]);
+    expect(withPast.lastSession).toEqual(exerciseHistory(bench, history, 30, "2026-12-26").lastSession);
+    // Nothing done yet today (only a warm-up, or an open set): as before.
+    expect(exerciseHistory(bench, [], 30, "2026-12-26", "kg", [set(40, 8, { setType: "warmup" }), set(40, 8, { done: false })]).empty).toBe("Not done yet. Your best set and estimated one-rep max show here once you log it.");
+    // Under 18: today's sets show, and still no one-rep max or its line.
+    const youth = exerciseHistory(bench, history, 16, "2026-12-26", "kg", today);
+    expect(youth.today.sets.length).toBe(1);
+    expect(youth.oneRepMax).toBeNull();
+    expect(JSON.stringify(youth)).not.toMatch(/one-rep|lift once/i);
+  });
+
+  it("explains the estimated one-rep max in one plain line, adults only", () => {
+    const adult = exerciseHistory(bench, history, 30, "2026-12-26");
+    expect(adult.oneRepMax.explain).toBe("An estimate of the most you could lift once, worked out from your best set.");
+    for (const age of [13, 16, 17]) expect(exerciseHistory(bench, history, age, "2026-12-26").oneRepMax).toBeNull();
+  });
+
   it("says what shows once it is logged, while never done", () => {
-    expect(exerciseHistory(bench, [], 30, "2026-12-26")).toEqual({ heading: "Your history", empty: "Not done yet. Your best set and estimated one-rep max show here once you log it.", lastSession: null, best: null, note: null, oneRepMax: null, sessions: { count: 0, text: "0 sessions" } });
+    expect(exerciseHistory(bench, [], 30, "2026-12-26")).toEqual({ heading: "Your history", today: null, empty: "Not done yet. Your best set and estimated one-rep max show here once you log it.", lastSession: null, best: null, note: null, oneRepMax: null, sessions: { count: 0, text: "0 sessions" } });
   });
 
   it("has no one-rep max, estimated max or heavy single wording under 18, for any exercise", () => {

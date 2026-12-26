@@ -15,11 +15,12 @@ import { FEATURES } from "@/lib/features";
 import { useFormat } from "@/lib/units";
 import { Button, Card, EmptyState, IconButton, space, Text, useColours, useToast } from "@/ui";
 import { X } from "lucide-react-native";
+import { ExerciseSheetPage } from "@/components/exercise-sheet/ExerciseSheetScreen";
 
 const label = (list: ReadonlyArray<{ id: string; label: string }>, id: string) => list.find((x) => x.id === id)?.label ?? t("exercises:equipment.other");
 
 /** One exercise: the muscles it works, how to do it, and your history with it. */
-export default function ExerciseScreen() {
+function ExerciseScreen() {
   const fmt = useFormat();
   const c = useColours();
   const insets = useSafeAreaInsets();
@@ -132,4 +133,10 @@ function Stat({ label, value }: { label: string; value: string }) {
       <Text variant="data">{value}</Text>
     </View>
   );
+}
+
+/** With the exercise sheet on (FEATURES.exerciseSheet), the page draws the sheet's own view; off, it is exactly as before. */
+export default function ExerciseRoute() {
+  if (!FEATURES.exerciseSheet) return <ExerciseScreen />;
+  return <ExerciseSheetPage fallback={<ExerciseScreen />} />;
 }
