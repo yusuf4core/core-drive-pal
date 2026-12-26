@@ -6,10 +6,12 @@
 // - Missing is not zero. A food that does not list a nutrient leaves it out (undefined); a listed 0 is a real 0. A day
 //   is "complete" only when every food logged lists it; when some do, the total is shown as "at least" that much and
 //   the day is "partly tracked"; when none do, there is no number at all. A partly tracked day is never complete.
-// - Never rounded up: amounts and percentages are shown rounded down at the precision shown, so an "at least" figure
-//   is a true floor, and 100% shows only when the reference is really reached.
+// - Never rounded up (beyond floating-point drift, see settle): amounts and percentages are shown rounded down at the
+//   precision shown, at most 3 decimal places, so an "at least" figure is a true floor, and 100% shows only when the
+//   reference is really reached.
 // - Broken figures are not figures: negative, not a number, text that is not plain decimal, over 100 g per 100 g of
-//   food, or over a sanity ceiling (50 times the reference) are read as not listed.
+//   food, or more than the logged food itself weighs, are read as not listed, and the count of foods that list it
+//   drops with them, so the words stay true. There is no other ceiling: a large true total is shown as it is.
 // - Reference intakes are the label set (Regulation (EU) No 1169/2011, Annex XIII, as it applies in the UK): one adult
 //   figure each, the same one a food packet's "% RI" uses. A figure not certain from that table stays null, and the
 //   row shows the amount alone until a reviewer has checked it (NUTRIENT_REFERENCES_TO_CONFIRM lists them).
@@ -56,11 +58,6 @@ export type NutrientDef = {
   data: NutrientData;
   /** The Open Food Facts nutriment name, read as `<name>_100g` (grams per 100 g). See OFF_FIELDS_TO_CONFIRM. */
   off: string;
-  /**
-   * A sanity ceiling in `unit`, not a health limit and never shown: one food, or a day's total, above it cannot be a
-   * real figure (a unit typed wrongly, mg as g), so it is not read as a number. 50 times the reference; fibre 300 g.
-   */
-  ceiling: number;
 };
 
 /**
@@ -69,7 +66,7 @@ export type NutrientDef = {
  * reference values"). Salt's 6 g is kept as sodium: 6 g salt is 2,400 mg sodium (salt = sodium x 2.5, Annex I).
  * Fibre has no label figure; its reference is null until the owner picks one (see NUTRIENT_REFERENCES_TO_CONFIRM).
  */
-const DEFINITIONS: ReadonlyArray<Omit<NutrientDef, "ceiling">> = [
+export const NUTRIENTS: readonly NutrientDef[] = [
   { id: "sodium", unit: "mg", reference: 2400, source: "label-ri", data: "both", off: "sodium" },
   { id: "sugars", unit: "g", reference: 90, source: "label-ri", data: "both", off: "sugars" },
   { id: "satFat", unit: "g", reference: 20, source: "label-ri", data: "both", off: "saturated-fat" },
@@ -97,13 +94,6 @@ const DEFINITIONS: ReadonlyArray<Omit<NutrientDef, "ceiling">> = [
   { id: "vitaminB12", unit: "µg", reference: 2.5, source: "label-nrv", data: "fortified", off: "vitamin-b12" },
 ];
 
-/** How many times the reference one food or a day may reach before it is read as a broken figure. */
-export const CEILING_TIMES_REFERENCE = 50;
-/** Fibre has no reference yet: no real day reaches 300 g. */
-const FIBRE_CEILING_G = 300;
-
-export const NUTRIENTS: readonly NutrientDef[] = DEFINITIONS.map((d) => ({ ...d, ceiling: d.reference !== null ? d.reference * CEILING_TIMES_REFERENCE : FIBRE_CEILING_G }));
-
 const DEF = new Map(NUTRIENTS.map((d) => [d.id, d]));
 export const nutrientDef = (id: NutrientId): NutrientDef => DEF.get(id)!;
 
@@ -123,14 +113,43 @@ export const OFF_FIELDS_TO_CONFIRM: readonly string[] = NUTRIENTS.map((d) => d.o
 /** One food's figures for the portion logged. A nutrient left out is not known; 0 is a real 0. */
 export type NutrientValues = Partial<Record<NutrientId, number>>;
 
-/** A food as the day total reads it: its calories (to weigh how much of the day is covered) and its figures. */
-export type NutrientFood = { kcal: number; values: NutrientValues };
+/**
+ * A food as the day total reads it: its calories (to weigh how much of the day is covered), how much was logged in
+ * grams (millilitres counted as grams; null when not known) and its figures for that amount.
+ */
+export type NutrientFood = { kcal: number; grams: number | null; values: NutrientValues };
 
 /** A figure that can be added: a finite number, 0 or more. Anything else is read as not known, never as 0. */
 const known = (v: number | undefined): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
-/** A figure for this nutrient that can be real: known, and not above its sanity ceiling. */
-const plausible = (id: NutrientId, v: number | undefined): v is number => known(v) && v <= nutrientDef(id).ceiling;
+/**
+ * The most one logged food can weigh, in grams: the app's own bound on a logged amount. A portion is at most 50
+ * servings, or 5,000 g or ml (draftErrors in fuel.ts), and a serving at most 5,000 g (manualFood in fuel.ts), so
+ * 50 x 5,000 g. A weight that is missing, broken or above this is read as this bound.
+ */
+export const ENTRY_MAX_GRAMS = 50 * 5000;
+
+/** The weight a figure is checked against: the food's own, within the app's bound. */
+export function entryWeightGrams(grams: number | null | undefined): number {
+  return typeof grams === "number" && Number.isFinite(grams) && grams > 0 && grams <= ENTRY_MAX_GRAMS ? grams : ENTRY_MAX_GRAMS;
+}
+
+/**
+ * A figure that can be real for this food: known, and no heavier than the food it is in. That is the one limit that is
+ * physically true; there is no ceiling on what a real food may hold (liver, seaweed and Brazil nuts pass 100% easily).
+ */
+const possible = (id: NutrientId, v: number | undefined, grams: number | null): v is number =>
+  known(v) && convertUnit(v, nutrientDef(id).unit, "g") <= entryWeightGrams(grams);
+
+/**
+ * A logged food's weight in grams: the amount for grams and millilitres, servings times the serving's weight, or null
+ * when the serving's weight is not known.
+ */
+export function logEntryGrams(entry: Pick<LogEntry, "qty" | "unit" | "amount" | "servingGrams">): number | null {
+  if ((entry.unit === "g" || entry.unit === "ml") && typeof entry.amount === "number") return entry.amount;
+  if (typeof entry.servingGrams === "number" && entry.servingGrams > 0) return entry.qty * entry.servingGrams;
+  return null;
+}
 
 /**
  * A number typed as decimal text: "12", "0.5", "1,5" (a decimal comma), ".5". Anything else, such as "0x10", "1e2",
@@ -227,8 +246,8 @@ export type NutrientDayRow = {
   unit: NutrientUnit;
   state: NutrientState;
   /**
-   * The sum of the figures that are known, in `unit`. Null when there are none (empty or noData), and when the sum
-   * passes the nutrient's sanity ceiling (then the row is partly tracked with no number).
+   * The sum of the figures that are known, in `unit`, with no ceiling: a large true total is the total. Null exactly
+   * when there are none (empty or noData).
    */
   amount: number | null;
   /** Foods that list it, and foods logged. */
@@ -251,17 +270,15 @@ export function nutrientDay(foods: readonly NutrientFood[]): NutrientDayRow[] {
     let knownKcal = 0;
     for (const f of foods) {
       const v = f.values[d.id];
-      // A broken figure (negative, not a number, or above the ceiling on its own) is read as not listed.
-      if (!plausible(d.id, v)) continue;
+      // A broken figure (negative, not a number, or heavier than the food it is in) is read as not listed, and the
+      // food is not counted as listing it, so "1 of 2 foods list this" stays true.
+      if (!possible(d.id, v, f.grams)) continue;
       amount += v;
       knownCount += 1;
       knownKcal += kcalOf(f);
     }
-    // A day whose figures add up past the ceiling holds a broken one we cannot single out: partly tracked, no number.
-    const broken = amount > d.ceiling;
-    const state: NutrientState =
-      count === 0 ? "empty" : knownCount === 0 ? "noData" : knownCount === count && !broken ? "complete" : "partly";
-    const has = (state === "complete" || state === "partly") && !broken;
+    const state: NutrientState = count === 0 ? "empty" : knownCount === 0 ? "noData" : knownCount === count ? "complete" : "partly";
+    const has = state === "complete" || state === "partly";
     const coveredShare = count === 0 ? 0 : totalKcal > 0 ? knownKcal / totalKcal : knownCount / count;
     return {
       id: d.id,
@@ -283,9 +300,19 @@ export const launchNutrients = (): NutrientId[] => NUTRIENTS.filter((d) => d.dat
 
 /**
  * A number with the last few binary digits of drift taken off: ten 0.1 µg add up to 0.9999999999999999, which is 1.
- * Twelve significant figures is far finer than anything shown, so no real figure moves past what is shown.
+ * It rounds to the nearest value at twelve significant figures, so it can lift a value by at most half a unit in the
+ * twelfth significant figure, and no further. So "never rounded up" means never beyond that drift, and 100% can show
+ * only for an amount within that distance of the reference. Stored figures have one or two decimal places, far
+ * coarser, so only arithmetic drift is ever lifted.
  */
 const settle = (n: number): number => Number(n.toPrecision(12));
+
+/**
+ * The most decimal places any amount is shown with. Within every Intl limit (ECMA-402 allowed 0 to 20 fraction
+ * digits before 2023 and 0 to 100 since; Hermes formats through the platform's own formatter), so formatNumber cannot
+ * throw. A real amount smaller than this shows as 0 of its unit, which is a true floor.
+ */
+export const MAX_SHOWN_DECIMALS = 3;
 
 /** The figure rounded DOWN to `decimals` places, so what is shown is never more than what the foods hold. */
 export function floorTo(value: number, decimals: number): number {
@@ -293,11 +320,14 @@ export function floorTo(value: number, decimals: number): number {
   return Math.floor(settle(settle(value) * f)) / f;
 }
 
-/** How many decimal places an amount is shown with: none from 100, one from 1, two significant figures below that. */
+/**
+ * How many decimal places an amount is shown with: none from 100, one from 1, two significant figures below that, and
+ * never more than MAX_SHOWN_DECIMALS.
+ */
 function amountDecimals(value: number): number {
   if (value >= 100) return 0;
   if (value >= 1) return 1;
-  return 1 - Math.floor(Math.log10(value));
+  return Math.min(MAX_SHOWN_DECIMALS, 1 - Math.floor(Math.log10(value)));
 }
 
 /** An amount as shown, rounded down: 1,999.6 is 1,999, 5.99 is 5.9, 0.129 is 0.12. Never more than the true figure. */
@@ -311,7 +341,7 @@ function amountNumber(value: number): string {
   const v = settle(value);
   if (!(v > 0)) return formatNumber(0);
   const decimals = amountDecimals(v);
-  return formatNumber(floorTo(v, decimals), { maximumFractionDigits: decimals });
+  return formatNumber(floorTo(v, decimals), { maximumFractionDigits: decimals, minimumFractionDigits: 0 });
 }
 
 /** A share as a whole per cent, rounded down: 99.9% is 99%, so 100% shows only when the reference is really reached. */
@@ -341,12 +371,9 @@ export function nutrientRowText(row: NutrientDayRow): NutrientRowText | null {
   if (row.state === "noData") {
     amount = t("nutrients:row.notTracked");
     detail = t("nutrients:row.noData", { count: row.count });
-  } else if (row.amount === null) {
-    // Partly tracked with no number: the figures add up past what can be real.
-    amount = t("nutrients:row.notTracked");
-    detail = t("nutrients:row.partly", { known: row.known, count: row.count });
   } else {
-    const value = nutrientAmountText(row.id, row.amount);
+    // Complete and partly always carry an amount (nutrientDay), so "Not tracked" only ever comes with "doesn’t list".
+    const value = nutrientAmountText(row.id, row.amount ?? 0);
     const complete = row.state === "complete";
     amount = reference
       ? t(complete ? "nutrients:row.completeOf" : "nutrients:row.atLeastOf", { amount: value, reference })

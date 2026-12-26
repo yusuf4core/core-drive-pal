@@ -2,14 +2,15 @@ import { describe, expect, it } from "bun:test";
 import en from "../languages/en-GB/nutrients.json" with { type: "json" };
 import {
   NUTRIENTS, NUTRIENT_IDS, NUTRIENT_REFERENCES_TO_CONFIRM, OFF_FIELDS_TO_CONFIRM,
-  MAX_GRAMS_PER_100G, convertUnit, creatineDay, creatineText, floorTo, isCreatine, launchNutrients, legacyEntryValues,
+  ENTRY_MAX_GRAMS, MAX_GRAMS_PER_100G, MAX_SHOWN_DECIMALS, convertUnit, entryWeightGrams, logEntryGrams, creatineDay, creatineText, floorTo, isCreatine, launchNutrients, legacyEntryValues,
   nutrientAmountText, nutrientDay, nutrientDef, nutrientRowText, nutrientsCard, nutrientsCardMode, offNutrientValues,
   parseDecimal, saltGramsFromSodiumMg, scaleNutrientValues, shownAmount, shownPercent, sodiumMgFromSaltGrams, supplementErrors,
 } from "../src/nutrients.ts";
 import { UK_FOODS } from "../src/foods.ts";
 
 const row = (rows, id) => rows.find((r) => r.id === id);
-const food = (kcal, values) => ({ kcal, values });
+/** A logged food: its calories, its figures and its weight in grams (null: not known, read as the app’s bound). */
+const food = (kcal, values, grams = null) => ({ kcal, grams, values });
 
 /** Every string in the language file, however deep. */
 const leaves = (o) => Object.values(o).flatMap((v) => (typeof v === "string" ? [v] : leaves(v)));
@@ -28,6 +29,9 @@ const BANNED = [
   /\benough\b/i, /\bstrong/i, /recommend/i, /excess/i, /\blimit/i, /essential/i, /\bbody\b/i, /daily value/i, /\bsafe/i,
   /\bvital/i, /\bnourish/i, /wellbeing/i, /well-being/i, /\bdeficit/i, /\bfuel(s|led)? your/i, /\bkeeps? you\b/i,
   /\bover the\b/i, /\bunder the\b/i, /\bgoal/i,
+  // Re-review of 138f50a. “Rich in” and “source of” are regulated nutrition claims.
+  /rich in/i, /source of/i, /adequate/i, /exceed/i, /benefit/i, /wellness/i, /\black/i, /shortfall/i, /top up/i,
+  /maintain/i, /upper level/i, /normal function/i, /contribut/i, /nutritious/i,
 ];
 const claimsIn = (line) => BANNED.filter((b) => b.test(line)).map(String);
 
@@ -41,8 +45,8 @@ function randomFood(r) {
   for (const id of NUTRIENT_IDS) {
     const roll = r();
     if (roll < 0.3) continue; // not listed
-    // Up to a 25th of the sanity ceiling per food (twice the reference; fibre 12 g), so a day of 13 foods stays under it.
-    const scale = nutrientDef(id).ceiling / 25;
+    // Up to twice the reference per food (fibre: 60 g).
+    const scale = (nutrientDef(id).reference ?? 30) * 2;
     values[id] = roll < 0.4 ? 0 : r() * scale;
   }
   return food(Math.round(r() * 800), values);
@@ -94,8 +98,8 @@ describe("nutrients: the list", () => {
     expect(en.names.folicAcid).toBe("Folic acid");
   });
 
-  it("sets each sanity ceiling at 50 times the reference, and 300 g for fibre", () => {
-    for (const d of NUTRIENTS) expect(d.ceiling).toBe(d.reference === null ? 300 : d.reference * 50);
+  it("has no ceiling on a nutrient: the only limit is the food’s own weight", () => {
+    for (const d of NUTRIENTS) expect("ceiling" in d).toBe(false);
   });
 
   it("keeps a figure out of the code while it waits to be checked, and lists it", () => {
@@ -284,6 +288,29 @@ describe("nutrients: never rounded up", () => {
     expect(shownPercent(0.29 + 0.0)).toBe(29);
   });
 
+  it("shows at most 3 decimal places, floored, and never makes the formatter throw", () => {
+    expect(MAX_SHOWN_DECIMALS).toBe(3);
+    const draw = (id, amount) => nutrientRowText(row(nutrientDay([food(100, { [id]: amount })]), id));
+    expect(draw("iron", 1e-25).amount).toBe("0 mg of 14 mg");
+    expect(draw("iron", 5e-324).amount).toBe("0 mg of 14 mg");
+    expect(draw("vitaminB12", 1e-25).detail).toBe("0% of the reference intake");
+    // 0.0399 mg sodium is 0.00009975 g salt: below 3 decimal places, so a true floor of 0 g.
+    expect(draw("sodium", 0.0399).amount).toBe("0 g of 6 g");
+    expect(draw("thiamin", 0.0459).amount).toBe("0.045 mg of 1.1 mg");
+    expect(draw("thiamin", 0.00099).amount).toBe("0 mg of 1.1 mg");
+    // The largest a day can add up to per food is the app’s bound on a logged amount; 100 such foods in µg.
+    const most = convertUnit(ENTRY_MAX_GRAMS, "g", "µg");
+    const big = nutrientRowText(row(nutrientDay(Array.from({ length: 100 }, () => food(100, { iodine: most }))), "iodine"));
+    expect(big.amount).toBe("25,000,000,000,000 µg of 150 µg");
+    expect(numberIn(big.detail)).toBeGreaterThan(100);
+    for (const tiny of [1e-25, 5e-324, Number.MIN_VALUE, 1e-19, 1e-7]) {
+      for (const id of NUTRIENT_IDS) {
+        const text = draw(id, tiny);
+        expect(text.amount.split(" ")[0]).toBe("0");
+      }
+    }
+  });
+
   it("rounds down at every precision shown", () => {
     expect(shownAmount(1999.6)).toBe(1999);
     expect(shownAmount(5.99)).toBe(5.9);
@@ -347,22 +374,69 @@ describe("nutrients: broken figures are not figures", () => {
     expect("sodium" in offNutrientValues({ salt_100g: "0x10" })).toBe(false);
   });
 
-  it("one food above the ceiling is read as not listed, so the day is partly tracked by the rest", () => {
-    const r = row(nutrientDay([food(100, { sugars: 1e12 }), food(100, { sugars: 10 })]), "sugars");
+  it("a figure heavier than the food it is in is not listed, and the words say so truthfully", () => {
+    // 200 g of sugars in a 150 g food cannot be.
+    const r = row(nutrientDay([food(100, { sugars: 200 }, 150), food(100, { sugars: 10 }, 50)]), "sugars");
     expect(r).toMatchObject({ state: "partly", amount: 10, known: 1, count: 2 });
-    expect(row(nutrientDay([food(100, { sugars: 1e12 })]), "sugars")).toMatchObject({ state: "noData", amount: null });
+    expect(nutrientRowText(r)).toMatchObject({ amount: "At least 10 g of 90 g", detail: "At least 11% of the reference intake. Partly tracked: 1 of 2 foods list this" });
+    const alone = row(nutrientDay([food(100, { sugars: 200 }, 150)]), "sugars");
+    expect(alone).toMatchObject({ state: "noData", amount: null, known: 0, count: 1 });
+    expect(nutrientRowText(alone)).toMatchObject({ amount: "Not tracked", detail: "Today’s food doesn’t list this" });
   });
 
-  it("a day whose figures add up past the ceiling is partly tracked, with no number", () => {
-    const each = nutrientDef("vitaminD").ceiling * 0.6;
-    const r = row(nutrientDay([food(100, { vitaminD: each }), food(100, { vitaminD: each })]), "vitaminD");
-    expect(r).toMatchObject({ state: "partly", amount: null, share: null, known: 2, count: 2 });
-    expect(nutrientRowText(r)).toMatchObject({ amount: "Not tracked", detail: "Partly tracked: 2 of 2 foods list this" });
+  it("checks every unit against the weight: 200,000 µg of vitamin D (0.2 g) cannot be in a 0.1 g food", () => {
+    expect(row(nutrientDay([food(1, { vitaminD: 200000 }, 0.1)]), "vitaminD").state).toBe("noData");
+    expect(row(nutrientDay([food(1, { vitaminD: 100000 }, 0.1)]), "vitaminD")).toMatchObject({ state: "complete", amount: 100000 });
   });
 
-  it("a figure exactly at the ceiling still counts", () => {
-    const at = nutrientDef("iron").ceiling;
-    expect(row(nutrientDay([food(100, { iron: at })]), "iron")).toMatchObject({ state: "complete", amount: at });
+  it("an unknown or broken weight is read as the app’s own bound on a logged amount: 50 servings of up to 5,000 g", () => {
+    expect(ENTRY_MAX_GRAMS).toBe(250000);
+    for (const w of [null, undefined, 0, -5, Number.NaN, Number.POSITIVE_INFINITY, 1e9]) expect(entryWeightGrams(w)).toBe(250000);
+    expect(entryWeightGrams(120)).toBe(120);
+    expect(row(nutrientDay([food(100, { sugars: 1e12 }, null)]), "sugars").state).toBe("noData");
+    expect(row(nutrientDay([food(100, { sugars: 250000 }, null)]), "sugars")).toMatchObject({ state: "complete", amount: 250000 });
+  });
+
+  it("reads a logged food’s weight from its portion", () => {
+    expect(logEntryGrams({ qty: 1, unit: "g", amount: 250 })).toBe(250);
+    expect(logEntryGrams({ qty: 1, unit: "ml", amount: 330 })).toBe(330);
+    expect(logEntryGrams({ qty: 1.5, unit: "serving", servingGrams: 120 })).toBe(180);
+    expect(logEntryGrams({ qty: 1, unit: "serving" })).toBeNull();
+  });
+
+  it("large true totals are shown as plain numbers, with no ceiling and no judging words", () => {
+    // Figures the size of real high sources (test data, not composition figures): a large portion of liver for
+    // vitamin B12, dried seaweed for iodine, a handful of Brazil nuts for selenium.
+    const cases = [
+      ["vitaminB12", 160, 200, "160 µg of 2.5 µg", "6,400% of the reference intake"],
+      ["iodine", 10000, 5, "10,000 µg of 150 µg", "6,666% of the reference intake"],
+      ["selenium", 570, 30, "570 µg of 55 µg", "1,036% of the reference intake"],
+    ];
+    for (const [id, amount, grams, shownAmountText, shownShare] of cases) {
+      const r = row(nutrientDay([food(200, { [id]: amount }, grams)]), id);
+      expect(r).toMatchObject({ state: "complete", amount, known: 1, count: 1 });
+      const text = nutrientRowText(r);
+      expect(text).toMatchObject({ amount: shownAmountText, detail: shownShare });
+      expect(claimsIn(Object.values(text).join(" "))).toEqual([]);
+    }
+  });
+
+  it("no row can say “Not tracked” together with “foods list this” (property)", () => {
+    const r = rng(31);
+    for (let run = 0; run < 400; run++) {
+      const foods = Array.from({ length: Math.floor(r() * 6) }, () => {
+        const f = randomFood(r);
+        // Some foods with impossible figures for their weight.
+        return r() < 0.3 ? { ...f, grams: r() * 2 } : f;
+      });
+      for (const x of nutrientDay(foods)) {
+        const text = nutrientRowText(x);
+        if (!text) continue;
+        if (text.amount === "Not tracked") expect(text.detail).not.toMatch(/Partly tracked|\d+ of \d+ foods? list/);
+        if (x.state === "complete" || x.state === "partly") expect(x.amount).not.toBeNull();
+        if (x.state === "noData") expect(x.known).toBe(0);
+      }
+    }
   });
 
   it("the supplement check refuses hex and exponent text", () => {
@@ -519,6 +593,8 @@ describe("nutrients: plain words, no claims", () => {
       "Boosts your immune system", "You are deficient in iron", "Good for healthy bones", "Low in vitamin D", "Aim for 30 g", "Supports energy", "Helps muscle recovery",
       "Get enough", "Keeps you strong", "Recommended daily amount", "Excess salt", "Stay under the limit", "Essential for your body",
       "Your body uses it", "Daily value", "Safe amount", "Vital for you", "Nourishes you", "For your wellbeing", "A deficit today",
+      "Rich in iron", "Source of iron", "Adequate intake", "Exceeds the reference", "A benefit", "For wellness", "Lacking iron",
+      "A shortfall", "Top up your iron", "Maintains normal function", "Over the upper level", "Contributes to", "Nutritious",
     ]) {
       expect(claimsIn(claim).length).toBeGreaterThan(0);
     }
