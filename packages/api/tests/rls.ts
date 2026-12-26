@@ -556,7 +556,8 @@ async function dateOfBirth() {
   record("profiles", "a member cannot change their date of birth", older.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, older.error?.message ?? "changed");
   // An adults-only write (body fat; the Fuel waitlist was one until it opened at 16).
   const fat = await teen.client.from("body_measurements").insert({ user_id: teen.id, measured_on: new Date().toISOString().slice(0, 10), body_fat_pct: 15 }).select("id");
-  record("profiles", "an under 18 who tried is still treated as under 18", fat.error !== null && (await dob())?.age_band === "16-17", fat.error?.code ?? "saved adult-only body fat");
+  // Refused by the under-18 body fat rule (body_measurements_youth: check_violation), not by anything else.
+  record("profiles", "an under 18 who tried is still treated as under 18", fat.error?.code === "23514" && /not tracked under 18/.test(fat.error.message) && (await dob())?.age_band === "16-17", fat.error ? `${fat.error.code} ${fat.error.message}` : "saved adult-only body fat");
   const cleared = await teen.client.from("profiles").update({ date_of_birth: null as unknown as string }).eq("id", teen.id).select("id");
   record("profiles", "a member cannot clear their date of birth", cleared.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, cleared.error?.message ?? "cleared");
   const younger = await teen.client.from("profiles").update({ date_of_birth: `${new Date().getUTCFullYear() - 10}-01-01` }).eq("id", teen.id).select("id");
@@ -700,7 +701,12 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   // waitlist refuses.
   const fifteen = `${new Date().getUTCFullYear() - 15}-01-01`;
   const backdated = await admin.from("profiles").update({ date_of_birth: fifteen }).eq("id", sixteen.id).select("id");
-  record("fuel_waitlist", "a 15 year old cannot have a profile", backdated.error !== null, backdated.error ? backdated.error.code : "set");
+  // Refused as under 16 (profiles_before_write or profiles_minimum_age: check_violation), not by anything else.
+  record("fuel_waitlist", "a 15 year old cannot have a profile", backdated.error?.code === "23514" && /16 or over|profiles_minimum_age/.test(backdated.error.message), backdated.error ? `${backdated.error.code} ${backdated.error.message}` : "set");
+  // No birthday: date_of_birth is required (profiles_before_write: check_violation; the column is also not null), so
+  // a profile with no birthday never exists, and the policy's birthday test is never met by a missing one.
+  const noBirthday = await admin.from("profiles").update({ date_of_birth: null as unknown as string }).eq("id", sixteen.id).select("id");
+  record("fuel_waitlist", "a profile with no birthday is refused", (noBirthday.error?.code === "23514" && /date of birth is required/.test(noBirthday.error.message)) || noBirthday.error?.code === "23502", noBirthday.error ? `${noBirthday.error.code} ${noBirthday.error.message}` : "cleared");
   const noProfile = await createUser("no-profile");
   users.push(noProfile.id);
   await admin.from("profiles").delete().eq("id", noProfile.id);
