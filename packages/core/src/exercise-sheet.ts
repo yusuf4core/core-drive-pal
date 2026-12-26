@@ -55,10 +55,12 @@ export type SheetHeadings = {
   musclesWorked: string;
   /** "How to do it": only when the exercise has numbered steps. None has yet. */
   howToDoIt: string | null;
-  cues: string;
+  /** "Cues": null when the exercise has none to show (a general line that does not fit it is withheld). */
+  cues: string | null;
   /** "General cues for this kind of movement.", shown with the cues when they are the general ones. */
   generalCuesNote: string | null;
-  commonMistakes: string;
+  /** "Common mistakes": null when there are none to show. */
+  commonMistakes: string | null;
   /** "Before you start": only with a safety note. */
   beforeYouStart: string | null;
 };
@@ -140,9 +142,9 @@ export function contentOf(ex: Exercise): ExerciseContent {
     headings: {
       musclesWorked: t("screens:library.id.musclesWorked"),
       howToDoIt: steps.length ? t("screens:library.id.howToDoIt") : null,
-      cues: t("exerciseSheet:headings.cues"),
+      cues: how.cues.length ? t("exerciseSheet:headings.cues") : null,
       generalCuesNote: how.general ? t("screens:library.id.generalCuesForThisKind") : null,
-      commonMistakes: t("exerciseSheet:headings.commonMistakes"),
+      commonMistakes: how.mistakes.length ? t("exerciseSheet:headings.commonMistakes") : null,
       beforeYouStart: safety ? t("screens:library.id.beforeYouStart") : null,
     },
   };

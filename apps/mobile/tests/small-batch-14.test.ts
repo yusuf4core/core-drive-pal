@@ -1,0 +1,57 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pageWatch } from "../src/lib/page-scroll";
+
+// Small batch 14: the wiring the core rules cannot see.
+const read = (path: string) => readFileSync(join(import.meta.dir, "..", "src", path), "utf8");
+
+const scroll = (y: number, content: number, view: number, insetBottom = 0) =>
+  ({ nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 390, height: content }, layoutMeasurement: { width: 390, height: view }, contentInset: { top: 0, left: 0, right: 0, bottom: insetBottom } } }) as never;
+
+describe("1. the page the water entries are on", () => {
+  test("a page watch says nothing until the page has scrolled", () => {
+    const page = pageWatch();
+    expect(page.now()).toEqual({ scrolledAt: null });
+  });
+
+  test("it reads the time of the last scroll from the scroll view (small batch 15: only that)", () => {
+    const page = pageWatch();
+    const before = performance.now();
+    page.props.onScroll(scroll(1100, 2000, 800, 20));
+    const now = page.now();
+    expect(now.scrolledAt).toBeGreaterThanOrEqual(before);
+    expect(Object.keys(page.props)).toEqual(["onScroll"]);
+  });
+
+  test("Screen hands the watch to its scroll view, and both Fuel screens pass the page with each removal", () => {
+    expect(read("ui/Screen.tsx")).toContain("{...scrollWatch}");
+    const classic = read("app/(tabs)/fuel/index.tsx");
+    expect(classic).toContain("const [page] = useState(pageWatch);");
+    expect(classic).toContain("scrollWatch={page.props}");
+    const day = read("components/fuel/FuelDayScreen.tsx");
+    expect(day).toContain("const [page] = useState(pageWatch);");
+    expect(day).toContain("scrollWatch={page.props}");
+  });
+});
+
+describe("2. a message hidden while a finger is on it", () => {
+  const toast = read("ui/Toast.tsx");
+  test("hide() lets go of the press hold, so a late release starts no timer", () => {
+    expect(toast).toMatch(/const hide = useCallback\(\(\) => \{[^}]*paused\.current = null;\s*setToast\(null\);/);
+  });
+
+  test("a message gone by any way (a new screen, a sign-out) lets go of the hold, and never touches the hide timer", () => {
+    const body = toast.match(/const ended = useCallback\(\(\) => \{([\s\S]*?)\n  \}, \[\]\);/)?.[1] ?? "";
+    expect(body).toMatch(/paused\.current = null;\s*const end = ending\.current;/);
+    // ended() also runs from the effect after a render with no message, which can come after show() has started the
+    // next message's timer: clearing the timer here would leave that message up for good (review round 2).
+    expect(body).not.toMatch(/timer\.current|clearTimeout/);
+    // The route and member clears stop the timer themselves.
+    expect(toast.match(/if \(timer\.current\) clearTimeout\(timer\.current\);/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    // The route and member clears go through it: they set the message to null, and the gone effect calls ended().
+    expect(toast).toMatch(/useEffect\(\(\) => \{\s*if \(!toast\) ended\(\);\s*\}, \[toast, ended\]\);/);
+    // A release with nothing held restarts nothing.
+    expect(toast).toMatch(/const pressOut = \(\) => \{\s*const left = paused\.current;\s*paused\.current = null;\s*const \{ restartMs \} = toastTimerOnPress\(\{ phase: "out", remainingMs: left, reduceMotion: still \}\);\s*if \(restartMs === null\) return;/);
+  });
+});

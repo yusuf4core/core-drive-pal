@@ -123,10 +123,16 @@ describe("every reader gives the same content for the same exercise", () => {
     expect(exerciseSheet("hammer-curl").spoken.muscleMap).toBe(`Muscle map. Main: ${joinedNames(exerciseSheet("hammer-curl").muscles.primary).toLowerCase()}.`);
   });
 
-  it("has no numbered steps yet: the cues stand in until steps are written", () => {
+  it("has no numbered steps yet: the cues stand in until steps are written, and a section with nothing has no heading", () => {
     const withSteps = LAUNCH.filter((ex) => exerciseSheet(ex.id).steps.length > 0);
     expect(withSteps.map((e) => e.id)).toEqual([]);
-    for (const ex of LAUNCH) expect([ex.id, exerciseSheet(ex.id).cues.length > 0]).toEqual([ex.id, true]);
+    // A general cue that does not fit is withheld (exercise-fit.ts), so some have none: then there is no heading.
+    for (const ex of LAUNCH) {
+      const s = exerciseSheet(ex.id);
+      expect([ex.id, s.headings.cues !== null]).toEqual([ex.id, s.cues.length > 0]);
+      expect([ex.id, s.headings.commonMistakes !== null]).toEqual([ex.id, s.mistakes.length > 0]);
+      if (!s.cues.length) expect([ex.id, s.headings.generalCuesNote]).toEqual([ex.id, null]);
+    }
   });
 
   it("an old or merged id opens today's exercise", () => {
@@ -453,9 +459,9 @@ describe("public page titles and descriptions", () => {
       // other. A wrong phrase on any exercise fails, not only on bodyweight ones.
       const run = ex.equipment === "bodyweight" && (ex.trackingType === "cardio" || ex.trackingType === "intervals");
       const expected = ex.equipment === "other" || run ? null : ex.trackingType === "weighted-bodyweight" ? "using your body weight plus added weight" : KIT[ex.equipment];
-      const said = Object.values({ ...KIT, added: "using your body weight plus added weight" }).filter((p) => description.includes(` exercise ${p}:`));
+      const said = Object.values({ ...KIT, added: "using your body weight plus added weight" }).filter((p) => new RegExp(` exercise ${p}(:|\\.)`).test(description));
       expect([page.id, said]).toEqual([page.id, expected ? [expected] : []]);
-      if (!expected) expect([page.id, / exercise: cues and common mistakes\.$/.test(description)]).toEqual([page.id, true]);
+      if (!expected) expect([page.id, / exercise(: cues and common mistakes|: cues|: common mistakes)?\.$/.test(description)]).toEqual([page.id, true]);
       // No sentence names the exercise, so none depends on it being singular or plural.
       expect([page.id, description.includes(page.name), description.startsWith("Works your ")]).toEqual([page.id, false, true]);
       expect([page.id, /\b(works|is|has|targets|builds)\b/i.test(description.replace(/^Works your /, ""))]).toEqual([page.id, false]);
@@ -477,7 +483,7 @@ describe("public page titles and descriptions", () => {
     const byText = new Map();
     for (const page of lib.exercises) byText.set(page.seo.description, [...(byText.get(page.seo.description) ?? []), page.id]);
     const shared = [...byText.values()].filter((ids) => ids.length > 1);
-    expect([shared.length, shared.flat().length]).toEqual([13, 28]);
+    expect([shared.length, shared.flat().length]).toEqual([13, 27]);
     for (const ids of shared) {
       const facts = ids.map((id) => { const p = lib.exercises.find((e) => e.id === id); return JSON.stringify([p.muscles.primary, p.difficulty.id]); });
       expect(new Set(facts).size).toBe(1);
@@ -485,7 +491,7 @@ describe("public page titles and descriptions", () => {
   });
 
   it("shortens by rule: a long title loses its tail, a long description its helping muscles, then its level line", () => {
-    const c = (name, primary, secondary, difficulty = "beginner") => ({ name, countedIn: null, muscles: { primary, secondary }, difficulty: { id: difficulty } });
+    const c = (name, primary, secondary, difficulty = "beginner") => ({ name, countedIn: null, muscles: { primary, secondary }, difficulty: { id: difficulty }, cues: ["x"], mistakes: ["y"] });
     const bar = { equipment: "barbell", trackingType: "strength" };
     expect(exerciseSeo(bar, c("A".repeat(40), ["Chest"], [])).title).toBe(`${"A".repeat(40)} | 4Core`);
     const many = ["Front shoulders", "Side shoulders", "Rear shoulders", "Upper back", "Lower back"];

@@ -96,22 +96,25 @@ function ExerciseScreen() {
         {muscles.secondary.length ? <Text tone="muted">{t("screens:library.id.also", { secondary: muscles.secondary.join(", ") })}</Text> : null}
       </Card>
 
-      <Card style={{ gap: space.sm }}>
-        <SectionLabel>{t("screens:library.id.howToDoIt")}</SectionLabel>
-        {/* Read first, before the cues: one calm note, heard as one stop. */}
-        {how.safety ? <SafetyNote note={how.safety} /> : null}
-        {how.general ? <Text variant="caption" tone="muted">{t("screens:library.id.generalCuesForThisKind")}</Text> : null}
-        {how.cues.map((cue) => <Text key={cue}>{cue}</Text>)}
-        {how.own && how.cues.length === 0 ? (
-          <Button label={t("screens:library.id.addYourOwnCues")} variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { id: ex.id } })} />
-        ) : null}
-        {how.mistakes.length ? (
-          <>
-            <Text variant="label" tone="muted" style={{ marginTop: space.sm }}>{t("screens:library.id.watchOutFor")}</Text>
-            {how.mistakes.map((m) => <Text key={m} tone="muted">{m}</Text>)}
-          </>
-        ) : null}
-      </Card>
+      {/* Core withholds general lines that do not fit: with nothing left to show, there is no "How to do it" card. */}
+      {how.safety || how.cues.length || how.mistakes.length || how.own ? (
+        <Card style={{ gap: space.sm }}>
+          <SectionLabel>{t("screens:library.id.howToDoIt")}</SectionLabel>
+          {/* Read first, before the cues: one calm note, heard as one stop. */}
+          {how.safety ? <SafetyNote note={how.safety} /> : null}
+          {how.general ? <Text variant="caption" tone="muted">{t("screens:library.id.generalCuesForThisKind")}</Text> : null}
+          {how.cues.map((cue) => <Text key={cue}>{cue}</Text>)}
+          {how.own && how.cues.length === 0 ? (
+            <Button label={t("screens:library.id.addYourOwnCues")} variant="secondary" onPress={() => router.push({ pathname: "/library/new", params: { id: ex.id } })} />
+          ) : null}
+          {how.mistakes.length ? (
+            <>
+              <Text variant="label" tone="muted" style={{ marginTop: space.sm }}>{t("screens:library.id.watchOutFor")}</Text>
+              {how.mistakes.map((m) => <Text key={m} tone="muted">{m}</Text>)}
+            </>
+          ) : null}
+        </Card>
+      ) : null}
 
       {ex.custom ? (
         <View style={{ gap: space.sm }}>
