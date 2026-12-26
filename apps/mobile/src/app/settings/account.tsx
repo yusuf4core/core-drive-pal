@@ -132,7 +132,8 @@ export default function AccountScreen() {
       haptic.success();
       // The account is gone on the server; this clears the session and cached data on this phone.
       await db.auth.signOut({ scope: "local" });
-      toast(t("screens:settings.account.yourAccountIsDeleted"));
+      // Shown as part of the sign-out, so it stays through it by design (toastEndsOnMemberChange in core).
+      toast(t("screens:settings.account.yourAccountIsDeleted"), "default", { keepOnSignOut: true });
     } catch (error) {
       setBusy(false);
       toast(memberMessage(error, t("errors:settings.account.thatDidnTWorkTry")), "error");
