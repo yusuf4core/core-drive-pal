@@ -2,12 +2,13 @@
 // coach's plan changes and the server's stream format. The coach edge function (supabase/functions/coach) and the app
 // both follow these, so the rules are tested here. Pure: no network, no clock of its own.
 // Imports use explicit .ts paths so the Deno edge runtime can bundle this file as it is.
-import { t } from "./i18n.ts";
-import { exerciseById } from "./exercises.ts";
-import type { Programme, ProgrammeDay } from "./programmes.ts";
-import { estimateSessionMinutes } from "./training-plan.ts";
+import { t, weekdayName } from "./i18n.ts";
+import { exerciseById, type Exercise } from "./exercises.ts";
+import type { ExerciseTemplate, Programme, ProgrammeDay } from "./programmes.ts";
+import { benchmarkPrescription } from "./benchmarks.ts";
+import { amountKind, sessionTotalMinutes, youthSessionBlock, YOUTH_SESSION_MINUTES } from "./session-minutes.ts";
 import { addDays, dayStart, DEFAULT_TIME_ZONE, ukDate } from "./time-zones.ts";
-import { WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
+import { defaultTemplate, WEEKDAY_SHORT, patchTemplate, removePlanExercise, setDayWeekday } from "./plan-editor.ts";
 import { repRange } from "./workout-session.ts";
 import { mayGoToAi } from "./activity-sources.ts";
 import { FREE_AI_USES_A_DAY, sellsPlus } from "./plus.ts";
@@ -164,7 +165,8 @@ export function aiSharedList(age: number): string[] {
 
 /** Members are 16 and over. Under 18s get the youth rules. */
 export const YOUTH_AGE = 18;
-export const YOUTH_SESSION_MAX_MIN = 60;
+/** The under-18 limit on a session’s length (YOUTH_SESSION_MINUTES in session-minutes.ts, the one constant). */
+export const YOUTH_SESSION_MAX_MIN = YOUTH_SESSION_MINUTES;
 export const isYouth = (age: number): boolean => age > 0 && age < YOUTH_AGE;
 
 /** Which parts of the member's data a question needs. Nothing is sent that the question does not. */
@@ -302,7 +304,8 @@ export function parsePlanChange(raw: unknown): PlanChange | null {
   }
 }
 
-export type PlanChangeResult = { ok: true; programme: Programme } | { ok: false; reason: string };
+/** `youthTime`: refused because, under 18, the session would get too long (or holds an amount that cannot be read). */
+export type PlanChangeResult = { ok: true; programme: Programme } | { ok: false; reason: string; youthTime?: true };
 
 /**
  * The plan with one change made, or why it cannot be. Checked against the plan as it is now (the exercise must still
@@ -323,7 +326,11 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
     if (change.kind === "swap") {
       const to = exerciseById(change.to);
       if (!to || to.custom || to.id === ex.id) return { ok: false, reason: t("coach:plan.unknownExercise") };
-      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? { ...e, id: to.id, name: to.name, isLower: to.isLower, alternatives: e.alternatives.filter((a) => a !== to.id) } : e)) }));
+      // The prescription goes with it only where the amount means the same on both (reps and reps, seconds and
+      // seconds): 800 metres of running are not 800 seconds of plank, and 4 sets of a squat are not 4 runs. Otherwise
+      // the new exercise starts at its own whole default, sets, amount, rest and effort (swapPrescription).
+      const kept = swapPrescription(ex, to);
+      next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? { ...e, ...kept, id: to.id, name: to.name, isLower: to.isLower, alternatives: e.alternatives.filter((a) => a !== to.id) } : e)) }));
     } else if (change.kind === "remove") {
       if (day.exercises.length <= 1) return { ok: false, reason: t("coach:plan.lastExercise") };
       next = removePlanExercise(prog, day.id, change.index);
@@ -332,12 +339,37 @@ export function applyPlanChange(prog: Programme, change: PlanChange, age: number
       next = mapDay(prog, day.id, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === change.index ? patchTemplate(e, patch) : e)) }));
     }
   }
+  // The whole session, lifting and measured work added up (sessionTotalMinutes, as the editor counts it).
+  const changed = next.days.find((d) => d.id === day.id)!;
+  const now = sessionTotalMinutes(changed, day);
   if (isYouth(age)) {
-    const after = next.days.find((d) => d.id === day.id)!;
     if (change.kind === "reps" && change.low < YOUTH_MIN_REPS && exerciseById(change.from)?.type === "strength") return { ok: false, reason: t("coach:plan.youthReps", { min: YOUTH_MIN_REPS }) };
-    if (estimateSessionMinutes(after.exercises) > YOUTH_SESSION_MAX_MIN && estimateSessionMinutes(after.exercises) > estimateSessionMinutes(day.exercises)) return { ok: false, reason: t("coach:plan.youthLong", { max: YOUTH_SESSION_MAX_MIN }) };
+    // A change that takes it over 60, and longer than it was, is refused; one that leaves a session already over 60 no
+    // longer, or shortens it, is not (youthSessionBlock, as the editor checks it). A session holding an amount that
+    // cannot be read may not get longer.
+    const block = youthSessionBlock(changed, day);
+    if (block?.kind === "untimed") return { ok: false, reason: t("coach:plan.youthUntimed", { name: block.names[0] }), youthTime: true };
+    if (block) {
+      const name = weekdayName(Math.max(1, WEEKDAY_SHORT.indexOf(day.dayLabel as (typeof WEEKDAY_SHORT)[number]) + 1));
+      const already = sessionTotalMinutes(day, day) > YOUTH_SESSION_MAX_MIN;
+      return { ok: false, reason: t(already ? "coach:plan.youthAlreadyLong" : "coach:plan.youthLong", { day: name, max: YOUTH_SESSION_MAX_MIN }), youthTime: true };
+    }
   }
-  return { ok: true, programme: next };
+  // The changed session keeps its real minutes, so the next change is checked from them.
+  return { ok: true, programme: mapDay(next, day.id, (d) => ({ ...d, estMinutes: now })) };
+}
+
+/**
+ * What a coach swap stores: the old sets, amount, rest and effort when both exercises are measured the same way
+ * (amountKind), otherwise the new exercise's own default (defaultTemplate), never half of each. A swap to a benchmark
+ * is always one go at its first score (benchmarkPrescription). The tool description tells the model so (coach-prompt.ts).
+ */
+export function swapPrescription(from: ExerciseTemplate, to: Exercise): Pick<ExerciseTemplate, "sets" | "reps" | "restSec" | "targetRpe"> {
+  // A benchmark is one go of its own fixed length (benchmarkPrescription), whatever it replaces: the same start Add
+  // exercise gives it (defaultTemplate).
+  if (benchmarkPrescription(to.id) === null && amountKind(from.id) === amountKind(to.id)) return { sets: from.sets, reps: from.reps, restSec: from.restSec, targetRpe: from.targetRpe };
+  const d = defaultTemplate(to);
+  return { sets: d.sets, reps: d.reps, restSec: d.restSec, targetRpe: d.targetRpe };
 }
 
 const mapDay = (p: Programme, dayId: string, fn: (d: ProgrammeDay) => ProgrammeDay): Programme => ({ ...p, days: p.days.map((d) => (d.id === dayId ? fn(d) : d)) });
@@ -352,6 +384,180 @@ export function usablePlanChanges(prog: Programme | null, raw: readonly unknown[
     if (out.length >= MAX_PLAN_CHANGES) break;
   }
   return out;
+}
+
+/** How far back sentencesOf looks for the word before a full stop: longer than any word in NEVER_ENDS. */
+const WORD_WINDOW = 24;
+
+/** Words that end in a full stop but never end a sentence: “e.g. a goblet squat”, “approx. 5 min”. */
+const NEVER_ENDS = new Set(["e.g.", "eg.", "i.e.", "ie.", "approx.", "vs.", "cf.", "incl.", "esp.", "dr.", "mr.", "mrs.", "ms.", "st.", "no."]);
+
+/**
+ * A line cut into sentences, every character kept. A sentence ends at . ! or ? (and any closing quote or bracket)
+ * followed by a space and a capital, a digit or a quote, or by the end of the line. So “2.5 km” is never split (no
+ * space), “e.g. a squat” is not (an abbreviation, and a small letter next), and a wrong guess only ever joins two
+ * sentences, which keeps more of the reply, never less.
+ */
+export function sentencesOf(line: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  for (const m of line.matchAll(/[.!?]+["”’')\]*_]*(?=(\s+)(\S)|\s*$)/g)) {
+    const end = m.index + m[0].length;
+    // The word before the stop, read from a short window back, so a long line is read once (linear), not from the start
+    // of its sentence at every stop. Words that never end a sentence are all short.
+    const word = (/(\S+)$/.exec(line.slice(Math.max(start, m.index + 1 - WORD_WINDOW), m.index + 1))?.[1] ?? "").toLowerCase().replace(/^["“‘'(*_]+/, "");
+    const next = m[2];
+    if (next !== undefined && (NEVER_ENDS.has(word) || !/[\p{Lu}\d"“‘'(*_]/u.test(next))) continue;
+    out.push(line.slice(start, end));
+    start = end;
+  }
+  if (start < line.length) out.push(line.slice(start));
+  return out.filter((s) => s.trim());
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The promise to tap Apply, as a whole sentence and as the last clause of one. Only these come out of a reply with
+ * nothing to apply: a sentence that says anything else as well (“Before you Apply this, check with a GP…”, “Tap Apply
+ * to add 2.5 km…”) stays whole.
+ */
+function promisePatterns(): { sentence: RegExp[]; clause: RegExp; afterStop: RegExp } {
+  const apply = `["“‘'*_]*${escape(t("coach:plan.apply"))}["”’'*_]*`;
+  const until = `(?:nothing|no changes?) (?:changes|will change|is changed|happens)(?: to your plan)? until you tap ${apply}`;
+  const it = "(?:it|this|that|them|these|the changes?|this change|these changes|the swap|this swap)";
+  const doIt = "(?:make|use|try|keep|save|accept|confirm|add)";
+  const where = "(?: below| on the card| underneath)?";
+  return {
+    sentence: [
+      new RegExp(`^${until}[.!]?$`, "i"),
+      new RegExp(`^(?:just |simply )?tap ${apply}${where}(?: (?:to ${doIt}|if you (?:want|like)(?: to ${doIt})?) ${it})?${where}[.!]?$`, "i"),
+      new RegExp(`^if you (?:want|like) ${it},? tap ${apply}${where}[.!]?$`, "i"),
+    ],
+    clause: new RegExp(`[,;:] (?:and |so |but )?${until}(?=[.!]?$)`, "i"),
+    // After a sentence that ended without a capital next: “Great work! nothing changes until you tap Apply.”
+    afterStop: new RegExp(`(?<=[.!?])\\s+(?:and |so |but )?${until}[.!]?$`, "i"),
+  };
+}
+
+/**
+ * The fixed lines the coach function adds to a reply (replyWithChanges, replyWithNoChanges) and the line main's app
+ * asked the model to write, each cut into sentences: a sentence that is exactly one of these is ours, never the
+ * model's advice. Matched without regard to case, kind of apostrophe or spacing.
+ */
+function ownSentences(): Set<string> {
+  const lines = [
+    t("coach:plan.changesShown", { count: 1 }),
+    t("coach:plan.changesShown", { count: 2 }),
+    t("coach:plan.noneToApply"),
+    t("coach:plan.noneToApplyYouth", { max: YOUTH_SESSION_MAX_MIN }),
+    t("coach:plan.nothingChanges"),
+  ];
+  return new Set(lines.flatMap((l) => sentencesOf(l)).map(sameText));
+}
+
+/** A sentence as compared with ours: one kind of apostrophe and quote, single spaces, small letters. */
+const sameText = (s: string) => s.trim().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").toLowerCase();
+
+/**
+ * An announcement of change cards, ours or one like it: “Here’s a change to try.”, “Here are some changes to try.”,
+ * and main’s fake coach’s “Here is one change to try.”. The cards and our line say it; the model never needs to.
+ */
+const ANNOUNCEMENT = /^here(?:['’]s| is| are) (?:a|one|some|a few|two|three) (?:small )?changes? (?:to try|you (?:could|can) try)[.!:]?$/i;
+
+/** A list marker at the start of a line: “- ”, “* ”, “• ”, “1. ”, “2) ” or “100. ”. */
+const LIST_MARKER = /^(\s*(?:[-*•]|\d{1,3}[.)])\s+)/;
+
+/** A sentence as the promise patterns read it: without emphasis marks, or the brackets round all of it. */
+const bareSentence = (s: string) => s.trim().replace(/\s+/g, " ").replace(/^[*_]+|[*_]+$/g, "").replace(/^\((.*)\)$/, "$1").replace(/^\[(.*)\]$/, "$1").replace(/^[*_]+|[*_]+$/g, "");
+
+/**
+ * A promise split over two lines (“Nothing changes until you\ntap Apply.”) put back on one line, so it goes whole and
+ * leaves no fragment. Only where a line does not end a sentence and its last sentence and the next line’s first make a
+ * promise together; every other line is kept as it was.
+ */
+function joinSplitPromises(lines: readonly string[], isPromise: (s: string) => boolean): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    const last = out.at(-1);
+    if (last?.trim() && line.trim() && !/[.!?:]["”’)\]*_]*\s*$/.test(last) && !LIST_MARKER.test(line)) {
+      const tail = sentencesOf(last.slice(LIST_MARKER.exec(last)?.[1]?.length ?? 0)).at(-1) ?? "";
+      const head = sentencesOf(line)[0] ?? "";
+      if (isPromise(`${tail.trim()} ${head.trim()}`)) {
+        out[out.length - 1] = `${last.trimEnd()} ${line.trimStart()}`;
+        continue;
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/** The reply with only the promise to tap Apply taken out. The reply itself, every word, when there is none. */
+export function withoutApplyPromise(reply: string): string {
+  const { sentence, clause, afterStop } = promisePatterns();
+  const ours = ownSentences();
+  let removed = false;
+  const lines: string[] = [];
+  const promise = (bare: string) => sentence.some((p) => p.test(bare)) || ANNOUNCEMENT.test(bare) || ours.has(sameText(bare));
+  for (const line of joinSplitPromises(reply.split("\n"), (s) => promise(bareSentence(s)) || clause.test(s.trim()))) {
+    // A list item is read without its marker, and goes whole when all of it is a promise (no bare “2.” is left).
+    const marker = LIST_MARKER.exec(line)?.[1] ?? "";
+    const kept: string[] = [];
+    for (const s of sentencesOf(line.slice(marker.length))) {
+      if (promise(bareSentence(s))) {
+        removed = true;
+        continue;
+      }
+      let cut = s.trim().replace(clause, "");
+      // After a stop that ends a sentence, never after one that does not (“e.g. nothing changes…” stays whole).
+      const after = afterStop.exec(cut);
+      if (after && !NEVER_ENDS.has((/(\S+)$/.exec(cut.slice(0, after.index))?.[1] ?? "").toLowerCase())) cut = cut.slice(0, after.index);
+      if (cut !== s.trim()) removed = true;
+      kept.push(cut);
+    }
+    if (marker && !kept.length) continue;
+    lines.push(marker + kept.join(" "));
+  }
+  if (!removed) return reply.trim();
+  return lines.join("\n").replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/**
+ * A saved coach reply as the model is sent it again among the earlier turns: without our fixed lines and any promise
+ * to tap Apply (withoutApplyPromise), so the model never reads them as its own words and copies them. Null when
+ * nothing of the model's own is left, so that turn is not sent. Member turns are sent as they are.
+ */
+export function coachHistoryText(body: string): string | null {
+  const text = withoutApplyPromise(body);
+  return text ? text : null;
+}
+
+/**
+ * The reply when change cards are shown: the model's own words, then our fixed line announcing the cards and that
+ * nothing changes until Apply. The model is told not to announce or promise changes (coach-prompt.ts), so the line is
+ * added only when a card exists; a promise it wrote anyway comes out, so it is not said twice. No numbers in the line.
+ */
+export function replyWithChanges(reply: string, shown: number): string {
+  const kept = withoutApplyPromise(reply);
+  const cards = t("coach:plan.changesShown", { count: shown });
+  return kept ? `${kept}\n\n${cards}` : cards;
+}
+
+/**
+ * When the model suggested changes and none can be made (usablePlanChanges dropped them all, or their reasons did not
+ * pass the checks), the reply as it should end: only the promise to tap Apply taken out (withoutApplyPromise; safety
+ * and medical words always stay), and a plain line saying there is nothing to apply, and why for an under 18 whose
+ * sessions would get too long. In a chat flagged for signs of an eating disorder the line has no numbers. Null when a
+ * change is shown or none was suggested. The caller runs the result through replyBreaks and moderation before it
+ * shows, as every reply.
+ */
+export function replyWithNoChanges(reply: string, prog: Programme | null, raw: readonly unknown[], shown: number, age: number, opts: { eating?: boolean } = {}): string | null {
+  if (shown > 0 || raw.length === 0) return null;
+  const tooLong = !opts.eating && !!prog && isYouth(age) && raw.some((r) => { const c = parsePlanChange(r); if (!c) return false; const res = applyPlanChange(prog, c, age); return !res.ok && !!res.youthTime; });
+  const kept = withoutApplyPromise(reply);
+  const line = tooLong ? t("coach:plan.noneToApplyYouth", { max: YOUTH_SESSION_MAX_MIN }) : t("coach:plan.noneToApply");
+  return kept ? `${kept}\n\n${line}` : line;
 }
 
 /** One line saying what a change does: "Swap Back squat for Leg press on Monday". */

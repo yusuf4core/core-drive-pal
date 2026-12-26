@@ -598,6 +598,7 @@
       "remove": "Remove {{name}}",
       "remove2": "Remove",
       "less": "Less {{what}}",
+      "fewer": "Fewer {{what}}",
       "more": "More {{what}}",
       "valueSpoken": "{{label}}: {{value}}",
       "secondsSpoken": "{{label}}: {{value}} seconds"

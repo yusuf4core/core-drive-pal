@@ -239,6 +239,25 @@ async function coachChecks() {
   const plan = await ask(d, "fake-plan can you change my plan?");
   const planEvent = plan.events.find((e) => e.type === "plan");
   check("coach: a suggested plan change arrives with why", planEvent?.type === "plan" && planEvent.changes.length === 1 && planEvent.changes[0]!.why.length > 0, plan.events);
+  const planText = "Your sessions have been steady this week. Keep the same days and add an extra set.\n\nHere’s a change to try. Nothing changes until you tap Apply.";
+  check("coach: the line announcing a change card is ours, added only with the card", plan.text === planText && (await listCoachMessages(d.client)).at(-1)?.body === planText, plan.text);
+  await coolDown(d.id);
+  // Every suggestion dropped: only the promise to tap Apply goes, the GP advice stays, and the plain line is added.
+  const gone = await ask(d, "fake-plan-gone can you change my plan?");
+  const goneText = "Before you Apply this, check with a GP if your knee still hurts.\n\nThat change doesn’t fit your plan as it is now, so there’s nothing to apply. Ask for a different change, or make it yourself: Train, then Edit or switch plan.";
+  const goneSaved = (await listCoachMessages(d.client)).at(-1);
+  check("coach: with every change dropped, only the Apply promise goes and safety advice stays", !gone.events.some((e) => e.type === "plan") && gone.events.some((e) => e.type === "replace" && e.text === goneText) && goneSaved?.body === goneText, gone.events);
+  // That use is taken back, so the checks below still fit in the day's 10.
+  const newest = await admin.from("ai_uses").select("id").eq("user_id", d.id).order("created_at", { ascending: false }).limit(1);
+  if (newest.data?.[0]) await admin.from("ai_uses").delete().eq("id", newest.data[0].id);
+  // A model that copies our line: it is said once. The earlier replies (both saved with our lines) go back to the
+  // model without them, or the fake says so.
+  await coolDown(d.id);
+  const copied = await ask(d, "fake-plan-copy can you change my plan again?");
+  const copiedText = "Your sessions look steady.\n\nHere’s a change to try. Nothing changes until you tap Apply.";
+  check("coach: a copied announcement is said once, and our lines never go back to the model as its own", copied.text === copiedText && copied.events.some((e) => e.type === "plan") && (await listCoachMessages(d.client)).at(-1)?.body === copiedText, copied.text);
+  const newest2 = await admin.from("ai_uses").select("id").eq("user_id", d.id).order("created_at", { ascending: false }).limit(1);
+  if (newest2.data?.[0]) await admin.from("ai_uses").delete().eq("id", newest2.data[0].id);
   const echoed = await ask(d, "fake-echo-context what do you know about my training and food?");
   check("coach: context is the member's own, with an age group and no name", /Age group: adult/.test(echoed.text) && !/coach-/.test(echoed.text) && !echoed.text.includes(d.id), echoed.text.slice(0, 200));
   await coolDown(d.id);

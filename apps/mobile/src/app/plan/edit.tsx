@@ -1,11 +1,11 @@
 import { t as tx } from "@/lib/i18n";
-import { addDay, editorChecks, movePlanExercise, reasonsShown, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, updatePlanExercise, WEEKDAY_SHORT, type EditorChecks } from "@4core/core/plan-editor";
+import { addDay, editorChecks, fitsNow, movePlanExercise, readyToSave, removeDay, removePlanExercise, renameDay, saveCheck, setDayWeekday, stillTried, topCard, updatePlanExercise, WEEKDAY_SHORT, youthLimitLine, type EditorChecks } from "@4core/core/plan-editor";
 import { ageOn } from "@4core/core/game-replay";
 import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
 import { router, Stack } from "expo-router";
-import { AlertTriangle, Plus, Trash2 } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { AlertTriangle, Check, Plus, Trash2 } from "lucide-react-native";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
@@ -19,6 +19,7 @@ import { haptic } from "@/lib/haptics";
 import { draftToken, endDraft, updateDraft, useDraft } from "@/lib/plan-draft";
 import { Button, Card, Chip, EmptyState, space, Text, TextField, useColours, useToast, KeyboardScroll, type KeyboardScrollRef } from "@/ui";
 import { useAnnounce } from "@/ui/announce";
+import { SpokenCue, type Cue } from "@/ui/spoken-cue";
 import { weekdayName } from "@4core/core/i18n";
 
 /** Build or edit your own plan: sessions on weekdays, exercises with sets, rep range, rest and RIR. */
@@ -32,11 +33,24 @@ export default function PlanEditorScreen() {
   const save = useSaveCustomPlan();
   const [scroll, setScroll] = useState(true);
   const [tried, setTried] = useState(false);
+  // Once Before you save has shown, its place at the top is kept until the next Save (topCard): Before you save while
+  // anything stops Save, “Ready to save” when nothing does, and Before you save again if a problem comes back. `held` is
+  // what it last listed (for the Ready line’s words); `slotMin` the tallest it has been, so it keeps its height too and
+  // nothing under the member’s finger moves when it changes.
+  const [held, setHeld] = useState<Pick<EditorChecks, "errors" | "youthTimeErrors"> | null>(null);
+  const [slotMin, setSlotMin] = useState(0);
+  // Ready to save is said once each time the card turns to it, through SpokenCue: told to VoiceOver on iOS, its live
+  // region on Android. Never both, and not again on every edit while it stays.
+  const [readyCue, setReadyCue] = useState<Cue | null>(null);
   // Each stopped Save: the reasons come into view and a screen reader is taken to them (said once per Save, not on
   // every edit after it).
   const [stopped, setStopped] = useState<{ words: string; n: number } | null>(null);
   const scrollRef = useRef<KeyboardScrollRef>(null);
   const reasonsRef = useRef<ComponentRef<typeof View> | null>(null);
+  // Set by a stopped Save while Before you save is not yet on screen: the scroll to it waits until it is laid out, so
+  // keeping the rows in view steady (maintainVisibleContentPosition) cannot cut the scroll short as the card mounts.
+  const scrollWhenShown = useRef(false);
+  const toReasons = () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
   const reduceMotion = useReduceMotion();
   useEffect(() => {
     const own = draftToken();
@@ -50,9 +64,36 @@ export default function PlanEditorScreen() {
   // Worth a look shows only what the member’s own changes caused, compared with the plan as it opened.
   const opened = draft?.kind === "plan" ? draft.opened : null;
   const checks = useMemo(() => (prog ? editorChecks(prog, age, opened) : null), [prog, age, opened]);
+  const youthLine = youthLimitLine(age);
   const errors = checks?.errors ?? [];
   const warnings = checks?.warnings ?? [];
-  const showReasons = checks ? reasonsShown(checks, tried) : false;
+  const card = checks ? topCard(checks, tried, held !== null) : null;
+  const showReasons = card === "reasons";
+  const ready = card === "ready" && held && checks ? readyToSave(held, checks) : null;
+  // What Before you save lists is kept while it shows, so Ready to save knows what was fixed.
+  const listed = checks ? `${checks.errors.join("\n")}|${checks.youthTimeErrors.join("\n")}` : "";
+  // Run only when the card or its words change, not on every new `checks` (an effect event, so no lint rule is turned
+  // off and the React Compiler can still compile this screen).
+  const hold = useEffectEvent(() => {
+    if (card === "reasons" && checks) setHeld({ errors: checks.errors, youthTimeErrors: checks.youthTimeErrors });
+  });
+  useEffect(() => hold(), [card, listed]);
+  // Said as “That fits now. Every session is within 60 min. Ready to save.”: what changed first, then the state.
+  const readyWords = ready ? `${ready.body} ${ready.title}.` : null;
+  useEffect(() => {
+    if (readyWords) setReadyCue((last) => ({ text: readyWords, id: (last?.id ?? 0) + 1 }));
+  }, [readyWords]);
+  // “That fits now.” by a session is said once through SpokenCue (VoiceOver on iOS). Not when Ready to save is showing:
+  // its own cue starts with the same words.
+  const [fitCue, setFitCue] = useState<Cue | null>(null);
+  const sayFits = () => {
+    if (card !== "ready") setFitCue((last) => ({ text: tx("plan:planEditor.fitsNow"), id: (last?.id ?? 0) + 1 }));
+  };
+  // Before you save stays from the first stopped Save until nothing stops Save, then waits for the next Save: a time
+  // line made later while editing shows by its session, never by bringing the card back at the top (stillTried).
+  useEffect(() => {
+    if (tried && checks && !stillTried(tried, checks)) setTried(false);
+  }, [tried, checks]);
   const { region: spoken } = useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef });
 
   if (!prog || !checks) {
@@ -69,15 +110,19 @@ export default function PlanEditorScreen() {
     const next = saveCheck(checks);
     if (next === "fix") {
       setStopped((last) => ({ words: [tx("screens:plan.edit.beforeYouSave"), ...checks.errors].join(" "), n: (last?.n ?? 0) + 1 }));
-      scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      if (showReasons) toReasons();
+      else scrollWhenShown.current = true;
       return haptic.warning();
     }
     if (next === "wait") {
       void profile.refetch();
       return toast(tx("plan:planEditor.oneMomentTryAgain"));
     }
+    // The place at the top is let go with this Save.
+    setHeld(null);
+    setSlotMin(0);
     save.mutate(
-      { programme: prog, preferences: active.data?.plan.preferences ?? null },
+      { programme: prog, opened, preferences: active.data?.plan.preferences ?? null },
       {
         onSuccess: () => {
           haptic.success();
@@ -112,24 +157,41 @@ export default function PlanEditorScreen() {
           unstable_headerRightItems: () => [{ type: "button", label: tx("screens:plan.edit.save"), variant: "prominent", tintColor: c.accent, disabled: save.isPending, onPress: submit }],
         }}
       />
-      <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
+      {/* The rows the member can see stay where they are when something above them comes or goes (Before you save
+          closing once the day is fixed), instead of jumping up under their finger. */}
+      <KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.huge + insets.bottom }}>
         <PlanExtrasHint />
         <TextField label={tx("screens:plan.edit.planName")} value={prog.name} onChangeText={(name) => updateDraft((p) => ({ ...p, name: name.slice(0, 60) }))} maxLength={60} />
+        {/* Under 18: one quiet line, so a session’s minutes against 60 are no surprise. Never from 18. */}
+        {youthLine ? <Text variant="caption" tone="muted">{youthLine}</Text> : null}
 
-        {showReasons ? (
-          <View ref={reasonsRef} accessible>
-            <Card style={{ gap: space.xs, backgroundColor: c.dangerBg }}>
-              <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
-              {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
-            </Card>
+        {card ? (
+          // One place for both lines, at least as tall as it has been since it first showed (topCard).
+          <View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout={(e) => { const h = e.nativeEvent.layout.height; setSlotMin((m) => Math.max(m, h)); if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>
+            {showReasons ? (
+              <Card style={{ gap: space.xs, backgroundColor: c.dangerBg, minHeight: slotMin }}>
+                <Text variant="bodyStrong" tone="danger">{tx("screens:plan.edit.beforeYouSave")}</Text>
+                {errors.map((e) => <Text key={e} tone="danger">{e}</Text>)}
+              </Card>
+            ) : ready ? (
+              // As tall as its words, with no empty box under them (first-time member run, round 9); the place keeps
+              // its height around it, so nothing under the member’s finger moves.
+              <Card style={{ gap: space.xs }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+                  <Check size={18} color={c.accentText} />
+                  <Text variant="bodyStrong">{ready.title}</Text>
+                </View>
+                <Text tone="muted">{ready.body}</Text>
+              </Card>
+            ) : null}
           </View>
         ) : null}
 
         {prog.days.map((day) => (
-          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, age, scroll: scrollRef }} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
+          <DayCard key={day.id} day={day} checks={checks} extras={{ programme: prog, opened, age, scroll: scrollRef }} onFits={sayFits} onDragging={(d) => setScroll(!d)} canRemove={prog.days.length > 1} />
         ))}
 
-        {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1))} /> : null}
+        {prog.days.length < 7 ? <Button label={tx("screens:plan.edit.addASession")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => updateDraft((p) => addDay(p, 1, opened))} /> : null}
 
         {warnings.length ? (
           <Card style={{ gap: space.sm }}>
@@ -148,14 +210,32 @@ export default function PlanEditorScreen() {
         <Text variant="caption" tone="muted" align="center">{tx("screens:plan.edit.savingMakesItYourActive")}</Text>
       </KeyboardScroll>
       {spoken}
+      <SpokenCue cue={readyCue} />
+      <SpokenCue cue={fitCue} />
     </View>
   );
 }
 
-function DayCard({ day, checks, extras, onDragging, canRemove }: { day: ProgrammeDay; checks: EditorChecks; extras: PlanExtrasEditor; onDragging: (d: boolean) => void; canRemove: boolean }) {
+function DayCard({ day, checks, extras, onFits, onDragging, canRemove }: { day: ProgrammeDay; checks: EditorChecks; extras: PlanExtrasEditor; onFits: () => void; onDragging: (d: boolean) => void; canRemove: boolean }) {
   const c = useColours();
   const { weekStart } = useWeekSetting();
   const time = checks.session(day);
+  // When a change that made this session too long is undone or cut back, “That fits now.” shows once where the red
+  // reason was, quietly, until the session changes again (fitsNow in core).
+  const items = JSON.stringify(day.exercises.map((e) => [e.id, e.sets, e.reps, e.restSec]));
+  const last = useRef<{ tooLong: boolean; items: string } | null>(null);
+  const [fitAt, setFitAt] = useState<string | null>(null);
+  useEffect(() => {
+    const was = last.current;
+    if (was && was.items !== items) {
+      const fits = fitsNow(was, time);
+      setFitAt(fits ? items : null);
+      if (fits) onFits();
+    }
+    last.current = { tooLong: time.tooLong, items };
+  }, [items, time.tooLong]);
+  const note = time.note ?? (fitAt === items ? tx("plan:planEditor.fitsNow") : null);
+  const noteTone = time.note ? time.noteTone : "muted";
   const remove = () =>
     Alert.alert(tx("screens:plan.edit.remove", { value: day.title || tx("screens:plan.edit.removeFallback") }), tx("screens:plan.edit.itsExercisesGoWithIt"), [
       { text: tx("screens:plan.edit.cancel"), style: "cancel" },
@@ -183,7 +263,7 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
           })}
         </View>
       </View>
-      {/* Under 18, the time turns red while the session is over 60 minutes; the reason is in Before you save. */}
+      {/* Under 18, the time turns red while a change makes the session too long; the reason shows at the end of the card. */}
       <SectionLabel right={<Text variant="caption" tone={time.tooLong ? "danger" : "muted"}>{day.exercises.length ? time.caption : ""}</Text>}>{tx("screens:plan.edit.exercises")}</SectionLabel>
       <ExerciseList
         exercises={day.exercises}
@@ -195,6 +275,10 @@ function DayCard({ day, checks, extras, onDragging, canRemove }: { day: Programm
       />
       <Button label={tx("screens:plan.edit.addExercise")} variant="secondary" icon={<Plus size={18} color={c.text} />} onPress={() => router.push({ pathname: "/library/pick", params: { dayId: day.id } })} />
       <CopyDay editor={extras} day={day} />
+      {/* Under 18: why this change stops Save (red), or that a session saved over 60 cannot get longer (muted). Last in
+          the card, so nothing the member is tapping moves when it appears. */}
+      {/* A reason is a live region; “That fits now.” is said through SpokenCue instead, so it is never said twice. */}
+      {note ? <Text variant="caption" tone={noteTone === "danger" ? "danger" : "muted"} accessibilityLiveRegion={time.note ? "polite" : "none"}>{note}</Text> : null}
     </Card>
   );
 }

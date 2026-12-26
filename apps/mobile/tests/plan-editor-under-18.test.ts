@@ -56,17 +56,58 @@ describe("plan editor under-18 wiring", () => {
 
   it("a stopped Save brings the reasons into view and takes a screen reader to them", () => {
     const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
-    expect(submit).toMatch(/if \(next === "fix"\) \{\s*setStopped\([\s\S]*?\);\s*scrollRef\.current\?\.scrollTo\(\{ y: 0, animated: !reduceMotion \}\);\s*return haptic\.warning\(\);\s*\}/);
+    expect(submit).toMatch(/if \(next === "fix"\) \{\s*setStopped\([\s\S]*?\);\s*if \(showReasons\) toReasons\(\);\s*else scrollWhenShown\.current = true;\s*return haptic\.warning\(\);\s*\}/);
+    // The scroll to the card waits until a newly shown card is laid out (review 7), without animation under Reduce Motion.
+    expect(edit).toContain("const toReasons = () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });");
+    expect(edit).toContain("if (!scrollWhenShown.current || !showReasons) return; scrollWhenShown.current = false; toReasons(); }}>");
     expect(edit).toContain("<KeyboardScroll ref={scrollRef} ");
     expect(edit).toContain("useAnnounce(stopped?.words, { attempt: stopped?.n, field: reasonsRef })");
-    expect(edit).toContain("<View ref={reasonsRef} accessible>");
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }} onLayout=");
     expect(edit).toContain("{spoken}");
   });
 
+  it("one place at the top: Before you save, Ready to save, Before you save again, same place and height until the next Save (round 8)", () => {
+    expect(edit).toContain("const card = checks ? topCard(checks, tried, held !== null) : null;");
+    expect(edit).toContain("const ready = card === \"ready\" && held && checks ? readyToSave(held, checks) : null;");
+    // Both lines are in one view, which keeps the tallest height it has had (UX: the form moved up 118 pt).
+    expect(edit).toContain("setSlotMin((m) => Math.max(m, h));");
+    expect(edit.match(/minHeight: slotMin/g)?.length).toBe(2);
+    // The place keeps its height; Ready to save is only as tall as its words (round 9).
+    expect(edit).toContain("<View ref={reasonsRef} accessible style={{ minHeight: slotMin }}");
+    expect(edit).toContain("<Card style={{ gap: space.xs }}>");
+    // Let go only by a Save that goes ahead: after both checks, before the save call.
+    const submit = edit.slice(edit.indexOf("const submit = () => {"), edit.indexOf("const cancel = () => {"));
+    expect(submit.indexOf("setHeld(null);")).toBeGreaterThan(submit.indexOf('if (next === "wait")'));
+    expect(submit.indexOf("setHeld(null);")).toBeLessThan(submit.indexOf("save.mutate("));
+    expect(submit).toContain("setSlotMin(0);");
+    // No new motion: it simply takes the card's place.
+    const slot = edit.slice(edit.indexOf("{card ? ("), edit.indexOf("{prog.days.map("));
+    expect(slot).not.toMatch(/Animated|withTiming|LayoutAnimation/);
+  });
+
+  it("Ready to save is said once on both platforms, through SpokenCue, never as a second live region (round 8)", () => {
+    expect(edit).toContain("<SpokenCue cue={readyCue} />");
+    expect(edit).toContain("if (readyWords) setReadyCue((last) => ({ text: readyWords, id: (last?.id ?? 0) + 1 }));");
+    expect(edit).toContain("}, [readyWords]);");
+    const slot = edit.slice(edit.indexOf("{card ? ("), edit.indexOf("{prog.days.map("));
+    expect(slot).not.toContain("accessibilityLiveRegion");
+  });
+
   it("shows the reasons when reasonsShown says so: on open under 18 with a limit broken, else after Save", () => {
-    expect(edit).toContain("const showReasons = checks ? reasonsShown(checks, tried) : false;");
+    expect(edit).toContain('const showReasons = card === "reasons";');
     expect(edit).toContain("{showReasons ? (");
     expect(edit).not.toContain("tried && errors.length");
+  });
+
+  it("keeps Before you save steady: from a stopped Save until nothing stops Save, then not until the next Save (review 5)", () => {
+    expect(edit).toContain("if (tried && checks && !stillTried(tried, checks)) setTried(false);");
+    // Only Save sets it; the reset above is the only other place it changes.
+    expect(edit.match(/setTried\(true\)/g)?.length).toBe(1);
+    expect(edit.match(/setTried\(/g)?.length).toBe(2);
+    // When the card closes, the rows in view stay put (UX re-check: they jumped about 340 pt).
+    expect(edit).toContain("<KeyboardScroll ref={scrollRef} scrollEnabled={scroll} maintainVisibleContentPosition={{ minIndexForVisible: 0 }}");
+    // The keyboard scroll view sets its own event rate (code confirmation, round 10).
+    expect(edit).not.toContain("scrollEventThrottle");
   });
 
   it("sets every stepper's bounds from stepperBounds, with no number of its own", () => {
@@ -81,6 +122,25 @@ describe("plan editor under-18 wiring", () => {
   it("says why the reps From and reps in reserve steppers stopped, under each", () => {
     expect(editing).toContain('<FloorNote text={stepperNote("reps", lo, b)} />');
     expect(editing).toContain('<FloorNote text={stepperNote("rir", rir, b)} />');
+  });
+
+  it("the limit line, “That fits now” and the stepper labels come from core and the language files (round 9)", () => {
+    // One quiet line from youthLimitLine, which is null from 18 (tested in core): no age check of the screen's own.
+    expect(edit).toContain("const youthLine = youthLimitLine(age);");
+    expect(edit).toContain('{youthLine ? <Text variant="caption" tone="muted">{youthLine}</Text> : null}');
+    expect(edit).toContain("const fits = fitsNow(was, time);");
+    expect(edit).toContain("setFitAt(fits ? items : null);");
+    // Said once through SpokenCue so VoiceOver hears it (round 10); not while Ready to save, whose cue says it, and the
+    // note is a live region only for a reason, so it is never said twice.
+    expect(edit).toContain("if (fits) onFits();");
+    expect(edit).toContain('if (card !== "ready") setFitCue(');
+    expect(edit).toContain("<SpokenCue cue={fitCue} />");
+    expect(edit).toContain('accessibilityLiveRegion={time.note ? "polite" : "none"}');
+    // “Fewer sets”, never “Less sets”; only rest is “Less rest”. A plank's amount is seconds, not reps.
+    expect(editing).toContain('"screens:train.planEditing.fewer"');
+    expect(editing).toContain('label={t("screens:train.planEditing.rest")} less ');
+    expect(editing.match(/\} less /g)?.length).toBe(1);
+    expect(editing).toContain('amountKind(e.id) === "seconds" ? "train:workoutSession.inputs.seconds"');
   });
 
   it("leaves the template editor on the limits from before", () => {

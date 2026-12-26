@@ -23,7 +23,8 @@ import { useToast, type KeyboardScrollRef } from "@/ui";
 import { CopyDayButtonView, CopyDaySheetView, ExtrasHintView, SetsAWeekView } from "./PlanEditorExtrasViews";
 
 /** What the editor hands the extras: the plan as drawn, the age its checks use (null while loading) and its scroll view. */
-export type PlanExtrasEditor = { programme: Programme; age: number | null; scroll: RefObject<KeyboardScrollRef | null> };
+/** `opened` is the plan as the editor opened it, so a copy is counted with the warm-up of the session it copies. */
+export type PlanExtrasEditor = { programme: Programme; opened: Programme | null; age: number | null; scroll: RefObject<KeyboardScrollRef | null> };
 
 export function PlanExtrasHint() {
   if (!FEATURES.planEditorExtras) return null;
@@ -66,7 +67,7 @@ export function CopyDay({ editor, day }: { editor: PlanExtrasEditor; day: Progra
 export function placeCopy(dayId: string, weekday: number, age: number | null): CopyResult | null {
   const draft = getDraft();
   if (!draft) return null;
-  const r = copyDay(draft.programme, dayId, weekday, age);
+  const r = copyDay(draft.programme, dayId, weekday, age, draft.kind === "plan" ? draft.opened : null);
   if (r.ok) updateDraft(() => r.programme);
   return r;
 }
@@ -100,14 +101,14 @@ function Landing({ editor, dayId }: { editor: PlanExtrasEditor; dayId: string })
 }
 
 function Copy({ editor, day }: { editor: PlanExtrasEditor; day: ProgrammeDay }) {
-  const { programme, age } = editor;
+  const { programme, opened, age } = editor;
   const uid = useMemberId();
   const toast = useToast();
   const { weekStart } = useWeekSetting();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<CopyTarget | null>(null);
   // Until the age is known the under-18 limits hold; a session they would stop says it is waiting (copyBlock).
-  const blocked = copyBlock(programme, day.id, age);
+  const blocked = copyBlock(programme, day.id, age, opened);
   const session = sessionName(programme, day.id);
   const targets = useMemo(() => copyTargets(programme, day.id, weekdaysInOrder(weekStart)), [programme, day.id, weekStart]);
 

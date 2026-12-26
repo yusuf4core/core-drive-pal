@@ -6,6 +6,7 @@ import { exerciseById, exerciseRuleName, type Exercise } from "./exercises.ts";
 import { adjustmentText, addDays, daysFrom, layOutWeeks, mondayOf, phaseBlocks, phaseLine, planWeeks, weekdayOfDate, type Phase, type PhaseBlock, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
 import type { ExerciseTemplate, Programme, ProgrammeDay, WorkoutEntry } from "./programmes.ts";
 import type { PlanPreferences } from "./training-plan.ts";
+import { caloriesMinutes, metresMinutes, PLAN_PACES, roundsMinutes } from "./session-minutes.ts";
 
 export const EVENT_GOALS = ["hybrid-race", "functional-fitness", "boxing-camp"] as const;
 export type EventGoal = (typeof EVENT_GOALS)[number];
@@ -350,14 +351,14 @@ function boxingCamp(b: Build): Session[] {
 
 // ---------------------------------------------------------------- Minutes
 
-/** Minutes for one set, from what it counts. */
+/** Minutes for one set, from what it counts. Distances and calories at the plans’ paces (PLAN_PACES, session-minutes.ts). */
 function setMinutes(e: ExerciseTemplate): number {
   const ex = exerciseById(e.id);
   const n = Number((e.reps.match(/\d+/g) ?? ["10"]).at(-1));
   if (ex?.unit === "minutes") return n;
-  if (ex?.unit === "calories") return n / 12;
-  if (ex?.unit === "rounds") return e.id === "bench-thruster-8" ? 8 : 12;
-  if (ex?.unit === "metres") return e.id === "bench-row-10" ? 10 : /run|shuttle/.test(e.id) ? n * 0.0058 : /row|ski/.test(e.id) ? n * 0.0046 : n * 0.025;
+  if (ex?.unit === "calories") return caloriesMinutes(n, PLAN_PACES);
+  if (ex?.unit === "rounds") return roundsMinutes(e.id);
+  if (ex?.unit === "metres") return metresMinutes(e.id, n, PLAN_PACES);
   if (ex?.trackingType === "time" || ex?.trackingType === "loaded-time") return n / 60;
   return Math.max(0.4, n * 0.06);
 }

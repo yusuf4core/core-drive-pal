@@ -9,6 +9,29 @@ import {
   youthPlan, youthPlanErrors,
 } from "../src/plan-editor.ts";
 import { estimateSessionMinutes } from "../src/training-plan.ts";
+import { copyDay } from "../src/plan-editor-extras.ts";
+
+/**
+ * A plan as the editor opens it for an under 18, with the time checked for real: no error, every session’s saved
+ * minutes and its time line within 60, none red or with the over-60 note, and every session can be copied to a free
+ * day (a copy is a new session, checked from its own items and its source’s warm-up). An opened plan alone checks no
+ * time, as an unchanged session never stops Save, so these are what carry the 60-minute check.
+ */
+function editorProblems(prog, age) {
+  const problems = [...youthPlanErrors(prog, age, prog)];
+  const checks = editorChecks(prog, age, prog);
+  for (const d of prog.days) {
+    const line = checks.session(d);
+    if (d.estMinutes > YOUTH_MAX_MINUTES || line.minutes > YOUTH_MAX_MINUTES || line.tooLong || line.note) problems.push(`${d.dayLabel} ${d.title}: saved ${d.estMinutes}, shows ${line.minutes}${line.note ? `, ${line.note}` : ""}`);
+    const used = new Set(prog.days.map((x) => x.dayLabel));
+    const free = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].findIndex((l) => !used.has(l));
+    if (free >= 0 && d.exercises.length) {
+      const copy = copyDay(prog, d.id, free + 1, age, prog);
+      if (!copy.ok) problems.push(`${d.dayLabel} ${d.title}: copy refused, ${copy.reason}`);
+    }
+  }
+  return problems;
+}
 
 // The plan editor keeps the limits the engine gives an under 18: sessions within 60 minutes, lifting sets of 3 reps or
 // more, and at least 2 reps in reserve. From 18 nothing changes.
@@ -47,7 +70,7 @@ describe("under 18: no session over 60 minutes", () => {
     expect(min).toBeGreaterThan(YOUTH_MAX_MINUTES);
     expect(YOUTH_MAX_MINUTES).toBe(60);
     for (const age of [16, 17]) {
-      expect(planErrors(p, age)).toEqual([`Monday’s session runs about ${min} min. At your age, sessions stay within 60 min, so take something out.`]);
+      expect(planErrors(p, age)).toEqual([`Monday’s session would take about ${min} min. At your age, sessions stay within 60 min. Take something out.`]);
       expect(sessionTooLong(p.days[0], age)).toBe(true);
       expect(sessionTooLong(p.days[1], age)).toBe(false);
     }
@@ -64,18 +87,19 @@ describe("under 18: no session over 60 minutes", () => {
     expect(planErrors(p, 16)).toEqual([]);
   });
 
-  it("counts a long run’s minutes, so it cannot hide in a short estimate", () => {
+  it("counts a long run’s minutes on top of the lifting, so it cannot hide in a short estimate", () => {
     let p = shortPlan();
     const wed = p.days[1].id;
     p = addPlanExercise(p, wed, ex("run-minutes"));
     const at = p.days[1].exercises.length - 1;
     p = updatePlanExercise(p, wed, at, { sets: 2, repsLow: 40, repsHigh: 40 });
-    // The estimate alone says under 60; the run asks for 80.
+    const run = p.days[1].exercises[at];
+    // The estimate alone says under 60; the run asks for 80, and its rest between the two, on top of the row.
     expect(estimateSessionMinutes(p.days[1].exercises)).toBeLessThan(60);
-    expect(sessionMinutes(p.days[1], 16)).toBe(80);
-    expect(planErrors(p, 16)).toEqual(["Wednesday’s session runs about 80 min. At your age, sessions stay within 60 min, so take something out."]);
-    // From 18 it is the estimate, as before, and nothing blocks.
-    expect(sessionMinutes(p.days[1], 18)).toBe(estimateSessionMinutes(p.days[1].exercises));
+    const total = estimateSessionMinutes([p.days[1].exercises[0]]) + Math.ceil(80 + run.restSec / 60);
+    expect(sessionMinutes(p.days[1])).toBe(total);
+    expect(planErrors(p, 16)).toEqual([`Wednesday’s session would take about ${total} min. At your age, sessions stay within 60 min. Take something out.`]);
+    // From 18 nothing blocks.
     expect(planErrors(p, 18)).toEqual([]);
   });
 
@@ -86,7 +110,7 @@ describe("under 18: no session over 60 minutes", () => {
     expect(estimateSessionMinutes(p.days[0].exercises)).toBeGreaterThan(90);
     expect(planWarnings(p, 30).some((w) => w.includes("Most sessions work best under 75"))).toBe(true);
     expect(planWarnings(p, 16).some((w) => w.includes("Most sessions work best under 75"))).toBe(false);
-    expect(planErrors(p, 16).some((e) => e.startsWith("Monday’s session runs about"))).toBe(true);
+    expect(planErrors(p, 16).some((e) => e.startsWith("Monday’s session would take about"))).toBe(true);
   });
 });
 
@@ -193,7 +217,7 @@ describe("what the editor screen gets from the age (editorChecks, saveCheck, ste
     expect(c.errors).toEqual(planErrors(p, 16));
     expect(c.errors.length).toBeGreaterThan(0);
     expect(c.warnings).toEqual(planWarnings(p, 16));
-    expect(c.session(p.days[0])).toMatchObject({ minutes: sessionMinutes(p.days[0], 16), tooLong: true });
+    expect(c.session(p.days[0])).toMatchObject({ minutes: sessionMinutes(p.days[0]), tooLong: true });
     expect(c.limits(p.days[0].exercises[0])).toEqual(exerciseLimits(p.days[0].exercises[0], 16));
     expect(c.limits(p.days[0].exercises[0]).rir[0]).toBe(2);
     expect(saveCheck(c)).toBe("fix");
@@ -300,8 +324,8 @@ describe("a plan already over a limit", () => {
   });
 });
 
-describe("adults see no change", () => {
-  it("gives exactly what the editor gave before, for every age from 18", () => {
+describe("adults see no change but the time line", () => {
+  it("gives exactly what the editor gave before, for every age from 18; the time line counts timed work in full", () => {
     let odd = longPlan();
     const mon = odd.days[0].id;
     odd = updatePlanExercise(odd, mon, 0, { repsLow: 1, repsHigh: 1, rir: 0 });
@@ -314,8 +338,13 @@ describe("adults see no change", () => {
         expect(planWarnings(p, age)).toEqual(planWarnings(p));
         expect(youthPlanErrors(p, age)).toEqual([]);
         for (const d of p.days) {
-          expect(sessionMinutes(d, age)).toBe(estimateSessionMinutes(d.exercises));
+          // A session of lifting only is the estimate, as before. One with timed work (the run below) counts its
+          // minutes in full: the one change from 18, where the old sum read a run as about 2 minutes.
+          const timed = d.exercises.some((e) => e.id === "run-minutes");
+          if (!timed) expect(sessionMinutes(d)).toBe(estimateSessionMinutes(d.exercises));
+          else expect(sessionMinutes(d)).toBeGreaterThan(estimateSessionMinutes(d.exercises) + 400);
           expect(sessionTooLong(d, age)).toBe(false);
+          expect(editorChecks(p, age, null).session(d).tooLong).toBe(false);
         }
       }
     }
@@ -341,7 +370,7 @@ describe("every plan the engine makes for a 16 or 17 year old passes the editor�
         for (const today of v.goal === "event" ? ["2026-12-14", "2027-02-15", "2027-03-15"] : ["2026-12-14"]) {
           const p = buildEnginePlan({ ...base, ...v, age, experience, equipment, sessionMinutes, days }, { today, startDate: "2026-12-14" });
           plans++;
-          const errors = youthPlanErrors(p.programme, age);
+          const errors = editorProblems(p.programme, age);
           if (errors.length) broken.push({ age, experience, equipment, sessionMinutes, days, today, errors });
         }
       }
@@ -380,7 +409,8 @@ describe("every plan the engine makes for a 16 or 17 year old passes the editor�
             const c = { goal, eventDate: goalWeeks.event, startDate: goalWeeks.start, days, kit: defaultKit(goal, equipment), ownDays, preferences: { experience, equipment, minutes: 60, injuries }, age };
             for (const w of goalWeeks.weeks) {
               weeks++;
-              const errors = youthPlanErrors(goalWeek(c, w), age);
+              const week = goalWeek(c, w);
+              const errors = editorProblems(week, age);
               if (errors.length) broken.push({ experience, equipment, injuries, ownDays, days, week: w, errors });
             }
           }
@@ -401,7 +431,8 @@ describe("every plan the engine makes for a 16 or 17 year old passes the editor�
   it("the copy the editor opens passes too", () => {
     for (const age of [16, 17]) for (const v of variants) {
       const p = buildEnginePlan({ ...base, ...v.v, age, sessionMinutes: 60, days: 4 }, { today: "2027-03-15", startDate: "2026-12-14" });
-      expect({ name: v.name, age, errors: youthPlanErrors(copyPlan(p.programme, "edit"), age) }).toEqual({ name: v.name, age, errors: [] });
+      const copy = copyPlan(p.programme, "edit");
+      expect({ name: v.name, age, errors: editorProblems(copy, age) }).toEqual({ name: v.name, age, errors: [] });
     }
   });
 });

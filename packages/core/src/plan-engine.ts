@@ -2,6 +2,7 @@
 // in docs/PLAN_ENGINE.md; this file is that document as code.
 import { LANGUAGES, t as tx, translate } from "./i18n.ts";
 import { sessionLengthNote } from "./session-length.ts";
+import { YOUTH_SESSION_MINUTES } from "./session-minutes.ts";
 import { EXERCISES, exerciseById } from "./exercises.ts";
 import { addDays, layOutWeeks, mondayOf, type Phase, type PlanWeek, type WeekRecord } from "./goal-phases.ts";
 import { goalWeek, KIT, type EventGoal, type Kit } from "./goal-plans.ts";
@@ -205,7 +206,8 @@ export function strengthBand(goal: PlanGoal | "event", experience: Experience, a
 /** Endurance events: weekly sets per main muscle by phase. */
 export const ENDURANCE_SETS: Record<Phase, number> = { base: 6, build: 4, peak: 3, taper: 2 };
 export const YOUTH_MAX_SETS = 12;
-export const YOUTH_MAX_MINUTES = 60;
+/** The under-18 limit on a session’s length (YOUTH_SESSION_MINUTES in session-minutes.ts, the one constant). */
+export const YOUTH_MAX_MINUTES = YOUTH_SESSION_MINUTES;
 /** Under 18, the least time kept for lifting on a day shared with cardio: the same floor as the room for lifting. */
 const YOUTH_LIFT_FLOOR = 15;
 /** Under 18: the hardest a lifting set is planned, RPE 8 (2 reps in reserve). No sets to failure. */

@@ -87,7 +87,7 @@ describe("with the flag off, the plan editor is main's", () => {
 describe("a copy changes the draft only when it is made", () => {
   test("placeCopy reads the draft as it is now, and writes it only for a copy that is made", () => {
     expect(body(EXTRAS, "export function placeCopy(dayId: string, weekday: number, age: number | null): CopyResult | null {")).toBe(
-      "const draft = getDraft();\n  if (!draft) return null;\n  const r = copyDay(draft.programme, dayId, weekday, age);\n  if (r.ok) updateDraft(() => r.programme);\n  return r;",
+      "const draft = getDraft();\n  if (!draft) return null;\n  const r = copyDay(draft.programme, dayId, weekday, age, draft.kind === \"plan\" ? draft.opened : null);\n  if (r.ok) updateDraft(() => r.programme);\n  return r;",
     );
   });
 
@@ -125,7 +125,7 @@ test("the editor reaches the extras only through the flagged pieces, once each, 
   // main's scroll ref, unchanged; the extras are handed it and the age the under-18 checks use, not a second read.
   expect(editor).toContain("<KeyboardScroll ref={scrollRef} scrollEnabled={scroll}");
   expect(editor).toContain("const age = profile.data ? ageOn(profile.data.date_of_birth, Date.now()) : null;");
-  expect(editor).toContain("extras={{ programme: prog, age, scroll: scrollRef }}");
+  expect(editor).toContain("extras={{ programme: prog, opened, age, scroll: scrollRef }}");
   expect(editor).toContain("<PlanSetsBars programme={prog} age={age} />");
   expect(editor).toContain("<CopyDay editor={extras} day={day} />");
   expect(editor.match(/<PlanExtrasHint \/>/g)?.length).toBe(1);

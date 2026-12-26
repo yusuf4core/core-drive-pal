@@ -28,6 +28,7 @@ export const ALLOWED_TEXT: { file: string; text: string; why: string }[] = [
   { file: "packages/core/src/cardio-entry.ts", text: "Run, Walk, Cycle, Row, Intervals, Other", why: "Activity codes, used in ids." },
   { file: "packages/core/src/exercise-names.ts", text: "Arnold, Bulgarian, Copenhagen", why: "Proper nouns kept in capitals when exercise names are put in sentence case." },
   { file: "packages/core/src/coach.ts", text: "(?:boost|boosts|improve", why: "Words the coach's health-claims check looks for in a reply, never shown." },
+  ...["(?:nothing|no changes?)", "(?:it|this|that|them", "(?: below| on the card"].map((text) => ({ file: "packages/core/src/coach.ts", text, why: "Wording of the promise to tap Apply that withoutApplyPromise looks for in a reply, never shown." })),
   { file: "packages/api/src/coach.ts", text: "Bearer", why: "The HTTP Authorization scheme." },
   { file: "packages/core/src/plus.ts", text: "4Core Plus", why: "The App Store subscription group's name, an ID in the store catalogue." },
   ...["No generated plan to update", "No event plan to update"].map((text) => ({ file: "packages/core/src/member-error.ts", text, why: "Database refusals matched so a member never sees them: they get the general line." })),

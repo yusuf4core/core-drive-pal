@@ -25,7 +25,7 @@ Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Weight trend: going down. Skeletal muscle 38%. Never suggest losing weight or fat.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -37,7 +37,7 @@ Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Weight trend: going down. The member has Hide numbers on: never mention weights, body numbers, calories or targets.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -47,7 +47,7 @@ exports[`consent covers every field sent: age 16, training question 1`] = `
 Age group: under 18. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
@@ -57,7 +57,7 @@ exports[`consent covers every field sent: age 16, training question, Hide number
 Age group: under 18. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
@@ -87,7 +87,7 @@ Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Weight trend: going down. Skeletal muscle 38%. Never suggest losing weight or fat.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -99,7 +99,7 @@ Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Weight trend: going down. The member has Hide numbers on: never mention weights, body numbers, calories or targets.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -109,7 +109,7 @@ exports[`consent covers every field sent: age 17, training question 1`] = `
 Age group: under 18. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
@@ -119,7 +119,7 @@ exports[`consent covers every field sent: age 17, training question, Hide number
 Age group: under 18. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
@@ -151,7 +151,7 @@ Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Body metrics: weight 82.4 kg, trend -0.3 kg a week, body fat 21% (home scale, varies), skeletal muscle 38%, waist 88 cm, target 78 kg by 2027-04-01. Never call any value ideal, healthy or unhealthy, and never suggest a lower target.
 This week’s nutrition check-in: Weight is steady on 2400 kcal.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -163,7 +163,7 @@ Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Weight trend: going down. The member has Hide numbers on: never mention weights, body numbers, calories or targets.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -173,7 +173,7 @@ exports[`consent covers every field sent: age 30, training question 1`] = `
 Age group: adult. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
@@ -183,7 +183,7 @@ exports[`consent covers every field sent: age 30, training question, Hide number
 Age group: adult. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
@@ -215,7 +215,7 @@ Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Body metrics: weight 82.4 kg, trend -0.3 kg a week, body fat 21% (home scale, varies), skeletal muscle 38%, waist 88 cm, target 78 kg by 2027-04-01. Never call any value ideal, healthy or unhealthy, and never suggest a lower target.
 This week’s nutrition check-in: Weight is steady on 2400 kcal.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -227,7 +227,7 @@ Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Daily targets: 2600 kcal, 160 g protein, 300 g carbs, 80 g fat, 3000 ml water.
 Weight trend: going down. The member has Hide numbers on: never mention weights, body numbers, calories or targets.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: 2400 kcal, 150 g protein, 2500 ml water, Upper A 45 min, 7.5 h sleep"
 `;
@@ -237,7 +237,7 @@ exports[`consent covers every field sent: age 0, training question 1`] = `
 Age group: adult. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
@@ -247,7 +247,7 @@ exports[`consent covers every field sent: age 0, training question, Hide numbers
 Age group: adult. Goal: build.
 Experience: intermediate. Equipment: full_gym. Training days a week: 3.
 Current plan: Build.
-Day id p-d1 (Mon) Upper A, about 14 min: [0] bench-press 3x8-10 rest 90s
+Day id p-d1 (Mon) Upper A, about 40 min: [0] bench-press 3x8-10 rest 90s
 Last 1 days, oldest first:
 2026-12-20: Upper A 45 min, 7.5 h sleep"
 `;
