@@ -615,9 +615,9 @@ Times and main heads from GitHub.
   after a help tap and a text-size change. Describe a meal on Android was not tested in #225’s run.
 - **Water and body, from #218’s runs:** Assisted moves Equipment to Machine without saying so, and the rows jump as the
   hint grows; Today’s check-in line, new in #235, repeats “the last 2 weeks” from the reason above it (#235’s UX
-  review); “Trend: down 0.2 in a week” on Waist can be misread; on Body metrics the trend line ends above the latest dot; the home screen widget
-  and the share card still use the core’s water progress, so a member on fl oz could see them a point away from
-  Fuel; the check-in caption on Today. The glass size waits for your answer to (q).
+  review); “Trend: down 0.2 in a week” on Waist can be misread; on Body metrics the trend line ends above the
+  latest dot; the home screen widget and the share card still use the core’s water progress, so a member on fl oz
+  could see them a point away from Fuel; the check-in caption on Today. The glass size waits for your answer to (q).
 - **Fuel, best lifts and badges, from #225’s, #229’s and #235’s reviews and runs.** From #235’s run, all on main
   before it: the “Added” message briefly covers the can note and the Drinks heading, and at the largest text in dark
   with the rows below the fold it covers the “Water” heading and “% of target”; the first Glass tap after sign-in
