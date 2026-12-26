@@ -1,0 +1,30 @@
+{
+  "history": {
+    "lastSession": "Last session"
+  },
+  "list": {
+    "two": "{{first}} and {{second}}",
+    "more": "{{rest}} and {{last}}"
+  },
+  "seo": {
+    "title": "{{name}}: how to do it and muscles worked",
+    "counted": "{{name}} for {{counted}}",
+    "works": "{{name}} works your {{primary}}.",
+    "worksWithHelp": "{{name}} works your {{primary}}, with help from your {{secondary}}.",
+    "level": {
+      "beginner": "A beginner exercise {{kit}}: how to do it, cues and common mistakes.",
+      "intermediate": "An intermediate exercise {{kit}}: how to do it, cues and common mistakes.",
+      "advanced": "An advanced exercise {{kit}}: how to do it, cues and common mistakes."
+    },
+    "kit": {
+      "barbell": "with a barbell",
+      "dumbbell": "with dumbbells",
+      "kettlebell": "with a kettlebell",
+      "machine": "on a gym machine",
+      "cable": "on a cable machine",
+      "bodyweight": "with no equipment",
+      "band": "with a resistance band",
+      "other": "with other equipment"
+    }
+  }
+}
