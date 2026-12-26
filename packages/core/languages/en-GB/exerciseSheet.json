@@ -7,7 +7,11 @@
     "favourites": "Favourites"
   },
   "filters": {
-    "difficulty": "Difficulty"
+    "difficulty": "Difficulty",
+    "muscle": {
+      "front-deltoids": "Shoulders: front and side",
+      "back-deltoids": "Shoulders: side and rear"
+    }
   },
   "swap": "Swap exercise",
   "swapFor": "Swap {{name}} for {{alternative}}",
@@ -66,6 +70,7 @@
   },
   "seo": {
     "title": "{{name}}: muscles worked and tips | 4Core",
+    "titleMuscles": "{{name}}: muscles worked | 4Core",
     "titleShort": "{{name}} | 4Core",
     "counted": "{{name}} for {{counted}}",
     "works": "Works your {{primary}}.",
@@ -79,6 +84,36 @@
       "beginner": "A beginner exercise: cues and common mistakes.",
       "intermediate": "An intermediate exercise: cues and common mistakes.",
       "advanced": "An advanced exercise: cues and common mistakes."
+    },
+    "levelCues": {
+      "beginner": "A beginner exercise {{kit}}: cues.",
+      "intermediate": "An intermediate exercise {{kit}}: cues.",
+      "advanced": "An advanced exercise {{kit}}: cues."
+    },
+    "levelCuesNoKit": {
+      "beginner": "A beginner exercise: cues.",
+      "intermediate": "An intermediate exercise: cues.",
+      "advanced": "An advanced exercise: cues."
+    },
+    "levelMistakes": {
+      "beginner": "A beginner exercise {{kit}}: common mistakes.",
+      "intermediate": "An intermediate exercise {{kit}}: common mistakes.",
+      "advanced": "An advanced exercise {{kit}}: common mistakes."
+    },
+    "levelMistakesNoKit": {
+      "beginner": "A beginner exercise: common mistakes.",
+      "intermediate": "An intermediate exercise: common mistakes.",
+      "advanced": "An advanced exercise: common mistakes."
+    },
+    "levelPlain": {
+      "beginner": "A beginner exercise {{kit}}.",
+      "intermediate": "An intermediate exercise {{kit}}.",
+      "advanced": "An advanced exercise {{kit}}."
+    },
+    "levelPlainNoKit": {
+      "beginner": "A beginner exercise.",
+      "intermediate": "An intermediate exercise.",
+      "advanced": "An advanced exercise."
     },
     "kit": {
       "barbell": "with a barbell",
