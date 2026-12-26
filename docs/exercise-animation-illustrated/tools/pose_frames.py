@@ -44,7 +44,11 @@ def spec_rules(ex_id):
     if not os.path.exists(path):
         return None
     m = re.search(r"```pose-rules\n(.*?)\n```", open(path).read(), re.S)
-    return json.loads(m.group(1)) if m else None
+    r = json.loads(m.group(1)) if m else None
+    if r and os.environ.get("CLIP_SET") == "figure":     # ranges changed for the figures only (COACH_REVIEW.md, "Rule changes")
+        for pos, new in r.get("figure", {}).items():
+            r[pos] = {**r.get(pos, {}), **new}
+    return r
 
 
 def frames_for(ex_id, meta):

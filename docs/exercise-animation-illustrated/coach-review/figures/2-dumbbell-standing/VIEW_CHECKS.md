@@ -154,8 +154,8 @@ This batch only: 28 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 55% in the picture; end 55% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 44% in the picture; end 40% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 42% in the picture; end 42% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 93% in the picture; end 93% in the picture | 30% in the picture or 60% inside | pass |
 | Left foot held up by the step, start | 56% of the contact over it, reaching 8.3 cm onto it | at least 7 cm | pass |
 | Left foot held up by the step, end | 81% of the contact over it, reaching 8.3 cm onto it | at least 7 cm | pass |
 | Free leg not tinted (texels with a muscle colour) | 0 of 927222 | 0 | pass |
@@ -164,8 +164,8 @@ This batch only: 28 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 39% in the picture; end 39% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 24% in the picture, 96% from front; end 26% in the picture, 98% from front | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 33% in the picture; end 33% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 64% in the picture; end 86% in the picture | 30% in the picture or 60% inside | pass |
 | Left foot held up by the step, start | 50% of the contact over it, reaching 9.0 cm onto it | at least 7 cm | pass |
 | Left foot held up by the step, end | 73% of the contact over it, reaching 9.0 cm onto it | at least 7 cm | pass |
 | Free leg not tinted (texels with a muscle colour) | 0 of 969201 | 0 | pass |
@@ -174,16 +174,16 @@ This batch only: 28 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 100% in the picture; end 100% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 11% in the picture, 96% from right side; end 74% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 100% in the picture; end 55% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 32% in the picture; end 32% in the picture | 30% in the picture or 60% inside | pass |
 | Free leg not tinted (texels with a muscle colour) | 0 of 927222 | 0 | pass |
 
 ## single-leg-rdl.male: pass
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 100% in the picture; end 100% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 47% in the picture; end 87% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 100% in the picture; end 89% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 28% in the picture, 94% from right side; end 28% in the picture, 94% from right side | 30% in the picture or 60% inside | pass |
 | Free leg not tinted (texels with a muscle colour) | 0 of 969201 | 0 | pass |
 
 ## split-squat.female: pass

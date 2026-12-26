@@ -2144,14 +2144,12 @@
     "glutes"
    ],
    "secondary": [
-    "abs",
-    "calves"
+    "abs"
    ],
    "map": {
     "gluteal": 1,
     "hamstring": 1,
-    "abs": 0.5,
-    "calves": 0.5
+    "abs": 0.5
    }
   },
   "rear-delt-fly": {

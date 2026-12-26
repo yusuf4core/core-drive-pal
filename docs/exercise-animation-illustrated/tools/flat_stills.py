@@ -188,6 +188,8 @@ def set_colours(body_name, mode):
                 mat = material("flat.kit_face", S.rgb(st["kit_face"]), False)
             if fig and (o.name == "mat" or o.get("quiet")):   # the floor: quiet, so hands and feet read on it
                 mat = material("flat.mat", S.rgb(st["mat"]), False)
+            if fig and o.get("cloth"):          # a folded towel: a shade off the mat, no dark slab
+                mat = material("flat.cloth", S.rgb(figure_style.mix(st["mat"], st["kit"], 0.28)), False)
         if not o.material_slots:
             o.data.materials.append(mat)
         for s in o.material_slots:
@@ -334,7 +336,7 @@ def outlines(sc, body_name):
     sc.collection.children.link(kit)
     for o in bpy.data.objects:
         if o.type == "MESH":
-            if (o.name == "mat" or o.get("quiet") or o.get("kit_face")) and is_figure(body_name):
+            if (o.name == "mat" or o.get("quiet") or o.get("cloth") or o.get("kit_face")) and is_figure(body_name):
                 continue             # the floor has no outline: with one it read as a block the hands sank into
             (fig if figure_part(o, body_name) else kit).objects.link(o)
     sc.render.use_freestyle = True

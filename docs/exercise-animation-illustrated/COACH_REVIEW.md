@@ -267,6 +267,37 @@ Internal views, not for the app: `coach-review/figures/internal-views/<exercise>
 - Band pull-apart: from behind, the body hides the band at the end. From the front, the rear delts do not show.
 - Shrug and face pull: the app’s map has one trapezius region. The upper and middle split shows only in these pictures.
 
+### Rule changes, 27 December 2026
+
+Yusuf allowed rules to change where a limit stopped a figure looking right. These changes are for the muscle-map figures only: the older clips keep the old rules. Head and neck clearance, supported feet and grips, and no overextended spine did not change. None of this is signed off by a coach.
+
+| Exercise | Old rule | New rule | Why |
+| --- | --- | --- | --- |
+| `hip-thrust` | Head in line with the spine: 0 to 20 degrees from the trunk, every frame | Chin tucked, not jammed to the chest: 15 to 50 degrees, every frame | At 20 degrees the tuck did not show at the top. A tuck keeps the ribs down and the lower back level |
+| `pike-push-up` | Head 1 to 6 cm above the floor at the bottom, and 4 to 8 cm clear of it | Both 6 to 10 cm | A gap of 6 cm could not be seen. The head now stops further from the floor |
+| `decline-push-up` | Chest or head 2 to 8 cm off the floor at the bottom | 4 to 14 cm | A level face needs more room under it |
+| `decline-push-up` | Body slopes down to the hands (3 to 30 degrees) in every frame | The same slope, at the bottom only | With a 21 to 30 cm step the straight-arm start is close to level |
+| `decline-push-up` | Head in line with the body: 0 to 20 degrees | Level or lifted a little, not craned: 0 to 30 degrees | Keeps the face from hanging below the chest |
+| `decline-push-up` | none | New: face no lower than the chest at the bottom (0 to 12 cm above it) | The reviewer’s point, now measured |
+| `face-pull` | End: elbow 70 to 110 degrees, upper arm 70 to 105 from the trunk | End: elbow 50 to 110, upper arm 65 to 105 | His longer forearms put the hands in front of the face at 70 |
+
+Changed without a rule change: the band pull-apart’s arms start and finish a little lower, so the band shows below the shoulder blades. The decline step is 30 cm (her) and 21 cm (him), was 50 cm. The dumbbell single-leg RDL no longer lists the calves, to match the bodyweight version. In the app that is one line in `exercises.ts` and in the `exercise_muscles` migration, to be made at the hand-over.
+
+**Second independent look at the ten** (a separate Claude reviewer, from the pictures alone): 6 PASS, 4 MINOR, 0 REDRAW. After it, the barbell row was turned so that the hinge shows. The other three minors stand:
+
+- `decline-push-up`: his face is level with the chest, not above it, and his step (21 cm) is lower than hers (30 cm). Steps of 24 and 25 cm were tried: his face dropped below the chest.
+- `band-pull-apart`: at the start the body hides the far hand. No single angle shows the far hand at the start and the band at the end. The internal front view shows both hands.
+- `single-leg-rdl`: the reviewer could not see that the hips stay level. Measured: no height difference between the hip joints in any frame, for both bodies.
+
+**Questions for the coach**
+
+1. Hip thrust: is a chin tuck of 15 to 50 degrees through the whole lift right, or should the head stay nearer the line of the spine?
+2. Pike push-up: is stopping with the head 6 to 10 cm off the floor deep enough to teach?
+3. Decline push-up: is a 21 to 30 cm step right for this level, and is a head lifted up to 30 degrees from the trunk acceptable?
+4. Decline push-up: should the body slope down at the start too, or is level fine?
+5. Face pull: may the elbow close to about 55 degrees, so that the hands finish beside the temples?
+6. Single-leg RDL: should the calves be listed as helpers for both versions, or neither?
+
 ### Meshy credits, pilot
 
 | Date | What | Why | Credits |

@@ -22,15 +22,15 @@ This batch only: 34 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 86% in the picture; end 78% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 0% in the picture, 98% from front; end 0% in the picture, 94% from front | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 82% in the picture; end 74% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 54% in the picture; end 29% in the picture, 94% from front | 30% in the picture or 60% inside | pass |
 
 ## barbell-row.male: pass
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 87% in the picture; end 83% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 83% in the picture; end 47% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 86% in the picture; end 81% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 85% in the picture; end 85% in the picture | 30% in the picture or 60% inside | pass |
 
 ## barbell-shrug.female: pass
 
@@ -134,8 +134,8 @@ This batch only: 34 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 26% in the picture, 94% from front; end 31% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 17% in the picture, 95% from front; end 27% in the picture, 94% from front | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 26% in the picture, 94% from front; end 32% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 17% in the picture, 95% from front; end 23% in the picture, 94% from front | 30% in the picture or 60% inside | pass |
 
 ## hip-thrust.male: pass
 

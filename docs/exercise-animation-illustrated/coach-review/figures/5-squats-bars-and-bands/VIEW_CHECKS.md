@@ -8,15 +8,15 @@ This batch only: 24 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 61% in the picture; end 95% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 83% in the picture; end 68% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 57% in the picture; end 92% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 26% in the picture, 98% from front; end 65% in the picture | 30% in the picture or 60% inside | pass |
 
 ## band-pull-apart.male: pass
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 69% in the picture; end 100% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 81% in the picture; end 75% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 68% in the picture; end 93% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 0% in the picture, 97% from front; end 78% in the picture | 30% in the picture or 60% inside | pass |
 
 ## band-row.female: pass
 

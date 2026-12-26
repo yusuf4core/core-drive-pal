@@ -61,6 +61,11 @@ const CHANGED: Record<string, { was: Muscles; now: Muscles }> = {
     was: { primary: ["forearms", "biceps"], secondary: [], map: { biceps: 1, forearm: 1 } },
     now: { primary: ["forearms"], secondary: ["biceps"], map: { biceps: 0.5, forearm: 1 } },
   },
+  // Same movement, same muscles as the bodyweight version, which lists no calves (review of 26 December 2026).
+  "single-leg-rdl": {
+    was: { primary: ["hamstrings", "glutes"], secondary: ["abs", "calves"], map: { gluteal: 1, hamstring: 1, abs: 0.5, calves: 0.5 } },
+    now: { primary: ["hamstrings", "glutes"], secondary: ["abs"], map: { gluteal: 1, hamstring: 1, abs: 0.5 } },
+  },
   "bb-bicep-curl": {
     was: { primary: ["biceps"], secondary: ["forearms"], map: { biceps: 1, forearm: 0.5 } },
     now: { primary: ["biceps"], secondary: [], map: { biceps: 1 } },

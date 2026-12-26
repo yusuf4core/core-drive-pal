@@ -1721,4 +1721,21 @@ def rules(ck):
             key("Forearms nearer upright than flat, from the side (° from vertical)", "bottom",
                 sides(lambda x, s: abs(math.degrees(math.atan2(J(x, f"elbow_{s}")[1] - J(x, f"wrist_{s}")[1], J(x, f"elbow_{s}")[2] - J(x, f"wrist_{s}")[2])))), 0, 38),
         ]
+        # Rule changes for the figures, 27 December 2026 (COACH_REVIEW.md, "Rule changes"). Head and neck clearance, supported
+        # feet and grips and no overextended spine are never among them.
+        R["hip-thrust"] = _swap(R["hip-thrust"], "Head in line with the spine",
+                                every("Chin tucked, not jammed to the chest (° between head and trunk)", neck, 15, 50))
+        R["pike-push-up"] = _swap(R["pike-push-up"], "Head just above the floor at the bottom",
+                                  key("Head just above the floor at the bottom (cm)", "bottom", lambda x: X(x, "head_floor_cm"), 6, 10))
+        R["pike-push-up"] = _swap(R["pike-push-up"], "Head clear of the floor at the bottom",
+                                  key("Head clear of the floor at the bottom (cm)", "bottom", lambda x: X(x, "low_head_cm"), 6, 10))
+        for old, new in [
+            ("Chest or head just off", key("Chest or head just off the surface under the hands at the bottom (cm, the nearer of the two)", "bottom",
+                                           lambda x: min(X(x, "chest_gap_cm"), X(x, "head_gap_cm")), 4, 14)),
+            ("Body slopes down", key("Body slopes down to the hands at the bottom (° from level; a 30 cm step, NASM and Ebben 2011)", "bottom", slope, -30, -3)),
+            ("Head in line", every("Head level with the trunk or lifted a little, not craned (° between head and trunk)", neck, 0, 30))]:
+            R["decline-push-up"] = _swap(R["decline-push-up"], old, new)
+        R["decline-push-up"] = [*R["decline-push-up"],
+                                key("Face no lower than the chest at the bottom (cm the head is above it)", "bottom",
+                                    lambda x: X(x, "head_gap_cm") - X(x, "chest_gap_cm"), 0, 12)]
     return R

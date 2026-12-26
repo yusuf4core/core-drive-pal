@@ -72,15 +72,15 @@ This batch only: 28 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 84% in the picture; end 83% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 65% in the picture; end 93% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 84% in the picture; end 87% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 65% in the picture; end 91% in the picture | 30% in the picture or 60% inside | pass |
 
 ## face-pull.male: pass
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
 | Left hand shows, or is proven in an internal view | start 93% in the picture; end 86% in the picture | 30% in the picture or 60% inside | pass |
-| Right hand shows, or is proven in an internal view | start 55% in the picture; end 98% in the picture | 30% in the picture or 60% inside | pass |
+| Right hand shows, or is proven in an internal view | start 55% in the picture; end 95% in the picture | 30% in the picture or 60% inside | pass |
 
 ## hack-squat.female: pass
 

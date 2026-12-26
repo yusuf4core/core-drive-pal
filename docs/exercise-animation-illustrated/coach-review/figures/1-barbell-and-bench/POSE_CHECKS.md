@@ -50,62 +50,6 @@ Pass.
 | end (frame 34) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
 | end (frame 34) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 
-## barbell-row.male
-
-Pass. 2 warning(s).
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 91 / 91 | 85 to 130 |
-| start (frame 0) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
-| start (frame 0) | Elbow (inside angle) | pass | 174 / 174 | 165 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass | 51 / 51 | 45 to 90 |
-| start (frame 0) | Ankle (shin from vertical) | pass | 6 / 6 | 3 to 20 |
-| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 2.8 (load alone 5.5) | -5 to 5 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| end (frame 32) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
-| end (frame 32) | Hip (inside angle, trunk to thigh) | pass | 91 / 91 | 85 to 130 |
-| end (frame 32) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
-| end (frame 32) | Elbow (inside angle) | pass (advisory) | 51 / 51 | 50 to 110 |
-| end (frame 32) | Shoulder (upper arm to trunk) | warning | 57 / 57 | 0 to 50 |
-| end (frame 32) | Ankle (shin from vertical) | pass | 6 / 6 | 3 to 20 |
-| end (frame 32) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 2.0 (load alone 4.1) | -5 to 5 |
-| end (frame 32) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| end (frame 32) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| clip | Elbows bend past a right angle at the top | pass (advisory) | 129 to 129 | peak 95 to 150 |
-| clip | Bar near the midfoot (cm, + is forward) | warning | 4.1 to 6.4 | -18 to 6, every frame |
-| clip | Bar touches the torso at the top (cm gap) | dropped (coach review) | | |
-
-## barbell-row.female
-
-Pass. 1 warning(s).
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 88 / 88 | 85 to 130 |
-| start (frame 0) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
-| start (frame 0) | Elbow (inside angle) | pass | 174 / 174 | 165 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass | 50 / 50 | 45 to 90 |
-| start (frame 0) | Ankle (shin from vertical) | pass | 4 / 4 | 3 to 20 |
-| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 2.7 (load alone 5.5) | -5 to 5 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| end (frame 32) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
-| end (frame 32) | Hip (inside angle, trunk to thigh) | pass | 88 / 88 | 85 to 130 |
-| end (frame 32) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
-| end (frame 32) | Elbow (inside angle) | pass (advisory) | 56 / 56 | 50 to 110 |
-| end (frame 32) | Shoulder (upper arm to trunk) | pass (advisory) | 49 / 49 | 0 to 50 |
-| end (frame 32) | Ankle (shin from vertical) | pass | 4 / 4 | 3 to 20 |
-| end (frame 32) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 1.4 (load alone 3.5) | -5 to 5 |
-| end (frame 32) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| end (frame 32) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| clip | Elbows bend past a right angle at the top | pass (advisory) | 124 to 124 | peak 95 to 150 |
-| clip | Bar near the midfoot (cm, + is forward) | warning | 3.5 to 6.1 | -18 to 6, every frame |
-| clip | Bar touches the torso at the top (cm gap) | dropped (coach review) | | |
-
 ## barbell-shrug.male
 
 Pass.
@@ -638,6 +582,98 @@ Pass.
 | end (frame 42) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | clip | Hands shoulder width or a little wider (grip width / shoulder width) | dropped (coach review) | | |
 
+## hip-thrust.male
+
+Pass.
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 69 / 69 | 60 to 95 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 102 / 102 | 85 to 120 |
+| start (frame 0) | Trunk from vertical | pass | -48 | -70 to -45 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| end (frame 39) | Knee (inside angle) | pass | 89 / 89 | 80 to 100 |
+| end (frame 39) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
+| end (frame 39) | Trunk from vertical | pass | -90 | -100 to -80 |
+| end (frame 39) | Ankle (shin from vertical) | pass | -1 / -1 | -10 to 10 |
+| end (frame 39) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| end (frame 39) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+
+## hip-thrust.female
+
+Pass.
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 67 / 67 | 60 to 95 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 99 / 99 | 85 to 120 |
+| start (frame 0) | Trunk from vertical | pass | -49 | -70 to -45 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +2 / -0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| end (frame 39) | Knee (inside angle) | pass | 89 / 89 | 80 to 100 |
+| end (frame 39) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
+| end (frame 39) | Trunk from vertical | pass | -90 | -100 to -80 |
+| end (frame 39) | Ankle (shin from vertical) | pass | -1 / -1 | -10 to 10 |
+| end (frame 39) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +3 / -0 | within 10 of neutral |
+| end (frame 39) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+
+## barbell-row.male
+
+Pass. 2 warning(s).
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 91 / 91 | 85 to 130 |
+| start (frame 0) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
+| start (frame 0) | Elbow (inside angle) | pass | 174 / 174 | 165 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass | 51 / 51 | 45 to 90 |
+| start (frame 0) | Ankle (shin from vertical) | pass | 6 / 6 | 3 to 20 |
+| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 2.8 (load alone 5.5) | -5 to 5 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| end (frame 32) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
+| end (frame 32) | Hip (inside angle, trunk to thigh) | pass | 91 / 91 | 85 to 130 |
+| end (frame 32) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
+| end (frame 32) | Elbow (inside angle) | pass (advisory) | 51 / 51 | 50 to 110 |
+| end (frame 32) | Shoulder (upper arm to trunk) | warning | 57 / 57 | 0 to 50 |
+| end (frame 32) | Ankle (shin from vertical) | pass | 6 / 6 | 3 to 20 |
+| end (frame 32) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 2.0 (load alone 4.1) | -5 to 5 |
+| end (frame 32) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| end (frame 32) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| clip | Elbows bend past a right angle at the top | pass (advisory) | 129 to 129 | peak 95 to 150 |
+| clip | Bar near the midfoot (cm, + is forward) | warning | 4.1 to 6.4 | -18 to 6, every frame |
+| clip | Bar touches the torso at the top (cm gap) | dropped (coach review) | | |
+
+## barbell-row.female
+
+Pass. 1 warning(s).
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 88 / 88 | 85 to 130 |
+| start (frame 0) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
+| start (frame 0) | Elbow (inside angle) | pass | 174 / 174 | 165 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass | 50 / 50 | 45 to 90 |
+| start (frame 0) | Ankle (shin from vertical) | pass | 4 / 4 | 3 to 20 |
+| start (frame 0) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 2.7 (load alone 5.5) | -5 to 5 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| end (frame 32) | Knee (inside angle) | pass | 147 / 147 | 140 to 170 |
+| end (frame 32) | Hip (inside angle, trunk to thigh) | pass | 88 / 88 | 85 to 130 |
+| end (frame 32) | Trunk from vertical | pass (advisory) | 63 | 60 to 80 |
+| end (frame 32) | Elbow (inside angle) | pass (advisory) | 58 / 58 | 50 to 110 |
+| end (frame 32) | Shoulder (upper arm to trunk) | pass (advisory) | 50 / 50 | 0 to 50 |
+| end (frame 32) | Ankle (shin from vertical) | pass | 4 / 4 | 3 to 20 |
+| end (frame 32) | Lifter and load together over the midfoot (cm, + forward; the load is held against the body) | pass (advisory) | 1.4 (load alone 3.5) | -5 to 5 |
+| end (frame 32) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| end (frame 32) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| clip | Elbows bend past a right angle at the top | pass (advisory) | 122 to 122 | peak 95 to 150 |
+| clip | Bar near the midfoot (cm, + is forward) | warning | 3.5 to 6.1 | -18 to 6, every frame |
+| clip | Bar touches the torso at the top (cm gap) | dropped (coach review) | | |
+
 ## trap-bar-deadlift.male
 
 Pass.
@@ -677,40 +713,4 @@ Pass.
 | end (frame 52) | Elbow (inside angle) | pass | 178 / 178 | 170 to 180 |
 | end (frame 52) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
 | end (frame 52) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-
-## hip-thrust.male
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 69 / 69 | 60 to 95 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 102 / 102 | 85 to 120 |
-| start (frame 0) | Trunk from vertical | pass | -48 | -70 to -45 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-| end (frame 39) | Knee (inside angle) | pass | 89 / 89 | 80 to 100 |
-| end (frame 39) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
-| end (frame 39) | Trunk from vertical | pass | -90 | -100 to -80 |
-| end (frame 39) | Ankle (shin from vertical) | pass | -1 / -1 | -10 to 10 |
-| end (frame 39) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| end (frame 39) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-
-## hip-thrust.female
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 67 / 67 | 60 to 95 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 96 / 96 | 85 to 120 |
-| start (frame 0) | Trunk from vertical | pass | -48 | -70 to -45 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| end (frame 39) | Knee (inside angle) | pass | 89 / 89 | 80 to 100 |
-| end (frame 39) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
-| end (frame 39) | Trunk from vertical | pass | -90 | -100 to -80 |
-| end (frame 39) | Ankle (shin from vertical) | pass | -1 / -1 | -10 to 10 |
-| end (frame 39) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
-| end (frame 39) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 

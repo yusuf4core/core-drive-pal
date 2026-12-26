@@ -37,7 +37,7 @@ Pass.
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 16) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 1) | at most 1.0 |
 
 ## decline-push-up.male
 
@@ -52,7 +52,7 @@ Pass.
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 4) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 62) | at most 1.0 |
 
 ## diamond-push-up.female
 
@@ -185,7 +185,7 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.1 to -0.1 | -1.0 to 1.5 |
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
-| Head clear of the floor (cm) | pass | 6.0 | at least 4.0 |
+| Head clear of the floor (cm) | pass | 8.5 | at least 4.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
@@ -201,7 +201,7 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.1 to -0.0 | -1.0 to 1.5 |
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
-| Head clear of the floor (cm) | pass | 6.0 | at least 4.0 |
+| Head clear of the floor (cm) | pass | 8.5 | at least 4.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |

@@ -8,12 +8,12 @@ This batch only: 24 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Shoulder: keeps its volume (share of rest) | 1.04 to 1.13 | 0.75 to 1.25 | pass |
+| Shoulder: keeps its volume (share of rest) | 1.03 to 1.11 | 0.75 to 1.25 | pass |
 | Shoulder: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Shoulder: no stretched skin (99% of patches grow by at most) | 1.64x | at most 3.0x | pass |
+| Shoulder: no stretched skin (99% of patches grow by at most) | 1.55x | at most 3.0x | pass |
 | Elbow: keeps its volume (share of rest) | 1.00 to 1.01 | 0.75 to 1.25 | pass |
 | Elbow: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Elbow: no stretched skin (99% of patches grow by at most) | 1.63x | at most 3.0x | pass |
+| Elbow: no stretched skin (99% of patches grow by at most) | 1.60x | at most 3.0x | pass |
 | Elbow: never pinched (thinnest place, share of rest) | 0.99 | at least 0.85 | pass |
 | Hip: keeps its volume (share of rest) | 0.99 to 0.99 | 0.75 to 1.25 | pass |
 | Hip: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
@@ -34,18 +34,18 @@ This batch only: 24 clips (each exercise, man and woman).
 | Pinky finger wrapped round it (degrees) | 136 to 136 | at least 110 | pass |
 | Thumb touches the handle (cm) | 0.16 to 0.19 | -0.8 to 0.5 | pass |
 | Thumb wrapped round it (degrees) | 204 to 204 | at least 120 | pass |
-| Wrists straight over the forearms (degrees) | 2 to 2 | at most 20 | pass |
+| Wrists straight over the forearms (degrees) | 1 to 2 | at most 20 | pass |
 
 ## band-pull-apart.male (111 frames): pass
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Shoulder: keeps its volume (share of rest) | 1.11 to 1.19 | 0.75 to 1.25 | pass |
+| Shoulder: keeps its volume (share of rest) | 1.09 to 1.16 | 0.75 to 1.25 | pass |
 | Shoulder: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Shoulder: no stretched skin (99% of patches grow by at most) | 1.77x | at most 3.0x | pass |
-| Elbow: keeps its volume (share of rest) | 1.08 to 1.09 | 0.75 to 1.25 | pass |
+| Shoulder: no stretched skin (99% of patches grow by at most) | 1.67x | at most 3.0x | pass |
+| Elbow: keeps its volume (share of rest) | 1.07 to 1.09 | 0.75 to 1.25 | pass |
 | Elbow: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Elbow: no stretched skin (99% of patches grow by at most) | 2.01x | at most 3.0x | pass |
+| Elbow: no stretched skin (99% of patches grow by at most) | 1.98x | at most 3.0x | pass |
 | Elbow: never pinched (thinnest place, share of rest) | 0.98 | at least 0.85 | pass |
 | Hip: keeps its volume (share of rest) | 1.00 to 1.00 | 0.75 to 1.25 | pass |
 | Hip: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
@@ -64,9 +64,9 @@ This batch only: 24 clips (each exercise, man and woman).
 | Ring finger wrapped round it (degrees) | 208 to 208 | at least 140 | pass |
 | Pinky finger touches the handle (cm) | 0.18 to 0.21 | -0.8 to 0.5 | pass |
 | Pinky finger wrapped round it (degrees) | 159 to 159 | at least 110 | pass |
-| Thumb touches the handle (cm) | 0.01 to 0.05 | -0.8 to 0.5 | pass |
+| Thumb touches the handle (cm) | 0.02 to 0.05 | -0.8 to 0.5 | pass |
 | Thumb wrapped round it (degrees) | 221 to 221 | at least 120 | pass |
-| Wrists straight over the forearms (degrees) | 1 to 1 | at most 20 | pass |
+| Wrists straight over the forearms (degrees) | 2 to 2 | at most 20 | pass |
 
 ## band-row.female (117 frames): pass
 

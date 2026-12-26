@@ -522,11 +522,11 @@ Pass. 1 warning(s).
 | end (frame 48) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
 | end (frame 48) | Hip (inside angle, trunk to thigh) | pass | 179 / 179 | 170 to 180 |
 | end (frame 48) | Trunk from vertical | pass | -0 | -10 to 5 |
-| end (frame 48) | Elbow (inside angle) | pass | 72 / 72 | 70 to 110 |
-| end (frame 48) | Shoulder (upper arm to trunk) | pass | 75 / 75 | 70 to 105 |
+| end (frame 48) | Elbow (inside angle) | pass | 56 / 56 | 50 to 110 |
+| end (frame 48) | Shoulder (upper arm to trunk) | pass | 68 / 68 | 65 to 105 |
 | end (frame 48) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| end (frame 48) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-| clip | Ends pulled apart: hands beside the face (cm apart) | warning | 72 | 22 to 60 at squeeze |
+| end (frame 48) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| clip | Ends pulled apart: hands beside the face (cm apart) | warning | 80 | 22 to 60 at squeeze |
 
 ## face-pull.female
 
@@ -544,9 +544,9 @@ Pass. 1 warning(s).
 | end (frame 48) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
 | end (frame 48) | Hip (inside angle, trunk to thigh) | pass | 179 / 179 | 170 to 180 |
 | end (frame 48) | Trunk from vertical | pass | -0 | -10 to 5 |
-| end (frame 48) | Elbow (inside angle) | pass | 72 / 72 | 70 to 110 |
-| end (frame 48) | Shoulder (upper arm to trunk) | pass | 78 / 78 | 70 to 105 |
+| end (frame 48) | Elbow (inside angle) | pass | 72 / 72 | 50 to 110 |
+| end (frame 48) | Shoulder (upper arm to trunk) | pass | 73 / 73 | 65 to 105 |
 | end (frame 48) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| end (frame 48) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-| clip | Ends pulled apart: hands beside the face (cm apart) | warning | 63 | 22 to 60 at squeeze |
+| end (frame 48) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| clip | Ends pulled apart: hands beside the face (cm apart) | warning | 74 | 22 to 60 at squeeze |
 

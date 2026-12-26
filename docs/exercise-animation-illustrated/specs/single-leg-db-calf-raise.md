@@ -43,7 +43,7 @@ Medium. Leg, trunk and set-up are well sourced. The checker's ankle (shin angle)
 ```pose-rules
 {
   "camera": {"view": "side, lower legs", "azimuth": 90, "elevation": 0, "focus": "lower", "arrow": "up", "arrow_at": "ankle", "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, side on, with a direction arrow on the end still."},
-  "figure_camera": {"view": "rear three-quarter, whole body", "azimuth": 140, "elevation": 8, "arrow": "up", "arrow_at": "ankle", "whole": ["step"], "why": "The whole figure: one hand on the upright, the dumbbell in the other, the working calf leading and the free foot off the floor (26 December 2026 notes)."},
+  "figure_camera": {"view": "rear three-quarter, whole body", "azimuth": 150, "elevation": 8, "arrow": "up", "arrow_at": "ankle", "whole": ["step"], "why": "The whole figure: the free arm reaches out to an upright, the dumbbell in the other hand, the working calf leading and the free foot off the floor."},
   "symmetric": false,
   "middle": false,
   "muscles": ["calves"],

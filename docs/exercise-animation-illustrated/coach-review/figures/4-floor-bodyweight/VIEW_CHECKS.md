@@ -102,7 +102,7 @@ This batch only: 26 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Left hand shows, or is proven in an internal view | start 100% in the picture; end 99% in the picture | 30% in the picture or 60% inside | pass |
+| Left hand shows, or is proven in an internal view | start 100% in the picture; end 100% in the picture | 30% in the picture or 60% inside | pass |
 | Right hand shows, or is proven in an internal view | start 100% in the picture; end 100% in the picture | 30% in the picture or 60% inside | pass |
 
 ## pike-push-up.male: pass
