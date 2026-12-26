@@ -66,7 +66,7 @@ const KNOWN: Record<string, [errors: number, why: string]> = {
   "src/app/templates/[id].tsx": [1, "a React lint rule turned off in the file"],
   "src/app/log/index.tsx": [2, "a useMemo the compiler cannot keep"],
   "src/app/log/session.tsx": [1, "a useMemo the compiler cannot keep"],
-  "src/app/run/index.tsx": [3, "refs read while drawing, and try with finally"],
+  "src/app/run/index.tsx": [4, "refs read while drawing, try with finally, and a React lint rule turned off in Live (the notification effect)"],
   "src/app/(auth)/index.tsx": [1, "try with finally"],
   "src/app/share/[id].tsx": [2, "optional chaining in a condition, and a value block inside try/catch"],
   "src/lib/pull-refresh.ts": [1, "a ref read while drawing"],
