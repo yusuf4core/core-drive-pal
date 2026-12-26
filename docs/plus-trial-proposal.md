@@ -2,9 +2,9 @@
 
 A document only (26 December 2026): nothing is built and nothing members see changes. The owner chooses a free trial
 of **7, 14 or 30 days** (or none, as today), and separately whether it is offered **once, on one skippable screen,
-straight after onboarding**. Plus is £4.99 a month or £37.99 a year (£37.99 ÷ 12 = £3.1658…, about £3.16 a month; the
-paywall rounds up to £3.17 so it is never understated). Members are 16+; Plus is 18+ only. Not legal advice: the
-solicitor’s review (`docs/legal-review.md`) should confirm every UK point before anything ships.
+straight after onboarding**. Plus is £4.99 a month or £37.99 a year; the paywall shows the yearly plan as “That’s
+£3.17 a month”, rounded up to the penny so it is never understated. Members are 16+; Plus is 18+ only. Not legal
+advice: the solicitor’s review (`docs/legal-review.md`) should confirm every UK point before anything ships.
 
 ## 1. Trial length
 
@@ -54,7 +54,7 @@ Regulations’ information and cooling-off duties. The unfair practices rules ar
 5. **Cancelling:** online, as easy as starting; an end-of-contract notice within 24 hours.
 6. **“Free” and pressure:** the price after and the renewal immediately follow the “free” claim, not in a pop-up (ASA
    free trials notice; CAP 3.9, 3.10, 3.23, 3.24); total price is material (s.230); no false time limits (Sch 20
-   para 7); nothing aimed at children (para 30; CAP 5.4.2): no offer fetched or shown under 18, nothing at 18.
+   para 7); nothing aimed at children (para 30; CAP 5.4.2): no offer fetched or shown under 18, nothing on turning 18.
 
 These emails are legal notices, not Plus offers: they sell nothing, so the rule of no Plus in push or email holds.
 
