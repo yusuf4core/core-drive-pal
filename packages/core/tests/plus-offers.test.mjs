@@ -1,10 +1,11 @@
-// Where and when 4Core Plus may be offered (plus-offers.ts): the owner's rules of 24 December 2026.
+// Where and when 4Core Plus may be offered (plus-offers.ts): the owner's rules of 24 December 2026, as he changed them
+// on 26 December 2026 (no daily or weekly limit; offered wherever a Plus feature appears).
 import { describe, expect, it } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  CATALOGUE_MONEY, decideAndRecord, entryKind, holdsTodaysPrompt, plusKnown, STREAK_FREEZE_LINE_EVERY_DAYS, coachLimitOffer, comparisonRows, dismissPlusPrompt, featurePreview, formatMoney, isUnrequested, mayShowPlus, parsePromptHistory,
-  PLUS_COMPARISON, PLUS_ENTRY_IDS, PLUS_ENTRY_POINTS, PLUS_NOWHERE_BUSY, PLUS_PREVIEW_IDS, PREVIEW_ENTRY, plusOfferDecision, profileOffer, recordPlusPrompt,
+  CATALOGUE_MONEY, entryKind, plusKnown, coachLimitOffer, comparisonRows, dismissPlusPrompt, featurePreview, formatMoney, isUnrequested, mayShowPlus, parsePlusDismissals,
+  PLUS_COMPARISON, PLUS_ENTRY_IDS, PLUS_ENTRY_POINTS, PLUS_NOWHERE_BUSY, PLUS_PREVIEW_IDS, PREVIEW_ENTRY, PREVIEW_FEATURE, plusOfferDecision, profileOffer,
   storeMoney, storyOffer, streakFreezeOffer, unbuiltComparisonRows, laterComparisonRows, yearlySaving, yearlySavingLine,
 } from "../src/plus-offers.ts";
 import { PLUS_BANNED_WORDS, PLUS_BENEFITS, sellsPlus } from "../src/plus.ts";
@@ -15,7 +16,7 @@ import { JAKE_PROFILE } from "../src/goals.ts";
 import { coachSystemPrompt } from "../src/coach-prompt.ts";
 
 const DAY = "2027-01-10";
-const adultFree = { flagOn: true, adult: true, hasPlus: false, where: PLUS_NOWHERE_BUSY, history: [], today: DAY };
+const adultFree = { flagOn: true, adult: true, hasPlus: false, where: PLUS_NOWHERE_BUSY, dismissed: [], today: DAY };
 const built = (feature) => feature === null || PLUS_BENEFITS.some((b) => b.id === feature && b.built);
 const add = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
@@ -23,7 +24,7 @@ describe("the list of entry points", () => {
   it("has every place Plus is offered, once each", () => {
     expect(PLUS_ENTRY_IDS).toEqual([
       "coachLimit", "previewAdvancedMetrics", "previewSessionInsights", "previewHistory90", "previewHistory365", "previewMealIdeas", "previewCosmetics",
-      "profileCard", "recapLast", "wrappedLast", "streakFreeze", "paywall", "subscription",
+      "previewExerciseInsights", "profileCard", "recapLast", "wrappedLast", "streakFreeze", "paywall", "subscription",
     ]);
     expect(new Set(PLUS_ENTRY_IDS).size).toBe(PLUS_ENTRY_IDS.length);
   });
@@ -33,7 +34,7 @@ describe("the list of entry points", () => {
   });
 
   it("has one preview for each Plus feature the owner named", () => {
-    expect(PLUS_PREVIEW_IDS).toEqual(["advancedMetrics", "sessionInsights", "history90", "history365", "mealIdeas", "cosmetics"]);
+    expect(PLUS_PREVIEW_IDS).toEqual(["advancedMetrics", "sessionInsights", "history90", "history365", "mealIdeas", "cosmetics", "exerciseInsights"]);
     for (const id of PLUS_PREVIEW_IDS) expect(PLUS_ENTRY_IDS).toContain(PREVIEW_ENTRY[id]);
   });
 });
@@ -49,9 +50,22 @@ describe("under 18s never see Plus", () => {
   });
 
   it("every Plus word on every entry point is shown only through the gate", () => {
-    // Not one entry shows for an under 18 on any day, with any history.
-    const histories = [[], [{ entry: "coachLimit", day: DAY }], [{ entry: "streakFreeze", day: add(DAY, -30) }]];
-    for (const entry of PLUS_ENTRY_IDS) for (const history of histories) expect(mayShowPlus(entry, { ...adultFree, adult: false, history })).toBe(false);
+    // Not one entry shows for an under 18 on any day, with anything closed or nothing, built or not.
+    const lists = [[], [{ entry: "coachLimit", day: DAY }], [{ entry: "streakFreeze", day: add(DAY, -30) }]];
+    for (const entry of PLUS_ENTRY_IDS) {
+      for (const dismissed of lists) {
+        for (const isBuilt of [undefined, () => true]) expect(mayShowPlus(entry, { ...adultFree, adult: false, dismissed, isBuilt })).toBe(false);
+      }
+    }
+  });
+
+  it("the exercise progress insights preview (added 26 December 2026) never shows for an under 18, even once built", () => {
+    for (const adult of [false, null]) {
+      for (const hasPlus of [false, true, null]) {
+        const d = plusOfferDecision("previewExerciseInsights", { ...adultFree, adult, hasPlus, isBuilt: () => true });
+        expect(d).toEqual({ show: false, reason: "not-adult" });
+      }
+    }
   });
 });
 
@@ -86,134 +100,74 @@ describe("the flag, Plus members and where the member is", () => {
     expect(plusOfferDecision("streakFreeze", adultFree).reason).toBe(built("streakFreezes") ? "show" : "not-built");
   });
 
-  it("the Profile card and a tapped feature are never capped", () => {
-    const history = [{ entry: "coachLimit", day: DAY }, { entry: "recapLast", day: add(DAY, -1) }];
-    expect(mayShowPlus("profileCard", { ...adultFree, history })).toBe(true);
-    for (const id of PLUS_PREVIEW_IDS) {
-      const e = PLUS_ENTRY_POINTS.find((x) => x.id === PREVIEW_ENTRY[id]);
-      expect(mayShowPlus(e.id, { ...adultFree, history })).toBe(built(e.feature));
+  it("exercise progress insights: not built, so nothing offers or previews it yet", () => {
+    expect(PLUS_BENEFITS.find((b) => b.id === "exerciseInsights").built).toBe(false);
+    expect(plusOfferDecision("previewExerciseInsights", adultFree)).toEqual({ show: false, reason: "not-built" });
+    // Once built, a free adult tapping it sees its preview, which opens the paywall on that feature.
+    expect(mayShowPlus("previewExerciseInsights", { ...adultFree, isBuilt: () => true })).toBe(true);
+    expect(PREVIEW_FEATURE.exerciseInsights).toBe("exerciseInsights");
+  });
+});
+
+// The owner, 26 December 2026: no one-a-day limit on Plus prompts and no once-a-week limit on the streak freeze line.
+describe("no daily or weekly limit", () => {
+  const allBuilt = () => true;
+  it("every offer shows again, at every entry point, on the same day: nothing is counted", () => {
+    // Each entry decided many times in one day, in any order: each still shows. Nothing is recorded by showing.
+    for (let round = 0; round < 5; round++) {
+      for (const entry of PLUS_ENTRY_IDS) expect({ entry, show: mayShowPlus(entry, { ...adultFree, isBuilt: allBuilt }) }).toEqual({ entry, show: true });
     }
   });
-});
 
-describe("one unrequested prompt a day", () => {
-  it("first come first served on the UK date", () => {
-    let history = [];
-    expect(mayShowPlus("recapLast", { ...adultFree, history })).toBe(true);
-    history = recordPlusPrompt(history, "recapLast", DAY);
-    expect(plusOfferDecision("coachLimit", { ...adultFree, history }).reason).toBe("daily-limit");
-    expect(plusOfferDecision("wrappedLast", { ...adultFree, history }).reason).toBe("daily-limit");
-    // The same prompt again the same day (the recap opened twice) is not a second prompt.
-    expect(mayShowPlus("recapLast", { ...adultFree, history })).toBe(true);
-    // The next day, a fresh one.
-    expect(mayShowPlus("coachLimit", { ...adultFree, history, today: add(DAY, 1) })).toBe(true);
+  it("the streak freeze line shows on any number of days in a row, once streak freezes are built", () => {
+    for (let n = 0; n < 10; n++) expect(plusOfferDecision("streakFreeze", { ...adultFree, today: add(DAY, n), isBuilt: allBuilt }).reason).toBe("show");
+    // A Not now yesterday does not hold it today.
+    expect(plusOfferDecision("streakFreeze", { ...adultFree, today: add(DAY, 1), dismissed: [{ entry: "streakFreeze", day: DAY }], isBuilt: allBuilt }).reason).toBe("show");
   });
 
-  it("Not now closes it for the rest of the day, and still uses the day's one", () => {
-    const history = dismissPlusPrompt([], "coachLimit", DAY);
-    expect(plusOfferDecision("coachLimit", { ...adultFree, history }).reason).toBe("dismissed-today");
-    expect(plusOfferDecision("recapLast", { ...adultFree, history }).reason).toBe("daily-limit");
-    expect(mayShowPlus("coachLimit", { ...adultFree, history, today: add(DAY, 1) })).toBe(true);
-  });
-
-  it("only unrequested prompts are recorded; old records are dropped", () => {
-    expect(recordPlusPrompt([], "profileCard", DAY)).toEqual([]);
-    expect(recordPlusPrompt([], "previewMealIdeas", DAY)).toEqual([]);
-    const old = [{ entry: "recapLast", day: add(DAY, -40) }];
-    expect(recordPlusPrompt(old, "coachLimit", DAY)).toEqual([{ entry: "coachLimit", day: DAY }]);
-    expect(recordPlusPrompt(recordPlusPrompt([], "coachLimit", DAY), "coachLimit", DAY)).toHaveLength(1);
-  });
-
-  it("reads a saved history safely", () => {
-    expect(parsePromptHistory(null)).toEqual([]);
-    expect(parsePromptHistory("x")).toEqual([]);
-    expect(parsePromptHistory([{ entry: "coachLimit", day: DAY }, { entry: "nope", day: DAY }, { entry: "recapLast", day: "soon" }, null, { entry: "recapLast", day: DAY, dismissed: true, extra: 1 }]))
-      .toEqual([{ entry: "coachLimit", day: DAY }, { entry: "recapLast", day: DAY, dismissed: true }]);
-  });
-});
-
-describe("the streak freeze line: at most once in any 7 days", () => {
-  // The rule itself, with streak freezes counted as built (isBuilt): it must hold the day they ship.
-  const allBuilt = () => true;
-  const check = (history, today) => plusOfferDecision("streakFreeze", { ...adultFree, history, today, isBuilt: allBuilt }).reason;
-  it("waits 7 days after it showed", () => {
-    const shown = [{ entry: "streakFreeze", day: DAY }];
-    for (let n = 1; n <= 6; n++) expect(check(shown, add(DAY, n))).toBe("streak-weekly");
-    expect(check(shown, add(DAY, 7))).toBe("show");
-  });
-  it("a Not now still counts as shown for the week", () => {
-    const closed = [{ entry: "streakFreeze", day: DAY, dismissed: true }];
-    expect(check(closed, add(DAY, 3))).toBe("streak-weekly");
-  });
   it("is still held today, as streak freezes are not built", () => {
     expect(plusOfferDecision("streakFreeze", adultFree).reason).toBe(PLUS_BENEFITS.find((b) => b.id === "streakFreezes").built ? "show" : "not-built");
   });
+
+  it("the old limits are gone from core", () => {
+    const src = readFileSync(join(import.meta.dir, "../src/plus-offers.ts"), "utf8");
+    expect(src).not.toMatch(/UNREQUESTED_A_DAY|STREAK_FREEZE_LINE_EVERY_DAYS|daily-limit|streak-weekly|decideAndRecord|holdsTodaysPrompt/);
+  });
 });
 
-describe("deciding and recording are one step", () => {
-  it("records an unrequested entry the moment it may show, and nothing else", () => {
-    const r = decideAndRecord("coachLimit", adultFree);
-    expect(r.show).toBe(true);
-    expect(r.history).toEqual([{ entry: "coachLimit", day: DAY }]);
-    expect(decideAndRecord("profileCard", adultFree).history).toEqual([]);
-    expect(decideAndRecord("coachLimit", { ...adultFree, adult: false }).history).toEqual([]);
-  });
-  it("two entry points deciding at once: the second sees the first's record and stays hidden", () => {
-    const a = decideAndRecord("coachLimit", adultFree);
-    const b = decideAndRecord("recapLast", { ...adultFree, history: a.history });
-    expect(b.show).toBe(false);
-    expect(b.history).toEqual(a.history);
-    expect(holdsTodaysPrompt("coachLimit", { ...adultFree, history: a.history })).toBe(true);
-    expect(holdsTodaysPrompt("recapLast", { ...adultFree, history: a.history })).toBe(false);
-  });
-  it("if two records were ever written for one day, only the first ever shows", () => {
-    const two = [{ entry: "coachLimit", day: DAY }, { entry: "recapLast", day: DAY }];
-    expect(plusOfferDecision("coachLimit", { ...adultFree, history: two }).show).toBe(true);
-    expect(plusOfferDecision("recapLast", { ...adultFree, history: two }).show).toBe(false);
+// The builder's reading of the owner's words, for him to confirm: Not now closes that one card, where it is, for the
+// rest of that UK day, and touches nothing else.
+describe("Not now", () => {
+  it("closes that card at that entry point for the rest of the UK day", () => {
+    const dismissed = dismissPlusPrompt([], "coachLimit", DAY);
+    expect(dismissed).toEqual([{ entry: "coachLimit", day: DAY }]);
+    expect(plusOfferDecision("coachLimit", { ...adultFree, dismissed }).reason).toBe("dismissed-today");
+    // The next UK day it is back.
+    expect(mayShowPlus("coachLimit", { ...adultFree, dismissed, today: add(DAY, 1) })).toBe(true);
   });
 
-  // Property: random 30-day runs of entry points deciding (one at a time or two at once against the same stale
-  // history, as two screens could), Not now taps, busy moments and an unknown standing, saved and read back as the
-  // phone does. On every day at most one unrequested entry ever shows, and the streak line never twice in 7 days.
-  it("on any day at most one unrequested entry shows, whatever the timing (3,000 random runs)", () => {
-    const UNREQ = PLUS_ENTRY_IDS.filter((e) => isUnrequested(e));
-    let seed = 12345;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-    const pick = (xs) => xs[Math.floor(rnd() * xs.length)];
-    for (let run = 0; run < 3000; run++) {
-      let history = [];
-      const shownOn = new Map();
-      const streakDays = [];
-      for (let d = 0; d < 30; d++) {
-        const today = add(DAY, d);
-        const steps = 1 + Math.floor(rnd() * 5);
-        for (let k = 0; k < steps; k++) {
-          const input = () => ({ ...adultFree, history, today, isBuilt: () => true, hasPlus: rnd() < 0.1 ? null : false, where: rnd() < 0.1 ? { ...PLUS_NOWHERE_BUSY, workout: true } : PLUS_NOWHERE_BUSY });
-          const roll = rnd();
-          if (roll < 0.15 && history.length) {
-            history = dismissPlusPrompt(history, pick(UNREQ), today);
-          } else if (roll < 0.45) {
-            // Two screens at once: both decided against the same history, then each records against the latest.
-            const a = pick(UNREQ), b = pick(UNREQ);
-            const stale = input();
-            const da = plusOfferDecision(a, stale).show, db = plusOfferDecision(b, stale).show;
-            if (da) history = decideAndRecord(a, input()).history;
-            if (db) history = decideAndRecord(b, input()).history;
-          } else {
-            history = decideAndRecord(pick(UNREQ), input()).history;
-          }
-          history = parsePromptHistory(JSON.parse(JSON.stringify(history)));
-          // What is drawn: an unrequested entry only once it holds the day's record.
-          const drawn = UNREQ.filter((e) => holdsTodaysPrompt(e, { ...adultFree, history, today, isBuilt: () => true }));
-          expect(drawn.length).toBeLessThanOrEqual(1);
-          for (const e of drawn) shownOn.set(today, new Set([...(shownOn.get(today) ?? []), e]));
-        }
-        expect((shownOn.get(today) ?? new Set()).size).toBeLessThanOrEqual(1);
-        if (shownOn.get(today)?.has("streakFreeze")) streakDays.push(d);
-      }
-      for (let i = 1; i < streakDays.length; i++) expect(streakDays[i] - streakDays[i - 1]).toBeGreaterThanOrEqual(STREAK_FREEZE_LINE_EVERY_DAYS);
+  it("limits no other place Plus is offered", () => {
+    let dismissed = dismissPlusPrompt([], "coachLimit", DAY);
+    dismissed = dismissPlusPrompt(dismissed, "recapLast", DAY);
+    for (const entry of PLUS_ENTRY_IDS) {
+      if (entry === "coachLimit" || entry === "recapLast") continue;
+      expect({ entry, show: mayShowPlus(entry, { ...adultFree, dismissed, isBuilt: () => true }) }).toEqual({ entry, show: true });
     }
-  }, 60_000);
+  });
+
+  it("only cards with a Not now are closed by it; only today's closes are kept", () => {
+    expect(dismissPlusPrompt([], "profileCard", DAY)).toEqual([]);
+    expect(dismissPlusPrompt([], "previewMealIdeas", DAY)).toEqual([]);
+    expect(dismissPlusPrompt([{ entry: "recapLast", day: add(DAY, -1) }], "coachLimit", DAY)).toEqual([{ entry: "coachLimit", day: DAY }]);
+    expect(dismissPlusPrompt(dismissPlusPrompt([], "coachLimit", DAY), "coachLimit", DAY)).toHaveLength(1);
+  });
+
+  it("reads a saved list safely", () => {
+    expect(parsePlusDismissals(null)).toEqual([]);
+    expect(parsePlusDismissals("x")).toEqual([]);
+    expect(parsePlusDismissals([{ entry: "coachLimit", day: DAY }, { entry: "nope", day: DAY }, { entry: "recapLast", day: "soon" }, null, { entry: "recapLast", day: DAY, extra: 1 }]))
+      .toEqual([{ entry: "coachLimit", day: DAY }, { entry: "recapLast", day: DAY }]);
+  });
 });
 
 describe("whether they have Plus: known once the server row and the store have both answered", () => {
@@ -230,9 +184,8 @@ describe("whether they have Plus: known once the server row and the store have b
     const hasPlus = plusKnown({ ...known, kind: "free" });
     for (const entry of PLUS_ENTRY_IDS) {
       if (entryKind(entry) === "screen") continue;
-      const r = decideAndRecord(entry, { ...adultFree, hasPlus, isBuilt: () => true });
+      const r = plusOfferDecision(entry, { ...adultFree, hasPlus, isBuilt: () => true });
       expect({ entry, show: r.show }).toEqual({ entry, show: true });
-      expect(r.history).toEqual(isUnrequested(entry) ? [{ entry, day: DAY }] : []);
     }
   });
   const unknown = {
@@ -244,15 +197,13 @@ describe("whether they have Plus: known once the server row and the store have b
     "store not set up in this build (no key: unreachable, and the standing reads unavailable)": { ...known, storeReply: "unreachable", kind: "unavailable" },
   };
   for (const [name, state] of Object.entries(unknown)) {
-    it(`${name}: no offer offers or records anything`, () => {
+    it(`${name}: no offer shows`, () => {
       // The phone reads "free" while it waits; that must not count as free.
       const hasPlus = plusKnown({ kind: "free", ...state });
       expect(hasPlus).toBeNull();
       for (const entry of PLUS_ENTRY_IDS) {
         if (entryKind(entry) === "screen") continue;
-        const r = decideAndRecord(entry, { ...adultFree, hasPlus, isBuilt: () => true });
-        expect(r.show).toBe(false);
-        expect(r.history).toEqual([]);
+        expect(plusOfferDecision(entry, { ...adultFree, hasPlus, isBuilt: () => true }).show).toBe(false);
       }
     });
   }
@@ -298,8 +249,8 @@ describe("the yearly saving, exactly", () => {
 });
 
 describe("free versus Plus: one list", () => {
-  it("is the owner's rows, in his order: his six of 24 December, then Whoop and Oura for later", () => {
-    expect(PLUS_COMPARISON.map((r) => r.id)).toEqual(["coach", "streakFreezes", "cosmetics", "insights", "history", "mealIdeas", "wearables"]);
+  it("is the owner's rows, in his order: his six of 24 December, exercise progress insights (26 December), then Whoop and Oura for later", () => {
+    expect(PLUS_COMPARISON.map((r) => r.id)).toEqual(["coach", "streakFreezes", "cosmetics", "insights", "history", "mealIdeas", "exerciseInsights", "wearables"]);
     const rows = comparisonRows({ packPrice: "£1.99" });
     expect(rows.map((r) => [r.free, r.plus])).toEqual([
       ["10 a day", "40 a day"],
@@ -308,6 +259,7 @@ describe("free versus Plus: one list", () => {
       ["Your everyday numbers", "Longer trends, and notes after each session"],
       ["Everything you log, always kept", "90‑day and 1‑year views"],
       ["Simple ideas when you log", "Ideas that fit what’s left of your day"],
+      ["Your best set for each exercise", "Trend over time, record history and volume for each exercise"],
       ["Not included", "Connect them to 4Core"],
     ]);
   });
@@ -324,6 +276,24 @@ describe("free versus Plus: one list", () => {
     for (const r of comparisonRows()) if (r.tag === null) expect(r.built || unbuiltComparisonRows().includes(r.id)).toBe(true);
   });
 
+  it("exercise progress insights: a row promised once built, not built yet, so it holds the flag back; plain words, no one-rep max", () => {
+    const row = comparisonRows().find((r) => r.id === "exerciseInsights");
+    expect(row.title).toBe("Exercise progress insights");
+    expect(row.tag).toBeNull();
+    expect(row.built).toBe(false);
+    expect(unbuiltComparisonRows()).toContain("exerciseInsights");
+    expect(row.spoken).toBe("Exercise progress insights. Free: Your best set for each exercise. With Plus: Trend over time, record history and volume for each exercise.");
+    const words = RESOURCES["en-GB"].plus;
+    const lines = [row.title, row.free, row.plus, words.benefits.exerciseInsights.title, words.benefits.exerciseInsights.body, words.preview.exerciseInsights.title, words.preview.exerciseInsights.body, words.paywall.fromFeature.exerciseInsights];
+    for (const line of lines) expect(line).not.toMatch(/one[- ‑]rep|1RM|\bmax\b|forever/i);
+  });
+
+  it("the two Plus features of 24 December are as they were: Whoop and Oura later, training-day targets not on the list", () => {
+    expect(PLUS_COMPARISON.find((r) => r.id === "wearables")).toEqual({ id: "wearables", features: [], later: true });
+    expect(comparisonRows().find((r) => r.id === "wearables").title).toBe("Whoop and Oura");
+    expect(PLUS_BENEFITS.map((b) => b.id)).not.toContain("wearables");
+  });
+
   it("Whoop and Oura has no entry point, preview or feature of its own", () => {
     expect(JSON.stringify(PLUS_ENTRY_POINTS)).not.toMatch(/wearable|whoop|\boura\b/i);
     expect(PLUS_PREVIEW_IDS.join(" ")).not.toMatch(/wearable|whoop|oura/i);
@@ -332,7 +302,7 @@ describe("free versus Plus: one list", () => {
   it("an under 18 sees the Whoop and Oura row nowhere: the paywall, the only place it is listed, never opens for them", () => {
     for (const hasPlus of [false, true, null]) {
       for (const adult of [false, null]) {
-        expect(plusOfferDecision("paywall", { flagOn: true, adult, hasPlus, where: PLUS_NOWHERE_BUSY, history: [], today: "2027-01-20" }).show).toBe(false);
+        expect(plusOfferDecision("paywall", { flagOn: true, adult, hasPlus, where: PLUS_NOWHERE_BUSY, dismissed: [], today: "2027-01-20" }).show).toBe(false);
       }
     }
   });
@@ -434,7 +404,8 @@ describe("the words", () => {
     for (const id of PLUS_PREVIEW_IDS) expect(featurePreview(id).back).toBe("Back");
   });
 
-  const URGENCY = [/hurry/i, /last chance/i, /only today/i, /today only/i, /ends? soon/i, /limited[- ]time/i, /don[’']t miss/i, /act now/i, /before it[’']s gone/i, /countdown/i, /\bexpires?\b/i, /\bnow or never\b/i, /\bonly \d+ left\b/i, /\bhours? left\b/i];
+  // No fake urgency or countdowns (the owner, 26 December 2026): no deadline, timer or count of time left.
+  const URGENCY = [/hurry/i, /last chance/i, /only today/i, /today only/i, /ends? soon/i, /\bends? in\b/i, /limited[- ]time/i, /don[’']t miss/i, /act now/i, /before it[’']s gone/i, /count ?down/i, /\btimers?\b/i, /\bdeadline/i, /\bexpires?\b/i, /\bnow or never\b/i, /\bonly \d+ left\b/i, /\b(?:hours?|minutes?|days?) left\b/i, /\b\d{1,2}:\d{2}\b/];
   const HEALTH = [/boost/i, /improv/i, /enhanc/i, /\bburn/i, /\bheal/i, /\bcure/i, /\btreat/i, /\bprevent/i, /detox/i, /immun/i, /clinical/i, /proven/i, /lose weight/i, /fat loss/i, /\bhealthier\b/i];
 
   it("no Plus line in any language says forever, a health claim or pressure", () => {

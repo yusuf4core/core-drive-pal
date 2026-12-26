@@ -5,7 +5,7 @@ import {
   aiDailyCapFor, COACH_NEVER_SELLS, FREE_AI_USES_A_DAY, FREE_FOR_EVERYONE, FREE_HISTORY_DAYS_PROPOSAL, hasPlusFeature, isAdultOn, manageUrl,
   mayUseStore, paywallCopy, paywallStateLine, planLines, PLUS_AI_USES_A_DAY, PLUS_BANNED_WORDS, PLUS_BENEFITS, PLUS_CATALOGUE, PLUS_FEATURES,
   PLUS_GIVES, PLUS_HISTORY_VIEWS_DAYS, PLUS_NOT_BUSY, PLUS_PRODUCT_IDS, PLUS_STREAK_FREEZES_A_MONTH, plusAccess, plusBenefits, plusMayBeOffered,
-  plusNeverOn, plusPeriodOf, plusPrice, sellsPlus, subscriptionLines, yearlySavingPercent, keyInformation, keyInformationLines, monthlyEquivalent, PAYWALL_COPY_VERSION, refundUrl, offeredPlans, builtPlusFeatures, storeLoginStep, afterStoreLogin, missingPlanLine, plusEndedOn, doneSummary, paywallIntro, PLUS_PROMISES, unbackedPlusPromises,
+  plusNeverOn, plusPeriodOf, plusPrice, sellsPlus, subscriptionLines, yearlySavingPercent, keyInformation, keyInformationLines, monthlyEquivalent, PAYWALL_COPY_VERSION, refundUrl, offeredPlans, defaultPlan, chosenPlan, PAYWALL_PLAN_ORDER, builtPlusFeatures, storeLoginStep, afterStoreLogin, missingPlanLine, plusEndedOn, doneSummary, paywallIntro, PLUS_PROMISES, unbackedPlusPromises,
 } from "../src/plus.ts";
 import { FREE_FOREVER_IDS, freeForever } from "../src/free-forever.ts";
 import { AI_DAILY_CAP, aiAllowance, capReachedText, replyBreaks, safeReplacement, usesLeft, usesLeftText } from "../src/coach.ts";
@@ -198,7 +198,8 @@ describe("Plus: prices and the yearly saving", () => {
     // A plan the store has no price for is not offered.
     expect(offeredPlans({})).toEqual([]);
     expect(offeredPlans({ annual: { priceString: "£37.99" } })).toEqual(["annual"]);
-    expect(offeredPlans({ monthly: { priceString: "£4.99" }, annual: { priceString: "£37.99" } })).toEqual(["monthly", "annual"]);
+    // Yearly first, as the paywall shows them (the owner, 26 December 2026).
+    expect(offeredPlans({ monthly: { priceString: "£4.99" }, annual: { priceString: "£37.99" } })).toEqual(["annual", "monthly"]);
   });
 
   it("no price is written into the paywall, the Subscription screen or the words", () => {
@@ -269,20 +270,20 @@ describe("Plus: prices and the yearly saving", () => {
     expect(play.paying).toEqual({
       lead: "Paying",
       renews: "4Core Plus renews automatically until you cancel.",
-      firstPayment: "You pay when you subscribe, then every month or every year, depending on your plan, until you cancel.",
+      firstPayment: "You pay when you subscribe, then every year or every month, depending on your plan, until you cancel.",
       plans: [
-        { period: "monthly", billed: "Monthly: £4.99 every month.", perMonth: null },
         { period: "annual", billed: "Yearly: £37.99 every year.", perMonth: "That’s £3.17 a month." },
+        { period: "monthly", billed: "Monthly: £4.99 every month.", perMonth: null },
       ],
-      minimum: "No minimum term. The least you’ll pay is £4.99 (monthly) or £37.99 (yearly).",
+      minimum: "No minimum term. The least you’ll pay is £37.99 (yearly) or £4.99 (monthly).",
     });
     expect(play.cancelling).toEqual({ lead: "Cancelling", cancel: "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for." });
     expect(play.reminders.lead).toBe("Reminders and refunds");
     // One reminder line per plan (UK rules: monthly about once every 6 months; yearly before each renewal plus an
     // earlier one), so it never reads as a charge every 6 months.
     expect(play.reminders.lines).toEqual([
-      "Monthly: we’ll email you a reminder once every 6 months, 7 to 14 days before that renewal.",
       "Yearly: we’ll email you 30 days and 7 days before each renewal.",
+      "Monthly: we’ll email you a reminder once every 6 months, 7 to 14 days before that renewal.",
       "Changed your mind? Within 14 days of subscribing, or of a yearly renewal, you can cancel and ask Google for a refund on its refund request page. Google decides, not 4Core. Details are in the 4Core Plus terms.",
       "If the price changes, we’ll tell you at least 30 days before, and you can cancel first.",
     ]);
@@ -296,9 +297,66 @@ describe("Plus: prices and the yearly saving", () => {
     // The cooling-off line never promises the refund itself: the store decides.
     for (const k of [play, ios]) expect(k.reminders.lines[2]).not.toMatch(/for a refund from|you(’| wi)ll get (a|your) refund|refund(ed)? in full/i);
     // The yearly line leads with what is billed, never a monthly price.
-    expect(play.paying.plans[1].billed).not.toMatch(/a month/);
+    expect(play.paying.plans[0].billed).not.toMatch(/a month/);
     // No countdowns, deadlines or pressure.
     for (const line of keyInformationLines(play)) expect(line).not.toMatch(/today|hurry|limited|only|now\b/i);
+  });
+
+  it("the paywall opens with yearly chosen when both are offered, the only plan when one is; monthly is one tap away", () => {
+    const m = { priceString: "£4.99", price: 4.99, currencyCode: "GBP" };
+    const a = { priceString: "£37.99", price: 37.99, currencyCode: "GBP" };
+    expect(PAYWALL_PLAN_ORDER).toEqual(["annual", "monthly"]);
+    expect(defaultPlan({ monthly: m, annual: a })).toBe("annual");
+    // While prices load, nothing is chosen (the plans are skeletons and Subscribe waits).
+    expect(defaultPlan({ monthly: null, annual: null })).toBeNull();
+    // One plan offered, of either kind: that plan is chosen, so neither is favoured and Subscribe is ready.
+    expect(defaultPlan({ monthly: m })).toBe("monthly");
+    expect(defaultPlan({ monthly: m, annual: null })).toBe("monthly");
+    expect(defaultPlan({ annual: a })).toBe("annual");
+    expect(defaultPlan({ monthly: null, annual: a })).toBe("annual");
+    // None offered.
+    expect(defaultPlan({})).toBeNull();
+    expect(chosenPlan(null, { monthly: m })).toBe("monthly");
+    expect(chosenPlan("annual", { monthly: m })).toBe("monthly");
+    // Monthly alone: the button names its price and the key information speaks of one plan only.
+    expect(planLines(chosenPlan(null, { monthly: m }), { monthly: m }).button).toMatch(/£4\.99 a month/);
+    const onlyMonthly = keyInformation("app_store", { monthly: m });
+    expect(onlyMonthly.paying.firstPayment).toBe("You pay when you subscribe, then every month until you cancel.");
+    expect(onlyMonthly.paying.plans.map((p) => p.period)).toEqual(["monthly"]);
+    expect(keyInformationLines(onlyMonthly).join(" ")).not.toMatch(/Yearly:|every year|\(yearly\)/);
+    // The member's own pick wins, while the store still offers it.
+    expect(chosenPlan(null, { monthly: m, annual: a })).toBe("annual");
+    expect(chosenPlan("monthly", { monthly: m, annual: a })).toBe("monthly");
+    expect(chosenPlan("annual", { monthly: m, annual: a })).toBe("annual");
+    expect(chosenPlan("monthly", { annual: a })).toBe("annual");
+    expect(chosenPlan("monthly", { monthly: m })).toBe("monthly");
+    expect(chosenPlan(null, {})).toBeNull();
+  });
+
+  it("the exact yearly saving shows on the yearly plan, from the two prices the store gave", () => {
+    const gbp = (price, priceString) => ({ priceString, price, currencyCode: "GBP" });
+    expect(planLines("annual", { monthly: gbp(4.99, "£4.99"), annual: gbp(37.99, "£37.99") }).saving).toBe("Save £21.89 a year compared with monthly");
+    // Other prices: worked out, never a figure written in. 12 x £5.49 = £65.88; £65.88 - £44.99 = £20.89.
+    expect(planLines("annual", { monthly: gbp(5.49, "£5.49"), annual: gbp(44.99, "£44.99") }).saving).toBe("Save £20.89 a year compared with monthly");
+    // 12 x £2.99 = £35.88; £35.88 - £29.99 = £5.89.
+    expect(planLines("annual", { monthly: gbp(2.99, "£2.99"), annual: gbp(29.99, "£29.99") }).saving).toBe("Save £5.89 a year compared with monthly");
+    // Never rounded: a saving of 1p is 1p.
+    expect(planLines("annual", { monthly: gbp(5, "£5.00"), annual: gbp(59.99, "£59.99") }).saving).toBe("Save £0.01 a year compared with monthly");
+    // Euros, from the store's own currency.
+    expect(planLines("annual", { monthly: { priceString: "€5,99", price: 5.99, currencyCode: "EUR" }, annual: { priceString: "€44,99", price: 44.99, currencyCode: "EUR" } }).saving).toMatch(/^Save €26\.89 a year compared with monthly$/);
+    // A screen reader hears each plan as one clean sentence, never “a month., Save”.
+    expect(planLines("annual", { monthly: gbp(4.99, "£4.99"), annual: gbp(37.99, "£37.99") }).spoken).toBe("Yearly, £37.99 a year, that’s £3.17 a month, save £21.89 a year compared with monthly.");
+    expect(planLines("annual", { annual: gbp(37.99, "£37.99") }).spoken).toBe("Yearly, £37.99 a year, that’s £3.17 a month.");
+    expect(planLines("monthly", { monthly: gbp(4.99, "£4.99") }).spoken).toBe("Monthly, £4.99 a month.");
+    // The monthly plan never carries a saving line.
+    expect(planLines("monthly", { monthly: gbp(4.99, "£4.99"), annual: gbp(37.99, "£37.99") }).saving).toBeNull();
+    // No saving shown when the store gives only yearly, prices have not loaded, the currencies differ, or it saves nothing.
+    expect(planLines("annual", { annual: gbp(37.99, "£37.99") }).saving).toBeNull();
+    expect(planLines("annual", { monthly: null, annual: null })).toBeNull();
+    expect(planLines("annual", { monthly: { priceString: "$4.99", price: 4.99, currencyCode: "USD" }, annual: gbp(37.99, "£37.99") }).saving).toBeNull();
+    expect(planLines("annual", { monthly: gbp(4.99, "£4.99"), annual: gbp(59.88, "£59.88") }).saving).toBeNull();
+    // A price string with no amount behind it (the store said only the string): no saving claimed.
+    expect(planLines("annual", { monthly: { priceString: "£4.99" }, annual: { priceString: "£37.99" } }).saving).toBeNull();
   });
 
   it("the key information waits for the store, and leaves out a plan it does not offer", () => {
@@ -329,7 +387,7 @@ describe("Plus: prices and the yearly saving", () => {
     const words = JSON.stringify([file.paywall, file.key, file.state, file.benefits, file.store, file.compare]);
     const fingerprint = createHash("sha256").update(words).digest("hex").slice(0, 12);
     // Change a paywall word? Bump PAYWALL_COPY_VERSION in plus.ts and put the new fingerprint here.
-    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-24.8", fingerprint: "0ba5be945bd9" });
+    expect({ version: PAYWALL_COPY_VERSION, fingerprint }).toEqual({ version: "2026-12-26.2", fingerprint: "5416deddfe84" });
   });
 
   it("a failed purchase says nothing was charged, and names the store only when its sheet opened", () => {
