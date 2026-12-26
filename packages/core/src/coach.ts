@@ -12,6 +12,7 @@ import { defaultTemplate, WEEKDAY_SHORT, patchTemplate, removePlanExercise, setD
 import { repRange } from "./workout-session.ts";
 import { mayGoToAi } from "./activity-sources.ts";
 import { FREE_AI_USES_A_DAY, sellsPlus } from "./plus.ts";
+import { namesTheDrink } from "./coach-drink.ts";
 
 // ---------------------------------------------------------------- The daily cap
 
@@ -215,7 +216,8 @@ export function replyBreaks(text: string, opts: { age: number; eating: boolean }
     if (LONG_HOURS.test(text)) broken.add("youth-long");
   }
   if (MEDICAL.some((p) => p.test(text))) broken.add("medical");
-  if (CLAIMS.some((p) => p.test(text))) broken.add("claims");
+  // Nothing about the 4Core Fuel drink, its waitlist or its site (coach-drink.ts): replaced as a claim is.
+  if (CLAIMS.some((p) => p.test(text)) || namesTheDrink(text)) broken.add("claims");
   // The coach never mentions Plus, a price, a subscription or upgrading, to anyone (plus.ts COACH_NEVER_SELLS).
   if (sellsPlus(text)) broken.add("sells");
   // Signs of an eating disorder: no numbers or targets at all.
