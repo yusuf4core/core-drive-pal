@@ -78,6 +78,11 @@ export const liftDecimals = (unit: WeightUnit) => (unit === "lb" ? 1 : 2);
  * pounds is 121.25 exactly, and shows as 121.3 wherever it appears. Display only: the stored kg never changes.
  */
 export const liftWeightValue = (kg: number, unit: WeightUnit) => weightValue(kg, unit, liftDecimals(unit));
+/**
+ * A lifted weight written for reading, at the lift rounding, through the app's number formatting: “1,102.3” lb,
+ * “132.5” kg. The set row (setText) and the logger's note (keptText) both write it this way, so they match.
+ */
+export const liftFigure = (kg: number, unit: WeightUnit) => formatNumber(liftWeightValue(kg, unit), { maximumFractionDigits: liftDecimals(unit) });
 /** What the member typed, in kg. Lifts typed in pounds keep enough precision to show the same pounds again. */
 export const weightToKg = (value: number, unit: WeightUnit) => (unit === "lb" ? round(lbToKg(value), 4) : value);
 export const formatWeight = (kg: number, unit: WeightUnit, dp = 1) => `${num(unit === "lb" ? kgToLb(kg) : kg, dp)} ${unit}`;

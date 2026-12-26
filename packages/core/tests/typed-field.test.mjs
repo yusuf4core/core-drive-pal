@@ -280,7 +280,7 @@ describe("what a text saves (savedFrom)", () => {
 
   it("text that saves nothing says what the set kept, in the field's own words", () => {
     expect(refusedText("max", "lb", 180)).toBe("Kept 180 lb. That’s the most one set holds.");
-    expect(refusedText("max", "lb", 1102.3)).toBe("Kept 1102.3 lb. That’s the most one set holds.");
+    expect(refusedText("max", "lb", 1102.3)).toBe("Kept 1,102.3 lb. That’s the most one set holds.");
     expect(refusedText("max", "kg", 82.37)).toBe("Kept 82.37 kg. That’s the most one set holds.");
     expect(refusedText("number", "kg", 100.25)).toBe("Kept 100.25 kg. Numbers only here.");
     expect(refusedText("max", "reps", 10)).toBe("Kept 10 reps. That’s the most one set holds.");
@@ -296,7 +296,7 @@ describe("what a text saves (savedFrom)", () => {
     // Extra decimals and a point in a whole number save what is left. A new figure is “Saved”.
     expect(refusedText("decimals", "lb", 110.2, 100)).toBe("Saved 110.2 lb. Pounds go to one decimal place.");
     expect(refusedText("decimals", "kg", 82.37, 80)).toBe("Saved 82.37 kg. Kilos go to two decimal places.");
-    expect(refusedText("decimals", "lb", 1102.3, 0)).toBe("Saved 1102.3 lb. Pounds go to one decimal place.");
+    expect(refusedText("decimals", "lb", 1102.3, 0)).toBe("Saved 1,102.3 lb. Pounds go to one decimal place.");
     expect(refusedText("whole", "reps", 10, 8)).toBe("Saved 10 reps. Reps are whole numbers.");
     expect(refusedText("whole", "seconds", 30, 45)).toBe("Saved 30 sec. Seconds are whole numbers.");
     expect(refusedText("whole", "metres", 800, 400)).toBe("Saved 800 m. Metres are whole numbers.");
