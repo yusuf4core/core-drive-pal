@@ -416,11 +416,12 @@ function RootStack() {
 
 export { RouteErrorBoundary as ErrorBoundary } from "@/components/ErrorScreen";
 
-/** Toasts sit clear of the + Log button, on whichever side it is. */
+/** Toasts sit clear of the + Log button, on whichever side it is, and go when the member signs out. */
 function SideAwareToasts({ children }: { children: ReactNode }) {
   const { logButtonSide } = useDisplay();
   const route = usePathname();
-  return <ToastProvider logButtonSide={logButtonSide} route={route}>{children}</ToastProvider>;
+  const member = useAuth().session?.user.id ?? null;
+  return <ToastProvider member={member} logButtonSide={logButtonSide} route={route}>{children}</ToastProvider>;
 }
 
 /** Native headers take their light or dark glass from this theme, not from the phone, so it follows the phone here. */

@@ -71,6 +71,10 @@
     "yesterday": "Removed from yesterday",
     "other": "Removed from {{day}}",
     "waterYesterday": "Removed {{amount}} water from yesterday",
-    "waterOther": "Removed {{amount}} water from {{day}}"
+    "waterOther": "Removed {{amount}} water from {{day}}",
+    "entriesYesterday_one": "Removed {{count}} water entry from yesterday",
+    "entriesYesterday_other": "Removed {{count}} water entries from yesterday",
+    "entriesOther_one": "Removed {{count}} water entry from {{day}}",
+    "entriesOther_other": "Removed {{count}} water entries from {{day}}"
   }
 }

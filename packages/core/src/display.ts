@@ -126,6 +126,46 @@ export function toastEndsOnRouteChange(opts: { action: boolean; error?: boolean;
 }
 
 /**
+ * Whether the message showing goes because the member signed out or another signed in (`before` and `after`, their
+ * ids, null when signed out). A message shown to a member is about them, and its Undo writes as them: once they have
+ * signed out it goes at once, whatever it is. A member's own session refreshing changes nothing, and a message shown
+ * while no one was signed in (on the way to signing in) stays. A plain message shown as part of signing out or deleting
+ * the account (`keep`, such as “Your account is deleted.”) stays by design, however close to the change it was shown;
+ * one with an action never does.
+ */
+export function toastEndsOnMemberChange(before: string | null | undefined, after: string | null | undefined, shown?: { keep?: boolean; action?: boolean }): boolean {
+  if (shown?.keep === true && shown.action !== true) return false;
+  return before != null && before !== (after ?? null);
+}
+
+/**
+ * Whether a message's action (Undo) may run when pressed: only for the member it was shown to (`shownTo`, their id,
+ * null when no one was signed in) while that same member is signed in (`now`). Every write goes as whoever is signed in
+ * when it is made, so an Undo pressed after another member signed in would put the first member's entry, or meal, into
+ * the second's account. Then it does nothing and the message goes. This holds for every message with an action.
+ */
+export function toastActionAllowed(shownTo: string | null | undefined, now: string | null | undefined): boolean {
+  return (shownTo ?? null) === (now ?? null);
+}
+
+/** The least a message's time runs on for after a finger lifts off it, so a slip off Undo leaves time to tap again. */
+export const TOAST_AFTER_PRESS_MS = 1500;
+
+/**
+ * What a message's hide timer does while a finger is on the message or its action. Pressed in (`in`): the timer stops,
+ * so a press that starts while the message shows always counts, however near its end. Released (`out`): it runs again
+ * for what was left, and never less than TOAST_AFTER_PRESS_MS (a press that lands on the action has used it by then).
+ * `remainingMs` is what was left when the press began; null when the message has no timer (an action with a screen
+ * reader on: it stays until used, dismissed or replaced), and then a press changes nothing. Reduce Motion changes only
+ * how a message moves, never how long it stays, so it changes nothing here either.
+ */
+export function toastTimerOnPress(o: { phase: "in" | "out"; remainingMs: number | null; reduceMotion?: boolean }): { stop: boolean; restartMs: number | null } {
+  if (o.remainingMs === null || !Number.isFinite(o.remainingMs)) return { stop: false, restartMs: null };
+  if (o.phase === "in") return { stop: true, restartMs: null };
+  return { stop: false, restartMs: Math.max(o.remainingMs, TOAST_AFTER_PRESS_MS) };
+}
+
+/**
  * Whether a message that comes after a wait (a pull to refresh that failed) still shows: only on the screen where the
  * wait began. Once the member has moved on it is about a screen they left, and would land on the next one (over a
  * sheet’s buttons), so it is dropped. Errors included: this one says nothing the next screen needs.

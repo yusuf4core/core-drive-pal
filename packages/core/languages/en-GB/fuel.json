@@ -186,5 +186,9 @@
   },
   "water": {
     "amountExample": "For example, {{value}}"
+  },
+  "waterRemoved": {
+    "entries_one": "Removed {{count}} water entry",
+    "entries_other": "Removed {{count}} water entries"
   }
 }
