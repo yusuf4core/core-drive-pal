@@ -56,12 +56,14 @@ export function showOnHomeWidget(data: HomeWidgetData, nowMs = Date.now(), o: { 
   if (!homeWidgetNeedsRedraw({ platform: Platform.OS, last, lastScheme, next: data, scheme, cameToFront: o.cameToFront })) return;
   const kinds = widgets();
   if (!kinds) return;
-  const props: TodayCoresProps = { ...data, colours: COLOURS, flame: widgetFlame(data.streakDays) };
+  // Signed out the widget shows no streak, so no flame is asked for or saved.
+  const flameFor = (d: HomeWidgetData) => (d.signedIn ? widgetFlame(d.streakDays) : null);
+  const props: TodayCoresProps = { ...data, colours: COLOURS, flame: flameFor(data) };
   try {
     if ("ios" in kinds) {
       const now = new Date(nowMs);
       const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-      kinds.ios.updateTimeline(homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS, flame: widgetFlame(e.props.streakDays) } })));
+      kinds.ios.updateTimeline(homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS, flame: flameFor(e.props) } })));
     } else {
       for (const w of kinds.android) w.updateSnapshot(props);
     }

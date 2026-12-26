@@ -1,13 +1,33 @@
 // The streak flame for the home-screen widgets: the app's own lucide flame (STREAK_FLAME_PATH in core), saved as a PNG
 // in the folder the widgets can read (expo-widgets' widgetsDirectory: the App Group on iPhone, the app's files on
 // Android). A widget cannot draw a path, and runs on its own, so it gets the file's address through its props.
-// Saved once per drawing: a new path in core gives a new file name.
-import { STREAK_FLAME_PX, streakFlameFileName, streakFlameLook, streakFlamePng, type StreakFlameLook } from "@4core/core/streak-flame";
-import { File } from "expo-file-system";
+// The PNG's bytes come ready-made from core (drawn by a script, never on the phone): this only writes them, once per
+// drawing, safely (saveStreakFlame), and the file's name is a hash of its bytes.
+import { saveStreakFlame, streakFlameLook, type FlameFolder, type StreakFlameLook } from "@4core/core/streak-flame";
+import { Directory, File } from "expo-file-system";
 
 export type WidgetFlame = { uri: string; filled: boolean };
 
 const saved = new Map<StreakFlameLook, string>();
+
+function folderAt(dir: string): FlameFolder {
+  const file = (name: string) => new File(dir, name);
+  return {
+    size: (name) => {
+      const f = file(name);
+      return f.exists ? f.size : null;
+    },
+    writeBase64: (name, base64) => {
+      const f = file(name);
+      f.create({ intermediates: true, overwrite: true });
+      f.writeSync(base64, { encoding: "base64" });
+    },
+    move: (from, to) => file(from).moveSync(file(to)),
+    remove: (name) => file(name).delete(),
+    list: () => new Directory(dir).list().map((e) => e.name),
+    uri: (name) => file(name).uri,
+  };
+}
 
 function fileFor(look: StreakFlameLook): string | null {
   const known = saved.get(look);
@@ -16,15 +36,11 @@ function fileFor(look: StreakFlameLook): string | null {
     // Builds from before expo-widgets have no widgets, and no folder for them.
     const dir: string | undefined = require("expo-widgets").widgetsDirectory;
     if (!dir) return null;
-    const file = new File(dir, streakFlameFileName(look, STREAK_FLAME_PX));
-    if (!file.exists) {
-      file.create({ intermediates: true });
-      file.writeSync(streakFlamePng(look, STREAK_FLAME_PX));
-    }
-    saved.set(look, file.uri);
-    return file.uri;
+    const uri = saveStreakFlame(look, folderAt(dir));
+    if (uri) saved.set(look, uri);
+    // No flame: the widget then shows the streak's words alone, and the next update tries again.
+    return uri;
   } catch (e) {
-    // The widget then shows the streak's words with no flame.
     if (__DEV__) console.warn("Widget flame not saved", e);
     return null;
   }

@@ -1,8 +1,11 @@
 // The streak flame: one drawing for the app, the home-screen widgets and the share cards. The app draws lucide's Flame
-// (StreakBadge, the streak screen, Squad), the share cards draw this path (components/share/scene.ts); the widgets cannot draw a vector path, so they show this same path drawn here as a PNG, which
-// the app saves where the widgets can read it (lib/widget-flame.ts). With a streak the flame is filled in the Energy
-// colour; with none it is a muted outline, as in the app.
-import { encodePng } from "./png.ts";
+// (StreakBadge, the streak screen, Squad), the share cards draw this path (components/share/scene.ts), and the widgets,
+// which cannot draw a path, show it as a PNG the app saves where they can read it (lib/widget-flame.ts). With a streak
+// the flame is filled in the Energy colour; with none it is a muted outline, as in the app.
+//
+// The PNGs are drawn by streak-flame-draw.ts, only in a script and in tests, never on the phone: their bytes are in
+// streak-flame-png.generated.ts. This file is what the app may import.
+import { STREAK_FLAME_PNG } from "./streak-flame-png.generated.ts";
 
 /** lucide's flame as lucide-react-native ships it (24 x 24, drawn with a 2-wide round stroke). A test keeps them equal. */
 export const STREAK_FLAME_PATH = "M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4";
@@ -12,288 +15,99 @@ export const STREAK_FLAME_STROKE = 2;
 export const STREAK_FLAME_PX = 72;
 
 export type StreakFlameLook = "filled" | "outline";
+export const STREAK_FLAME_LOOKS: readonly StreakFlameLook[] = ["filled", "outline"];
 
 /** Filled with a streak, an outline with none, as the app's streak badge. */
 export function streakFlameLook(streakDays: number): StreakFlameLook {
   return Number.isFinite(streakDays) && streakDays > 0 ? "filled" : "outline";
 }
 
-type Pt = readonly [number, number];
-export type Subpath = { points: Pt[]; closed: boolean };
+/** A flame PNG to save for the widgets: its file name (from a hash of its bytes), its bytes as base64 and its size. */
+export type StreakFlameFile = { name: string; base64: string; size: number };
 
-/** An SVG path's subpaths as straight lines, curves and arcs cut into `steps` pieces each. */
-export function flattenSvgPath(d: string, steps = 24): Subpath[] {
-  const tokens = d.match(/[a-zA-Z]|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g) ?? [];
-  const out: Subpath[] = [];
-  let i = 0;
-  let cmd = "";
-  let x = 0;
-  let y = 0;
-  let sx = 0;
-  let sy = 0;
-  let cur: Subpath | null = null;
-  // The last control point, for S and T.
-  let lastC: Pt | null = null;
-  let lastQ: Pt | null = null;
-  const isCmd = (t: string | undefined) => t !== undefined && /^[a-zA-Z]$/.test(t);
-  const num = () => {
-    const t = tokens[i++];
-    if (t === undefined || isCmd(t)) throw new Error(`flattenSvgPath: number expected in “${d}”`);
-    return Number(t);
-  };
-  // Arc flags may be written together (“011”): read one digit.
-  const flag = () => {
-    const t = tokens[i];
-    if (t === undefined || isCmd(t)) throw new Error("flattenSvgPath: flag expected");
-    if (t.length > 1 && (t[0] === "0" || t[0] === "1") && !t.includes(".")) {
-      tokens[i] = t.slice(1);
-      return t[0] === "1";
-    }
-    i++;
-    return Number(t) !== 0;
-  };
-  const lineTo = (nx: number, ny: number) => {
-    if (!cur) {
-      cur = { points: [[x, y]], closed: false };
-      out.push(cur);
-    }
-    cur.points.push([nx, ny]);
-    x = nx;
-    y = ny;
-  };
-  const cubic = (x1: number, y1: number, x2: number, y2: number, ex: number, ey: number) => {
-    const x0 = x;
-    const y0 = y;
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps;
-      const u = 1 - t;
-      lineTo(u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * ex, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * ey);
-    }
-    lastC = [x2, y2];
-  };
-  const quad = (x1: number, y1: number, ex: number, ey: number) => {
-    const x0 = x;
-    const y0 = y;
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps;
-      const u = 1 - t;
-      lineTo(u * u * x0 + 2 * u * t * x1 + t * t * ex, u * u * y0 + 2 * u * t * y1 + t * t * ey);
-    }
-    lastQ = [x1, y1];
-  };
-  // SVG arcs, endpoint to centre (SVG 1.1, F.6.5), radii scaled up when too small to reach.
-  const arc = (rx0: number, ry0: number, rot: number, large: boolean, sweep: boolean, ex: number, ey: number) => {
-    const x0 = x;
-    const y0 = y;
-    if (x0 === ex && y0 === ey) return;
-    let rx = Math.abs(rx0);
-    let ry = Math.abs(ry0);
-    if (rx === 0 || ry === 0) return lineTo(ex, ey);
-    const phi = (rot * Math.PI) / 180;
-    const cos = Math.cos(phi);
-    const sin = Math.sin(phi);
-    const dx = (x0 - ex) / 2;
-    const dy = (y0 - ey) / 2;
-    const x1 = cos * dx + sin * dy;
-    const y1 = -sin * dx + cos * dy;
-    const lambda = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
-    if (lambda > 1) {
-      rx *= Math.sqrt(lambda);
-      ry *= Math.sqrt(lambda);
-    }
-    const num2 = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
-    const den = rx * rx * y1 * y1 + ry * ry * x1 * x1;
-    let k = Math.sqrt(Math.max(0, num2 / den));
-    if (large === sweep) k = -k;
-    const cx1 = (k * rx * y1) / ry;
-    const cy1 = (-k * ry * x1) / rx;
-    const cx = cos * cx1 - sin * cy1 + (x0 + ex) / 2;
-    const cy = sin * cx1 + cos * cy1 + (y0 + ey) / 2;
-    const angle = (ux: number, uy: number, vx: number, vy: number) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
-    const t1 = angle(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
-    let dt = angle((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
-    if (!sweep && dt > 0) dt -= 2 * Math.PI;
-    if (sweep && dt < 0) dt += 2 * Math.PI;
-    const n = Math.max(steps, Math.ceil((Math.abs(dt) / (Math.PI / 2)) * steps));
-    for (let s = 1; s <= n; s++) {
-      const t = t1 + (dt * s) / n;
-      if (s === n) lineTo(ex, ey);
-      else lineTo(cos * rx * Math.cos(t) - sin * ry * Math.sin(t) + cx, sin * rx * Math.cos(t) + cos * ry * Math.sin(t) + cy);
-    }
-  };
-
-  while (i < tokens.length) {
-    if (isCmd(tokens[i])) cmd = tokens[i++]!;
-    else if (!cmd) throw new Error("flattenSvgPath: path must start with a command");
-    const rel = cmd === cmd.toLowerCase();
-    const ox = rel ? x : 0;
-    const oy = rel ? y : 0;
-    const C = cmd.toUpperCase();
-    const wasC = lastC as Pt | null;
-    const wasQ = lastQ as Pt | null;
-    lastC = null;
-    lastQ = null;
-    switch (C) {
-      case "M": {
-        const nx = ox + num();
-        const ny = oy + num();
-        cur = { points: [[nx, ny]], closed: false };
-        out.push(cur);
-        x = sx = nx;
-        y = sy = ny;
-        // Pairs after a moveto are lines.
-        cmd = rel ? "l" : "L";
-        break;
-      }
-      case "L": {
-        const nx = ox + num();
-        lineTo(nx, oy + num());
-        break;
-      }
-      case "H":
-        lineTo(ox + num(), y);
-        break;
-      case "V":
-        lineTo(x, oy + num());
-        break;
-      case "C": {
-        const a = [num(), num(), num(), num(), num(), num()];
-        cubic(ox + a[0]!, oy + a[1]!, ox + a[2]!, oy + a[3]!, ox + a[4]!, oy + a[5]!);
-        break;
-      }
-      case "S": {
-        const a = [num(), num(), num(), num()];
-        const r: Pt = wasC ? [2 * x - wasC[0], 2 * y - wasC[1]] : [x, y];
-        cubic(r[0], r[1], ox + a[0]!, oy + a[1]!, ox + a[2]!, oy + a[3]!);
-        break;
-      }
-      case "Q": {
-        const a = [num(), num(), num(), num()];
-        quad(ox + a[0]!, oy + a[1]!, ox + a[2]!, oy + a[3]!);
-        break;
-      }
-      case "T": {
-        const a = [num(), num()];
-        const r: Pt = wasQ ? [2 * x - wasQ[0], 2 * y - wasQ[1]] : [x, y];
-        quad(r[0], r[1], ox + a[0]!, oy + a[1]!);
-        break;
-      }
-      case "A": {
-        const rx = num();
-        const ry = num();
-        const rot = num();
-        const large = flag();
-        const sweep = flag();
-        const ex = ox + num();
-        arc(rx, ry, rot, large, sweep, ex, oy + num());
-        break;
-      }
-      case "Z":
-        if (cur) cur.closed = true;
-        x = sx;
-        y = sy;
-        cur = null;
-        break;
-      default:
-        throw new Error(`flattenSvgPath: “${cmd}” is not drawn`);
-    }
-  }
-  return out;
+export function streakFlameFile(look: StreakFlameLook): StreakFlameFile {
+  return STREAK_FLAME_PNG[look];
 }
 
-/** Distance from (px, py) to the segment a-b. */
-function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
-  const vx = bx - ax;
-  const vy = by - ay;
-  const len = vx * vx + vy * vy;
-  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len));
-  const dx = px - (ax + t * vx);
-  const dy = py - (ay + t * vy);
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
-type Seg = [number, number, number, number];
-
-/**
- * How much of each pixel the flame covers, 0 to 255, row by row, on a `px` x `px` square: the path with lucide's
- * 2-wide round stroke, and for "filled" also its inside (non-zero), as the app draws Flame with a fill.
- */
-export function streakFlameMask(look: StreakFlameLook, px = STREAK_FLAME_PX, path = STREAK_FLAME_PATH): Uint8Array {
-  const subpaths = flattenSvgPath(path);
-  const stroke: Seg[] = [];
-  const edge: Seg[] = [];
-  for (const sp of subpaths) {
-    const p = sp.points;
-    const segs: Seg[] = [];
-    for (let k = 1; k < p.length; k++) segs.push([p[k - 1]![0], p[k - 1]![1], p[k]![0], p[k]![1]]);
-    const first = p[0]!;
-    const last = p[p.length - 1]!;
-    const closing: Seg = [last[0], last[1], first[0], first[1]];
-    stroke.push(...segs, ...(sp.closed ? [closing] : []));
-    // A fill closes every subpath.
-    edge.push(...segs, closing);
-  }
-  const half = STREAK_FLAME_STROKE / 2;
-  const unit = STREAK_FLAME_VIEWBOX / px;
-  const reach = unit * Math.SQRT1_2;
-  const fill = look === "filled";
-  const winding = (x: number, y: number) => {
-    let w = 0;
-    for (const [ax, ay, bx, by] of edge) {
-      if (ay <= y) {
-        if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) w++;
-      } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) w--;
-    }
-    return w;
-  };
-  const minDistance = (x: number, y: number, segs: Seg[]) => {
-    let d = Infinity;
-    for (const s of segs) d = Math.min(d, segmentDistance(x, y, s[0], s[1], s[2], s[3]));
-    return d;
-  };
-  const covered = (x: number, y: number) => minDistance(x, y, stroke) <= half || (fill && winding(x, y) !== 0);
-  const N = 5;
-  const out = new Uint8Array(px * px);
-  for (let row = 0; row < px; row++) {
-    for (let col = 0; col < px; col++) {
-      const cx = (col + 0.5) * unit;
-      const cy = (row + 0.5) * unit;
-      const ds = minDistance(cx, cy, stroke);
-      const de = fill ? minDistance(cx, cy, edge) : Infinity;
-      // Far from every edge, the whole pixel is the same as its centre.
-      if (Math.abs(ds - half) > reach && de > reach) {
-        out[row * px + col] = covered(cx, cy) ? 255 : 0;
-        continue;
-      }
-      let hits = 0;
-      for (let a = 0; a < N; a++) {
-        for (let b = 0; b < N; b++) if (covered((col + (b + 0.5) / N) * unit, (row + (a + 0.5) / N) * unit)) hits++;
-      }
-      out[row * px + col] = Math.round((hits * 255) / (N * N));
-    }
-  }
-  return out;
-}
-
-/** The flame as a PNG: black, its alpha the coverage. The widgets colour it (template on iPhone, tint on Android). */
-export function streakFlamePng(look: StreakFlameLook, px = STREAK_FLAME_PX): Uint8Array {
-  const mask = streakFlameMask(look, px);
-  const rgba = new Uint8Array(px * px * 4);
-  for (let k = 0; k < mask.length; k++) rgba[k * 4 + 3] = mask[k]!;
-  return encodePng(px, px, rgba);
-}
-
-/** FNV-1a, as 8 hex digits. */
-function hash(s: string): string {
+/** FNV-1a of some bytes, as 8 hex digits. */
+export function fnv1a(bytes: Uint8Array): string {
   let h = 0x811c9dc5;
-  for (let k = 0; k < s.length; k++) {
-    h ^= s.charCodeAt(k);
+  for (let k = 0; k < bytes.length; k++) {
+    h ^= bytes[k]!;
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   return h.toString(16).padStart(8, "0");
 }
 
-/** The file's name: a new drawing gets a new name, so a phone never keeps an old picture. */
-export function streakFlameFileName(look: StreakFlameLook, px = STREAK_FLAME_PX): string {
-  return `streak-flame-${look}-${px}-${hash(`${STREAK_FLAME_PATH}|${STREAK_FLAME_STROKE}|${STREAK_FLAME_VIEWBOX}|1`)}.png`;
+/** The file name for a flame PNG: a new drawing gives new bytes, so a new name, and a phone never keeps an old picture. */
+export function streakFlameFileName(look: StreakFlameLook, bytes: Uint8Array): string {
+  return `streak-flame-${look}-${fnv1a(bytes)}.png`;
+}
+
+// Names this code gives, now and in earlier drawings (which also had the size: streak-flame-filled-72-<hash>.png).
+const OURS = /^streak-flame-(filled|outline)-(\d+-)?[0-9a-f]{8}\.png(\.tmp)?$/;
+
+/**
+ * Which files in the widgets' folder to delete: flame files this code named, other than the ones in use now, and any
+ * half-written temporary file. Anything else in the folder is never touched.
+ */
+export function staleStreakFlameFiles(names: readonly string[], keep: readonly string[]): string[] {
+  return names.filter((n) => OURS.test(n) && !keep.includes(n));
+}
+
+/** A saved flame is used only if it has exactly the right number of bytes: a cut-short file counts as missing. */
+export function streakFlameFileOk(file: StreakFlameFile, savedSize: number | null | undefined): boolean {
+  return savedSize === file.size;
+}
+
+/** The widgets' folder, as the app reaches it (expo-file-system there, a stand-in in tests). Names, not paths. */
+export type FlameFolder = {
+  /** The file's size in bytes, or null if there is none. */
+  size(name: string): number | null;
+  /** Writes base64 as bytes, making the folder if need be. */
+  writeBase64(name: string, base64: string): void;
+  move(from: string, to: string): void;
+  remove(name: string): void;
+  list(): string[];
+  uri(name: string): string;
+};
+
+/**
+ * Saves a flame where the widgets read it and gives its address, or null for no flame (the widget then shows the
+ * streak's words alone). Never leaves a half-written file under the real name: it writes a temporary file, checks
+ * its size and moves it into place. A file already there counts only at the right size. When it writes a new file it
+ * clears flame files from earlier drawings (staleStreakFlameFiles), and nothing else.
+ */
+export function saveStreakFlame(look: StreakFlameLook, folder: FlameFolder): string | null {
+  const want = streakFlameFile(look);
+  const tmp = `${want.name}.tmp`;
+  try {
+    if (streakFlameFileOk(want, folder.size(want.name))) return folder.uri(want.name);
+    if (folder.size(want.name) !== null) folder.remove(want.name);
+    if (folder.size(tmp) !== null) folder.remove(tmp);
+    folder.writeBase64(tmp, want.base64);
+    if (!streakFlameFileOk(want, folder.size(tmp))) {
+      folder.remove(tmp);
+      return null;
+    }
+    folder.move(tmp, want.name);
+    if (!streakFlameFileOk(want, folder.size(want.name))) {
+      if (folder.size(want.name) !== null) folder.remove(want.name);
+      return null;
+    }
+  } catch {
+    try {
+      if (folder.size(tmp) !== null) folder.remove(tmp);
+    } catch {
+      // Nothing more to do: no flame this time.
+    }
+    return null;
+  }
+  try {
+    const keep = STREAK_FLAME_LOOKS.map((l) => streakFlameFile(l).name);
+    for (const old of staleStreakFlameFiles(folder.list(), keep)) folder.remove(old);
+  } catch {
+    // Old files only take a little room: the new flame is saved all the same.
+  }
+  return folder.uri(want.name);
 }

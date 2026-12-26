@@ -1,7 +1,7 @@
 // The streak flame in the widgets is the app's own flame: lucide's Flame as lucide-react-native ships it, filled in
 // Energy with a streak and a muted outline with none. The drawing itself is tested in packages/core (streak-flame).
 import { describe, expect, it } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { STREAK_FLAME_PATH } from "@4core/core/streak-flame";
@@ -10,11 +10,15 @@ const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path)
 const widgetFiles = readdirSync(join(import.meta.dir, "../src/widgets")).filter((f) => f.endsWith(".tsx"));
 
 describe("the widgets' streak flame", () => {
-  it("is lucide's flame path exactly as lucide-react-native ships it", () => {
+  it("is lucide's flame exactly as lucide-react-native ships it: one path, the same path data", () => {
     const req = createRequire(join(import.meta.dir, "../package.json"));
-    const icon = readFileSync(join(dirname(req.resolve("lucide-react-native/package.json")), "dist/cjs/icons/flame.js"), "utf8");
-    const shipped = icon.match(/\bd:\s*"([^"]+)"/)?.[1];
-    expect(shipped).toBe(STREAK_FLAME_PATH);
+    const dist = join(dirname(req.resolve("lucide-react-native/package.json")), "dist");
+    // Both builds: Metro bundles the esm one. Every path's data, so a second path in the icon fails too.
+    for (const file of ["cjs/icons/flame.js", "esm/icons/flame.mjs"]) {
+      const icon = readFileSync(join(dist, file), "utf8");
+      expect([...icon.matchAll(/\bd:\s*"([^"]+)"/g)].map((m) => m[1])).toEqual([STREAK_FLAME_PATH]);
+      expect([...icon.matchAll(/\[\s*"(path|circle|rect|line|polyline|polygon|ellipse|g)"/g)].map((m) => m[1])).toEqual(["path"]);
+    }
   });
 
   it("is never a system symbol or another icon in any widget", () => {
@@ -42,14 +46,40 @@ describe("the widgets' streak flame", () => {
     expect(android.match(/tint=\{props\.flame\.filled \? c\.streak : c\.muted\} contentDescription=\{null\}/g)?.length).toBe(2);
   });
 
-  it("reaches every widget from the shared drawing in core, filled or outline by core's rule", () => {
+  it("reaches every widget as core's ready-made PNG, filled or outline by core's rule, saved safely", () => {
     const lib = src("lib/widget-flame.ts");
-    expect(lib).toContain("streakFlamePng(look");
+    expect(lib).toContain("saveStreakFlame(look, folderAt(dir))");
     expect(lib).toContain("streakFlameLook(streakDays)");
     expect(lib).toContain('require("expo-widgets").widgetsDirectory');
+    // Bytes written as they are, decoded natively: no drawing and no decoding in JavaScript.
+    expect(lib).toContain('writeSync(base64, { encoding: "base64" })');
     const glue = src("lib/home-widget.ts");
-    expect(glue).toContain("flame: widgetFlame(data.streakDays)");
-    expect(glue).toContain("flame: widgetFlame(e.props.streakDays)");
+    expect(glue).toContain("const flameFor = (d: HomeWidgetData) => (d.signedIn ? widgetFlame(d.streakDays) : null);");
+    expect(glue).toContain("flame: flameFor(data)");
+    expect(glue).toContain("flame: flameFor(e.props)");
+    expect(glue.match(/widgetFlame\(/g)?.length).toBe(1);
+  });
+
+  it("is never drawn on the phone: nothing in the app imports the drawing, only the bytes", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const n of readdirSync(dir)) {
+        const p = join(dir, n);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(ts|tsx|js|jsx|mjs)$/.test(n)) files.push(p);
+      }
+    };
+    walk(join(import.meta.dir, "../src"));
+    expect(files.length).toBeGreaterThan(100);
+    for (const f of files) {
+      const code = readFileSync(f, "utf8");
+      expect(code).not.toMatch(/streak-flame-draw|@4core\/core\/png\b|core\/src\/png\b|\bstreakFlamePng\b|\bstreakFlameMask\b|\bflattenSvgPath\b|\bencodePng\b/);
+    }
+    // And core's light module, which the app does import, does not reach the drawing either.
+    const core = readFileSync(join(import.meta.dir, "../../../packages/core/src/streak-flame.ts"), "utf8");
+    expect(core).not.toMatch(/from "\.\/(streak-flame-draw|png)\.ts"/);
+    const generated = readFileSync(join(import.meta.dir, "../../../packages/core/src/streak-flame-png.generated.ts"), "utf8");
+    expect(generated.match(/^import .*$/gm)).toEqual(['import type { StreakFlameFile, StreakFlameLook } from "./streak-flame.ts";']);
   });
 
   it("is the same drawing the share cards use: core's path, and no flame of their own", () => {

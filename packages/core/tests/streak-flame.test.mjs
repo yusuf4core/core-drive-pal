@@ -1,15 +1,21 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { inflateSync } from "node:zlib";
 import { crc32, encodePng } from "../src/png.ts";
 import {
+  STREAK_FLAME_LOOKS,
   STREAK_FLAME_PATH,
   STREAK_FLAME_PX,
-  flattenSvgPath,
+  fnv1a,
+  saveStreakFlame,
+  staleStreakFlameFiles,
+  streakFlameFile,
   streakFlameFileName,
+  streakFlameFileOk,
   streakFlameLook,
-  streakFlameMask,
-  streakFlamePng,
 } from "../src/streak-flame.ts";
+import { flattenSvgPath, streakFlameMask, streakFlamePng, streakFlamePngSource, toBase64 } from "../src/streak-flame-draw.ts";
 
 const near = (a, b, d = 1e-6) => Math.abs(a - b) <= d;
 
@@ -124,10 +130,19 @@ describe("encodePng", () => {
     expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
   });
 
-  it("splits large pictures over several stored blocks", () => {
-    const png = encodePng(200, 200, new Uint8Array(200 * 200 * 4));
+  it("compresses a flat picture and reads it back exactly", () => {
+    const w = 200;
+    const rgba = new Uint8Array(w * w * 4);
+    for (let k = 0; k < rgba.length; k += 4) rgba[k + 3] = (k >> 6) % 3 === 0 ? 255 : 0;
+    const png = encodePng(w, w, rgba);
+    expect(png.length).toBeLessThan(rgba.length / 20);
     const len = new DataView(png.buffer).getUint32(33);
-    expect(inflateSync(png.subarray(41, 41 + len)).length).toBe(200 * (1 + 800));
+    const raw = inflateSync(png.subarray(41, 41 + len));
+    expect(raw.length).toBe(w * (1 + w * 4));
+    for (let y = 0; y < w; y++) {
+      const row = raw.subarray(y * (1 + w * 4) + 1, (y + 1) * (1 + w * 4));
+      expect(Buffer.compare(row, Buffer.from(rgba.subarray(y * w * 4, (y + 1) * w * 4)))).toBe(0);
+    }
   });
 
   it("refuses the wrong number of bytes", () => {
@@ -152,11 +167,162 @@ describe("streak flame PNG", () => {
     }
   });
 
-  it("has a file name for each look and size, the same each time", () => {
-    const a = streakFlameFileName("filled");
-    expect(a).toMatch(/^streak-flame-filled-72-[0-9a-f]{8}\.png$/);
-    expect(streakFlameFileName("filled")).toBe(a);
-    expect(streakFlameFileName("outline")).not.toBe(a);
-    expect(streakFlameFileName("filled", 48)).not.toBe(a);
+  it("names a file by a hash of its bytes", () => {
+    const bytes = streakFlamePng("filled");
+    expect(streakFlameFileName("filled", bytes)).toBe(`streak-flame-filled-${fnv1a(bytes)}.png`);
+    expect(streakFlameFileName("filled", bytes.subarray(1))).not.toBe(streakFlameFileName("filled", bytes));
+    expect(fnv1a(new TextEncoder().encode("a"))).toBe("e40c292c");
+  });
+});
+
+describe("the committed flame PNGs", () => {
+  const generated = readFileSync(join(import.meta.dir, "../src/streak-flame-png.generated.ts"), "utf8");
+
+  it("are exactly what STREAK_FLAME_PATH draws now (run bun run flame:png after changing it)", () => {
+    expect(generated).toBe(streakFlamePngSource());
+  });
+
+  it("have the right name, size and bytes for each look, and decode to the drawn mask", () => {
+    for (const look of STREAK_FLAME_LOOKS) {
+      const f = streakFlameFile(look);
+      const bytes = streakFlamePng(look);
+      expect(f.base64).toBe(toBase64(bytes));
+      expect(Buffer.from(f.base64, "base64").equals(Buffer.from(bytes))).toBe(true);
+      expect(f.size).toBe(bytes.length);
+      expect(f.name).toBe(streakFlameFileName(look, bytes));
+      const len = new DataView(bytes.buffer, bytes.byteOffset).getUint32(33);
+      const raw = inflateSync(bytes.subarray(41, 41 + len));
+      const mask = streakFlameMask(look);
+      const row = 1 + STREAK_FLAME_PX * 4;
+      for (let k = 0; k < mask.length; k++) {
+        const at = Math.floor(k / STREAK_FLAME_PX) * row + 1 + (k % STREAK_FLAME_PX) * 4;
+        if (raw[at + 3] !== mask[k] || raw[at] !== 0) throw new Error(`${look} pixel ${k}`);
+      }
+      // Small enough to carry in the app's JavaScript.
+      expect(f.size).toBeLessThan(4000);
+    }
+    expect(streakFlameFile("filled").name).not.toBe(streakFlameFile("outline").name);
+  });
+
+  it("base64 matches the platform's encoder at every length", () => {
+    for (let n = 0; n < 7; n++) {
+      const b = Uint8Array.from({ length: n }, (_, i) => (i * 97 + 13) & 0xff);
+      expect(toBase64(b)).toBe(Buffer.from(b).toString("base64"));
+    }
+  });
+});
+
+describe("saved flame files", () => {
+  const f = streakFlameFile("filled");
+
+  it("count only at exactly the right size: a cut-short or empty file is missing", () => {
+    expect(streakFlameFileOk(f, f.size)).toBe(true);
+    expect(streakFlameFileOk(f, f.size - 1)).toBe(false);
+    expect(streakFlameFileOk(f, 0)).toBe(false);
+    expect(streakFlameFileOk(f, null)).toBe(false);
+    expect(streakFlameFileOk(f, undefined)).toBe(false);
+  });
+
+  it("from earlier drawings, and half-written ones, are cleared; nothing else in the folder is", () => {
+    const keep = [streakFlameFile("filled").name, streakFlameFile("outline").name];
+    const names = [
+      ...keep,
+      "streak-flame-filled-00000000.png",
+      "streak-flame-outline-12345678.png.tmp",
+      `${keep[0]}.tmp`,
+      "streak-flame-filled-72-2ff805a8.png",
+      "photo.png",
+      "streak-flame-notes.txt",
+    ];
+    expect(staleStreakFlameFiles(names, keep)).toEqual([
+      "streak-flame-filled-00000000.png",
+      "streak-flame-outline-12345678.png.tmp",
+      `${keep[0]}.tmp`,
+      "streak-flame-filled-72-2ff805a8.png",
+    ]);
+  });
+});
+
+describe("saveStreakFlame", () => {
+  /** An in-memory folder. `cut` makes writes keep only some bytes, as a full disk or a killed app would. */
+  const folder = (files = {}, o = {}) => {
+    const f = { ...files };
+    const log = [];
+    return {
+      files: f,
+      log,
+      size: (n) => (n in f ? f[n] : null),
+      writeBase64: (n, b64) => {
+        log.push(`write ${n}`);
+        if (o.throwOnWrite) throw new Error("disk full");
+        const bytes = Buffer.from(b64, "base64").length;
+        f[n] = o.cut ? Math.floor(bytes / 2) : bytes;
+      },
+      move: (a, b) => {
+        log.push(`move ${a} ${b}`);
+        f[b] = f[a];
+        delete f[a];
+      },
+      remove: (n) => {
+        log.push(`remove ${n}`);
+        delete f[n];
+      },
+      list: () => Object.keys(f),
+      uri: (n) => `file:///widgets/${n}`,
+    };
+  };
+  const filled = streakFlameFile("filled");
+  const outline = streakFlameFile("outline");
+
+  it("writes to a temporary name, then moves it into place", () => {
+    const d = folder();
+    expect(saveStreakFlame("filled", d)).toBe(`file:///widgets/${filled.name}`);
+    expect(d.log).toEqual([`write ${filled.name}.tmp`, `move ${filled.name}.tmp ${filled.name}`]);
+    expect(d.files).toEqual({ [filled.name]: filled.size });
+  });
+
+  it("uses a file already saved at the right size, without writing", () => {
+    const d = folder({ [filled.name]: filled.size });
+    expect(saveStreakFlame("filled", d)).toBe(`file:///widgets/${filled.name}`);
+    expect(d.log).toEqual([]);
+  });
+
+  it("treats a file of the wrong size as missing, and writes it again", () => {
+    for (const bad of [0, filled.size - 1, filled.size + 1]) {
+      const d = folder({ [filled.name]: bad });
+      expect(saveStreakFlame("filled", d)).toBe(`file:///widgets/${filled.name}`);
+      expect(d.log[0]).toBe(`remove ${filled.name}`);
+      expect(d.files[filled.name]).toBe(filled.size);
+    }
+  });
+
+  it("gives no flame, and leaves no file, when a write is cut short", () => {
+    const d = folder({ [filled.name]: 3 }, { cut: true });
+    expect(saveStreakFlame("filled", d)).toBeNull();
+    expect(d.files).toEqual({});
+  });
+
+  it("gives no flame, and leaves no file, when a write fails", () => {
+    const d = folder({}, { throwOnWrite: true });
+    expect(saveStreakFlame("outline", d)).toBeNull();
+    expect(d.files).toEqual({});
+  });
+
+  it("clears a half-written file from before", () => {
+    const d = folder({ [`${outline.name}.tmp`]: 12 });
+    expect(saveStreakFlame("outline", d)).toBe(`file:///widgets/${outline.name}`);
+    expect(d.files).toEqual({ [outline.name]: outline.size });
+  });
+
+  it("clears flame files from earlier drawings when it writes, keeps the other look and never touches other files", () => {
+    const d = folder({
+      [outline.name]: outline.size,
+      "streak-flame-filled-72-2ff805a8.png": 20000,
+      "streak-flame-outline-00000000.png": 20000,
+      "today-cores.json": 10,
+      "photo.png": 10,
+    });
+    expect(saveStreakFlame("filled", d)).toBe(`file:///widgets/${filled.name}`);
+    expect(Object.keys(d.files).sort()).toEqual([filled.name, outline.name, "photo.png", "today-cores.json"].sort());
   });
 });
