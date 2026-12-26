@@ -1,0 +1,64 @@
+{
+  "names": {
+    "sodium": "Salt",
+    "sugars": "Sugars",
+    "satFat": "Saturated fat",
+    "fibre": "Fibre",
+    "potassium": "Potassium",
+    "calcium": "Calcium",
+    "iron": "Iron",
+    "magnesium": "Magnesium",
+    "zinc": "Zinc",
+    "phosphorus": "Phosphorus",
+    "iodine": "Iodine",
+    "selenium": "Selenium",
+    "vitaminA": "Vitamin A",
+    "vitaminD": "Vitamin D",
+    "vitaminE": "Vitamin E",
+    "vitaminK": "Vitamin K",
+    "vitaminC": "Vitamin C",
+    "thiamin": "Thiamin (B1)",
+    "riboflavin": "Riboflavin (B2)",
+    "niacin": "Niacin (B3)",
+    "vitaminB6": "Vitamin B6",
+    "folicAcid": "Folic acid",
+    "vitaminB12": "Vitamin B12",
+    "creatine": "Creatine"
+  },
+  "units": {
+    "g": "{{value}} g",
+    "mg": "{{value}} mg",
+    "µg": "{{value}} µg"
+  },
+  "row": {
+    "complete": "{{amount}}",
+    "completeOf": "{{amount}} of {{reference}}",
+    "atLeast": "At least {{amount}}",
+    "atLeastOf": "At least {{amount}} of {{reference}}",
+    "notTracked": "Not tracked",
+    "share": "{{percent}} of the reference intake",
+    "shareAtLeast": "At least {{percent}} of the reference intake",
+    "partly": "Partly tracked: {{known}} of {{count}} foods list this",
+    "noData_one": "Today’s food doesn’t list this",
+    "noData_other": "None of today’s {{count}} foods list this",
+    "spoken": "{{name}}: {{amount}}. {{detail}}"
+  },
+  "creatine": {
+    "amount": "{{amount}} logged today",
+    "none": "No creatine logged today",
+    "cansNotCounted_one": "{{count}} 4Core can isn’t counted here yet",
+    "cansNotCounted_other": "{{count}} 4Core cans aren’t counted here yet"
+  },
+  "supplement": {
+    "nameMissing": "Add a name",
+    "nameTooLong": "Use 60 characters or fewer",
+    "amountMissing": "Add an amount",
+    "amountRange": "Enter more than 0 and up to 100 g"
+  },
+  "card": {
+    "title": "Nutrients",
+    "empty": "Log food to see your nutrients for today.",
+    "about": "Reference intakes are the amounts UK food labels use for an adult. They’re a guide for reading labels.",
+    "source": "Source: the reference intakes on UK food labels (Regulation (EU) No 1169/2011 as it applies in the UK, Annex XIII)."
+  }
+}
