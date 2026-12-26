@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { exerciseById } from "../src/exercises.ts";
+import { EXERCISES, exerciseById } from "../src/exercises.ts";
 import {
   AUTO_FINISH_AFTER_MS, activeSetElapsedSec, addExercise, addSet, addWarmupSet, adjustRest, finishLiveWorkout, findSet, focused, formatClock,
   isIdle, lastWorkingSets, liveEntry, prefillSets, removeExercise, removeSet, repRange, restElapsedSec, restRemainingSec, restText, sessionDetail,
@@ -293,6 +293,19 @@ describe("editing a live workout", () => {
     w = tickSet(w, setId(w, 0, 0), s(10));
     const split = swapExercise(w, w.exercises[0].key, db, []);
     expect(split.exercises.map((e) => [e.name, e.sets.length])).toEqual([["Barbell bench press", 1], ["Dumbbell bench press", 2], ["Neutral-grip pull-up", 2]]);
+  });
+
+  it("never swaps an everyday exercise for one counted in metres, calories or rounds", () => {
+    // Seen on a device: the machine hack squat offered "Benchmark: ten-minute row" and "Benchmark: five-minute bike".
+    const all = ["machine", "barbell", "dumbbell", "cable", "bodyweight", "kettlebell", "band"];
+    const hack = swapAlternatives("hack-squat", all, 50);
+    expect(hack.length).toBeGreaterThan(1);
+    expect(hack.some((e) => e.id === "bench-row-10" || e.id === "bench-bike-5")).toBe(false);
+    for (const ex of EXERCISES.filter((e) => !e.unit)) {
+      expect(swapAlternatives(ex.id, all, 50).filter((e) => e.unit).map((e) => e.id)).toEqual([]);
+    }
+    // A distance or calorie test still has its other ways to do it.
+    expect(swapAlternatives("row-distance", all, 50).length).toBeGreaterThan(0);
   });
 
   it("adds an exercise from the library with history", () => {

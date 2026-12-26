@@ -1124,7 +1124,9 @@ function swappedExercise(ex: LiveExercise, replacement: Exercise, history: Worko
 export function swapAlternatives(exerciseId: string, owned: EquipmentType[] = [], limit = 8): Exercise[] {
   const current = exerciseById(exerciseId);
   if (!current) return [];
-  const sameMuscles = (e: Exercise) => e.id !== current.id && e.type === current.type && e.primaryMuscles.some((m) => current.primaryMuscles.includes(m));
+  // An everyday exercise (sets of reps or a hold) is never swapped for a benchmark or race station counted in metres,
+  // calories or rounds (a hack squat once offered “Benchmark: ten-minute row”). Those keep every option they had.
+  const sameMuscles = (e: Exercise) => e.id !== current.id && e.type === current.type && (!e.unit || !!current.unit) && e.primaryMuscles.some((m) => current.primaryMuscles.includes(m));
   const ownedSet = new Set<EquipmentType>([current.equipment, ...owned]);
   const smart = smartSwapAlternatives(current.id, [...ownedSet], 30).filter(sameMuscles);
   const pool = [...smart, ...allExercises().filter((e) => sameMuscles(e) && !smart.includes(e))].filter((e) => ownedSet.has(e.equipment));

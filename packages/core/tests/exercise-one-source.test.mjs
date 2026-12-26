@@ -233,10 +233,11 @@ describe("alternatives", () => {
       const swap = swapAlternatives(page.id, ALL_EQUIPMENT, 500).filter((e) => !e.custom && isForLaunch(e.id) && hasPublicPage(e.id)).slice(0, 8).map((e) => exerciseSlug(e.id));
       expect([page.id, page.alternatives.map((a) => a.slug)]).toEqual([page.id, swap]);
     }
-    // How many alternatives each page has: 173 have 8; the rest have every one there is. Unchanged since 41c72ab.
+    // How many alternatives each page has: 173 have 8; the rest have every one there is. Unchanged since 41c72ab, except
+    // that an everyday exercise no longer offers a test counted in metres (wrist curl 5 to 4, ski erg 3 to 2).
     const counts = {};
     for (const page of publicLibrary().exercises) counts[page.alternatives.length] = (counts[page.alternatives.length] ?? 0) + 1;
-    expect(counts).toEqual({ 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 1, 6: 1, 8: 173 });
+    expect(counts).toEqual({ 0: 1, 1: 2, 2: 4, 3: 3, 4: 6, 6: 1, 8: 173 });
   });
 });
 
