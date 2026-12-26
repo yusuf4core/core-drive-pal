@@ -351,6 +351,7 @@
     "rangeAimForEither": "{{lo}} to {{hi}} reps, aim for {{from}} or {{to}}",
     "rangeAimForSpread": "{{lo}} to {{hi}} reps, aim for {{from}} to {{to}}",
     "setHoldsUpTo": "A set holds up to {{max}}.",
+    "upNextRunning": "A set is in progress: {{clock}}",
     "repsBodyweight": "{{reps}} reps · bodyweight",
     "repsBand": "{{reps}} reps · band",
     "easy": "Easy",
