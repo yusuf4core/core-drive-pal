@@ -115,16 +115,16 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
   // place on a day with none) and the total, whichever way the water was added (waterAddedClearOf).
   const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
-  // The Drinks rows (not their heading) and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
-  // clear of too: the member may tap a drink or an entry next.
+  // The Drinks rows, which both water messages keep clear of: the member may tap a drink next.
   const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
-  const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
-  // The card's heading with its “% of target”, the can line and the entries' hint, for both water messages (WaterFigures).
+  // The card's heading with its “% of target”, and the words that give way first: the entries' hint, the can line and
+  // the Drinks heading, for both water messages (WaterFigures).
   const waterHeader = useRef<ComponentRef<typeof View> | null>(null);
   const canNote = useRef<ComponentRef<typeof View> | null>(null);
   const waterHint = useRef<ComponentRef<typeof View> | null>(null);
-  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, under: headerHeight });
-  const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, rows: [drinksBlock, waterEntries] });
+  const drinksHeading = useRef<ComponentRef<typeof View> | null>(null);
+  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, under: headerHeight });
+  const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -254,7 +254,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             {drinks.length ? (
               <View style={{ gap: space.sm }}>
                 {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
-                <SectionLabel right={<Text variant="caption" tone={view.caffeineWarning && caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
+                <View ref={drinksHeading}><SectionLabel right={<Text variant="caption" tone={view.caffeineWarning && caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel></View>
                 <View ref={drinksBlock} style={{ gap: space.sm }}>
                   <ListItems>
                     {laterLast(drinks, entryLater).map((e) => (
@@ -269,7 +269,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             ) : null}
             {editable && !water.length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
             {water.length ? (
-              <View ref={waterEntries} style={{ gap: space.sm }}>
+              <View style={{ gap: space.sm }}>
                 {editable ? <View ref={waterHint}><Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text></View> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {
@@ -279,7 +279,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, waterRemovedClearOf({ ...figures(), row: waterRow, rows: [drinksBlock, waterHint], entriesAfter: waterChipsAfter(w.id) }))} /></View>
+                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, waterRemovedClearOf({ ...figures(), row: waterRow, entriesAfter: waterChipsAfter(w.id) }))} /></View>
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>

@@ -1,12 +1,11 @@
 // Small batch 11: follow-ups on Fuel from the first-time-member run and the reviews of #235. A second tap on the same
-// water button made before the first one's result showed adds nothing more; the Removed message follows the Added
-// message's placement; both keep clear of the heading with its percentage and, when there is room, the can line, and
-// stay inside the water card; the Custom amount's placeholder reads as an example; and a ring's counting figure is
-// drawn in a box as wide as its line's room, so it is never cut short.
+// water button whose touch came before the first add's handler finished plus 100 ms adds nothing more; both water
+// messages follow one order of what gives way, nearest the tap first; the Custom amount's placeholder reads as an
+// example; and a ring's counting figure is drawn in a box as wide as its line's room, so it is never cut short.
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { clearOfRows, clearOfRowsFromParams, clearOfRowsParams, spanOf, TOAST_HEIGHT, toastBottomAmongRows, toastBottomClearOf } from "../src/display.ts";
+import { clearOfRows, clearOfRowsFromParams, clearOfRowsParams, TOAST_HEIGHT, toastBottomAmongRows, toastBottomClearOf, toastNoClearPlace } from "../src/display.ts";
 import { SEEN_AFTER_MS, tapMoment, unseenRepeat } from "../src/repeat-tap.ts";
 import { hexLineRoom, hexLinesFit } from "../src/hex.ts";
 import { waterAmountError, waterAmountPlaceholder } from "../src/fuel.ts";
@@ -58,66 +57,114 @@ const usual = 34 + 96;
 const covers = (bottom, e, th = TOAST_HEIGHT) => e.bottom > H - bottom - th && e.top < H - bottom;
 const place = (clearOf, th = TOAST_HEIGHT) => toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: th, clearOf, topLimit: 62, gap: 8 });
 
-describe("2 and 3. the water messages keep clear of the card's figures, and the Removed one follows the Added one's rules", () => {
-  // A day with a can and many entries at the default text size, as in the first-time-member run.
+describe("2 and 3. one order of what gives way for both water messages, nearest the tap first", () => {
+  // A day with a can, one drink and many entries at the default text size, as in the first-time-member run.
   const header = { top: 330, bottom: 352 };
   const total = { top: 360, bottom: 452 };
   const buttons = { top: 462, bottom: 506 };
   const canNote = { top: 516, bottom: 532 };
+  const drinksHeading = { top: 544, bottom: 564 };
   const drinks = { top: 572, bottom: 640 };
   const hint = { top: 652, bottom: 668 };
   const entries = { top: 676, bottom: 790 };
+  // What the app passes (waterFiguresKeep): the buttons and entries as rows, the total kept, the Drinks rows and the
+  // heading after them, and the words, most protected first.
+  const water = (o = {}) => {
+    const l = { header, total, buttons, canNote, drinksHeading, drinks, hint, entries, ...o };
+    return clearOfRows([l.buttons, l.entries], { keep: l.total, label: l.header, lastRows: [l.drinks], under: 116, soft: [l.hint, l.canNote, l.drinksHeading], within: l.header?.top });
+  };
+  const never = (b, l = {}, th = TOAST_HEIGHT) => {
+    const all = { header, total, buttons, drinks, entries, ...l };
+    for (const k of ["header", "total", "buttons", "drinks", "entries"]) if (all[k]) expect([k, covers(b, all[k], th)]).toEqual([k, false]);
+  };
 
-  it("Removed on main sat over the hint and the first drink row; now it covers no row, the hint, the buttons or the figures", () => {
-    // Main: the buttons and the entries only, with the total.
+  it("Removed on main sat over the hint and the first drink row; now it covers no button, entry, figure or drink row", () => {
     const before = place(clearOfRows([buttons, entries], { keep: total, under: 116 }));
     expect(covers(before, hint) || covers(before, drinks)).toBe(true);
-    const now = place(clearOfRows([buttons, drinks, hint, entries], { keep: spanOf([header, total]), under: 116, soft: [canNote], within: header.top }));
-    for (const e of [header, total, buttons, drinks, hint, entries]) expect(covers(now, e)).toBe(false);
+    const now = place(water());
+    never(now);
+    expect(toastNoClearPlace({ containerBottom: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf: water(), topLimit: 62, gap: 8 })).toBe(false);
   });
 
-  it("where nothing clears the can line as well, it is the can line that gives way, never a row, the hint or the figures", () => {
-    // Between the can line and the Drinks rows there are 40 pt, under a message and its two gaps (68 pt).
-    const b = place(clearOfRows([buttons, drinks, hint, entries], { keep: spanOf([header, total]), under: 116, soft: [canNote], within: header.top }));
-    expect(covers(b, canNote)).toBe(true);
-    for (const e of [header, total, buttons, drinks, hint, entries]) expect(covers(b, e)).toBe(false);
+  it("the words give way one at a time, the Drinks heading first, then the can line", () => {
+    // Room for the message between the can line and the Drinks rows only over the Drinks heading.
+    const l = { drinksHeading: { top: 560, bottom: 600 }, drinks: { top: 640, bottom: 700 }, hint: { top: 712, bottom: 728 }, entries: { top: 736, bottom: 800 } };
+    const b = place(water(l));
+    expect(covers(b, l.drinksHeading)).toBe(true);
+    expect(covers(b, canNote)).toBe(false);
+    never(b, l);
   });
 
-  it("with room, the can line is kept clear too", () => {
-    const roomy = { top: 600, bottom: 660 };
-    const lower = { top: 670, bottom: 790 };
-    const b = place(clearOfRows([buttons, roomy, lower], { keep: spanOf([header, total]), under: 116, soft: [canNote], within: header.top }));
-    for (const e of [header, total, buttons, canNote, roomy, lower]) expect(covers(b, e)).toBe(false);
+  it("for Removed, the hint gives way before a drink row or anything above it", () => {
+    const l = { drinks: { top: 300, bottom: 600 }, hint: { top: 640, bottom: 656 }, entries: { top: 700, bottom: 790 }, buttons: { top: 200, bottom: 250 }, header: { top: 120, bottom: 140 }, total: { top: 150, bottom: 190 }, canNote: null, drinksHeading: null };
+    const b = place(water(l));
+    expect(covers(b, l.hint)).toBe(true);
+    never(b, l);
   });
 
-  it("largest text, the drink rows below the fold: the heading and its percentage stay clear (main covered them)", () => {
-    // A stacked message about 100 pt tall; the card high on screen, its first drink row just in view at the bottom.
+  it("with no room inside the card it goes just above the card, near the tap, not to the top of the screen", () => {
+    // The card from 330 down, filled; room above it.
+    const l = { canNote: null, drinksHeading: null, drinks: { top: 516, bottom: 640 } };
+    const b = place(water(l));
+    expect(H - b).toBe(header.top - 8);
+    never(b, l);
+  });
+
+  it("with the card's top under the bar and nothing clear anywhere, the heading gives way first, then the Drinks rows", () => {
+    // Largest text: the heading just under the bar, the total and buttons under it, and Drinks rows to the bottom.
     const th = 100;
-    const big = { header: { top: 150, bottom: 190 }, total: { top: 196, bottom: 380 }, buttons: { top: 390, bottom: 560 }, canNote: { top: 570, bottom: 630 }, drinks: { top: 712, bottom: 1000 } };
-    // Without the heading as a figure to keep, and with no room under the bar, main's rule fell back to the top.
-    const main = toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: th, clearOf: clearOfRows([big.buttons, big.drinks], { keep: big.total, under: 116 }), topLimit: 62, gap: 8 });
-    const now = toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: th, clearOf: clearOfRows([big.buttons, big.drinks], { keep: spanOf([big.header, big.total]), under: 116, soft: [big.canNote], within: big.header.top }), topLimit: 62, gap: 8 });
-    expect(covers(main, big.header, th) || covers(main, big.canNote, th)).toBe(true);
-    for (const e of [big.header, big.total, big.buttons, big.drinks]) expect(covers(now, e, th)).toBe(false);
-    expect(H - now - th).toBeGreaterThanOrEqual(0);
+    const l = { header: { top: 120, bottom: 160 }, total: { top: 172, bottom: 330 }, buttons: { top: 342, bottom: 480 }, canNote: null, drinksHeading: null, drinks: { top: 492, bottom: 900 }, hint: { top: 912, bottom: 930 }, entries: { top: 940, bottom: 990 } };
+    const p = { containerBottom: H, bottom: usual, toastHeight: th, clearOf: water(l), topLimit: 62, gap: 8 };
+    expect(toastNoClearPlace(p)).toBe(true);
+    // No place over the heading alone (40 pt), so the Drinks rows give way: never the buttons or the total.
+    const b = toastBottomClearOf(p);
+    expect(covers(b, l.drinks, th)).toBe(true);
+    for (const e of [l.total, l.buttons]) expect(covers(b, e, th)).toBe(false);
+    // With a heading tall enough to hold it, the heading gives way instead, and the Drinks rows stay clear.
+    const tall = { ...l, header: { top: 120, bottom: 240 }, total: { top: 246, bottom: 330 } };
+    const b2 = toastBottomClearOf({ ...p, clearOf: water(tall) });
+    expect(covers(b2, tall.header, th)).toBe(true);
+    for (const e of [tall.total, tall.buttons, tall.drinks]) expect(covers(b2, e, th)).toBe(false);
   });
 
-  it("does not settle just above the water card; with no room inside it, it goes where main's last resort puts it", () => {
-    // Room just above the card, none inside it: it does not sit over the bottom of the meals card next to it.
-    const rows = [{ top: 340, bottom: 520 }, { top: 528, bottom: 800 }];
-    const b = toastBottomAmongRows({ containerBottom: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf: clearOfRows(rows, { within: 330, under: 116 }), topLimit: 62, gap: 8 });
-    const free = toastBottomAmongRows({ containerBottom: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf: clearOfRows(rows, { under: 116 }), topLimit: 62, gap: 8 });
-    // Without `within` it went just above the first row, over the bottom of the card above.
-    expect(H - free).toBe(340 - 8);
-    // With it, the last resort as on main: under the bar, the gap below it.
-    expect(H - b - TOAST_HEIGHT).toBe(116 + 8);
+  it("when a drink row must give way, the words give way too and Undo sits over the hint, by the entries", () => {
+    // Largest text, scrolled down: the drink row runs under the bar, the hint under it, entries to the bottom.
+    const th = 200;
+    const l = { header: null, total: null, buttons: null, canNote: null, drinksHeading: null, drinks: { top: 100, bottom: 330 }, hint: { top: 340, bottom: 380 }, entries: { top: 390, bottom: 790 } };
+    const p = { containerBottom: H, bottom: usual, toastHeight: th, clearOf: water(l), topLimit: 62, gap: 8 };
+    expect(toastNoClearPlace(p)).toBe(true);
+    const b = toastBottomClearOf(p);
+    // As low as it can go: just above the entries, over the hint, so its lower part (Undo) covers words only.
+    expect(H - b).toBe(l.entries.top - 8);
+    expect(covers(b, l.hint, th)).toBe(true);
+    expect(covers(b, l.entries, th)).toBe(false);
   });
 
-  it("with no soft lines and no area given, every placement is main's", () => {
+  it("whenever a place clears them all, no layout covers a button, an entry, a figure or a drink row; always on screen", () => {
+    let seed = 3;
+    const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    for (let i = 0; i < 20000; i++) {
+      const s = [1, 1.6, 2.35][Math.floor(r() * 3)];
+      let y = 116 - 600 + r() * 1300;
+      const blk = (h) => { const e = { top: y, bottom: y + h }; y += h + 12; return e; };
+      const l = { header: blk(28 * s), total: blk(80 * s), buttons: blk(44 * s * (s > 1.6 ? 2 : 1)), canNote: r() < 0.5 ? blk(18 * s) : null, drinksHeading: null, drinks: null };
+      if (r() < 0.7) { l.drinksHeading = blk(20 * s); l.drinks = blk((1 + Math.floor(r() * 8)) * 72 * s); }
+      l.hint = blk(18 * s);
+      l.entries = blk((1 + Math.floor(r() * 4)) * 44 * s);
+      const th = 52 * Math.max(1, s * 0.8);
+      const p = { containerBottom: H, bottom: usual, toastHeight: th, clearOf: water(l), topLimit: 62, gap: 8 };
+      const b = toastBottomClearOf(p);
+      expect(Number.isFinite(b) && b >= 0 && H - b - th >= 0).toBe(true);
+      const cut = (e) => e && { top: Math.max(e.top, 116), bottom: Math.min(e.bottom, H) };
+      if (!toastNoClearPlace(p)) for (const e of [l.header, l.total, l.buttons, l.drinks, l.entries]) if (e && cut(e).bottom > cut(e).top) expect(covers(b, cut(e), th)).toBe(false);
+    }
+  });
+
+  it("a clearOf with none of the new parts is placed as on main wherever main found a clear place", () => {
     let seed = 7;
     const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
     const old = (p) => {
-      // Main's toastBottomAmongRows, kept here to compare.
+      // Main's toastBottomAmongRows, kept here to compare; null where it fell back to just under the bar.
       const { containerBottom: h, bottom: u, toastHeight: th, clearOf } = p;
       const gap = p.gap ?? 8;
       const top = Math.max(clearOf.under ?? 0, p.topLimit ?? 0);
@@ -128,34 +175,44 @@ describe("2 and 3. the water messages keep clear of the card's figures, and the 
       const clear = (edge) => blocked.every((b) => b.bottom <= edge - th || b.top >= edge);
       if (!chips.length || clear(h - u)) return u;
       const places = blocked.flatMap((b) => [b.top - gap, b.bottom + gap + th]).filter((edge) => edge <= h - u && edge - th >= top + gap && clear(edge));
-      if (places.length) return h - Math.max(...places);
-      return Math.max(0, Math.min(h - (top + gap + th), h - th));
+      return places.length ? h - Math.max(...places) : null;
     };
+    let fellBack = 0;
     for (let i = 0; i < 5000; i++) {
       const rows = Array.from({ length: 1 + Math.floor(r() * 5) }, () => { const t = r() * H; return { top: t, bottom: t + 10 + r() * 200 }; });
       const t = r() * H;
       const c = clearOfRows(rows, { keep: { top: t, bottom: t + 20 + r() * 100 }, under: 60 + r() * 100 });
       const p = { containerBottom: H, bottom: usual, toastHeight: 40 + r() * 80, clearOf: c, topLimit: 62, gap: 8 };
-      expect(toastBottomAmongRows(p)).toBe(old(p));
+      const was = old(p);
+      if (was !== null) expect(toastBottomAmongRows(p)).toBe(was);
+      else fellBack++;
     }
+    // Where main fell back to just under the bar, the total now gives way before the rows (the tests above).
+    expect(fellBack).toBeGreaterThan(0);
   });
 
-  it("the soft lines and the area travel to the water sheet and back; older values still read", () => {
-    const c = clearOfRows([buttons, drinks], { keep: spanOf([header, total]), under: 116, soft: [canNote], within: header.top });
+  it("every part travels to the water sheet and back; older values still read; hostile ones stay on screen", () => {
+    const c = water();
     expect(clearOfRowsFromParams(clearOfRowsParams(c).clearRows, H)).toEqual(c);
-    // Without them the value is written exactly as before.
+    // Without the new parts the value is written exactly as before.
     expect(clearOfRowsParams(clearOfRows([buttons], { keep: total, under: 116 })).clearRows).toBe("462,506|360,452|116");
     expect(clearOfRowsFromParams("462,506|360,452|116", H)).toEqual(clearOfRows([buttons], { keep: total, under: 116 }));
-    // A hand-made area or soft line is held to the screen.
-    const held = clearOfRowsFromParams("462,506||116|-50,99999|-400", H);
+    expect(clearOfRowsFromParams("462,506||116|516,532|330", H)).toEqual(clearOfRows([buttons], { under: 116, soft: [canNote], within: 330 }));
+    const held = clearOfRowsFromParams("462,506||116|-50,99999|-400|-9,1e9;x|-3,99999", H);
     expect(held.soft).toEqual([{ top: 0, bottom: H }]);
     expect(held.within).toBe(0);
-  });
-
-  it("spanOf joins what was measured and leaves out what was not", () => {
-    expect(spanOf([header, total])).toEqual({ top: 330, bottom: 452 });
-    expect(spanOf([undefined, total, null])).toEqual(total);
-    expect(spanOf([undefined, { top: 5, bottom: 5 }])).toBeUndefined();
+    expect(held.lastRows).toEqual([{ top: 0, bottom: H }]);
+    expect(held.label).toEqual({ top: 0, bottom: H });
+    let seed = 5;
+    const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    const junk = () => [String(r() * 4000 - 2000), "NaN", "Infinity", "-1e308", "", "a", ";"][Math.floor(r() * 7)];
+    for (let i = 0; i < 3000; i++) {
+      const v = Array.from({ length: 7 }, () => Array.from({ length: 1 + Math.floor(r() * 3) }, () => `${junk()},${junk()}`).join(";")).join("|");
+      const got = clearOfRowsFromParams(v, H);
+      if (!got) continue;
+      const b = toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf: got, topLimit: 62, gap: 8 });
+      expect(Number.isFinite(b) && b >= 0 && H - b - TOAST_HEIGHT >= 0).toBe(true);
+    }
   });
 });
 

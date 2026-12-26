@@ -36,9 +36,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * FuelDayLayout too; and (small batch 11) both water messages keep clear of the heading with its percentage, the can
  * line when there is room, the Drinks rows and the hint, and stay inside the water card (waterFiguresKeep, the heading,
  * can line and hint measured in their own Views), and Glass and Bottle pass when they were touched (tapMoment), so a
- * repeat made before the first showed adds nothing more; carried into FuelDayLayout too, apart from the tap time.
+ * repeat made before the first showed adds nothing more; carried into FuelDayLayout too, apart from the tap time; and
+ * (its round 2) both messages follow one order of what gives way, with the Drinks rows and the Drinks heading measured
+ * on their own and the entries' block no longer, carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "83961dba640e854f397da32a2b1eb6e7b4c42e400a4ddcf6cb74a3e92aca4555";
+const FUEL_ON_MAIN = "73ec2fef0247fd62ef394e1c881912c87e94a40b66713967b012166308864ab3";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

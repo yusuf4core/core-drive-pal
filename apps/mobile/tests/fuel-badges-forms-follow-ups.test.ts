@@ -21,19 +21,24 @@ describe("the Added message keeps clear of the entries and the total", () => {
   const shared = read("components/fuel/water-added.tsx");
   test("one rule: the water buttons, the entries with room for one more (or the first one's place), the total and the bar's edge", () => {
     expect(shared).toContain("chipsAfterAdding([...v.chips].map(edgesInWindow), space.sm, { block: edgesInWindow(v.firstEntry.current), blockGap: space.md })");
-    // Since small batch 11 the figures (the heading with its percentage, the total, the can line and the card's top)
-    // come from waterFiguresKeep, shared with the Removed message.
-    expect(shared).toContain("clearOfRows([edgesInWindow(v.row.current), ...more, entries], waterFiguresKeep(v)) ?? edgesInWindow(v.row.current)");
+    // Since small batch 11 the figures, the Drinks rows and the words that give way (the hint, the can line and the
+    // Drinks heading) come from waterFiguresKeep, shared with the Removed message.
+    expect(shared).toContain("clearOfRows([edgesInWindow(v.row.current), entries], waterFiguresKeep(v)) ?? edgesInWindow(v.row.current)");
+    expect(shared).toContain("soft: [at(f.hint), at(f.canNote), at(f.drinksHeading)]");
   });
   test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%s: Glass, Bottle and Custom all use that one rule", (file) => {
     const src = read(file);
-    expect(src).toContain("const figures = () => ({ header: waterHeader, total: waterTotal, canNote, under: headerHeight });");
-    expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, rows: [drinksBlock, waterEntries] });");
+    expect(src).toContain("const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, under: headerHeight });");
+    expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });");
+    // Small batch 11 round 2: the Drinks heading is measured on its own, as words that give way.
+    expect(src).toContain("<View ref={drinksHeading}><SectionLabel ");
     // Small batch 10: the Drinks list and the entries' block (with its hint) are kept clear of too.
     // The rows only, not the Drinks heading, so at the largest text the message can sit between the buttons and the rows.
     expect(src).toContain("<View ref={drinksBlock} style={{ gap: space.sm }}>\n");
     expect(src).not.toMatch(/ref={drinksBlock}[^\n]*\n\s*(?:{\/\*[^\n]*\n\s*)?<SectionLabel/);
-    expect(src).toContain("<View ref={waterEntries} style={{ gap: space.sm }}>");
+    // Small batch 11 round 2: the hint is measured on its own (it gives way), so the entries' block is no longer.
+    expect(src).not.toContain("ref={waterEntries}");
+    expect(src).toContain("<View ref={waterHint}><Text ");
     // No add path measures on its own any more.
     expect(src).not.toContain("chipsAfterAdding");
     expect(src).not.toMatch(/customWater\(edgesInWindow|clearOfParams\(edgesInWindow/);

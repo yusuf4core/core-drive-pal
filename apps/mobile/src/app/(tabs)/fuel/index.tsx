@@ -69,16 +69,16 @@ function ClassicFuelScreen() {
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
   // place on a day with none) and the total, as the Removed message does, whichever way the water was added.
   const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
-  // The Drinks rows (not their heading) and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
-  // clear of too: the member may tap a drink or an entry next.
+  // The Drinks rows, which both water messages keep clear of: the member may tap a drink next.
   const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
-  const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
-  // The card's heading with its “% of target”, the can line and the entries' hint, for both water messages (WaterFigures).
+  // The card's heading with its “% of target”, and the words that give way first: the entries' hint, the can line and
+  // the Drinks heading, for both water messages (WaterFigures).
   const waterHeader = useRef<ComponentRef<typeof View> | null>(null);
   const canNote = useRef<ComponentRef<typeof View> | null>(null);
   const waterHint = useRef<ComponentRef<typeof View> | null>(null);
-  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, under: headerHeight });
-  const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, rows: [drinksBlock, waterEntries] });
+  const drinksHeading = useRef<ComponentRef<typeof View> | null>(null);
+  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, under: headerHeight });
+  const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });
   // `tapAt`: when the button was touched, so a second tap made before this one showed adds nothing more (repeat-tap.ts in core).
   const addWater = (ml: number, tapAt: number) => actions.addWater(ml, undefined, clearOfAdded(), tapAt);
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
@@ -90,7 +90,7 @@ function ClassicFuelScreen() {
   const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
-  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, waterRemovedClearOf({ ...figures(), row: waterRow, rows: [drinksBlock, waterHint], entriesAfter: waterChipsAfter(w.id) }));
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, waterRemovedClearOf({ ...figures(), row: waterRow, entriesAfter: waterChipsAfter(w.id) }));
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -230,7 +230,7 @@ function ClassicFuelScreen() {
         {canMl > 0 ? <View ref={canNote}><Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text></View> : null}
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
-            <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
+            <View ref={drinksHeading}><SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel></View>
             <View ref={drinksBlock} style={{ gap: space.sm }}>
               <ListItems>
                 {drinks.map((e) => (
@@ -245,7 +245,7 @@ function ClassicFuelScreen() {
         ) : null}
         {!(water.data ?? []).length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
         {(water.data ?? []).length ? (
-          <View ref={waterEntries} style={{ gap: space.sm }}>
+          <View style={{ gap: space.sm }}>
             <View ref={waterHint}><Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text></View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
