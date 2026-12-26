@@ -45,6 +45,11 @@ export const FEATURES = {
   /** Plan editor extras: Copy to another day under each session and the live Sets a week bars. A big design change,
    * off until the owner approves it. Preview: fourcore://dev/plan-editor-extras. */
   planEditorExtras: false,
+  /** The 4Core Fuel card from 16 (the owner's instruction of 26 December): the 4Core Fuel logo (light and dark), the
+   * link to 4corefuel.com, and the card and waitlist for members 16 and over instead of 18 and over. Off, the card is
+   * exactly as before: 18 and over, no logo, no link. Never on before the migration letting 16 and 17 year olds join
+   * the waitlist is live, and the privacy policy says 16. Preview: fourcore://dev/fuel-card?brand=1. */
+  fuelBrandFrom16: false,
 } as const;
 
 /**

@@ -162,6 +162,8 @@
     "joinedNoteNoEmail": "We’ll email you when it’s on sale. You can leave any time.",
     "join": "Join the waitlist",
     "leave": "Leave the waitlist",
+    "visitSite": "Visit 4corefuel.com",
+    "visitSiteHint": "Opens the 4Core Fuel website in your browser.",
     "toastJoined": "You’re on the waitlist.",
     "toastLeft": "You’ve left the waitlist.",
     "toastFailed": "Couldn’t update the waitlist. Check your connection."

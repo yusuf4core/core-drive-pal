@@ -229,9 +229,14 @@ bunx expo install <package>
   planned for later (Whoop and Oura) sits below the list under “Coming later” and has no entry point. Training-day
   targets stay free (tests). The mark is `components/plus/mark.ts` (`PLUS_MARK_OPTION`). Previews
   `fourcore://dev/plus?view=…` (add `&age=16` or `&plus=1`). The store only in `src/lib/purchases.ts`.
-- 4Core Fuel card (Fuel tab, 18+ only): rule and words `packages/core/src/fuel-waitlist.ts`, calls `packages/api/src/fuel-waitlist.ts`,
-  table `fuel_waitlist` (no email kept: read from the account), preview `fourcore://dev/fuel-card`. Described only as a
-  ready-to-drink sports drink in development: no health claims and nothing about ingredients (the tests check). No money.
+- 4Core Fuel card (Fuel tab only): rule and words `packages/core/src/fuel-waitlist.ts`, calls `packages/api/src/fuel-waitlist.ts`,
+  table `fuel_waitlist` (no email kept: read from the account), preview `fourcore://dev/fuel-card` (`?brand=1` for the
+  flag-on look). Shown to members 18 and over today. With `FEATURES.fuelBrandFrom16` on (only once the migration letting
+  16 and 17 year olds join and the privacy text are live), from 16, with the 4Core Fuel logo (`assets/brand`, black in
+  light mode, white in dark: the owner’s files, only ever scaled whole, never recoloured, cropped or tinted; their
+  own border keeps clear space of the “FUEL” lettering’s height) and a link to https://4corefuel.com (`FUEL_SITE_URL`).
+  Described only as a ready-to-drink sports drink in development: no health claims and nothing about ingredients (the
+  tests check), nothing about the drink in the coach, no money.
 - Free for everyone list: `packages/core/src/free-forever.ts`, on the onboarding plan screen and in `docs/store-listing.md`
   (the tests keep them identical). The welcome line stays “Free to use. No card needed.” Never “forever” in
   member-facing copy (the test checks every language file and the listing).

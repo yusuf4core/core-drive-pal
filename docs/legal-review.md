@@ -414,6 +414,76 @@ lines in `docs/store-listing.md` for the App Store and Google Play listings (the
 - [ ] This is a promise a member can hold us to (CMA, consumer law): confirm the wording before it ships. The welcome
   screen still says only “Free to use. No card needed.”, which speaks for the whole app.
 
+## 4Core Fuel to members aged 16 and 17 (26 December 2026)
+
+For the solicitor. This is not legal advice: questions prepared by an AI agent for the solicitor to answer. The owner
+asked to show the 4Core Fuel card, its waitlist, the 4Core Fuel logo and a link to 4corefuel.com to every member
+aged 16 and over, not only adults. It is built behind a switch that is off (`FEATURES.fuelBrandFrom16`); nothing
+changes for any member until the owner turns it on, after a database change and the privacy policy below.
+
+### What the card and waitlist are, and are not
+
+- Where: one card at the foot of the Fuel tab. Never in a workout, a GPS session, training together, onboarding, the
+  AI coach or a push notification.
+- What it says: the lines listed under “Claims check” above, plus a link, “Visit 4corefuel.com” (it opens the
+  website in the phone’s browser), and the 4Core Fuel logo. It describes the drink only as “our own ready-to-drink
+  sports drink” that is “in development now”.
+- No sale, no price, no order, no deposit and no reservation in the app. No health or nutrition claim, and no
+  ingredient named on the card (a test fails if one is added). The coach’s replies are checked for claims about 4Core
+  products before they show.
+- Joining stores one row: that the member joined and when. No copy of the email; the account email is read when the
+  team writes. The card says: “Join the waitlist and we’ll email you when it is [on sale].” No email about the drink is
+  sent by the app or its back end today: any on-sale email would be sent by the team.
+- 4corefuel.com, the drinks website the link opens, is not part of the app, and its content is not reviewed here.
+
+### What was read
+
+- CAP Code section 15 (food, food supplements and health or nutrition claims) and section 5 (children), read on
+  asa.org.uk on 26 December 2026. Section 5 defines a child as someone under 16 and has no rule for 16 and 17 year
+  olds. Section 15 has the claims rules (15.1 to 15.2: only authorised health and nutrition claims), the food
+  supplement rules (15.7 to 15.9), the children rules (15.11 to 15.16) and the less healthy food (HFSS) placement
+  rules (15.19 and 15.20: not directed at under 16s, not in a medium whose audience is over 25% under 16). Section
+  15 names no rule on caffeine.
+- The ASA’s response to the Welsh Government consultation on energy drinks (asa.org.uk), which says the Code has no
+  rule specific to high-caffeine drinks, and that the HFSS rules reach energy drinks high in sugar.
+- Nothing else was read. Food law, the rules on food supplements and any rule on selling high-caffeine drinks to
+  young people were not checked.
+
+### Questions for the solicitor
+
+- [ ] The drink is to contain creatine. Is it a food, a food supplement or something else in law, and does that
+  change what the card, the logo, the link and the waitlist may do, at 16 and 17 or at all?
+- [ ] Will the drink contain caffeine, and how much? If it is a high-caffeine drink, does any rule (in force or
+  planned) on selling or marketing such drinks to under 16s, or under 18s, reach a card shown in an app to 16 and 17
+  year olds?
+- [ ] Is the card marketing under the CAP Code, given it names no ingredient, makes no claim and sells nothing, but
+  invites members to a waitlist and links to the drinks website?
+- [ ] The app is 16 and over, so no member is a “child” under section 5. Is any extra care expected for 16 and 17
+  year olds (for example from the ICO’s Children’s code: does it reach them, and this card?), and is a card and a link for
+  a product in development compatible with it?
+- [ ] Is the drink less healthy (HFSS) under the nutrient profiling model? If so, do rules 15.19 and 15.20 apply to a
+  card inside our own app, whose members are 16 and over?
+- [ ] Does linking to 4corefuel.com from the app make that site’s content part of what we show 16 and 17 year olds?
+  Must the site be checked (claims, ingredients, any sale) before the switch goes on?
+- [ ] Is “Our own ready-to-drink sports drink” still acceptable when the reader may be 16, and is “sports drink” a
+  claim in itself?
+- [ ] Email: joining is one tap after the line “Join the waitlist and we’ll email you when it is.” There is no
+  separate tick. Is that explicit consent, under PECR and the UK GDPR, to one on-sale email, for adults and for 16
+  and 17 year olds? Should there be a separate tick, and for under 18s anything more? Nothing more than that one email
+  may be sent without the news and offers tick (which under 18s are never offered).
+- [ ] Push notifications: under 18s never get news or offers, and nothing about the drink is pushed to anyone. Is
+  that the right line to keep?
+
+### Privacy policy lines that change with the switch (`apps/site/pages/privacy.html`)
+
+The site pull request changes these, to go live only with the switch and the database change:
+
+- [ ] What we collect and why: “4Core Fuel waitlist: that you joined and when. Members aged 18 and over only” becomes
+  “Members aged 16 and over”.
+- [ ] Age limit and members aged 16 and 17: “never news, offers or the 4Core Fuel waitlist” becomes “never news or
+  offers”, with the waitlist named as open to them.
+- [ ] The opening paragraph’s mention of 4corefuel.com, “our drinks website”, becomes a link to it.
+
 ## Health Connect on Android (December 2026)
 
 4Core reads from Health Connect on the member’s phone, only after its own screen says what and why and the member allows

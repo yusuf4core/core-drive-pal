@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { FUEL_CARD_BANNED, FUEL_WAITLIST_MIN_AGE, FUEL_WAITLIST_TOASTS, fuelCardCopy, fuelCardShown } from "../src/fuel-waitlist.ts";
+import { readFileSync } from "node:fs";
+import { replyBreaks } from "../src/coach.ts";
+import {
+  FUEL_CARD_BANNED, FUEL_LOGO, FUEL_LOGO_CARD_WIDTH, FUEL_SITE_URL, FUEL_WAITLIST_MIN_AGE, FUEL_WAITLIST_MIN_AGE_FROM_16, FUEL_WAITLIST_TOASTS,
+  fuelCardCopy, fuelCardShown, fuelLogoBox, fuelWaitlistMinAge,
+} from "../src/fuel-waitlist.ts";
 
 const states = [
   { joined: false, email: "sam@example.com" },
@@ -13,16 +18,62 @@ const everyLine = () => [
 ];
 
 describe("Fuel card: who sees it", () => {
-  it("shows to adults only, as offers do", () => {
+  it("with the flag off: adults only, as offers are (main's rule)", () => {
     expect(FUEL_WAITLIST_MIN_AGE).toBe(18);
-    expect(fuelCardShown(18)).toBe(true);
-    expect(fuelCardShown(45)).toBe(true);
-    expect(fuelCardShown(17)).toBe(false);
-    expect(fuelCardShown(16)).toBe(false);
+    expect(fuelWaitlistMinAge(false)).toBe(18);
+    expect(fuelCardShown(18, false)).toBe(true);
+    expect(fuelCardShown(45, false)).toBe(true);
+    expect(fuelCardShown(17, false)).toBe(false);
+    expect(fuelCardShown(16, false)).toBe(false);
+    expect(fuelCardShown(15, false)).toBe(false);
   });
 
-  it("hides when the age is unknown", () => {
-    expect(fuelCardShown(Number.NaN)).toBe(false);
+  it("with the flag on: everyone 16 and over, never under 16", () => {
+    expect(FUEL_WAITLIST_MIN_AGE_FROM_16).toBe(16);
+    expect(fuelWaitlistMinAge(true)).toBe(16);
+    expect(fuelCardShown(16, true)).toBe(true);
+    expect(fuelCardShown(17, true)).toBe(true);
+    expect(fuelCardShown(18, true)).toBe(true);
+    expect(fuelCardShown(15, true)).toBe(false);
+    expect(fuelCardShown(13, true)).toBe(false);
+  });
+
+  it("hides when the age is unknown, either way", () => {
+    for (const from16 of [false, true]) {
+      expect(fuelCardShown(Number.NaN, from16)).toBe(false);
+      expect(fuelCardShown(Number.POSITIVE_INFINITY, from16)).toBe(false);
+    }
+  });
+});
+
+describe("Fuel card: the link", () => {
+  it("goes to the drink's own website, over https", () => {
+    expect(FUEL_SITE_URL).toBe("https://4corefuel.com");
+    expect(new URL(FUEL_SITE_URL).protocol).toBe("https:");
+  });
+
+  it("has a plain label and a hint that it opens the website", () => {
+    const copy = fuelCardCopy(states[0]);
+    expect(copy.link).toBe("Visit 4corefuel.com");
+    expect(copy.linkHint).toBe("Opens the 4Core Fuel website in your browser.");
+    expect(copy.logo).toBe("4Core Fuel");
+  });
+});
+
+describe("Fuel card: the logo", () => {
+  it("is the owner's file size, and its own transparent border keeps the clear space (the FUEL lettering's height)", () => {
+    expect([FUEL_LOGO.width, FUEL_LOGO.height]).toEqual([1980, 813]);
+    for (const side of Object.values(FUEL_LOGO.border)) expect(side).toBeGreaterThanOrEqual(FUEL_LOGO.fuelLetteringHeight);
+  });
+
+  it("keeps its proportions at any width, and needs no padding beyond the file's own border", () => {
+    for (const width of [FUEL_LOGO_CARD_WIDTH, 120, 240, 1980]) {
+      const box = fuelLogoBox(width);
+      expect(box.width / box.height).toBeCloseTo(1980 / 813, 6);
+      expect(box.aspectRatio).toBeCloseTo(1980 / 813, 6);
+      expect(box.clearSpace).toBeCloseTo((103 * width) / 1980, 6);
+      expect(box.padding).toBe(0);
+    }
   });
 });
 
@@ -59,6 +110,24 @@ describe("Fuel card: the words", () => {
   it("has no em dashes, emoji or straight quotes", () => {
     for (const line of everyLine()) {
       expect(line).not.toMatch(/—|['"]|\p{Extended_Pictographic}/u);
+    }
+  });
+});
+
+describe("Fuel card: nothing about the drink reaches the coach", () => {
+  // coach.ts and coach-prompt.ts are only read here, never changed. The coach is given no waitlist data and no site
+  // address, and a reply that makes a claim about 4Core Fuel fails replyBreaks (“claims”) before it shows.
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  it("the coach's rules and prompt never read the waitlist or name the site", () => {
+    for (const file of ["../src/coach.ts", "../src/coach-prompt.ts", "../src/ai-logging.ts"]) {
+      const src = read(file);
+      expect({ file, waitlist: /waitlist/i.test(src), site: /4corefuel\.com/i.test(src) }).toEqual({ file, waitlist: false, site: false });
+    }
+  });
+
+  it("a claim about 4Core Fuel in a reply is caught, at 16 as at 30", () => {
+    for (const age of [16, 17, 30]) {
+      expect(replyBreaks("4Core Fuel boosts your training.", { age, eating: false })).toContain("claims");
     }
   });
 });
