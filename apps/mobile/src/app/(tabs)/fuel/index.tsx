@@ -192,18 +192,19 @@ function ClassicFuelScreen() {
               }
               buttonsRef={around.ref(`${s.slot}:buttons`)}
             />
-            {/* The rows in a view of their own, the card's gap apart as before, so a water message keeps clear of them. */}
-            {s.entries.length ? (
-              <View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>
-                <ListItems>
+            {/* The rows in a view of their own, the card's gap apart as before, so a water message keeps clear of them.
+                ListItems stays mounted while the meal is empty, so the first row added still animates in. */}
+            <ListItems>
+              {s.entries.length ? (
+                <View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>
                   {s.entries.map((e) => (
                     <ListItem key={e.id}>
                       <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
                     </ListItem>
                   ))}
-                </ListItems>
-              </View>
-            ) : null}
+                </View>
+              ) : null}
+            </ListItems>
             {hadYesterday ? (
               <Pressable ref={around.ref(`${s.slot}:copy`)} onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>

@@ -32,6 +32,10 @@ describe("the Added message keeps clear of the entries and the total", () => {
     expect(src).toContain("const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, around: around.views(), under: headerHeight });");
     expect(src).toContain("buttonsRef={around.ref(`${s.slot}:buttons`)}");
     expect(src).toContain("<View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>");
+    // Round 4: ListItems stays mounted while a meal is empty (the condition is inside it), so the first row added still
+    // animates in: ListItems skips the entrance of rows present when it mounts.
+    expect(src).toMatch(/<ListItems>\s*\{s\.entries\.length \? \(\s*<View ref=\{around\.ref\(`\$\{s\.slot\}:rows`\)\}/);
+    expect(src).not.toMatch(/\{s\.entries\.length \? \(\s*<View ref=\{around\.ref\(`\$\{s\.slot\}:rows`\)\} style=\{\{ gap: space\.md \}\}>\s*<ListItems>/);
     expect(src).toContain("<Pressable ref={around.ref(`${s.slot}:copy`)} ");
     expect(src).toContain('around.ref("waitlist")');
     expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });");

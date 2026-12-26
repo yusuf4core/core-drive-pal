@@ -217,18 +217,19 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                   }
                   buttonsRef={around.ref(`${s.slot}:buttons`)}
                 />
-                {/* The rows in a view of their own, the card's gap apart as before, so a water message keeps clear of them. */}
-                {s.entries.length ? (
-                  <View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>
-                    <ListItems>
+                {/* The rows in a view of their own, the card's gap apart as before, so a water message keeps clear of them.
+                    ListItems stays mounted while the meal is empty, so the first row added still animates in. */}
+                <ListItems>
+                  {s.entries.length ? (
+                    <View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>
                       {laterLast(s.entries, entryLater).map((e) => (
                         <ListItem key={e.id}>
                           {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={entryLater(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly noTime={entryLater(e)} /></ReadOnly>}
                         </ListItem>
                       ))}
-                    </ListItems>
-                  </View>
-                ) : null}
+                    </View>
+                  ) : null}
+                </ListItems>
                 {hadYesterday ? (
                   <Pressable ref={around.ref(`${s.slot}:copy`)} onPress={() => on.copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                     <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>

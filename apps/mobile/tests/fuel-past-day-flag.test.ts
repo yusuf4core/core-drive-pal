@@ -40,9 +40,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * (its round 2) both messages follow one order of what gives way, with the Drinks rows and the Drinks heading measured
  * on their own and the entries' block no longer, carried into FuelDayLayout too; and (its round 3) both keep clear of
  * each meal's buttons, rows and Copy from yesterday and the waitlist button, and Removed is measured once the entry has
- * gone (waterRemovedMeasure), carried into FuelDayLayout too.
+ * gone (waterRemovedMeasure), carried into FuelDayLayout too; and (its round 4) each meal's rows sit in a View of their
+ * own inside ListItems, which stays mounted while the meal is empty, so the first row added still animates in, carried
+ * into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "b6641394bf5f2a5c3e94d860354b561c132afe4c382eea828ba8acc0c520773d";
+const FUEL_ON_MAIN = "ba5cd87425d07fcc68278c604766c2b8e8675ef0a816a3d95515b98233d45967";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

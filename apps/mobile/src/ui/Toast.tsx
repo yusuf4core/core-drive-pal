@@ -187,8 +187,8 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
             <Animated.View
               key={toast.id}
               // Placed clear of rows (a clearOf), it fades where it sits, so it never rises over the row below it.
-              entering={{ rise: FadeInDown.duration(200), fade: FadeIn.duration(200), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}
-              exiting={{ rise: FadeOutDown.duration(160), fade: FadeOut.duration(160), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}
+              entering={{ rise: FadeInDown.duration(200), fade: FadeIn.duration(200), none: undefined }[toastMotion({ placed: !!toast.clearOf, measured: !!toast.measure, still })]}
+              exiting={{ rise: FadeOutDown.duration(160), fade: FadeOut.duration(160), none: undefined }[toastMotion({ placed: !!toast.clearOf, measured: !!toast.measure, still })]}
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
               onAccessibilityEscape={dismiss}

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { clearOfRows, clearOfRowsFromParams, clearOfRowsParams, TOAST_HEIGHT, TOAST_SETTLE_FRAMES, TOAST_TAP_SHIELD_MS, toastBottomAmongRows, toastBottomClearOf, toastNoClearPlace, toastPlacementSettled, toastTapShieldMs } from "../src/display.ts";
+import { clearOfRows, clearOfRowsFromParams, clearOfRowsParams, TOAST_HEIGHT, TOAST_SETTLE_FRAMES, TOAST_TAP_SHIELD_MS, toastBottomAmongRows, toastBottomClearOf, toastMotion, toastNoClearPlace, toastPlacementSettled, toastTapShieldMs } from "../src/display.ts";
 import { SEEN_AFTER_MS, tapMoment, unseenRepeat } from "../src/repeat-tap.ts";
 import { hexLineRoom, hexLinesFit } from "../src/hex.ts";
 import { waterAmountError, waterAmountPlaceholder } from "../src/fuel.ts";
@@ -252,6 +252,16 @@ describe("round 3. what lies under the message elsewhere on Fuel, and a late tap
     expect(TOAST_TAP_SHIELD_MS).toBeLessThanOrEqual(1500);
     expect(toastTapShieldMs({ screenReader: false })).toBe(TOAST_TAP_SHIELD_MS);
     expect(toastTapShieldMs({ screenReader: true })).toBe(0);
+  });
+
+  it("a message with a measure and no placement yet fades in where it sits, never rising into place", () => {
+    // Round 4: Removed is first drawn before the entry has gone, with no placement yet; its entrance is picked then.
+    expect(toastMotion({ placed: false, measured: true, still: false })).toBe("fade");
+    expect(toastMotion({ placed: false, still: false })).toBe("rise");
+    expect(toastMotion({ placed: false, measured: false, still: false })).toBe("rise");
+    expect(toastMotion({ placed: true, measured: true, still: false })).toBe("fade");
+    // Reduce Motion: nothing moves, measured or not.
+    expect(toastMotion({ placed: false, measured: true, still: true })).toBe("none");
   });
 
   it("a message measured again each frame shows once two measures agree, or after a few frames at most", () => {

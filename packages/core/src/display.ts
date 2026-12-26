@@ -420,11 +420,13 @@ function toastPlaceAmongRows(p: { containerBottom: number; bottom: number; toast
 /**
  * How a toast comes in and goes. `still`: Reduce Motion (or the app's Reduce animations) is on, so it simply appears
  * and goes, with nothing moving or fading. `placed`: it was placed clear of buttons or rows (a `clearOf`), so it fades in
- * and out where it sits, never rising into place over the row below it. Otherwise it rises a little as it fades in.
+ * and out where it sits, never rising into place over the row below it. `measured`: it will be placed once the screen
+ * settles (a measure, as Removed is), so it is treated as placed from its first frame: its entrance is picked when it is
+ * first drawn, before the placement is known. Otherwise it rises a little as it fades in.
  */
-export function toastMotion(p: { placed: boolean; still: boolean }): "none" | "fade" | "rise" {
+export function toastMotion(p: { placed: boolean; still: boolean; measured?: boolean }): "none" | "fade" | "rise" {
   if (p.still) return "none";
-  return p.placed ? "fade" : "rise";
+  return p.placed || p.measured === true ? "fade" : "rise";
 }
 
 /**

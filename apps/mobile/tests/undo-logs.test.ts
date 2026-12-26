@@ -49,6 +49,8 @@ describe("Undo after a log", () => {
     // How long comes from core, and nothing is held with a screen reader on (toastTapShieldMs).
     expect(toast).toMatch(/const ms = toastTapShieldMs\(\{ screenReader: readerRef.current \}\);/);
     expect(toast).toMatch(/setTimeout\(\(\) => setShield\(null\), ms\)/);
+    // A message placed by a measure (Removed) fades in and out where it sits, from its first frame (toastMotion).
+    expect(toast.split("toastMotion({ placed: !!toast.clearOf, measured: !!toast.measure, still })").length - 1).toBe(2);
   });
 
   test("a workout logged from + Log offers Undo through the same rule, and only from the three + Log sheets", () => {
