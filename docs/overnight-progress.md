@@ -174,6 +174,53 @@ the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:30 UTC on 25 December
 - **Most useful from you:** the Supabase test project; then #102 and #107; a look at #134 on your phone; and #172
   once its reviews are in.
 
+## The owner’s instruction of 26 December (exercise library and exercise sheet), in force
+
+Sent in chat at about 12:05 UTC on 26 December. Verbatim:
+
+```
+Exercise library and exercise sheet: one joined-up flow. Start from what exists (the Train library, the exercise page with how-to/cues/mistakes/safety note, "How to do it" in the logger menu from #152/#153) and extend it. Don't build a second version.
+
+1. ONE EXERCISE SHEET used everywhere, as a pop-up sheet (bottom sheet, swipe down to close, back to exactly where you were):
+   - the figure animation at the top (man or woman, following a setting; light/dark), large enough to read;
+   - name, equipment, difficulty;
+   - Muscles worked: a small muscle map (the same one as Progress) with primary and secondary highlighted, and their names listed;
+   - How to do it (numbered steps), Cues, Common mistakes, Before you start (safety note);
+   - Your history for this exercise: last session's weights and reps, best set (no 1RM or heavy-single wording for under 18s);
+   - Alternatives / Swap (in a workout, Swap replaces it in this session; in the library, it just opens the other sheet).
+   Exercises without an approved figure show a clean placeholder, never a broken image.
+
+2. IN A WORKOUT (Train, logger, session preview): one tap on the exercise name or its thumbnail opens the sheet. Keep "How to do it" in the "..." menu too. The workout, rest timer and Live Activity keep running underneath; nothing is lost on close.
+
+3. THE LIBRARY, reachable from:
+   - Train (as now);
+   - Profile: a new "Exercise library" row;
+   - app.4corefuel.com: a public exercise library (search, filter by muscle and equipment, a page per exercise with the animation, steps, cues, mistakes, muscles and safety note, no member data). Generated from the same core data and figures at build time so web and app never differ. Good page titles and descriptions for search. Link "Get the app" on each page.
+   Library search and filters: muscle (tapping a muscle on the map filters by it), equipment, movement, difficulty; recent and favourites at the top in the app.
+
+4. Same data everywhere: names, steps, cues, mistakes, muscles and figures come from packages/core and the figure set. Add tests that the app sheet, library and website read the same source.
+
+5. Rules: plain words; British English; under-18 rules (no 1RM, heavy-single or body-fat wording); not-for-launch exercises never appear; accessibility labels; light and dark; first-time-member test of the flow "start a workout, open an exercise sheet, swap it, finish".
+   New screens and the website library are big changes: build them, put light and dark screenshots on the Ready list, and merge with flags off per my merge authorisation. Website changes merge from main after review.
+6. When PR 65's figures are approved: swap them in (PR 74), no other change needed.
+```
+
+How the lead reads it (told to the owner in chat; he can correct it):
+
+- One flow, extending what is on main (`packages/core/src/exercise-library.ts`, the exercise page `apps/mobile/src/app/library/[id].tsx`,
+  the Train library, the Progress muscle map). No second version.
+- The app’s sheet, the new Profile row, the library’s new filters and the website library are big changes: built behind
+  flags that are off, light and dark screenshots on the Ready list, merged with the flags off once code review, UX
+  review and the first-time-member run pass. The owner switches them on.
+- The website library: the pages are built from the same core data. It merges after review with its own switch off
+  (`apps/site/site.config.json`), so merging to main publishes nothing until the owner turns it on.
+- Figures: the sheet has one figure slot fed by the figure set. Until PR #74 (the figures, the owner’s own work with
+  PR #65) is on main, every exercise shows the clean placeholder. Nothing of #74 or #65 is touched.
+- Favourites and recents live on the phone for now: an account-side copy would need a migration, which waits for the
+  owner.
+
+Work items are in `docs/plan-2027.md` under “Exercise library and exercise sheet (from Yusuf, 26 December 2026)”.
+
 ## The owner's instructions of 24 December, in force (read this first when resuming)
 
 Three messages from the owner on 24 December change the standing rules. They are kept here word for word. The first
@@ -242,7 +289,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
 | native | #84, #86, #113, #115 | all four conflict | bring up to date, one cloud simulator build per platform for the four together, check, merge |
 | last | #118 4Core Plus | being changed by a builder (head `a38d633` at 13:16 UTC, main joined in) | finish the change, reviews, merge with the flag off |
 
-## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 11:59 UTC)
+## Latest summary (22 December 2026, written 22 Dec 07:26 UTC, updated 26 Dec 12:05 UTC)
 
 - **17:18 UTC: onboarding proposal (#121) passed code review** at `657f914`: the same answers still give the same plan, checked
   on 45,360 answer sets including age 16. Two should-fixes go to its builder with the UX review’s findings, in one round.
@@ -420,6 +467,7 @@ Two more 4Core Plus features (spec updated): premium wearables, Whoop and Oura, 
   builder, #118’s and #117’s novice tests, the UX reviews of #120, #123 and #124, and the X2 builder, which waits for the
   simulator to take its screenshots). No agent needed restarting. The Meshy session is working (two renders running), so
   the animation-lead stays held. No new PRs. No lane is free.
+- **26 Dec 12:05 UTC: NEW INSTRUCTION FROM THE OWNER: the exercise library and exercise sheet as one joined-up flow.** Recorded verbatim near the top of this file, with how the lead reads it; work items EX1 to EX5 are in `docs/plan-2027.md`. Found on main: the core module `exercise-library.ts` (muscles worked, how-to, history, the logger menu’s “How to do it”), the exercise page and Train library screens, the Progress muscle map; no figures yet (they are in PR #74, not the lead’s). The first item, the shared core data layer that the app and the website will both read, is started.
 - **26 Dec 11:59 UTC: #241 open (fourteenth small batch); the lead is having one part split out for the owner.** #241, head `b6ceb1d`: the water removal rule now rests on whether the page scrolls back (seen on main: with the page at its end and one entry in the last row, the page scrolled back between 0.06 and 0.22 s after the removal, and a tap about 0.8 s after the first removed the entry that had moved under the finger; at the largest text an entry that had not moved was dropped; on the branch the first is held until 0.7 s after the scroll ends and the second goes through); a held message leaves no tap hold behind when something else hides it. Builder’s counts: root 8,689, mobile 3,556, both typechecks clean, build ok. Left out: the two sheet items, because the test simulator has a hardware keyboard connected and the software keyboard would not show (the simulator tool’s request was refused, and switching it needs the Simulator app’s own menu, which only the owner can use); the builder rightly did not change the shared keyboard code blind. The launch error (“Saving the plan failed … You’re signed out”) was reproduced on main (a signed-in app reopened after its account was deleted on the local stack) and fixed, but the fix changes the API’s session helper and what the plan save after onboarding does when the account is gone, so the lead asked for it as its own PR that waits for the owner, and out of #241. A cleanup of a few still frames in the scratchpad was blocked by the safety check; they are left where they are.
 - **26 Dec 11:22 UTC: hourly check.** GitHub’s check on main `0c365ae` is green; #205 (`f718bd0`), #206 (`baec5dd`) and #200 (`c0e1038`) are green and up to date. The Meshy session has been idle since 09:56 UTC, when it pushed the owner’s exercise stills work to #74 and #65: it is the owner’s live work from this morning, so it is left alone and the animation-lead stays held. No new PRs. The fourteenth small batch’s builder is working; all three locks were free when read.
 - **26 Dec 11:17 UTC: main `0c365ae` passes its full check.** Root tests 8,651, mobile tests 3,545, both typechecks clean, site build ok. GitHub’s check on main and the checks on #205 (`f718bd0`), #206 (`baec5dd`) and #200 (`c0e1038`) were still running when read.
