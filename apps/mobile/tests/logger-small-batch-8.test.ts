@@ -25,7 +25,8 @@ describe("1. quick taps between number fields", () => {
 describe("2. List view keeps Start and the tick clear of the rest bar", () => {
   test("List view uses the same one move as Focus view, on the open set's row", () => {
     expect(focusView).toContain("function ListView(");
-    expect(focusView).toContain("useRestBarMove({ w, barRoom, card, cardY });");
+    // Batch 9: after a switch of view, the switch's move stands in for the first rest move (one move, never two).
+    expect(focusView).toContain("useRestBarMove({ w, barRoom, card, cardY, switched });");
     expect(logger).toContain("<ListView w={w} now={now} barRoom={restHeight > 0} />");
     expect(logger).toContain('const startRow = w.view === "list" && isFocus && !s.done ? bounds?.startRow : undefined;');
   });
@@ -35,7 +36,7 @@ describe("3. moving on keeps the next exercise's name in view, in one move", () 
   test("core decides which move; the rest bar's move carries the name", () => {
     expect(focusView).toContain("const move = movedOnScroll({ before, now: exKey, fromUpNext: exKey !== null && opened.current === exKey, newRest });");
     expect(focusView).toContain("nameTop: showName ? top.top : undefined,");
-    expect(focusView).toContain("useRestBarMove({ w, barRoom, card, cardY, nameWithRest });");
+    expect(focusView).toContain("useRestBarMove({ w, barRoom, card, cardY, nameWithRest, switched });");
   });
 });
 
