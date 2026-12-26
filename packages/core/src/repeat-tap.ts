@@ -68,9 +68,10 @@ export const REMOVAL_SEEN_AFTER_MS = 250;
 /**
  * How long after the page has moved a tap can still have been aimed at where an entry was before. Longer than
  * REMOVAL_SEEN_AFTER_MS: a whole page moving is a bigger change than one entry sliding along, and seeing that it moved
- * and aiming again takes a choice, not only a reaction (about half a second). Counted from the end of the movement.
+ * and aiming again takes a choice, not only a reaction. Counted from the end of the movement. On the simulator a tap
+ * about 0.6 s after the page stopped still landed on the entry that had moved under the finger, so this is 0.7 s.
  */
-export const PAGE_MOVE_SEEN_AFTER_MS = 500;
+export const PAGE_MOVE_SEEN_AFTER_MS = 700;
 
 /**
  * The last water removal: when it was tapped (tapMoment) and, once known, when its result was drawn (`shownAt`).

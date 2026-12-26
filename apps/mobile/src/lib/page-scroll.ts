@@ -2,14 +2,10 @@
 // Read at a tap by rules that need to know whether the page moved under the finger (unseenRemoval in core). Made once
 // per screen and held in state (`useState(pageWatch)`), so nothing here is a ref read while drawing.
 import { pageRoomBelow, type PageMetrics } from "@4core/core/repeat-tap";
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import type { ScrollWatchProps } from "@/ui/Screen";
 
-/** The scroll view props that feed a page watch: pass them to `Screen` as `scrollWatch`. */
-export type ScrollWatchProps = {
-  onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  onContentSizeChange: (width: number, height: number) => void;
-  onLayout: (e: LayoutChangeEvent) => void;
-};
+/** The scroll view props that feed a page watch (`Screen`'s own type): pass them to `Screen` as `scrollWatch`. */
+export type { ScrollWatchProps };
 
 /** The page now: how far it can still scroll down (null until it has said where it is) and when it last scrolled. */
 export type PageNow = { roomBelow: number | null; scrolledAt: number | null };

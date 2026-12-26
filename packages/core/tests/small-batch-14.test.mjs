@@ -66,7 +66,10 @@ describe("the review's cases: the last row emptied with the page at its end", ()
   });
 
   it("counts the window from the end of the movement, not from the first tap", () => {
-    // A slower scroll back, its last step at 1.4 s: held until half a second after that.
+    // As seen on the simulator on main: the scroll back ran from 0.06 s to 0.22 s after the first tap, and a tap 0.81 s
+    // after it (0.59 s after the page stopped) removed the entry that had moved under the finger. Now held.
+    expect(unseenRemoval(last, 1810, 1, now, 1220)).toBe(true);
+    // A slower scroll back, its last step at 1.4 s: held until the window after that.
     expect(unseenRemoval(last, 1800, 1, now, 1400)).toBe(true);
     expect(unseenRemoval(last, 1400 + PAGE_MOVE_SEEN_AFTER_MS - 1, 1, now, 1400)).toBe(true);
     expect(unseenRemoval(last, 1400 + PAGE_MOVE_SEEN_AFTER_MS, 1, now, 1400)).toBe(false);
@@ -146,5 +149,40 @@ describe("#238's and #240's cases, unchanged", () => {
     const old = { tappedAt: 1000, shownAt: 1095 };
     expect(unseenRemoval(old, 1095 + REMOVAL_SEEN_AFTER_MS - 1, undefined, undefined, 1300)).toBe(true);
     expect(unseenRemoval(old, 1095 + REMOVAL_SEEN_AFTER_MS, undefined, undefined, 1300)).toBe(false);
+  });
+});
+
+// Item 5: a plan save that meets a session whose account is gone is no one's failure.
+import { accountGone, MemberError, OfflineError, quietSignOut, SignedOutError, memberMessage } from "../src/member-error.ts";
+
+describe("a session whose account is gone", () => {
+  it("is the server refusing the session or not knowing the user", () => {
+    expect(accountGone({ status: 403, message: "User from sub claim in JWT does not exist" })).toBe(true);
+    expect(accountGone({ status: 401, message: "invalid JWT" })).toBe(true);
+    expect(accountGone({ message: "User not found" })).toBe(true);
+  });
+
+  it("is not being offline, a server fault or no error", () => {
+    expect(accountGone({ message: "Network request failed" })).toBe(false);
+    expect(accountGone({ status: 0, message: "Failed to fetch" })).toBe(false);
+    expect(accountGone({ status: 500, message: "Internal error" })).toBe(false);
+    expect(accountGone(null)).toBe(false);
+    expect(accountGone(undefined)).toBe(false);
+  });
+
+  it("keeps the signed-out words a member sees", () => {
+    const e = new SignedOutError(true);
+    expect(e).toBeInstanceOf(MemberError);
+    expect(memberMessage(e)).toBe(memberMessage(new SignedOutError(false)));
+    expect(memberMessage(e)).toMatch(/signed out/i);
+  });
+
+  it("is quiet only when the account is gone", () => {
+    expect(quietSignOut(new SignedOutError(true))).toBe(true);
+    expect(quietSignOut(new SignedOutError(false))).toBe(false);
+    expect(quietSignOut(new OfflineError())).toBe(false);
+    expect(quietSignOut(new MemberError("Something went wrong"))).toBe(false);
+    expect(quietSignOut(new Error("boom"))).toBe(false);
+    expect(quietSignOut(null)).toBe(false);
   });
 });
