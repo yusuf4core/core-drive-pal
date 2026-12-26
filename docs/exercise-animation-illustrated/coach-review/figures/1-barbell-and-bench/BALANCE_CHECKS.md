@@ -14,30 +14,30 @@ This batch only.
 | deadlift female start | dark | 22264 | 6900 | 8.7 | yes |
 | deadlift female end | light | 29250 | 7977 | 10.4 | yes |
 | deadlift female end | dark | 30462 | 8190 | 10.1 | yes |
-| trap-bar-deadlift male start | light | 19846 | 9047 | 6.2 | yes |
-| trap-bar-deadlift male start | dark | 20618 | 9110 | 6.1 | yes |
-| trap-bar-deadlift male end | light | 23725 | 8254 | 8.2 | yes |
-| trap-bar-deadlift male end | dark | 24932 | 8367 | 8.1 | yes |
-| trap-bar-deadlift female start | light | 18942 | 7683 | 7.0 | yes |
-| trap-bar-deadlift female start | dark | 19763 | 7790 | 6.9 | yes |
-| trap-bar-deadlift female end | light | 21100 | 8892 | 6.7 | yes |
-| trap-bar-deadlift female end | dark | 22013 | 8984 | 6.6 | yes |
-| barbell-row male start | light | 10089 | 4798 | 6.0 | yes |
-| barbell-row male start | dark | 10542 | 4844 | 5.9 | yes |
-| barbell-row male end | light | 7716 | 5289 | 4.1 | yes |
-| barbell-row male end | dark | 8151 | 5330 | 4.1 | yes |
-| barbell-row female start | light | 8013 | 5243 | 4.3 | yes |
-| barbell-row female start | dark | 8384 | 5302 | 4.3 | yes |
-| barbell-row female end | light | 5111 | 6458 | 2.2 | yes |
-| barbell-row female end | dark | 5415 | 6547 | 2.2 | yes |
-| hip-thrust male start | light | 5184 | 4669 | 3.2 | yes |
-| hip-thrust male start | dark | 5387 | 4719 | 3.1 | yes |
-| hip-thrust male end | light | 3887 | 7015 | 1.6 | yes |
-| hip-thrust male end | dark | 4041 | 7083 | 1.5 | yes |
-| hip-thrust female start | light | 7420 | 4379 | 4.8 | yes |
-| hip-thrust female start | dark | 7655 | 4466 | 4.6 | yes |
-| hip-thrust female end | light | 5971 | 3978 | 4.3 | yes |
-| hip-thrust female end | dark | 6194 | 4045 | 4.1 | yes |
+| trap-bar-deadlift male start | light | 19289 | 11990 | 4.6 | yes |
+| trap-bar-deadlift male start | dark | 19989 | 12045 | 4.5 | yes |
+| trap-bar-deadlift male end | light | 26370 | 10978 | 6.8 | yes |
+| trap-bar-deadlift male end | dark | 27659 | 11060 | 6.8 | yes |
+| trap-bar-deadlift female start | light | 19021 | 10755 | 5.0 | yes |
+| trap-bar-deadlift female start | dark | 19768 | 10804 | 4.9 | yes |
+| trap-bar-deadlift female end | light | 25103 | 12454 | 5.7 | yes |
+| trap-bar-deadlift female end | dark | 26068 | 12537 | 5.6 | yes |
+| barbell-row male start | light | 10095 | 4323 | 6.6 | yes |
+| barbell-row male start | dark | 10580 | 4330 | 6.6 | yes |
+| barbell-row male end | light | 9883 | 4423 | 6.3 | yes |
+| barbell-row male end | dark | 10344 | 4446 | 6.3 | yes |
+| barbell-row female start | light | 6832 | 3453 | 5.6 | yes |
+| barbell-row female start | dark | 7191 | 3476 | 5.6 | yes |
+| barbell-row female end | light | 6422 | 4141 | 4.4 | yes |
+| barbell-row female end | dark | 6734 | 4202 | 4.3 | yes |
+| hip-thrust male start | light | 4540 | 6279 | 2.1 | yes |
+| hip-thrust male start | dark | 4717 | 6365 | 2.0 | yes |
+| hip-thrust male end | light | 3454 | 5481 | 1.8 | yes |
+| hip-thrust male end | dark | 3592 | 5592 | 1.7 | yes |
+| hip-thrust female start | light | 6712 | 4584 | 4.2 | yes |
+| hip-thrust female start | dark | 6931 | 4676 | 4.0 | yes |
+| hip-thrust female end | light | 4466 | 3492 | 3.6 | yes |
+| hip-thrust female end | dark | 4624 | 3557 | 3.5 | yes |
 | overhead-press male start | light | 2946 | 712 | 11.8 | yes |
 | overhead-press male start | dark | 3146 | 770 | 11.0 | yes |
 | overhead-press male end | light | 3642 | 2255 | 4.6 | yes |
@@ -58,18 +58,18 @@ This batch only.
 | lying-triceps-extension male start | dark | 6234 | 5176 | 3.3 | yes |
 | lying-triceps-extension male end | light | 6407 | 4011 | 4.5 | yes |
 | lying-triceps-extension male end | dark | 6850 | 4151 | 4.5 | yes |
-| lying-triceps-extension female start | light | 4938 | 5774 | 2.4 | yes |
+| lying-triceps-extension female start | light | 4938 | 5775 | 2.4 | yes |
 | lying-triceps-extension female start | dark | 5293 | 5911 | 2.4 | yes |
 | lying-triceps-extension female end | light | 5439 | 4680 | 3.3 | yes |
 | lying-triceps-extension female end | dark | 5806 | 4823 | 3.3 | yes |
-| barbell-shrug male start | light | 42283 | 26621 | 4.5 | yes |
-| barbell-shrug male start | dark | 42991 | 26803 | 4.3 | yes |
-| barbell-shrug male end | light | 43260 | 28606 | 4.3 | yes |
-| barbell-shrug male end | dark | 43968 | 28822 | 4.1 | yes |
-| barbell-shrug female start | light | 29222 | 14586 | 5.7 | yes |
-| barbell-shrug female start | dark | 29857 | 14778 | 5.5 | yes |
-| barbell-shrug female end | light | 29231 | 15402 | 5.4 | yes |
-| barbell-shrug female end | dark | 29836 | 15548 | 5.2 | yes |
+| barbell-shrug male start | light | 6774 | 10585 | 1.8 | yes |
+| barbell-shrug male start | dark | 7035 | 10691 | 1.8 | yes |
+| barbell-shrug male end | light | 7036 | 11079 | 1.8 | yes |
+| barbell-shrug male end | dark | 7287 | 11196 | 1.8 | yes |
+| barbell-shrug female start | light | 4274 | 7350 | 1.7 | yes |
+| barbell-shrug female start | dark | 4440 | 7482 | 1.6 | yes |
+| barbell-shrug female end | light | 4234 | 8099 | 1.5 | yes |
+| barbell-shrug female end | dark | 4420 | 8250 | 1.4 | yes |
 | barbell-curl male start | light | 2448 | 0 | over 20 | yes |
 | barbell-curl male start | dark | 2606 | 16 | over 20 | yes |
 | barbell-curl male end | light | 1415 | 0 | over 20 | yes |
@@ -78,14 +78,14 @@ This batch only.
 | barbell-curl female start | dark | 1922 | 23 | over 20 | yes |
 | barbell-curl female end | light | 1460 | 0 | over 20 | yes |
 | barbell-curl female end | dark | 1548 | 10 | over 20 | yes |
-| reverse-curl male start | light | 8451 | 0 | over 20 | yes |
-| reverse-curl male start | dark | 9230 | 98 | over 20 | yes |
-| reverse-curl male end | light | 4163 | 0 | over 20 | yes |
-| reverse-curl male end | dark | 4695 | 68 | over 20 | yes |
-| reverse-curl female start | light | 6111 | 0 | over 20 | yes |
-| reverse-curl female start | dark | 6733 | 106 | over 20 | yes |
-| reverse-curl female end | light | 3944 | 0 | over 20 | yes |
-| reverse-curl female end | dark | 4492 | 77 | over 20 | yes |
+| reverse-curl male start | light | 6006 | 2602 | 6.6 | yes |
+| reverse-curl male start | dark | 6646 | 2704 | 6.6 | yes |
+| reverse-curl male end | light | 3847 | 369 | over 20 | yes |
+| reverse-curl male end | dark | 4331 | 448 | over 20 | yes |
+| reverse-curl female start | light | 4303 | 1903 | 6.4 | yes |
+| reverse-curl female start | dark | 4837 | 2028 | 6.4 | yes |
+| reverse-curl female end | light | 3876 | 78 | over 20 | yes |
+| reverse-curl female end | dark | 4415 | 157 | over 20 | yes |
 | dumbbell-bench-press male start | light | 5729 | 8576 | 1.9 | yes |
 | dumbbell-bench-press male start | dark | 5921 | 8663 | 1.8 | yes |
 | dumbbell-bench-press male end | light | 8149 | 9698 | 2.4 | yes |
@@ -98,7 +98,7 @@ This batch only.
 | incline-dumbbell-press male start | dark | 15566 | 7663 | 5.5 | yes |
 | incline-dumbbell-press male end | light | 15409 | 4047 | 10.8 | yes |
 | incline-dumbbell-press male end | dark | 15881 | 4126 | 10.4 | yes |
-| incline-dumbbell-press female start | light | 12231 | 4664 | 7.4 | yes |
+| incline-dumbbell-press female start | light | 12230 | 4664 | 7.4 | yes |
 | incline-dumbbell-press female start | dark | 12679 | 4747 | 7.2 | yes |
 | incline-dumbbell-press female end | light | 13129 | 1479 | over 20 | yes |
 | incline-dumbbell-press female end | dark | 13569 | 1555 | over 20 | yes |
@@ -126,14 +126,14 @@ This batch only.
 | db-pullover female start | dark | 8803 | 5265 | 4.5 | yes |
 | db-pullover female end | light | 9257 | 3350 | 7.8 | yes |
 | db-pullover female end | dark | 9552 | 3437 | 7.5 | yes |
-| chest-supported-row male start | light | 7985 | 5214 | 4.3 | yes |
-| chest-supported-row male start | dark | 8345 | 5265 | 4.3 | yes |
-| chest-supported-row male end | light | 2061 | 3616 | 1.6 | yes |
-| chest-supported-row male end | dark | 2332 | 3692 | 1.7 | yes |
-| chest-supported-row female start | light | 7178 | 3363 | 6.1 | yes |
-| chest-supported-row female start | dark | 7460 | 3403 | 5.9 | yes |
-| chest-supported-row female end | light | 2833 | 3384 | 2.4 | yes |
-| chest-supported-row female end | dark | 3014 | 3467 | 2.3 | yes |
+| chest-supported-row male start | light | 9989 | 5571 | 5.1 | yes |
+| chest-supported-row male start | dark | 10424 | 5626 | 5.0 | yes |
+| chest-supported-row male end | light | 6621 | 4118 | 4.6 | yes |
+| chest-supported-row male end | dark | 7012 | 4185 | 4.5 | yes |
+| chest-supported-row female start | light | 7984 | 3083 | 7.4 | yes |
+| chest-supported-row female start | dark | 8346 | 3128 | 7.2 | yes |
+| chest-supported-row female end | light | 3331 | 3065 | 3.1 | yes |
+| chest-supported-row female end | dark | 3660 | 3173 | 3.1 | yes |
 | incline-db-curl male start | light | 1847 | 3153 | 1.7 | yes |
 | incline-db-curl male start | dark | 1916 | 3202 | 1.6 | yes |
 | incline-db-curl male end | light | 1257 | 2761 | 1.3 | yes |

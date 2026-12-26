@@ -41,7 +41,7 @@ Medium for positions, low for angle numbers. Positions agree across sources; all
 ```pose-rules
 {
   "camera": {"view": "three-quarter side", "azimuth": 60, "elevation": 5, "why": "Elbow flexion and chin over the bar are sagittal with a supinated grip; a 30 degree turn shows both hands and grip width."},
-  "figure_camera": {"view": "rear three-quarter", "azimuth": 142, "elevation": 5, "why": "The back leads, both hands show on the bar and the lean reads."},
+  "figure_camera": {"view": "rear", "azimuth": 165, "elevation": 4, "why": "Both hands show on the bar, palms towards the body, and the back leads."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "biceps", "upper back"],

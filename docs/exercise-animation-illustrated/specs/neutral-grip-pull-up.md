@@ -44,7 +44,7 @@ Medium. Positions are clearly sourced. The top elbow and shoulder angles are not
 ```pose-rules
 {
   "camera": {"view": "rear three-quarter", "azimuth": 150, "elevation": 4, "why": "The lats show, with the hands on the handles and the elbows."},
-  "figure_camera": {"view": "rear three-quarter", "azimuth": 150, "elevation": 4, "why": "The back leads and both hands show on the handles."},
+  "figure_camera": {"view": "rear", "azimuth": 172, "elevation": 2, "whole": ["pullup", "handle", "beam"], "why": "Both handles and the beam they hang from are whole in the picture."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "biceps", "upper back"],

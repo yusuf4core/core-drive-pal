@@ -1251,11 +1251,11 @@ def make_incline_push_up(c):
 
 
 def make_decline_push_up(c):
-    return make_push_up(c, foot_h=0.6096, off=0.075 if c.figure and not c.female else 0.05, **PU_REPLACE)
+    return make_push_up(c, foot_h=0.50 if c.figure else 0.6096, off=(0.098 if c.female else 0.099) if c.figure else 0.05, **{**PU_REPLACE, **({"beside": 0.080} if c.figure else {})})   # a figure: a bench-height box (was 61 cm), the head clear (26 December 2026 notes)
 
 
 def make_diamond_push_up(c):
-    return make_push_up(c, yaw=-29.0 if c.figure else -42.0, off=0.065 if c.figure and not c.female else 0.05, pole=(0.8, 0.8, 0.3), back=0.10 * c.B.height / 1.8, diamond=True)
+    return make_push_up(c, yaw=-29.0 if c.figure else -42.0, off=0.079 if c.figure else 0.05, pole=(0.8, 0.8, 0.3), back=0.10 * c.B.height / 1.8, diamond=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1317,11 +1317,12 @@ def make_plank(c):
     settle(c, at(0.0))
     fixed = {s: P.head(f"lowerarm_{s}").copy() for s in "lr"}
     theta0 = st["theta"]
+    LEVEL = (2.4 if c.female else 1.6) if c.figure else 0.0    # the hips up a touch: they read as low (26 December 2026 notes)
     print("PLANK elbow height %.3f wrist %.3f theta %.1f" % (st["eh"], st["wh"], st["theta"]))
 
     def pose(u, f=None):
         st["theta"] = theta0
-        at(0.45 * u, fixed)()
+        at(LEVEL + 0.45 * u, fixed)()
         return {"hands": 1.0}
 
     make_mat(-(1.88 if c.figure else 1.6) * B.height / 1.8, 0.35, 0.62)
@@ -2043,12 +2044,12 @@ def make_hip_thrust(c):
     PAD_R = 0.042
     toe_out, half = 10.0, B.hip.x * 2.0
     # TUCK 12 at the top (was 6): the head read as dropped back (21 December review, page 37: chin slightly tucked).
-    BOTTOM, SHIN, TUCK = -48.0, -1.0, 15.0 if c.figure else 12.0  # shins 1 degree short of upright: knee inside angle at least 60 at the bottom (spec); head and neck stay in line with the spine (Contreras et al. 2011)
+    BOTTOM, SHIN, TUCK = -48.0, -1.0, (15.0 if c.female else 17.0) if c.figure else 12.0  # shins 1 degree short of upright: knee inside angle at least 60 at the bottom (spec); head and neck stay in line with the spine (Contreras et al. 2011)
     EDGE_Y = 0.0
     grip_x = B.hip.x + 0.24
     # Where the back meets the bench: just under the shoulder blades, in the upper trunk's frame.
     back = p.mesh_world(B.body)
-    zc = B.shoulder.z - 0.15 * B.height / 1.8
+    zc = B.shoulder.z - ((0.14 if c.female else 0.128) if c.figure else 0.15) * B.height / 1.8
     band = back[(np.abs(back[:, 0]) < 0.10) & (np.abs(back[:, 2] - zc) < 0.02)]
     c_local = P.rest["spine_03"].inverted() @ Vector((0, float(band[:, 1].max()), zc))
     kz = c.ank_z + B.shank * math.cos(D(SHIN))  # knee height with the shins upright
@@ -2109,7 +2110,7 @@ def make_hip_thrust(c):
     def body(u):
         x = max(0.0, min(1.0, u)) * N
         i = min(int(x), N - 1)
-        trunk(lerp(st["top"], BOTTOM, u), lerp(TUCK, 6.0, u), shifts[i].lerp(shifts[i + 1], x - i))
+        trunk(lerp(st["top"], BOTTOM, u), lerp(TUCK, TUCK if c.figure else 6.0, u), shifts[i].lerp(shifts[i + 1], x - i))
         legs()
 
     # The upper back stays on the pad as the trunk turns over its edge: 2 mm into it, at steps through the movement
@@ -3250,7 +3251,7 @@ def make_face_pull(c):
     START_BEND = 15.0
     # The re-researched spec: pulley at forehead height, and at the finish the hands apart by the ears, a little in
     # front of the face, the elbows bent about 70 to 100 degrees (not folded tight beside the face).
-    st = {"py": -1.20 * k, "pz": B.height - 0.08 * k, "hx": 0.22 * k, "hy": -0.07 * k, "hz": -0.03 * k}
+    st = {"py": -1.20 * k, "pz": B.height - 0.08 * k, "hx": 0.22 * k, "hy": (-0.04 if c.figure else -0.07) * k, "hz": -0.03 * k}
 
     def body(u=0.0):
         P.reset()
@@ -3372,7 +3373,7 @@ def make_face_pull(c):
     for hy in np.arange(0.10, -0.21, -0.02):
         st["hy"] = float(hy)
         st["hx"] = 0.14 * k
-        while (hand_head() < 0.015 or elbow_in() < FACE_ELBOW) and st["hx"] < 0.26 * k:
+        while (hand_head() < 0.015 or elbow_in() < FACE_ELBOW) and st["hx"] < (0.32 if c.figure else 0.26) * k:
             st["hx"] += 0.01
         if hand_head() >= 0.015 and elbow_in() >= FACE_ELBOW and rope_gap((0.85, 1.0)) >= 0.02:
             found = True
@@ -3998,7 +3999,7 @@ def make_single_arm_db_row(c):
     settle(c, lambda: at(0.0))
     kn, hr_, ft = P.head("calf_r"), hand_r(), P.head("foot_r")
     x0, x1 = hr_.x - 0.07, max(kn.x + 0.08, -0.01)
-    y0, y1 = hr_.y - 0.12, ft.y - 0.02
+    y0, y1 = hr_.y - (0.24 if c.figure else 0.12), ft.y - 0.02     # a figure: the fingers on the pad too
     make_bench(y0, y1, st["bench"], width=x1 - x0, x=(x0 + x1) / 2)
 
     def pose(u, f=None):
@@ -4146,14 +4147,19 @@ def make_pike_push_up(c):
     # HEAD_GAP 0.057 (was 0.03) and the hips travel forward as the arms bend (OPEN: the trunk tips this many degrees
     # towards upright at the bottom; -9 for her and -7 for him put the head 9 to 12 cm ahead of the hands), so the head stops clear of the floor, the forearms
     # more upright (third-pass review, 22 December 2026, page 15).
-    HIP, PITCH, TOP_ELBOW, HEAD_GAP, OPEN = 56.0, 70.0, 5.0, 0.057, float(os.environ.get("PIKE_OPEN", "-10" if c.female else "-9"))
-    hand_x = B.shoulder.x * 1.25
+    # A figure (26 December 2026 notes: head clear of the mat, forearms more nearly upright, elbows back and out): the
+    # hands a little wider, the chin tucked, the hips a little further forward, the head 5.9 cm off the floor.
+    HIP, PITCH, TOP_ELBOW, HEAD_GAP = 56.0, 70.0, 5.0, 0.057
+    OPEN, NECK, WIDE = (-10.0 if c.female else -9.0), 10.0, 1.25   # NECK: the chin tucks this much by the bottom, so the head stays within reach of the hands
+    if c.figure:
+        HIP, OPEN, NECK, WIDE, HEAD_GAP = (55.0, -11.5, 24.0, 1.46, 0.0595) if c.female else (56.0, -9.5, 20.0, 1.46, 0.0595)
+    hand_x = B.shoulder.x * WIDE
     hx = {"l": hand_x, "r": hand_x}
     balls, pitch = even_toes(c, B.hip.x * 1.1, PITCH, theta=45.0)
     wz = {s: c.palm[s][2] - 0.001 for s in "lr"}
     d = straight_reach(c, 180.0 - TOP_ELBOW)
     st = {"theta": 50.0, "wy": -0.8}
-    pole = (0.85, 1.0, 0.4)   # elbows out at about 40 degrees: from the side the forearms stand more upright
+    pole = ((1.0 if c.female else 1.25) if c.figure else 0.85, 1.0, 0.4)   # elbows out at about 40 degrees: from the side the forearms stand more upright
 
     def lean_for(theta):
         # The trunk's angle from upright for a hip angle of HIP between the legs and the trunk.
@@ -4161,7 +4167,6 @@ def make_pike_push_up(c):
 
     LEAN = {"v": lean_for(50.0)}
     LEAN0 = None
-    NECK = float(os.environ.get("PIKE_NECK", "10"))   # the chin tucks this much by the bottom, so the head stays within reach of the hands
 
     def body(theta):
         prone(c, theta, balls, pitch, neck=NECK * (LEAN0 - LEAN["v"]) / abs(OPEN) if LEAN0 else 0.0, lean=LEAN["v"])
@@ -4238,7 +4243,8 @@ def make_pike_push_up(c):
     settle(c, lambda: at(theta1))
     print("PIKE legs %.1f to %.1f from the floor, trunk %.1f from upright, hands y %.3f, elbows %.0f to %.0f" % (
         theta0, theta1, LEAN["v"], st["wy"], e0, elbow_flex(P, "l")))
-    make_mat(st["wy"] - 0.25, balls["l"].y + 0.25, 0.9)
+    if not c.figure:     # a figure is drawn from just under floor level, where a mat would hide its hands and toes (review, 26 December 2026)
+        make_mat(st["wy"] - 0.25, balls["l"].y + 0.25, 0.9)
 
     def pose(u, f=None):
         at(lerp(theta0, theta1, u))
@@ -5534,7 +5540,7 @@ def make_split_squat(c, chair=False):
     P, B = c.P, c.B
     fx = B.hip.x * 1.1
     # KNEE_Z 0.215 leaves the back knee 18 cm off the floor (frame check 1 to 12); lower needs the front knee past 70.
-    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 1.0, 14.0, 160.0, 0.172 if c.figure else 0.215, 8.0, 0.31 if c.figure and c.female else 0.29   # see the rule query in stills_blocked.json
+    ANKLE, LEAN0, LEAN1, PITCH, KNEE_Z, TOP_KNEE, STEP = 25.0, 1.0, 14.0, (149.0 if c.female else 151.0) if c.figure else 160.0, 0.172 if c.figure else 0.215, 8.0, 0.31 if c.figure and c.female else 0.29   # see the rule query in stills_blocked.json
     a0 = Vector((fx, 0, c.ankle_z["l"]))
     r = 0.015
     head_r, head_l = (0.050, 0.045) if c.female else (0.058, 0.05)
@@ -5754,7 +5760,7 @@ def make_chest_supported_row(c):
         & (s > hip_s + 0.05) & (s < sh_s)
     Q = float(q[chest].max()) - (0.008 if c.figure else 0.006)
     s_hi = sh_s
-    padw = 0.21 if c.figure else 0.27      # a figure's pad is narrow enough to run up between the hanging arms, under the chest
+    padw = 0.25 if c.figure else 0.27      # a figure's pad is narrow enough to run up between the hanging arms, under the chest
     for u in (0.0, 0.5, 1.0):
         settle(c, lambda: at(u))
         pts2, cats2, _ = points(c)
@@ -5908,7 +5914,7 @@ def make_cable_fly(c):
     for _ in range(2):
         settle(c, lambda: arms(1.0))
     sh_z = shoulders(P).z
-    ends = make_crossover(sh_z, 1.25, shoulders(P).y + 0.10)
+    ends = make_crossover(sh_z, 1.10 if c.figure else 1.25, shoulders(P).y + 0.10)
     for s in "lr":
         c.props[f"handle_{s}"] = tag(p.cylinder(f"handle_{s}", R_H, LEN_H, (0, 0, 0), axis="X", verts=16), "steel")
         c.props[f"cable_{s}"] = tag(p.cylinder(f"cable_{s}", 0.004, 1.0, (0, 0, 0), axis="Z", verts=8), "plate")
@@ -7234,7 +7240,7 @@ def make_band_row(c):
     belly = pts[(cats == "trunk") & (np.abs(pts[:, 0]) < 0.12) & (np.abs(pts[:, 2] - z1) < 0.05)]
     front = float(belly[:, 1].min())
     # The band behind both soles at the arch: two strands of the loop, 3 cm apart.
-    ARCH, HALF = 0.42 * toe_top, 0.015
+    ARCH, HALF = (0.36 if c.figure else 0.42) * toe_top, 0.015
     sole = pts[(cats == "foot") & (np.abs(pts[:, 2] - ARCH) < 0.05)]
     wrap_y, wrap_x = float(sole[:, 1].min()) - 0.007, float(np.abs(sole[:, 0]).max()) + 0.010
 
@@ -7845,7 +7851,7 @@ def make_barbell_curl(c, reverse=False, shrug=0.0):
     # Palms down, the bar sits on the body's side of the hands, which pushes the arms further forward to clear the
     # thighs. A softer elbow at the bottom keeps the upper arms nearer the sides and both arms within reach.
     BOTTOM, TOP, FWD_TOP = (12.0 if reverse else 8.0), 132.0, 9.0
-    grip_x = B.shoulder.x * 1.05
+    grip_x = B.shoulder.x * (1.22 if c.figure and shrug and c.female else 1.05)     # a figure's hands show either side of her hips from behind
     st = {"fwd0": 0.0, "lift": 0.0}
     over = -1.0 if reverse or shrug else 1.0
     # The shrug: the bar rests on the thighs (ACE, NASM) and the whole body sits a few degrees back from the ankles, so
@@ -8616,7 +8622,7 @@ def make_glute_bridge(c, single=False, walk=False):
         for side, sx in (("l", 1), ("r", -1)):
             wy = sh[side].y - d * 0.97
             near = np.isin(cats, ["trunk", "leg"]) & (np.abs(pts[:, 1] - (wy - 0.08)) < 0.12) & (pts[:, 2] < 0.12)
-            wx = max(abs(sh[side].x), float(np.abs(pts[near, 0]).max()) + 0.065)
+            wx = max(abs(sh[side].x), float(np.abs(pts[near, 0]).max()) + ((0.22 if c.female else 0.32) if single and c.figure else 0.065))
             dx, dz = wx - abs(sh[side].x), sh[side].z - wz[side]
             wrist[side] = Vector((sx * wx, sh[side].y - math.sqrt(d * d - dx * dx - dz * dz), wz[side]))
         lying(FLAT)
@@ -8724,7 +8730,7 @@ def walkout(c, lying, legs, arms, st, FLAT, TOP, fx, toe_out, slide=False):
                 an = heel - R @ Vector(c.heel_local[s])
                 p.leg_ik(P, s, an, Vector((0, 0, 1)))
                 P.set(f"foot_{s}", R, head=an)
-                new = -max(0.0, elev_in[s] - shin_elev(s))
+                new = -(6.0 if slide and c.figure else 0.0) - max(0.0, elev_in[s] - shin_elev(s))     # a figure rests on the heels, toes clear of the mat
                 pitch = new if k == 0 else 0.5 * (pitch + new)
             R = foot_r(s, pitch)
             an = heel - R @ Vector(c.heel_local[s])
@@ -9086,7 +9092,7 @@ def make_chin_up(c, neutral=False, weighted=False):
     P, B = c.P, c.B
     r = p.PullUpBar.r
     bar_z = B.shoulder.z + B.upper + B.fore + p.GRIP_ALONG + HANG_CLEAR
-    BEAM_Y, BEAM_UP = -0.34, 0.27 if c.figure else 0.15  # the beam: in front of the lifter and above the handles, which hang from it
+    BEAM_Y, BEAM_UP = -0.34, 0.36 if c.figure else 0.15  # the beam: in front of the lifter and above the handles, which hang from it
     if neutral:
         box("beam", (1.43, 0.06, 0.06), (0, BEAM_Y, bar_z + BEAM_UP), "frame")
         for sx in (1, -1):
@@ -9102,28 +9108,29 @@ def make_chin_up(c, neutral=False, weighted=False):
     face = Vector((0, -1 if weighted else 1, 0))      # the palm faces back, towards the lifter (weighted: away)
     pn = (face - hd * face.dot(hd)).normalized()
     # Chin just over the bar; on the handles just above them (the neutral-grip spec: elbow inside angle at least 35).
-    chin_target = bar_z + r + (0.015 if neutral or weighted else 0.03)
+    chin_target = bar_z + r + ((0.015 if neutral else 0.03) if c.figure else 0.015 if neutral or weighted else 0.03)
     l1, l2 = B.upper, B.fore
 
     def body(rise, hc):
         P.reset()
         elev = 16 - 22 * rise  # clavicles: shrugged at the hang, pulled down at the top
-        lean = -4 - 8 * rise  # a slight lean back as the chest comes up
-        p.trunk_pose(P, B, hc, lean, neck=-14 * rise, head=-4 * rise)
+        lean = -4 - (6 if c.figure else 8) * rise  # a slight lean back as the chest comes up
+        # A figure looks ahead rather than up, so it is the body that brings the chin over the bar (review, 26 December 2026).
+        p.trunk_pose(P, B, hc, lean, neck=(-10 if c.figure else -14) * rise, head=(0 if c.figure else -4) * rise)
         for side, sx in (("l", 1), ("r", -1)):
             cl = P.head(f"clavicle_{side}")
             P.aim(f"clavicle_{side}", cl + Vector((sx * math.cos(D(elev)), 0.01, math.sin(D(elev)))) * P.length[f"clavicle_{side}"])
         # Legs together, a little hip and knee bend, as the pull-up has them.
-        hip, knee = lerp(8.0, 13.0, rise), lerp(9.0, 13.0, rise)
+        hip, knee = lerp(8.0, 6.0 if c.figure else 13.0, rise), lerp(9.0, 13.0, rise)     # a figure hangs nearer plumb: no swing
         if weighted:    # the thighs near plumb so the plate hangs in front of them, the shins a little back
             hip, knee = lerp(2.0, 4.0, rise), lerp(12.0, 18.0, rise)
         for side in "lr":
             th = P.head(f"thigh_{side}")
             k = th + p.rot_x(lean - hip) @ Vector((0, 0, -1)) * B.thigh
-            k.x = th.x * 0.8
+            k.x = th.x * 0.8 if not (weighted and c.figure) else math.copysign(0.155, th.x)     # a figure's knees part, so the plate hangs between them
             P.aim(f"thigh_{side}", k)
             a = k + p.rot_x(lean - hip + knee) @ Vector((0, 0, -1)) * B.shank
-            a.x = th.x * 0.7
+            a.x = th.x * 0.7 if not (weighted and c.figure) else math.copysign(0.165, th.x)
             P.aim(f"calf_{side}", a)
             P.rotate(f"foot_{side}", p.rot_x(lerp(0.0, 9.0, rise)))
 
@@ -9140,8 +9147,8 @@ def make_chin_up(c, neutral=False, weighted=False):
         return h, (face - h * face.dot(h)).normalized()
 
     HOLD_R = r + (0.0025 if c.figure and neutral else 0.0)
-    SW = (0.11 if c.female else 0.135) if c.figure and neutral else 0.0     # and the shoulders swing back a little more, so the forearms lean less
-    BY = 0.087 if c.figure and not c.female else 0.055     # how far the shoulders pass behind the bar: his face clears it
+    SW = (0.11 if c.female else 0.165) if c.figure and neutral else 0.0     # and the shoulders swing back a little more, so the forearms lean less
+    BY = (0.081 if c.female else 0.108) if c.figure and not neutral else 0.087 if c.figure and not c.female else 0.055     # how far the shoulders pass behind the bar: his face clears it
 
     grips_ = held_fingers(c, HOLD_R) if c.figure and neutral else {}
 
@@ -9217,10 +9224,10 @@ def make_chin_up(c, neutral=False, weighted=False):
         return out
 
     if weighted:
-        PLATE_R, PLATE_T, PLATE_DOWN = (0.115, 0.035, 0.42) if c.figure else (0.11, 0.035, 0.27)
-        TURN = D(42.0) if c.figure else 0.0      # on its chain a figure's plate hangs turned to its left, so its face shows beside the legs
+        PLATE_R, PLATE_T, PLATE_DOWN = (0.105, 0.035, 0.42) if c.figure else (0.11, 0.035, 0.27)
+        TURN = 0.0
         settle(c, lambda: pose(0.0))
-        belt, st["front"] = dip_belt(c, 0.075 * B.height / 1.8)
+        belt, st["front"] = dip_belt(c, (0.055 if c.figure else 0.075) * B.height / 1.8)
         c.props["load_plate"] = cyl("load_plate", PLATE_R, PLATE_T, (0, 0, 0), "Y", "plate", verts=40)
         for s_ in "lr":
             c.props[f"chain_{s_}"] = tag(p.cylinder(f"chain_{s_}", 0.006, 1.0, (0, 0, 0), axis="Z", verts=10), "steel")
@@ -9616,8 +9623,8 @@ def make_prone_floor(c, kind):
                     # W: the elbows drop toward the ribs, the upper arms about 45 degrees from the sides (YTW_UPPER
                     # from the head end), the hands back up near shoulder height (third-pass review, 22 December
                     # 2026, page 23: it read as a goalpost with the upper arms at 128).
-                    el_w, wr_w = bent(side, sx, YTW_UPPER, YTW_FORE, HW + 0.02, HW + 0.02)
-                    p.arm_ik(P, side, wr_t.lerp(wr_w, k), (el_t.lerp(el_w, k) - sh) + Vector((0, 0, 0.3)))
+                    el_w, wr_w = bent(side, sx, *((135.0, 28.0, HW + 0.03, HW + 0.03) if c.figure else (YTW_UPPER, YTW_FORE, HW + 0.02, HW + 0.02)))
+                    p.arm_ik(P, side, wr_t.lerp(wr_w, k), (el_t.lerp(el_w, k) - sh) + Vector((0, 0, 0.3 * (1.0 - k) if c.figure else 0.3)))   # a figure: the lift had turned the elbows out, 68 degrees from the sides, not 45
             elif kind == "reverse-snow-angel":
                 # Overhead toward the ears (SNOW_END from straight ahead): the third-pass review (page 24) read the
                 # finish at 15 as a broad V.

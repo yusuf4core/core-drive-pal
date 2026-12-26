@@ -38,7 +38,7 @@ Medium. Positions are well sourced; joint angles at the top were not reported nu
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 32, "elevation": 0, "why": "Nearer the front: the belt, chains and plate, the grip width, both elbows and the chin over the bar all show."},
-  "figure_camera": {"view": "rear three-quarter", "azimuth": 128, "elevation": 8, "why": "The back leads, both hands show on the bar, and the plate and its chain hang clear beside the legs."},
+  "figure_camera": {"view": "rear", "azimuth": 177, "elevation": 6, "why": "From behind, both hands show on the bar and the plate hangs on its chain in the middle, between the legs (26 December 2026 notes)."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "biceps"],

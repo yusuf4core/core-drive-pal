@@ -45,7 +45,7 @@ Medium. Position and cues are consistent across sources. The load_fwd_cm range i
 ```pose-rules
 {
   "camera": {"view": "back three-quarter, upper body", "azimuth": 150, "elevation": 5, "focus": "upper", "arrow": "up", "why": "A small movement: from the whole figure the shoulders rise too little to see. Framed from the hips up, with a direction arrow on the end still. From behind, as the trapezius (the only muscle) is on the back: from the front only the shirt's shoulder seam covers it."},
-  "figure_camera": {"view": "back three-quarter, upper body", "azimuth": 150, "elevation": 5, "focus": "upper", "arrow": "up", "whole": ["plate", "sleeve"], "why": "As before, from behind and close, because the movement is small. The plates were cut by the edge of the picture: with a short fixed barbell the whole bar shows."},
+  "figure_camera": {"view": "rear, whole body", "azimuth": 177, "elevation": 8, "arrow": "up", "whole": ["plate", "sleeve"], "why": "The whole stance and both grips, with the upper trapezius leading (26 December 2026 notes)."},
   "symmetric": true,
   "middle": false,
   "muscles": ["trapezius"],

@@ -120,7 +120,7 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 13.5 (rope_stop_l, frame 83) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 13.3 (rope_stop_l, frame 21) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
@@ -136,7 +136,7 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 12.6 (rope_stop_r, frame 35) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 21.1 (rope_stop_l, frame 21) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 

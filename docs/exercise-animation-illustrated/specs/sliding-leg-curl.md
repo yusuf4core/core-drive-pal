@@ -44,7 +44,7 @@ Medium: positions agree across sources but no source gives measured angles, and 
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Hip height, body line and knee bend are sagittal; slight elevation clears the near arm and slider."},
-  "figure_camera": {"view": "side, a little from the feet", "azimuth": 84, "elevation": 6, "why": "The hamstrings lead and both sliders show under the heels."},
+  "figure_camera": {"view": "side, from the feet", "azimuth": 74, "elevation": 7, "why": "The heels show in the middle of both discs, toes up."},
   "symmetric": true,
   "middle": false,
   "muscles": ["hamstrings", "glutes"],

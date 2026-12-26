@@ -48,7 +48,7 @@ Medium for lockout, stance, grip and faults (well sourced). Low for the start jo
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 50, "elevation": 14, "whole": ["trap_plate"], "why": "From the pure side the near plate hid both legs at the start: the independent review saw no legs (FAIL). Turned 40 degrees so the legs show past the plate; hip and trunk angles still read."},
-  "figure_camera": {"view": "rear three-quarter", "azimuth": 128, "elevation": 12, "whole": ["trap_plate"], "why": "From the front the near plate hid the thigh and the near hand. From behind, as the deadlift, the hips and hamstrings lead."},
+  "figure_camera": {"view": "rear three-quarter", "azimuth": 150, "elevation": 16, "whole": ["trap_plate"], "why": "Further round behind, the plates stand clear of the shoes and both hands show on the high handles."},
   "symmetric": true,
   "middle": false,
   "muscles": ["quadriceps", "glutes", "hamstrings"],

@@ -42,6 +42,7 @@ Medium. Positions are consistent across sources; joint angles are taken from the
 ```pose-rules
 {
   "camera": {"view": "rear three-quarter", "azimuth": 145, "elevation": 6, "why": "Third-pass review, 22 December 2026 (page 4): change the member-facing view now. From behind and to the side the elbows out and back, the hands beside the temples and the split rope running forward to the eye-height pulley all show, with nothing crossing the face; the rear delts and upper back are the working muscles."},
+  "figure_camera": {"view": "rear side", "azimuth": 108, "elevation": 32, "why": "The two ends of the rope open on either side of the head, in front of the face and clear of it, both hands show and the rear shoulders lead (26 December 2026 notes)."},
   "symmetric": true,
   "middle": false,
   "muscles": ["rear deltoid", "upper back", "trapezius"],

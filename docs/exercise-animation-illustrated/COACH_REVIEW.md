@@ -208,6 +208,65 @@ No limit was changed. One exercise fails and is marked **blocked: rule query**:
 | 5 | `band-row` | Pass | Pass |  |
 | 5 | `band-pull-apart` | Minor | Minor | The band reads level now. The rear shoulder is only a sliver at the end |
 
+### Developer notes, 26 December 2026
+
+The notes (`4Core_Exercise_Developer_Notes_26_December_2026.md`) cover all 76: 50 PASS, 21 MINOR, 5 REDRAW. Their ranges are advisory. Five PASS exercises changed too, because of the new tint rule or the reverse curl’s tint. The other 45 PASS exercises are as they were. Nothing here is signed off by a coach.
+
+“Pass” under Checks means the frame, pose, contact, joint and hand, view and balance checks, for the man and the woman, in light and dark. The review is by a separate Claude reviewer, from the pictures alone. It is not a coach.
+
+| Exercise | Notes said | What changed | Checks | Independent review |
+| --- | --- | --- | --- | --- |
+| `pike-push-up` | REDRAW | Hands a little wider, elbows out, chin tucked. Head 6.0 cm off the floor, forearms nearer upright than flat. Front delts primary, triceps secondary. One near side-on view for both bodies, no mat, so the hands and toes show | Pass | MINOR: with no floor drawn, the gap under the head is not obvious (measured 6.0 cm) |
+| `weighted-pull-up` | REDRAW | Belt round the hips, chain to the front, plate hanging centrally between parted legs. Chin over the bar with less head tilt | Pass | PASS |
+| `hip-thrust` | REDRAW | Pad edge 16 cm (her) and 18 cm (him) below the shoulder joints, chin tucked through the whole lift, bar in the hip crease, smaller plates | Pass | MINOR: chin tuck does not read at the top, her lower back looks hollow |
+| `decline-push-up` | REDRAW | Box 50 cm (was 61). Straight body line. Stops 7.8 to 7.9 cm off the floor. The app name says “(advanced)” | Pass | MINOR: the face is still lower than the chest at the bottom |
+| `prone-ytw-raise` | REDRAW | W measured: upper arms 45 degrees from the trunk on both bodies, elbows down towards the ribs | Pass | MINOR: the head support looks like a clamp in the published view |
+| `barbell-shrug` | MINOR | Whole stance, seen from behind, both grips. Upper traps primary | Pass | PASS |
+| `band-pull-apart` | MINOR | Rear view a little above shoulder height, rear delts lead at start and end | Pass | MINOR: the body hides the band at the end. The internal front view shows it |
+| `diamond-push-up` | MINOR | Head clear of the hands and floor, elbows back, both hands in view | Pass | PASS |
+| `band-row` | MINOR | Band round the middle of both soles, no line through the shoe. App cue added | Pass | PASS |
+| `barbell-row` | MINOR | New view and a side view for the bar and thighs | Pass | MINOR: her far hand is hidden, proven in an internal view |
+| `bench-press` | MINOR | Contact and wrists proven in side and rear views. App cue on safety bars or a spotter added | Pass | PASS |
+| `chest-supported-row` | MINOR | Wider pad under the chest, side view added | Pass | PASS |
+| `trap-bar-deadlift` | MINOR | New rear three-quarter view, grips in view | Pass | MINOR: the plate blocks the internal side view, head slightly raised |
+| `db-overhead-tricep` | MINOR | Renamed “Two-dumbbell overhead triceps extension” | Pass | PASS |
+| `reverse-lunge` | MINOR | Middle picture added, showing the step back | Pass | PASS |
+| `single-leg-db-calf-raise` | MINOR | Whole figure with the support pole and step. Only the working calf is tinted. Arrow by the working foot | Pass | MINOR: the support hand is hard to read at the start |
+| `split-squat` | MINOR | Rear foot on the pad (89 to 100% of the contact). Bench in full. Renamed “Weighted rear-foot-elevated split squat” | Pass | PASS |
+| `chair-split-squat` | MINOR | The same foot and bench fix. Renamed “Bodyweight rear-foot-elevated split squat” | Pass | PASS |
+| `cable-chest-fly` | MINOR | Both towers and pulleys in view, seen from the front, stray mark gone | Pass | PASS |
+| `calf-raise` | MINOR | Whole body, shoulder pads and the whole platform | Pass | PASS |
+| `face-pull` | MINOR | Hands finish wider and further back, at temple height. Rope clear of the face. Rear delts primary, middle traps and rhomboids secondary | Pass | MINOR: from above, his hands are still in front of the face. Hers are beside the temples |
+| `hamstring-walkout` | MINOR | Seen from the other side, so one heel is clearly ahead in the middle picture | Pass | PASS |
+| `plank` | MINOR | Hips raised to a straight line. App cue to hold until the time is up. No hold timer built | Pass | PASS |
+| `sliding-leg-curl` | MINOR | Heels centred on the discs, toes up 6 degrees | Pass | PASS |
+| `chin-up` | MINOR | Chin over the bar, less head tilt, legs nearer plumb | Pass | PASS |
+| `neutral-grip-pull-up` | MINOR | Whole frame in view, longer handles so the head is clear, both hands in view, level head | Pass | PASS |
+| `reverse-curl` | PASS | Forearms primary (tint only) | Pass | PASS |
+| `single-leg-bridge` | PASS | Free leg not tinted, side view, arms clear of the hip | Pass | PASS |
+| `single-leg-rdl` | PASS | Free leg not tinted, new view | Pass | MINOR: the start dumbbell seems to float, calf tint differs from the bodyweight one |
+| `bw-single-leg-rdl` | PASS | Free leg not tinted | Pass | PASS |
+| `single-arm-db-row` | PASS | Support arm not tinted, whole palm on the pad | Pass | PASS |
+
+**New checks.** `tools/view_checks.py` writes `VIEW_CHECKS.md`. No older check was changed or loosened.
+
+- Hands and grips: at least 30% of each hand shows in the picture, or at least 60% shows in an internal view.
+- Supported feet: the foot’s contact patch is over the bench, step, box or slider.
+- Tint: a free limb is never tinted.
+- Shape checks for the Y-T-W’s W, the hip thrust’s bench edge and head, and the pike’s head and forearms.
+
+The limits in these checks are ours, not from a published source. The bench-edge range (12 to 24 cm below the shoulder joints) most needs a coach’s eye.
+
+Internal views, not for the app: `coach-review/figures/internal-views/<exercise>.png`.
+
+**What limits held back.**
+
+- Pike push-up: the older spec allows the head at most 6 cm off the floor at the bottom, so it cannot stop higher. The earlier “blocked: rule query” is about the old stills. The new figure passes every check.
+- Decline push-up: the nearer of chest and head may be at most 8 cm off the floor. A box lower than 50 cm fails the shoulder limit at the start.
+- Hip thrust: the head may bend at most 20 degrees from the trunk, so the face still points mostly up at the top.
+- Band pull-apart: from behind, the body hides the band at the end. From the front, the rear delts do not show.
+- Shrug and face pull: the app’s map has one trapezius region. The upper and middle split shows only in these pictures.
+
 ### Meshy credits, pilot
 
 | Date | What | Why | Credits |

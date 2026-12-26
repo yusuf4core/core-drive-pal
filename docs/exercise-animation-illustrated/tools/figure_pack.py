@@ -99,7 +99,7 @@ def main():
             for b, p in shots(ex):
                 shutil.copy(os.path.join(R, "out", "stills", "webp", f"{ex}-{b}-{p}-{m}.webp"), out)
         o.save(os.path.join(out, f"{ex}-sheet.png"), optimize=True)
-    for src in ("CHECKS.md", "POSE_CHECKS.md", "CONTACT_CHECKS.md", "FIGURE_CHECKS.md", "out/BALANCE_CHECKS.md"):
+    for src in ("CHECKS.md", "POSE_CHECKS.md", "CONTACT_CHECKS.md", "FIGURE_CHECKS.md", "VIEW_CHECKS.md", "out/BALANCE_CHECKS.md"):
         part(os.path.join(R, src), os.path.join(out, os.path.basename(src)), exs)
     print("PACKED", batch, len(exs), "exercises to", os.path.relpath(out, ROOT))
 

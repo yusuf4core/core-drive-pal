@@ -188,7 +188,7 @@ Pass.
 | Full foot contact, left heel: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Feet on the bench pad every frame: nearest gap (cm) | pass | 0.3 to 0.7 | at most 1.0 |
+| Feet on the bench pad every frame: nearest gap (cm) | pass | 0.3 to 0.5 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
@@ -203,7 +203,7 @@ Pass.
 | Full foot contact, left heel: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Full foot contact, left forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
-| Feet on the bench pad every frame: nearest gap (cm) | pass | 0.1 to 0.4 | at most 1.0 |
+| Feet on the bench pad every frame: nearest gap (cm) | pass | 0.3 to 0.3 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
@@ -215,7 +215,7 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Clear gap beneath the feet (cm) | pass | 24.3 | at least 5.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.4 (pullup_bar, frame 30) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.4 (pullup_bar, frame 31) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
@@ -226,7 +226,7 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Clear gap beneath the feet (cm) | pass | 18.7 | at least 5.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.3 (pullup_bar, frame 52) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.0 (pullup_bar, frame 24) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
@@ -281,7 +281,7 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Clear gap beneath the feet (cm) | pass | 24.5 | at least 5.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 7.3 (hanger11, frame 36) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 7.1 (hanger-11, frame 53) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
@@ -292,7 +292,7 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Clear gap beneath the feet (cm) | pass | 19.1 | at least 5.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 15.1 (hanger-11, frame 36) | at least 2.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 14.2 (hanger11, frame 36) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
@@ -302,10 +302,10 @@ Pass.
 
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
-| Clear gap beneath the feet (cm) | pass | 23.7 | at least 5.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.4 (pullup_bar, frame 31) | at least 2.0 |
+| Clear gap beneath the feet (cm) | pass | 24.4 | at least 5.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.3 (pullup_bar, frame 31) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (belt_7 in trunk, frame 97) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.9 (belt_8 in leg, frame 36) | at most 1.0 |
 
 ## weighted-pull-up.male
 
@@ -313,7 +313,7 @@ Pass.
 
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
-| Clear gap beneath the feet (cm) | pass | 19.5 | at least 5.0 |
-| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.1 (pullup_bar, frame 50) | at least 2.0 |
+| Clear gap beneath the feet (cm) | pass | 19.8 | at least 5.0 |
+| Head clear of bars, ropes, cables, handles and plates (cm) | pass | 2.1 (pullup_bar, frame 62) | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (belt_21 in trunk, frame 36) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (belt_27 in trunk, frame 34) | at most 1.0 |

@@ -50,7 +50,7 @@ This batch only.
 | lat-pulldown male start | dark | 4240 | 3938 | 2.9 | yes |
 | lat-pulldown male end | light | 1479 | 2326 | 1.8 | yes |
 | lat-pulldown male end | dark | 1558 | 2371 | 1.8 | yes |
-| lat-pulldown female start | light | 5277 | 3366 | 4.5 | yes |
+| lat-pulldown female start | light | 5276 | 3366 | 4.5 | yes |
 | lat-pulldown female start | dark | 5457 | 3385 | 4.4 | yes |
 | lat-pulldown female end | light | 982 | 2006 | 1.4 | yes |
 | lat-pulldown female end | dark | 1050 | 2049 | 1.4 | yes |

@@ -42,7 +42,7 @@ Medium. Posture is well sourced; trunk and end-hip ranges are geometric estimate
 ```pose-rules
 {
   "camera": {"view": "oblique side", "azimuth": 110, "elevation": 18, "why": "Hip height, the shoulder-hip-knee line and knee angle are sagittal; turned 20 degrees and raised (third-pass review, 22 December 2026, page 17) so the two heels separate in the middle frame and the gap under the pelvis shows."},
-  "figure_camera": {"view": "side, a little from the feet", "azimuth": 84, "elevation": 6, "why": "The hamstrings lead and both heels show as they walk out."},
+  "figure_camera": {"view": "side, from the feet, right side", "azimuth": -72, "elevation": 8, "why": "From this side the leg that steps out is the far one, so both heels show one ahead of the other (26 December 2026 notes and review)."},
   "symmetric": true,
   "middle": "One heel stepped further out than the other, hips still level and high",
   "muscles": ["hamstrings", "glutes"],

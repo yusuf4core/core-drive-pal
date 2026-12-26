@@ -42,6 +42,8 @@ High for cues and the 90/90 bottom. Medium for trunk and ankle ranges.
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Front knee angle, shin angle, rear knee depth and trunk lean are sagittal; camera on the working-leg side."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 65, "elevation": 8, "why": "The same view as the bodyweight one: the front leg’s thigh and hip lead, and both knees show."},
+  "figure_frames": {"middle": 14},
   "symmetric": false,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],

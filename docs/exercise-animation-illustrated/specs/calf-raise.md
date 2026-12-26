@@ -43,6 +43,7 @@ High for posture and range; ankle convention note below.
 ```pose-rules
 {
   "camera": {"view": "side, lower legs", "azimuth": 90, "elevation": 0, "focus": "lower", "arrow": "up", "arrow_at": "ankle", "why": "A small movement (Yusuf, December 2026): framed from mid-thigh down, side on (the heel drop and rise read only from the side), with a direction arrow on the end still."},
+  "figure_camera": {"view": "rear three-quarter, whole body", "azimuth": 115, "elevation": 8, "arrow": "up", "arrow_at": "ankle", "whole": ["block"], "why": "The whole machine: the shoulder pads, the handles and the block under the balls of the feet (26 December 2026 notes)."},
   "symmetric": true,
   "middle": false,
   "muscles": ["calves"],

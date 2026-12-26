@@ -33,10 +33,29 @@ def colours(mode):
             "secondary": mix(s["levels"][LIGHT[mode]], s["empty"], SOFTEN[mode])}
 
 
-def role(label, clip):
-    """How strongly a label's muscle works in a clip: "primary", "secondary" or "neutral" ("line", "skin")."""
+# Parts of the texture <body>.sides.png (tools/figure_regions.py), added together.
+RIGHT, LOWER, LOWEST = 1, 2, 4      # the body's right side; below the upper trapezius; below the middle trapezius
+# Only working limbs are tinted (developer notes, 26 December 2026): the limb that is free, by side. Lunges and split
+# squats are not here, because the rear leg pushes too.
+FREE = {"single-leg-db-calf-raise": ("r", "leg"), "single-leg-rdl": ("r", "leg"), "bw-single-leg-rdl": ("r", "leg"),
+        "single-leg-bridge": ("l", "leg"), "single-arm-db-row": ("r", "arm")}
+LIMB = {"leg": {"quadriceps", "hamstring", "calves", "tibialis", "adductors", "gluteal"},
+        "arm": {"biceps", "triceps", "forearm", "deltoids"}}
+# The app's map draws the trapezius as one shape. Where its parts do different work (same notes): (upper, middle, lower).
+TRAPS = {"barbell-shrug": ("primary", "neutral", "neutral"), "face-pull": ("neutral", "secondary", "neutral")}
+
+
+def role(label, clip, part=0):
+    """How strongly a label's muscle works in a clip: "primary", "secondary" or "neutral" ("line", "skin").
+    part: which side and which part of the trapezius, RIGHT, LOWER and LOWEST added together."""
     if label["part"] in ("line", "skin", "hair"):
         return label["part"]
+    if clip in FREE:
+        side, limb = FREE[clip]
+        if label["part"] in LIMB[limb] and (side == "r") == bool(part & RIGHT):
+            return "neutral"
+    if clip in TRAPS and label["part"] == "trapezius":
+        return TRAPS[clip][bool(part & LOWER) + bool(part & LOWEST)]
     ex = MAP["exercises"][clip]
     zones = label.get("zones", [])
     if any(z in ex["primary"] for z in zones):
@@ -50,7 +69,7 @@ def role(label, clip):
     return "primary" if w >= 1 else "neutral"
 
 
-def palette(labels, clip, mode):
+def palette(labels, clip, mode, part=0):
     """Label number -> #rrggbb."""
     c = colours(mode)
-    return {int(k): mix(c["skin"], c["hair"], v["mix"]) if "mix" in v else c[role(v, clip)] for k, v in labels.items()}
+    return {int(k): mix(c["skin"], c["hair"], v["mix"]) if "mix" in v else c[role(v, clip, part)] for k, v in labels.items()}

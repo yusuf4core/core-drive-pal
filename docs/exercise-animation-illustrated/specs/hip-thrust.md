@@ -42,7 +42,7 @@ High for the top position (90 degree knee, vertical shin, torso parallel to the 
 ```pose-rules
 {
   "camera": {"view": "three-quarter side", "azimuth": 55, "elevation": 14, "whole": ["plate"], "why": "The padded bar in the hip crease, both hands on it, the bench under the shoulder blades and the level finish all show."},
-  "figure_camera": {"view": "rear side", "azimuth": 106, "elevation": 4, "whole": ["plate", "sleeve"], "why": "Close to the side, with smaller plates: the hip shows past the plate, the glutes lead in both pictures, and the finish is level with the shins upright."},
+  "figure_camera": {"view": "rear side", "azimuth": 104, "elevation": 9, "whole": ["plate", "sleeve"], "why": "Close to the side: the bench under the shoulder blades, the head clear of it with the chin tucked, the bar in the hip crease, and the glutes leading in both pictures."},
   "symmetric": true,
   "middle": false,
   "muscles": ["glutes"],

@@ -53,4 +53,6 @@ def frames_for(ex_id, meta):
     for k in ("start", "middle", "end"):
         if k in r.get("frames", {}):
             f[k] = r["frames"][k]
+    if os.environ.get("CLIP_SET") == "figure":       # a still only the muscle-map figures have
+        f.update(r.get("figure_frames", {}))
     return f

@@ -37,7 +37,7 @@ Pass.
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 8) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 16) | at most 1.0 |
 
 ## decline-push-up.male
 
@@ -52,7 +52,7 @@ Pass.
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 6) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in box_top, frame 4) | at most 1.0 |
 
 ## diamond-push-up.female
 
@@ -185,10 +185,10 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.1 to -0.1 | -1.0 to 1.5 |
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
-| Head clear of the floor (cm) | pass | 5.7 | at least 4.0 |
+| Head clear of the floor (cm) | pass | 6.0 | at least 4.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (foot in mat, frame 21) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
 ## pike-push-up.male
 
@@ -201,7 +201,7 @@ Pass.
 | Foot stays put, right: heel and toe drift (cm) | pass | 0.0 | at most 1.0 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.1 to -0.0 | -1.0 to 1.5 |
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
-| Head clear of the floor (cm) | pass | 5.7 | at least 4.0 |
+| Head clear of the floor (cm) | pass | 6.0 | at least 4.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
@@ -219,7 +219,7 @@ Pass.
 | Hands stay put: wrist drift (cm) | pass | 0.0 | at most 1.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (forearm in mat, frame 42) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.1 (forearm in mat, frame 0) | at most 1.0 |
 
 ## plank.male
 
@@ -274,7 +274,7 @@ Pass.
 | --- | --- | --- | --- |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (trunk in mat, frame 67) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (trunk in mat, frame 65) | at most 1.0 |
 
 ## reverse-snow-angel.female
 
@@ -308,7 +308,7 @@ Pass.
 | Pelvis clear of the mat (top) (cm) | pass | 17.3 | at least 3.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (trunk in mat, frame 103) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (trunk in mat, frame 95) | at most 1.0 |
 
 ## single-leg-bridge.male
 
@@ -322,7 +322,7 @@ Pass.
 | Pelvis clear of the mat (top) (cm) | pass | 18.5 | at least 3.0 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.4 (trunk in mat, frame 61) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.5 (mat in trunk, frame 36) | at most 1.0 |
 
 ## sliding-leg-curl.female
 
@@ -346,9 +346,9 @@ Pass.
 | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- |
 | Pelvis clear of the mat (every frame) (cm) | pass | 10.8 | at least 4.0 |
-| Slider under the left heel, every frame: heel to disc centre (cm) | pass | 0.0 to 1.3 | at most 3.0 |
+| Slider under the left heel, every frame: heel to disc centre (cm) | pass | 0.0 to 1.1 | at most 3.0 |
 | The left heel rests on its slider, every frame (frames) | pass | 133 of 133 | 133 of 133 |
-| Slider under the right heel, every frame: heel to disc centre (cm) | pass | 0.2 to 1.3 | at most 3.0 |
+| Slider under the right heel, every frame: heel to disc centre (cm) | pass | 0.0 to 1.1 | at most 3.0 |
 | The right heel rests on its slider, every frame (frames) | pass | 133 of 133 | 133 of 133 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |

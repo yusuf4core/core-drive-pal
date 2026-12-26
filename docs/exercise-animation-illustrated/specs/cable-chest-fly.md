@@ -40,6 +40,7 @@ Medium. Elbow and shoulder numbers are estimates from the cues "slight bend" and
 ```pose-rules
 {
   "camera": {"view": "front three-quarter", "azimuth": 20, "elevation": 15, "why": "The arm sweep is horizontal adduction, best seen from in front and slightly above; a pure side view hides it."},
+  "figure_camera": {"view": "front", "azimuth": 2, "elevation": 13, "whole": ["cable_carriage", "cable_pulley"], "why": "Both towers and pulleys are in the picture, and the cables run straight out to them (26 December 2026 notes and review)."},
   "symmetric": "arms",
   "middle": false,
   "muscles": ["pectorals", "anterior deltoid"],

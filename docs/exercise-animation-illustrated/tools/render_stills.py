@@ -70,6 +70,9 @@ def add_arrow(ex, body, direction, vis, at="shoulder"):
             a = im.split()[3].load()
             # Outside the figure, level with the mark: start there and walk outwards to clear space.
             sh = max(xs, key=lambda m: abs(m[0] - 0.5))
+            leg = (pose_frames.spec_rules(ex) or {}).get("sides", {}).get("leg")
+            if os.environ.get("CLIP_SET") == "figure" and leg and at != "shoulder":     # beside the leg that works
+                sh = marks[f"{at}_{leg}"]
             sx = 1 if sh[0] > 0.5 else -1
             x, y = int(sh[0] * n), int(sh[1] * n)
             while 0 < x < n - 1 and any(a[x, yy] > 0 for yy in range(max(y - 60, 0), min(y + 60, n))):
@@ -80,20 +83,24 @@ def add_arrow(ex, body, direction, vis, at="shoulder"):
             tip, tail = (y - L // 2, y + L // 2) if up else (y + L // 2, y - L // 2)
             geo = {"x": round(x / n, 4), "tip": round(tip / n, 4), "tail": round(tail / n, 4), "direction": direction,
                    "width": S.ARROW_W, "head": S.ARROW_HEAD}
-        draw_arrow(im, geo)
+        draw_arrow(im, geo, mode)
         im.save(path[:-4] + ".arrow.png")
     json.dump(geo, open(os.path.join(RAW, f"{ex}-{body}.arrow.json"), "w"))
     return geo
 
 
-def draw_arrow(im, geo):
+def draw_arrow(im, geo, mode="light"):
     from PIL import ImageDraw
     n = im.size[0]
     x, tip, tail = geo["x"] * n, geo["tip"] * n, geo["tail"] * n
     w, hw = max(int(geo["width"] * n), 2), geo["head"] * n
     base = tip + (hw if tip < tail else -hw)
     d = ImageDraw.Draw(im)
-    col = (*S.rgb_255(S.ARROW), 255)
+    hexes = S.ARROW
+    if os.environ.get("CLIP_SET") == "figure":     # the muscle's own purple, which is lighter on dark
+        import figure_style
+        hexes = figure_style.colours(mode)["primary"]
+    col = (*S.rgb_255(hexes), 255)
     d.line([(x, tail), (x, base)], fill=col, width=w)
     d.polygon([(x, tip), (x - hw * 0.8, base), (x + hw * 0.8, base)], fill=col)
 

@@ -36,7 +36,7 @@ Medium. The shapes are agreed by all sources; the angles are read from the lette
 ```pose-rules
 {
   "camera": {"view": "three-quarter, raised", "azimuth": 50, "elevation": 28, "why": "The Y, T and W are made in the floor plane: only a raised view shows them."},
-  "figure_camera": {"view": "front three-quarter, raised", "azimuth": 58, "elevation": 42, "why": "The upper back leads and the shape of both arms reads."},
+  "figure_camera": {"view": "from the head to the feet, raised", "azimuth": 180, "elevation": 62, "why": "From above and behind, the Y, the T and the W read as letters and both arms match (26 December 2026 notes)."},
   "symmetric": true,
   "muscles": ["trapezius", "upper back", "rear deltoid"],
   "start": {"trunk": [82, 98], "hip": [160, 180], "knee": [160, 180], "shoulder": [125, 165], "elbow": [155, 180], "spine": "neutral", "advisory": ["trunk", "hip"]},

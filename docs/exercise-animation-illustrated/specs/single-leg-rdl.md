@@ -37,7 +37,7 @@ Medium to high. The knee and trunk values come from a study; hip angle is inferr
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Shows the hip hinge, flat back, soft stance knee and the free leg in line with the trunk."},
-  "figure_camera": {"view": "side", "azimuth": -98, "elevation": 6, "why": "From the side of the hand that holds the dumbbell (independent review, 26 December 2026: from the other side the empty hand hung in front of the handle)."},
+  "figure_camera": {"view": "side, a little behind", "azimuth": 105, "elevation": 8, "why": "Only the standing leg is tinted (26 December 2026 notes), so it is the near one; the dumbbell and the hand on it show beside it."},
   "symmetric": false,
   "middle": false,
   "muscles": ["hamstrings", "glutes"],

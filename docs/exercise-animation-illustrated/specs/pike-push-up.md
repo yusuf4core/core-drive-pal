@@ -45,7 +45,7 @@ Medium: technique cues agree across sources, but no source gives measured joint 
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Pike angle, trunk inclination, elbow bend and head-to-floor distance are all sagittal."},
-  "figure_camera": {"view": "front three-quarter", "azimuth": 60, "elevation": 10, "why": "The shoulders lead and the raised hips still show. The exercise itself is blocked: rule query."},
+  "figure_camera": {"view": "rear three-quarter, near side on", "azimuth": 128, "elevation": -6, "why": "From behind the feet the front of the shoulders, which does the work, faces the camera; the head hangs clear of the mat between the hands and the forearms read (26 December 2026 notes)."},
   "symmetric": true,
   "middle": false,
   "muscles": ["anterior deltoid", "lateral deltoid", "triceps"],

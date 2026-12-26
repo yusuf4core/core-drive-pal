@@ -5,7 +5,8 @@
 - `<exercise>-<male|female>-<start|end>-<light|dark>.webp`: 512 px, clear background, the start and end line up for the crossfade.
 - `<exercise>-sheet.png`: light on top, dark below; the man’s pictures, then the woman’s.
 - `all-light.png`, `all-dark.png`: the whole batch on one sheet, in the same order.
-- `CHECKS.md`, `POSE_CHECKS.md`, `CONTACT_CHECKS.md`, `FIGURE_CHECKS.md` (joints and hands), `BALANCE_CHECKS.md` (primary muscles lead): results for these figures.
+- `CHECKS.md`, `POSE_CHECKS.md`, `CONTACT_CHECKS.md`, `FIGURE_CHECKS.md` (joints and hands), `VIEW_CHECKS.md` (hands in view, feet supported, only working limbs tinted), `BALANCE_CHECKS.md` (primary muscles lead): results for these figures.
+- `../internal-views/<exercise>.png`: extra side, front or rear views used for checking only.
 
 The barbell row and overhead press still wait for the reviewer; the deadlift waits for the coach.
 

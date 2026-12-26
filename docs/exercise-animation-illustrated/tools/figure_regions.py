@@ -24,6 +24,7 @@ import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 import svg_shapes  # noqa: E402
 import figure_head  # noqa: E402
+import figure_style  # noqa: E402
 import map_proposal  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
@@ -33,6 +34,8 @@ PROPOSAL = os.environ.get("FIGURE_MAP") != "app"      # FIGURE_MAP=app paints ex
 if PROPOSAL:
     MAP["shapes"] = map_proposal.apply(MAP["shapes"])
 K = 3              # map raster, pixels per map unit
+UPPER_TRAP = -0.03   # m: moves the line between upper and middle trapezius up or down
+LOWER_TRAP = 0.13    # m below the shoulder joints: where middle trapezius gives way to lower
 GAP = 4.0          # the line between two muscles, map units (about 5 mm on the body)
 HAIR = 120         # the label of the painted hair
 FADE = 200         # from here, FADES labels take the hair from skin to full colour, so it has no hard edge
@@ -370,6 +373,8 @@ def main():
     print("texels", len(ys))
     out = np.zeros((N, N), np.uint8)
     right = np.zeros((N, N), bool)
+    lower = np.zeros((N, N), bool)      # below the line from the top of the shoulder to the base of the neck: not upper trapezius
+    lowest = np.zeros((N, N), bool)     # below the shoulder blades' middle: lower trapezius
     armw, fold = np.zeros((N, N), np.float32), np.zeros((N, N), bool)
     hair = np.full((N, N), -2.0, np.float32)      # 0 to 1 through the hairline; -2 off the head
     quiet = np.zeros((N, N), bool)      # the groin fold itself: bent, the skin draws that line, and a painted one doubled it
@@ -384,6 +389,9 @@ def main():
         mix = lambda A: (A[t[:, 0]].T * (1 - v - w)[:, 0] + A[t[:, 1]].T * v[:, 0] + A[t[:, 2]].T * w[:, 0]).T
         at = mix(B.co)
         right[y, x] = at[:, 0] < 0
+        sh_ = B.head["upperarm_l"]
+        lower[y, x] = at[:, 2] < np.interp(np.abs(at[:, 0]), [0, abs(sh_[0])], [B.head["neck_01"][2] + UPPER_TRAP, sh_[2] + UPPER_TRAP])
+        lowest[y, x] = at[:, 2] < sh_[2] - LOWER_TRAP
         up = figure_head.above(at, B.name, B.head["head"], *B.head_box)
         skull = (at[:, 2] > B.head["head"][2] - 0.03) & (mix(B.arm_w) < 0.01) & (up > -0.02)
         q = np.clip(up / figure_head.FADE[B.name] + 0.5, 0, 1)
@@ -418,6 +426,8 @@ def main():
     for i in range(1, FADES):
         legend[str(FADE + i)] = {"part": "hair", "mix": round(i / (FADES - 1), 3)}
     os.makedirs(CHAR, exist_ok=True)
+    # Which side of the body, and which part of the trapezius, for exercises that do not work both alike (figure_style).
+    Image.fromarray((right * figure_style.RIGHT + lower * figure_style.LOWER + lowest * figure_style.LOWEST).astype(np.uint8)).save(os.path.join(CHAR, f"{name}.sides.png"), optimize=True)
     Image.fromarray(out).save(os.path.join(CHAR, f"{name}.regions.png"), optimize=True)
     json.dump({"map_sha": MAP["sha"], "map": "proposal" if PROPOSAL else "app", "labels": legend}, open(os.path.join(CHAR, f"{name}.regions.json"), "w"), indent=1)
     print("REGIONS", name, N, {legend[str(i)]["part"]: int((out == i).sum()) for i in range(2, first)})

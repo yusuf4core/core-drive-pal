@@ -39,6 +39,7 @@ High for depth and front knee angle (two studies). Medium for the trunk range (o
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 5, "why": "Shows bench, front knee and shin angle, rear knee depth and trunk lean in one plane."},
+  "figure_camera": {"view": "front three-quarter", "azimuth": 65, "elevation": 8, "whole": ["bench"], "why": "The front leg leads, and the back foot shows on the bench."},
   "symmetric": false,
   "middle": false,
   "muscles": ["quadriceps", "glutes"],

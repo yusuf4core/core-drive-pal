@@ -4,6 +4,7 @@ the worse side reported. Angles are degrees, distances centimetres. World axes: 
 (a standing body faces -y), z up.
 """
 import math
+import os
 
 
 def no_jumps(fr, meta):
@@ -1701,4 +1702,23 @@ def rules(ck):
         key("Chest lifted a few centimetres at the hold (cm)", "hold", lambda x: X(x, "chest_floor_cm"), 2, 15),
         every("Elbows stay bent, fingertips at the temples: elbow", sides(lambda x, s: A(x, f"elbow_{s}")), 100, 165),
     ]
+    if os.environ.get("CLIP_SET") == "figure":     # added for the muscle-map figures from the developer notes of 26 December 2026
+        R["prone-ytw-raise"] += [
+            key("W: upper arms about 45 degrees from the sides (° between upper arm and trunk)", "hold", sides(tuck), 35, 55),
+            key("W: hands level with the shoulders to the top of the head (cm from the shoulders towards the head)", "hold",
+                sides(lambda x, s: (J(x, f"shoulder_{s}")[1] - J(x, f"wrist_{s}")[1]) * 100), -5, 25),
+            key("W: elbows drawn down towards the ribs (cm below the shoulders)", "hold",
+                sides(lambda x, s: (J(x, f"elbow_{s}")[1] - J(x, f"shoulder_{s}")[1]) * 100), 12, 30),
+        ]
+        R["hip-thrust"] += [
+            key("Bench edge at the lower shoulder blades (cm below the shoulder joints)", "top",
+                sides(lambda x, s: J(x, f"shoulder_{s}")[1] * 100), 12, 24),
+            every("Head past the bench, carried by the neck and not resting on it (cm clear)",
+                  lambda x: min([v for k, v in x["contact"]["near"].items() if k.startswith("head>") and "bench" in k] or [99]), 0.3, 999),
+        ]
+        R["pike-push-up"] += [
+            key("Head clear of the floor at the bottom (cm)", "bottom", lambda x: X(x, "low_head_cm"), 4, 8),
+            key("Forearms nearer upright than flat, from the side (° from vertical)", "bottom",
+                sides(lambda x, s: abs(math.degrees(math.atan2(J(x, f"elbow_{s}")[1] - J(x, f"wrist_{s}")[1], J(x, f"elbow_{s}")[2] - J(x, f"wrist_{s}")[2])))), 0, 38),
+        ]
     return R

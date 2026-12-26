@@ -46,6 +46,132 @@ Pass.
 | end (frame 54) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
 | end (frame 54) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 
+## band-row.male
+
+Pass.
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 77 / 77 | 70 to 115 |
+| start (frame 0) | Trunk from vertical | pass | 5 | -5 to 15 |
+| start (frame 0) | Elbow (inside angle) | pass | 168 / 168 | 160 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass | 67 / 67 | 45 to 100 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| end (frame 54) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
+| end (frame 54) | Hip (inside angle, trunk to thigh) | pass | 82 / 82 | 70 to 115 |
+| end (frame 54) | Trunk from vertical | pass | -0 | -10 to 5 |
+| end (frame 54) | Elbow (inside angle) | pass | 51 / 51 | 50 to 110 |
+| end (frame 54) | Shoulder (upper arm to trunk) | pass | 44 / 44 | 0 to 45 |
+| end (frame 54) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
+| end (frame 54) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+
+## band-row.female
+
+Pass.
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 79 / 79 | 70 to 115 |
+| start (frame 0) | Trunk from vertical | pass | 5 | -5 to 15 |
+| start (frame 0) | Elbow (inside angle) | pass | 168 / 168 | 160 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass | 66 / 66 | 45 to 100 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| end (frame 54) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
+| end (frame 54) | Hip (inside angle, trunk to thigh) | pass | 84 / 84 | 70 to 115 |
+| end (frame 54) | Trunk from vertical | pass | 0 | -10 to 5 |
+| end (frame 54) | Elbow (inside angle) | pass | 56 / 56 | 50 to 110 |
+| end (frame 54) | Shoulder (upper arm to trunk) | pass | 36 / 36 | 0 to 45 |
+| end (frame 54) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
+| end (frame 54) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+
+## bench-dip.male
+
+Pass. 1 warning(s).
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 120 / 120 | 80 to 120 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass (advisory) | 90 / 90 | 75 to 120 |
+| start (frame 0) | Trunk from vertical | pass | 3 | 0 to 15 |
+| start (frame 0) | Elbow (inside angle) | pass | 172 / 172 | 160 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass (advisory) | 27 / 27 | 0 to 35 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| end (frame 59) | Knee (inside angle) | pass | 108 / 108 | 80 to 120 |
+| end (frame 59) | Hip (inside angle, trunk to thigh) | pass (advisory) | 76 / 76 | 60 to 105 |
+| end (frame 59) | Trunk from vertical | pass | 4 | 0 to 20 |
+| end (frame 59) | Elbow (inside angle) | pass (advisory) | 114 / 114 | 90 to 130 |
+| end (frame 59) | Shoulder (upper arm to trunk) | warning | 62 / 62 | 30 to 60 |
+| end (frame 59) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
+| end (frame 59) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| clip | Elbows about 90 degrees at the bottom (flexion; 55 to 100 is 80 to 125 inside) | pass (advisory) | 66 to 66 | 55 to 100 at bottom |
+| clip | Upper arms about parallel at the bottom, elbows not above the shoulders (° below level) | dropped (coach review) | | |
+
+## bench-dip.female
+
+Pass. 1 warning(s).
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 120 / 120 | 80 to 120 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass (advisory) | 86 / 86 | 75 to 120 |
+| start (frame 0) | Trunk from vertical | pass | 2 | 0 to 15 |
+| start (frame 0) | Elbow (inside angle) | pass | 172 / 172 | 160 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass (advisory) | 33 / 33 | 0 to 35 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| end (frame 59) | Knee (inside angle) | pass | 111 / 111 | 80 to 120 |
+| end (frame 59) | Hip (inside angle, trunk to thigh) | pass (advisory) | 75 / 75 | 60 to 105 |
+| end (frame 59) | Trunk from vertical | pass | 3 | 0 to 20 |
+| end (frame 59) | Elbow (inside angle) | pass (advisory) | 124 / 124 | 90 to 130 |
+| end (frame 59) | Shoulder (upper arm to trunk) | warning | 62 / 62 | 30 to 60 |
+| end (frame 59) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| end (frame 59) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
+| clip | Elbows about 90 degrees at the bottom (flexion; 55 to 100 is 80 to 125 inside) | pass (advisory) | 56 to 56 | 55 to 100 at bottom |
+| clip | Upper arms about parallel at the bottom, elbows not above the shoulders (° below level) | dropped (coach review) | | |
+
+## bodyweight-squat.male
+
+Pass.
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
+| start (frame 0) | Trunk from vertical | pass | 3 | -5 to 5 |
+| start (frame 0) | Ankle (shin from vertical) | pass | 1 / 1 | -3 to 5 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| end (frame 64) | Knee (inside angle) | pass | 65 / 65 | 60 to 100 |
+| end (frame 64) | Hip (inside angle, trunk to thigh) | pass | 55 / 55 | 45 to 95 |
+| end (frame 64) | Trunk from vertical | pass | 40 | 20 to 50 |
+| end (frame 64) | Ankle (shin from vertical) | pass | 30 / 30 | 20 to 45 |
+| end (frame 64) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
+| end (frame 64) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+
+## bodyweight-squat.female
+
+Pass.
+
+| Still | Rule | Result | Measured | Wanted |
+| --- | --- | --- | --- | --- |
+| start (frame 0) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
+| start (frame 0) | Trunk from vertical | pass | 3 | -5 to 5 |
+| start (frame 0) | Ankle (shin from vertical) | pass | 1 / 1 | -3 to 5 |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| end (frame 64) | Knee (inside angle) | pass | 65 / 65 | 60 to 100 |
+| end (frame 64) | Hip (inside angle, trunk to thigh) | pass | 62 / 62 | 45 to 95 |
+| end (frame 64) | Trunk from vertical | pass | 33 | 20 to 50 |
+| end (frame 64) | Ankle (shin from vertical) | pass | 29 / 29 | 20 to 45 |
+| end (frame 64) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| end (frame 64) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+
 ## bw-reverse-lunge.male
 
 Pass.
@@ -79,7 +205,7 @@ Pass.
 | end (frame 78) | Hip (inside angle, trunk to thigh) | pass (advisory) | 95 (left, working) | 70 to 115 |
 | end (frame 78) | Trunk from vertical | pass (advisory) | 3 | 0 to 25 |
 | end (frame 78) | Ankle (shin from vertical) | pass (advisory) | 8 (left, working) | 0 to 30 |
-| end (frame 78) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
+| end (frame 78) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
 | middle (frame 14) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
 
 ## bw-single-leg-rdl.male
@@ -114,7 +240,7 @@ Pass.
 | end (frame 68) | Hip (inside angle, trunk to thigh), other side | pass (advisory) | 177 (right) | 160 to 180 |
 | end (frame 68) | Trunk from vertical | pass | 71 | 60 to 95 |
 | end (frame 68) | Ankle (shin from vertical) | pass | -9 (left, working) | -10 to 15 |
-| end (frame 68) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| end (frame 68) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
 
 ## chair-split-squat.male
 
@@ -244,11 +370,11 @@ Pass.
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | end (frame 40) | Knee (inside angle) | pass | 167 / 167 | 150 to 180 |
-| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 167 / 167 | 150 to 180 |
-| end (frame 40) | Trunk from vertical | pass | -12 | -20 to 5 |
-| end (frame 40) | Elbow (inside angle) | pass | 32 / 32 | 25 to 85 |
-| end (frame 40) | Shoulder (upper arm to trunk) | pass | 25 / 25 | 5 to 60 |
-| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 174 / 174 | 150 to 180 |
+| end (frame 40) | Trunk from vertical | pass | -10 | -20 to 5 |
+| end (frame 40) | Elbow (inside angle) | pass | 31 / 31 | 25 to 85 |
+| end (frame 40) | Shoulder (upper arm to trunk) | pass | 20 / 20 | 5 to 60 |
+| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
 | end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 
 ## chin-up.female
@@ -265,96 +391,50 @@ Pass.
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 | end (frame 40) | Knee (inside angle) | pass | 167 / 167 | 150 to 180 |
-| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 167 / 167 | 150 to 180 |
-| end (frame 40) | Trunk from vertical | pass | -12 | -20 to 5 |
-| end (frame 40) | Elbow (inside angle) | pass | 36 / 36 | 25 to 85 |
-| end (frame 40) | Shoulder (upper arm to trunk) | pass | 37 / 37 | 5 to 60 |
-| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
+| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 174 / 174 | 150 to 180 |
+| end (frame 40) | Trunk from vertical | pass | -10 | -20 to 5 |
+| end (frame 40) | Elbow (inside angle) | pass | 35 / 35 | 25 to 85 |
+| end (frame 40) | Shoulder (upper arm to trunk) | pass | 33 / 33 | 5 to 60 |
+| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
 | end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 
-## bench-dip.male
+## weighted-pull-up.male
 
-Pass. 1 warning(s).
+Pass.
 
 | Still | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 120 / 120 | 80 to 120 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass (advisory) | 90 / 90 | 75 to 120 |
-| start (frame 0) | Trunk from vertical | pass | 3 | 0 to 15 |
-| start (frame 0) | Elbow (inside angle) | pass | 172 / 172 | 160 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass (advisory) | 27 / 27 | 0 to 35 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 160 to 180 |
+| start (frame 0) | Trunk from vertical | pass | -4 | -10 to 10 |
+| start (frame 0) | Elbow (inside angle) | pass | 169 / 169 | 165 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass | 161 / 161 | 160 to 180 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| end (frame 59) | Knee (inside angle) | pass | 108 / 108 | 80 to 120 |
-| end (frame 59) | Hip (inside angle, trunk to thigh) | pass (advisory) | 76 / 76 | 60 to 105 |
-| end (frame 59) | Trunk from vertical | pass | 4 | 0 to 20 |
-| end (frame 59) | Elbow (inside angle) | pass (advisory) | 114 / 114 | 90 to 130 |
-| end (frame 59) | Shoulder (upper arm to trunk) | warning | 62 / 62 | 30 to 60 |
-| end (frame 59) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| end (frame 59) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| clip | Elbows about 90 degrees at the bottom (flexion; 55 to 100 is 80 to 125 inside) | pass (advisory) | 66 to 66 | 55 to 100 at bottom |
-| clip | Upper arms about parallel at the bottom, elbows not above the shoulders (° below level) | dropped (coach review) | | |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass (advisory) | 0 () | at most 5 |
+| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 176 / 176 | 150 to 180 |
+| end (frame 40) | Trunk from vertical | pass | -10 | -25 to 5 |
+| end (frame 40) | Elbow (inside angle) | pass (advisory) | 30 / 30 | 25 to 90 |
+| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 27 / 27 | 10 to 65 |
+| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
+| end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 
-## bench-dip.female
+## weighted-pull-up.female
 
-Pass. 1 warning(s).
+Pass.
 
 | Still | Rule | Result | Measured | Wanted |
 | --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 120 / 120 | 80 to 120 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass (advisory) | 86 / 86 | 75 to 120 |
-| start (frame 0) | Trunk from vertical | pass | 2 | 0 to 15 |
-| start (frame 0) | Elbow (inside angle) | pass | 172 / 172 | 160 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass (advisory) | 33 / 33 | 0 to 35 |
+| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 160 to 180 |
+| start (frame 0) | Trunk from vertical | pass | -4 | -10 to 10 |
+| start (frame 0) | Elbow (inside angle) | pass | 173 / 173 | 165 to 180 |
+| start (frame 0) | Shoulder (upper arm to trunk) | pass | 167 / 167 | 160 to 180 |
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| end (frame 59) | Knee (inside angle) | pass | 111 / 111 | 80 to 120 |
-| end (frame 59) | Hip (inside angle, trunk to thigh) | pass (advisory) | 75 / 75 | 60 to 105 |
-| end (frame 59) | Trunk from vertical | pass | 3 | 0 to 20 |
-| end (frame 59) | Elbow (inside angle) | pass (advisory) | 124 / 124 | 90 to 130 |
-| end (frame 59) | Shoulder (upper arm to trunk) | warning | 62 / 62 | 30 to 60 |
-| end (frame 59) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| end (frame 59) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
-| clip | Elbows about 90 degrees at the bottom (flexion; 55 to 100 is 80 to 125 inside) | pass (advisory) | 56 to 56 | 55 to 100 at bottom |
-| clip | Upper arms about parallel at the bottom, elbows not above the shoulders (° below level) | dropped (coach review) | | |
-
-## bodyweight-squat.male
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
-| start (frame 0) | Trunk from vertical | pass | 3 | -5 to 5 |
-| start (frame 0) | Ankle (shin from vertical) | pass | 1 / 1 | -3 to 5 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-| end (frame 64) | Knee (inside angle) | pass | 65 / 65 | 60 to 100 |
-| end (frame 64) | Hip (inside angle, trunk to thigh) | pass | 55 / 55 | 45 to 95 |
-| end (frame 64) | Trunk from vertical | pass | 40 | 20 to 50 |
-| end (frame 64) | Ankle (shin from vertical) | pass | 30 / 30 | 20 to 45 |
-| end (frame 64) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| end (frame 64) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-
-## bodyweight-squat.female
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 178 / 178 | 170 to 180 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 170 to 180 |
-| start (frame 0) | Trunk from vertical | pass | 3 | -5 to 5 |
-| start (frame 0) | Ankle (shin from vertical) | pass | 1 / 1 | -3 to 5 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-| end (frame 64) | Knee (inside angle) | pass | 65 / 65 | 60 to 100 |
-| end (frame 64) | Hip (inside angle, trunk to thigh) | pass | 62 / 62 | 45 to 95 |
-| end (frame 64) | Trunk from vertical | pass | 33 | 20 to 50 |
-| end (frame 64) | Ankle (shin from vertical) | pass | 29 / 29 | 20 to 45 |
-| end (frame 64) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| end (frame 64) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
+| start (frame 0) | Left and right alike (largest difference, deg) | pass (advisory) | 0 (elbow) | at most 5 |
+| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 176 / 176 | 150 to 180 |
+| end (frame 40) | Trunk from vertical | pass | -10 | -25 to 5 |
+| end (frame 40) | Elbow (inside angle) | pass (advisory) | 30 / 30 | 25 to 90 |
+| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 42 / 42 | 10 to 65 |
+| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
+| end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 
 ## neutral-grip-pull-up.male
 
@@ -367,13 +447,13 @@ Pass.
 | start (frame 0) | Trunk from vertical | pass | -4 | -10 to 5 |
 | start (frame 0) | Elbow (inside angle) | pass | 169 / 169 | 165 to 180 |
 | start (frame 0) | Shoulder (upper arm to trunk) | pass | 165 / 165 | 160 to 180 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | end (frame 40) | Knee (inside angle) | pass (advisory) | 167 / 167 | 120 to 180 |
-| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 167 / 167 | 150 to 180 |
-| end (frame 40) | Trunk from vertical | pass | -12 | -20 to 5 |
-| end (frame 40) | Elbow (inside angle) | pass (advisory) | 36 / 36 | 25 to 85 |
-| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 28 / 28 | 10 to 60 |
+| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 174 / 174 | 150 to 180 |
+| end (frame 40) | Trunk from vertical | pass | -10 | -20 to 5 |
+| end (frame 40) | Elbow (inside angle) | pass (advisory) | 35 / 35 | 25 to 85 |
+| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 23 / 23 | 10 to 60 |
 | end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
 | end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 
@@ -391,90 +471,10 @@ Pass.
 | start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | end (frame 40) | Knee (inside angle) | pass (advisory) | 167 / 167 | 120 to 180 |
-| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 167 / 167 | 150 to 180 |
-| end (frame 40) | Trunk from vertical | pass | -12 | -20 to 5 |
-| end (frame 40) | Elbow (inside angle) | pass (advisory) | 40 / 40 | 25 to 85 |
-| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 40 / 40 | 10 to 60 |
-| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-
-## band-row.male
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 77 / 77 | 70 to 115 |
-| start (frame 0) | Trunk from vertical | pass | 5 | -5 to 15 |
-| start (frame 0) | Elbow (inside angle) | pass | 168 / 168 | 160 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass | 67 / 67 | 45 to 100 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-| end (frame 54) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
-| end (frame 54) | Hip (inside angle, trunk to thigh) | pass | 82 / 82 | 70 to 115 |
-| end (frame 54) | Trunk from vertical | pass | -0 | -10 to 5 |
-| end (frame 54) | Elbow (inside angle) | pass | 51 / 51 | 50 to 110 |
-| end (frame 54) | Shoulder (upper arm to trunk) | pass | 44 / 44 | 0 to 45 |
-| end (frame 54) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| end (frame 54) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-
-## band-row.female
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 79 / 79 | 70 to 115 |
-| start (frame 0) | Trunk from vertical | pass | 5 | -5 to 15 |
-| start (frame 0) | Elbow (inside angle) | pass | 168 / 168 | 160 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass | 66 / 66 | 45 to 100 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-| end (frame 54) | Knee (inside angle) | pass | 162 / 162 | 145 to 175 |
-| end (frame 54) | Hip (inside angle, trunk to thigh) | pass | 84 / 84 | 70 to 115 |
-| end (frame 54) | Trunk from vertical | pass | 0 | -10 to 5 |
-| end (frame 54) | Elbow (inside angle) | pass | 56 / 56 | 50 to 110 |
-| end (frame 54) | Shoulder (upper arm to trunk) | pass | 36 / 36 | 0 to 45 |
-| end (frame 54) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| end (frame 54) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-
-## weighted-pull-up.male
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 160 to 180 |
-| start (frame 0) | Trunk from vertical | pass | -4 | -10 to 10 |
-| start (frame 0) | Elbow (inside angle) | pass | 169 / 169 | 165 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass | 161 / 161 | 160 to 180 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass (advisory) | 0 () | at most 5 |
-| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 176 / 176 | 150 to 180 |
-| end (frame 40) | Trunk from vertical | pass | -12 | -25 to 5 |
-| end (frame 40) | Elbow (inside angle) | pass (advisory) | 35 / 35 | 25 to 90 |
-| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 37 / 37 | 10 to 65 |
-| end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / -0 | within 10 of neutral |
-| end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
-
-## weighted-pull-up.female
-
-Pass.
-
-| Still | Rule | Result | Measured | Wanted |
-| --- | --- | --- | --- | --- |
-| start (frame 0) | Hip (inside angle, trunk to thigh) | pass | 178 / 178 | 160 to 180 |
-| start (frame 0) | Trunk from vertical | pass | -4 | -10 to 10 |
-| start (frame 0) | Elbow (inside angle) | pass | 173 / 173 | 165 to 180 |
-| start (frame 0) | Shoulder (upper arm to trunk) | pass | 167 / 167 | 160 to 180 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +0 / +0 | within 10 of neutral |
-| start (frame 0) | Left and right alike (largest difference, deg) | pass (advisory) | 0 (elbow) | at most 5 |
-| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 176 / 176 | 150 to 180 |
-| end (frame 40) | Trunk from vertical | pass | -12 | -25 to 5 |
-| end (frame 40) | Elbow (inside angle) | pass (advisory) | 35 / 35 | 25 to 90 |
-| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 52 / 52 | 10 to 65 |
+| end (frame 40) | Hip (inside angle, trunk to thigh) | pass | 174 / 174 | 150 to 180 |
+| end (frame 40) | Trunk from vertical | pass | -10 | -20 to 5 |
+| end (frame 40) | Elbow (inside angle) | pass (advisory) | 38 / 38 | 25 to 85 |
+| end (frame 40) | Shoulder (upper arm to trunk) | pass (advisory) | 36 / 36 | 10 to 60 |
 | end (frame 40) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | -0 / -0 | within 10 of neutral |
 | end (frame 40) | Left and right alike (largest difference, deg) | pass | 0 () | at most 5 |
 

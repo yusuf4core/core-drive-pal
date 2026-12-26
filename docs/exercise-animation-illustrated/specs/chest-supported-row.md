@@ -42,7 +42,7 @@ Medium. Positions are consistent; trunk follows directly from the 30 to 45 degre
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 10, "why": "Shows the bench angle, the straight hanging arm and the elbow passing the trunk."},
-  "figure_camera": {"view": "rear three-quarter", "azimuth": 112, "elevation": 13, "why": "From a little behind the working upper back leads, and the chest on the pad, the bench's frame and the hands still show."},
+  "figure_camera": {"view": "rear three-quarter, raised", "azimuth": 128, "elevation": 24, "why": "Both dumbbells and the pad under the chest show, and the upper back leads."},
   "symmetric": true,
   "middle": false,
   "muscles": ["lats", "upper back", "rear deltoid", "biceps"],

@@ -200,7 +200,7 @@ Pass.
 | start (frame 0) | Trunk from vertical | pass (advisory) | 72 | 65 to 82 |
 | start (frame 0) | Elbow (inside angle) | pass | 175 / 175 | 160 to 180 |
 | start (frame 0) | Shoulder (upper arm to trunk) | pass (advisory) | 63 / 63 | 55 to 85 |
-| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +3 / +0 | within 10 of neutral |
+| start (frame 0) | Neutral spine: lumbar and thoracic curve against neutral (deg, + rounds) | pass | +3 / -0 | within 10 of neutral |
 | start (frame 0) | Left and right alike (largest difference, deg) | pass | 0 (elbow) | at most 5 |
 | end (frame 51) | Knee (inside angle) | pass | 178 / 178 | 165 to 180 |
 | end (frame 51) | Hip (inside angle, trunk to thigh) | pass | 175 / 175 | 165 to 180 |

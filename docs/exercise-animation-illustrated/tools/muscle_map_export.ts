@@ -41,13 +41,25 @@ const PENDING: Record<string, { id: string; name: string; primaryMuscles: string
   "prone-back-extension": { id: "prone-back-extension", name: "Prone back extension", primaryMuscles: ["upper_back", "lower_back"], secondaryMuscles: ["glutes", "rear_delts"] },
   "reverse-snow-angel": { id: "reverse-snow-angel", name: "Reverse snow angel", primaryMuscles: ["upper_back", "rear_delts"], secondaryMuscles: ["lats", "lower_back"] },
 };
-// Two exercises whose muscles change on the same branch (Yusuf, 26 December 2026): what they were, and what they are there.
+// Exercises whose muscles change on the same branch (Yusuf, 26 December 2026): what they were, and what they are there.
 // Once the app's own entry differs from `was` it is used as it is.
 type Muscles = { primary: string[]; secondary: string[]; map: Record<string, number> };
 const CHANGED: Record<string, { was: Muscles; now: Muscles }> = {
   "bb-shrug": {
     was: { primary: ["upper_back"], secondary: ["forearms"], map: { trapezius: 1, "upper-back": 1, forearm: 0.5 } },
     now: { primary: [], secondary: ["upper_back", "forearms"], map: { trapezius: 1, "upper-back": 0.5, forearm: 0.5 } },
+  },
+  "pike-push-up": {
+    was: { primary: ["front_delts", "triceps"], secondary: ["upper_back"], map: { "front-deltoids": 1, triceps: 1, "upper-back": 0.5 } },
+    now: { primary: ["front_delts"], secondary: ["triceps"], map: { "front-deltoids": 1, triceps: 0.5 } },
+  },
+  "face-pull": {
+    was: { primary: ["rear_delts", "upper_back"], secondary: ["biceps"], map: { "back-deltoids": 1, "upper-back": 1, trapezius: 0.5, biceps: 0.5 } },
+    now: { primary: ["rear_delts"], secondary: ["upper_back", "biceps"], map: { "back-deltoids": 1, "upper-back": 0.5, trapezius: 0.5, biceps: 0.5 } },
+  },
+  "reverse-curl": {
+    was: { primary: ["forearms", "biceps"], secondary: [], map: { biceps: 1, forearm: 1 } },
+    now: { primary: ["forearms"], secondary: ["biceps"], map: { biceps: 0.5, forearm: 1 } },
   },
   "bb-bicep-curl": {
     was: { primary: ["biceps"], secondary: ["forearms"], map: { biceps: 1, forearm: 0.5 } },

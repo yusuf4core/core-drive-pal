@@ -136,12 +136,17 @@ def figure_material(body_name, mode):
     w, h = src.size
     px = np.empty(w * h * 4, np.float32)
     src.pixels.foreach_get(px)
-    lut = np.ones((256, 4), np.float32)
-    for k, c in figure_style.palette(labels["labels"], CLIP, mode).items():
-        lut[k, :3] = S.rgb(c)
+    parts = bpy.data.images.load(base + ".sides.png", check_existing=True)
+    parts.colorspace_settings.name = "Non-Color"
+    qx = np.empty(w * h * 4, np.float32)
+    parts.pixels.foreach_get(qx)
+    lut = np.ones((8, 256, 4), np.float32)
+    for part in range(8):
+        for k, c in figure_style.palette(labels["labels"], CLIP, mode, part).items():
+            lut[part, k, :3] = S.rgb(c)
     im = bpy.data.images.new(f"figure.{mode}", w, h, float_buffer=True)
     im.colorspace_settings.name = "Linear Rec.709"
-    im.pixels.foreach_set(lut[np.round(px[0::4] * 255).astype(int)].ravel())
+    im.pixels.foreach_set(lut[np.round(qx[0::4] * 255).astype(int), np.round(px[0::4] * 255).astype(int)].ravel())
     m = bpy.data.materials.new(f"figure.{mode}")
     m.use_nodes = True
     nt = m.node_tree
@@ -548,7 +553,7 @@ def main():
         sc.eevee.taa_render_samples = 16
     outlines(sc, body_name)
     os.makedirs(out_dir, exist_ok=True)
-    for mode in ("light", "dark"):
+    for mode in ("light",) if os.environ.get("ONLY_LIGHT") else ("light", "dark"):   # one theme is enough to try a view
         set_colours(body_name, mode)
         for pos, f in frames.items():
             sc.frame_set(f)

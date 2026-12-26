@@ -81,7 +81,7 @@ Pass.
 | Full foot contact, right heel: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to -0.0 | -1.0 to 1.5 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
-| No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0.7 (hand in leg, frame 0) | at most 1.0 |
+| No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0.1 (hand in leg, frame 0) | at most 1.0 |
 | No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0 | at most 1.0 |
 
 ## barbell-shrug.male
@@ -302,7 +302,7 @@ Pass.
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.7 (leg in barpad, frame 0) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.7 (bench_pad in trunk, frame 0) | at most 1.0 |
 
 ## hip-thrust.male
 
@@ -318,7 +318,7 @@ Pass.
 | Full foot contact, right forefoot: gap to the floor (cm) | pass | -0.0 to 0.0 | -1.0 to 1.5 |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.8 (barpad in leg, frame 0) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.8 (bench_pad in trunk, frame 0) | at most 1.0 |
 
 ## incline-db-curl.female
 
