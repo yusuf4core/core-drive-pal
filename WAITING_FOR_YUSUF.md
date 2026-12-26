@@ -64,12 +64,13 @@ that a member should see when their words suggest a crisis or an eating problem.
 
   The full list is in #221’s description.
 
-**For your information: a stray tap could join the 4Core Fuel waitlist.** Until #237, a message on Fuel could sit on
+**For your information: a stray tap can join the 4Core Fuel waitlist.** Before #237, a message on Fuel could sit on
 “Join the waitlist”, and a tap where Undo had been, just after the message went, joined the waitlist. Found in
 #237’s UX review; #237’s builder confirmed it on main. Fixed in the code on main by #237 (merged 06:19 UTC): for one
 second after any message goes, a tap where it was does nothing, on every screen. It reaches phones only with a new
-build or an update, and publishing those is your call. **Anyone who joined the waitlist by accident before the fix
-is still on it.** The record does not show whether anyone joined that way.
+build or an update, and publishing those is your call. **Until a build or an update carries it, the app on
+members’ phones still has the fault. Anyone who has joined the waitlist by accident is still on it;** the record
+does not show whether anyone has.
 
 GitHub only merges a branch that is up to date with main. The lead brings each of these up to date and keeps doing so
 after every merge; if one still shows “Update branch” when you get to it, press that, wait for the check to go green,
@@ -237,6 +238,9 @@ then merge. They do not conflict with each other.
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
   lead fixes it first among the follow-ups (the new session scrolls into view).
+- **Noted in #200’s fix review, the same on main:** the plan editor works out a member’s age again only when the
+  profile is read again, so someone who turns 18 with the editor open keeps the under-18 limits until then (a limit
+  held longer, never dropped).
 - **After merging:** only the `coach` function deploys, no migration.
 
 ### 5. Design questions
@@ -516,7 +520,7 @@ Times and main heads from GitHub.
   GitHub’s check on main passed.
 - #236, this list’s previous update, 03:29 UTC (`f873495`).
 - #237, Fuel, 06:19 UTC (`655d3a4`). For one second after any message goes, a tap where it was does nothing, on every
-  screen (0.6 s before): the waitlist fault at the top is closed. The water “Added” and “Removed” messages keep clear
+  screen (0.6 s before): the waitlist fault at the top is closed on main. The water “Added” and “Removed” messages keep clear
   of the water buttons, entries, total and percentage, the drink rows, each meal’s buttons, rows and “Copy from
   yesterday”, and “Join the waitlist”, and fade in place. A second tap on Glass or Bottle made before the first could
   be seen no longer logs a second drink. The empty Custom field reads “For example, 24” (or 750 in ml). A guard keeps
@@ -577,10 +581,11 @@ Times and main heads from GitHub.
   it on screen in the first round) and Undo on Android.
 - **#237 slowed Fuel on main from 06:19 to 09:41 UTC.** The Fuel screens fell out of the React Compiler, so each
   update redrew every meal row. Nothing a member sees or logs changed. #238 mended it and added a test that fails
-  when a screen falls out of the compiler (asked for by #238’s code review, which found no such check before).
-- **Until #238, two quick taps on a water entry removed two entries, and Undo brought back only the second.** The
-  first was lost with no way back (found in #238’s UX review). #238 drops a second removal made before the first
-  one’s result could be seen. In #238’s first-time run a second removal about half a second later was ignored on
+  when a screen falls out of the compiler (asked for by #238’s code review, which found no such check before). It
+  never reached members’ phones: no build or update was made in those three hours.
+- **Before #238, two quick taps on a water entry removed two entries, and Undo brought back only the second.** The
+  first was lost with no way back (found in #238’s UX review). On main, #238 drops a second removal made before the
+  first one’s result could be seen; members’ phones get it with the next build or update. In #238’s first-time run a second removal about half a second later was ignored on
   entries that had not moved (2 of 2 on iPhone, 1 of 1 on Android), with nothing to say why. That is being refined
   in the thirteenth small batch.
 - **A stuck agent (26 December).** One of the lead’s builders waited on a permission prompt for a tool while holding
@@ -692,8 +697,10 @@ Times and main heads from GitHub.
   review); “Trend: down 0.2 in a week” on Waist can be misread; on Body metrics the trend line ends above the
   latest dot; the home screen widget and the share card still use the core’s water progress, so a member on fl oz
   could see them a point away from Fuel; the check-in caption on Today. The glass size waits for your answer to (q).
-- **Fuel, best lifts and badges, from #225’s, #229’s and #235’s reviews and runs** (what #235’s run found on the
-  water messages, the first Glass tap, the Custom placeholder and the kcal ring was closed by #237). Still open:
+- **Fuel, best lifts and badges, from #225’s, #229’s and #235’s reviews and runs** (#237 closed what #235’s run
+  found on the water heading, the percentage and the first drink row, the first Glass tap and the Custom
+  placeholder. Under its rule the can note, the Drinks heading and the hint still give way to a message by design,
+  and the kcal ring has a guard, though its cut-off could not be reproduced.) Still open:
   badge rows that look wrong on seeded members (Gold league locked while in Gold league: the badge is for moving up
   at a week’s close; First friend locked with two friends: the seed makes friends without the badge); on Android,
   Hydration read 59% then 70% after sign-in (looked for on iPhone in #235 and not found; #235’s builder thinks it
