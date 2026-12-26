@@ -22,8 +22,9 @@ describe("currentUserId", () => {
     expect(e.gone).toBe(false);
   });
 
-  test("no session at all is signed out, not gone", async () => {
+  test("a session already taken off the phone (auth signing a gone account out) is gone too", async () => {
     const e = await currentUserId(db({ data: { user: null }, error: { status: 400, message: "Auth session missing!" } })).catch((x) => x);
-    expect(e.gone).toBe(false);
+    expect(e).toBeInstanceOf(SignedOutError);
+    expect(e.gone).toBe(true);
   });
 });

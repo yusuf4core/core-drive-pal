@@ -35,12 +35,13 @@ export type AuthCheckError = { status?: number | null | undefined; message?: str
 
 /**
  * The session on the phone belongs to an account the server no longer has (deleted, or a reset database): the server
- * refused it (401 or 403) or said the user does not exist. Being offline is not this. The app signs such a session out
- * by itself, so a save that met it is no one's failure.
+ * refused it (401 or 403) or said the user does not exist. Also a session already taken off the phone (“Auth session
+ * missing!”): the app signs a gone account out by itself, and a save that started a moment earlier meets that. Being
+ * offline is neither. A save that met either is no one's failure.
  */
 export function accountGone(error: AuthCheckError | null | undefined): boolean {
   if (!error) return false;
-  return error.status === 401 || error.status === 403 || /does not exist|not found/i.test(error.message ?? "");
+  return error.status === 401 || error.status === 403 || /does not exist|not found|session missing/i.test(error.message ?? "");
 }
 
 /** No one is signed in, as far as the server knows. `gone`: the session's account is no longer there (accountGone). */

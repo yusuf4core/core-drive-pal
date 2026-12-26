@@ -160,6 +160,8 @@ describe("a session whose account is gone", () => {
     expect(accountGone({ status: 403, message: "User from sub claim in JWT does not exist" })).toBe(true);
     expect(accountGone({ status: 401, message: "invalid JWT" })).toBe(true);
     expect(accountGone({ message: "User not found" })).toBe(true);
+    // Auth took the session off the phone a moment before the save asked (as seen on the simulator).
+    expect(accountGone({ status: 400, message: "Auth session missing!" })).toBe(true);
   });
 
   it("is not being offline, a server fault or no error", () => {
