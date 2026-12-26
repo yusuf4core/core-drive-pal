@@ -41,7 +41,7 @@ export const FREE_HISTORY_DAYS_PROPOSAL = 30;
 export const PLUS_HISTORY_VIEWS_DAYS = [90, 365] as const;
 
 /** Features behind Plus, by key. Later stages check these with hasPlusFeature. */
-export const PLUS_FEATURES = ["aiUses", "streakFreezes", "cosmetics", "advancedMetrics", "sessionInsights", "longerHistory", "mealIdeas"] as const;
+export const PLUS_FEATURES = ["aiUses", "streakFreezes", "cosmetics", "advancedMetrics", "sessionInsights", "longerHistory", "mealIdeas", "exerciseInsights"] as const;
 export type PlusFeature = (typeof PLUS_FEATURES)[number];
 
 export type PlusGives = {
@@ -213,9 +213,33 @@ export function plusPrice(_period: PlusPeriod, store?: StorePrice | null): strin
   return s ? s : null;
 }
 
-/** The plans the store offers right now, in order: a plan without a store price is not offered. */
+/**
+ * The order the paywall shows the plans in, and its key information lists them in: yearly first (the owner,
+ * 26 December 2026). PLUS_PERIODS keeps the catalogue's own order.
+ */
+export const PAYWALL_PLAN_ORDER: readonly PlusPeriod[] = ["annual", "monthly"];
+
+/** The plans the store offers right now, in the paywall's order: a plan without a store price is not offered. */
 export function offeredPlans(prices: { monthly?: StorePrice | null; annual?: StorePrice | null }): PlusPeriod[] {
-  return PLUS_PERIODS.filter((p) => plusPrice(p, prices[p]) !== null);
+  return PAYWALL_PLAN_ORDER.filter((p) => plusPrice(p, prices[p]) !== null);
+}
+
+/**
+ * The plan chosen when the paywall opens: yearly, once the store has given its price (the owner, 26 December 2026).
+ * Monthly is one tap away. Nothing is chosen while prices load, or when the store offers only monthly: the member
+ * picks it themselves, as before.
+ */
+export function defaultPlan(prices: { monthly?: StorePrice | null; annual?: StorePrice | null }): PlusPeriod | null {
+  return plusPrice("annual", prices.annual) !== null ? "annual" : null;
+}
+
+/**
+ * The plan that is chosen: the member's own pick, if they made one and the store still offers it, otherwise
+ * defaultPlan. One rule, so the screen and its preview cannot differ.
+ */
+export function chosenPlan(picked: PlusPeriod | null, prices: { monthly?: StorePrice | null; annual?: StorePrice | null }): PlusPeriod | null {
+  if (picked !== null && plusPrice(picked, prices[picked]) !== null) return picked;
+  return defaultPlan(prices);
 }
 
 /**
@@ -324,6 +348,9 @@ export const PLUS_BENEFITS: ReadonlyArray<{ id: PlusFeature; built: boolean }> =
   { id: "sessionInsights", built: false },
   { id: "mealIdeas", built: false },
   { id: "cosmetics", built: false },
+  // Exercise progress insights (the owner, 26 December 2026): the trend, records and volume for each exercise, on the
+  // exercise sheet (item EX6). Not built: nothing offers or previews it until it is.
+  { id: "exerciseInsights", built: false },
 ];
 
 /** The Plus features a member can use today: only these may be listed or sold. */
@@ -477,7 +504,7 @@ export function keyInformationLines(k: NonNullable<ReturnType<typeof keyInformat
  * member was told. Bump it whenever a paywall, key information or plan line changes: plus.test.mjs holds a fingerprint
  * of those words and fails until both are updated together.
  */
-export const PAYWALL_COPY_VERSION = "2026-12-24.8";
+export const PAYWALL_COPY_VERSION = "2026-12-26.1";
 
 // ---------------------------------------------------------------- Profile > Subscription
 

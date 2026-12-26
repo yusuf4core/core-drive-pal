@@ -1,11 +1,10 @@
-// The part of usePlusOffer that decides, records and draws, given what the phone knows. It imports only React and
-// core, so the component tests run it as the app does (tests/components/plus-offer.test.tsx). usePlusOffer in
-// lib/plus-offers.ts gathers the member, the standing, the store's reply, where they are and the saved list, and hands
-// them here. The rules are all in core (packages/core/src/plus-offers.ts).
-import { decideAndRecord, dismissPlusPrompt, holdsTodaysPrompt, isUnrequested, plusKnown, plusOfferDecision, type Answer, type PlusEntry, type PlusOfferInput, type PlusWhere, type PromptRecord, type StoreReply } from "@4core/core/plus-offers";
+// The part of usePlusOffer that decides and draws, given what the phone knows. It imports only core, so the component
+// tests run it as the app does (tests/components/plus-offer.test.tsx). usePlusOffer in lib/plus-offers.ts gathers the
+// member, the standing, the store's reply, where they are and the saved Not now list, and hands them here. The rules
+// are all in core (packages/core/src/plus-offers.ts).
+import { dismissPlusPrompt, plusKnown, plusOfferDecision, type Answer, type PlusDismissal, type PlusEntry, type PlusOfferInput, type PlusWhere, type StoreReply } from "@4core/core/plus-offers";
 import { isLoggingRoute } from "@4core/core/play-fair";
 import { ukDate } from "@4core/core/time-zones";
-import { useEffect } from "react";
 
 export type PlusOffer = { show: boolean; notNow: () => void };
 
@@ -34,40 +33,28 @@ export type PlusOfferContext = {
   answers: { row: Answer; store: Answer; storeReply: StoreReply };
   where: PlusWhere;
   whereKnown: boolean;
-  /** The saved prompt list as drawn, and whose it is. */
-  list: { uid: string | null; history: PromptRecord[]; loaded: boolean };
-  /** The saved prompt list as it is at this moment (it may have changed since the screen drew). */
-  latest: () => PromptRecord[];
-  save: (history: PromptRecord[]) => void;
+  /** The saved Not now list as drawn, and whose it is. */
+  list: { uid: string | null; dismissed: PlusDismissal[]; loaded: boolean };
+  /** The saved Not now list as it is at this moment (it may have changed since the screen drew). */
+  latest: () => PlusDismissal[];
+  save: (dismissed: PlusDismissal[]) => void;
   now: () => number;
 };
 
 /**
- * `when`: the entry point's own condition (the coach at its free limit). False hides it and records nothing.
- * `visible`: whether it is on screen now (default: `when`). An unrequested entry is decided and recorded in one step
- * (decideAndRecord) the moment it is visible, and drawn only once it holds today's record, so on any day only one
- * unrequested entry ever shows. The recap and Wrapped draw their last card's mention before it is reached (off screen,
- * so nothing moves when the card lands) and record it as it comes on screen.
+ * `when`: the entry point's own condition (the coach at its free limit, the recap's last card reached). False hides it.
+ * Nothing is counted or recorded by showing: there is no daily or weekly limit. Not now records only that this card
+ * was closed here today (dismissPlusPrompt), so it stays closed in this place until the next UK day.
  */
-export function usePlusOfferFrom(entry: PlusEntry, c: PlusOfferContext, when = true, visible = when): PlusOffer {
+export function usePlusOfferFrom(entry: PlusEntry, c: PlusOfferContext, when = true): PlusOffer {
   // Known only once the server row has loaded and the store has answered, with Plus or with none (plusKnown).
   const hasPlus = plusKnown({ ...c.answers, kind: c.kind });
+  // The Not now list must have loaded for this member, or a card closed today could flash back.
   const ready = c.whereKnown && c.list.loaded && c.list.uid === c.uid && c.uid !== null;
   // The UK date at the moment of deciding: a screen left open past midnight decides against the new day.
-  const input = (history: PromptRecord[]): PlusOfferInput => ({ flagOn: c.flagOn, adult: c.adult, hasPlus, where: c.where, history, today: ukDate(c.now()) });
-  const now = input(c.list.history);
-  const eligible = when && ready && plusOfferDecision(entry, now).show;
-  const unrequested = isUnrequested(entry);
-  const holds = unrequested && ready && when && holdsTodaysPrompt(entry, now);
-  useEffect(() => {
-    if (!unrequested || !eligible || !visible || holds || !c.uid) return;
-    // Against the list as it is at this moment, not as it was when this screen drew.
-    const r = decideAndRecord(entry, input(c.latest()));
-    if (r.show) c.save(r.history);
-  });
-  const show = unrequested ? holds || (eligible && !visible) : eligible;
+  const input: PlusOfferInput = { flagOn: c.flagOn, adult: c.adult, hasPlus, where: c.where, dismissed: c.list.dismissed, today: ukDate(c.now()) };
   return {
-    show,
+    show: when && ready && plusOfferDecision(entry, input).show,
     notNow: () => {
       if (c.uid) c.save(dismissPlusPrompt(c.latest(), entry, ukDate(c.now())));
     },

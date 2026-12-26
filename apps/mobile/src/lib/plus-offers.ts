@@ -1,14 +1,15 @@
 // 4Core Plus offers on the phone: every entry point (the coach limit card, the Profile card, the recap and Wrapped
 // mention, the streak line, a Plus feature's preview) asks usePlusOffer, which asks plusOfferDecision in core. The
 // rules are all there (packages/core/src/plus-offers.ts); this only gathers what the member is doing and keeps the
-// history of prompts shown.
+// list of cards closed with Not now today. Nothing counts or limits how often Plus is offered (the owner, 26 December
+// 2026).
 //
-// Where the history is kept: on this phone (AsyncStorage), one list per member, holding only entry point names and UK
-// dates (no personal data). It is removed on sign-out. Stage 1 of Plus has no account field a member may write for
-// this (plus_entitlements and plus_purchase_records are written only by the server), and a new table only to count
-// prompts was not worth a migration. On two phones a member could see one prompt on each in a day; the rule in core is
-// the same either way, and moving the list to the account later changes only this file (an owner decision).
-import { parsePromptHistory, type PlusEntry, type PlusWhere, type PromptRecord } from "@4core/core/plus-offers";
+// Where the Not now list is kept: on this phone (AsyncStorage), one list per member, holding only entry point names
+// and the UK date (no personal data), today's only. It is removed on sign-out. Stage 1 of Plus has no account field a
+// member may write for this (plus_entitlements and plus_purchase_records are written only by the server), and a new
+// table only for this was not worth a migration. On a second phone a card closed on the first shows again; moving the
+// list to the account later changes only this file (an owner decision).
+import { parsePlusDismissals, type PlusDismissal, type PlusEntry, type PlusWhere } from "@4core/core/plus-offers";
 import { plusWhereOf, usePlusOfferFrom, type PlusOffer } from "./plus-offer-state";
 import { isAdultOn } from "@4core/core/plus";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -22,10 +23,12 @@ import { FEATURES } from "@/lib/features";
 import { useGpsSession } from "@/lib/gps-recorder";
 import { useLive } from "@/lib/live-workout";
 
-const keyFor = (uid: string) => `plus-prompts:${uid}`;
+const keyFor = (uid: string) => `plus-not-now:${uid}`;
+/** The list of prompts shown, kept before 26 December 2026 while there was a daily limit: removed on sign-out too. */
+const oldKeyFor = (uid: string) => `plus-prompts:${uid}`;
 
 // One list in memory for the signed-in member, shared by every entry point on screen.
-let current: { uid: string | null; history: PromptRecord[]; loaded: boolean } = { uid: null, history: [], loaded: false };
+let current: { uid: string | null; dismissed: PlusDismissal[]; loaded: boolean } = { uid: null, dismissed: [], loaded: false };
 const listeners = new Set<() => void>();
 const emit = (next: typeof current) => {
   current = next;
@@ -38,25 +41,25 @@ const subscribe = (l: () => void) => {
 
 function load(uid: string) {
   if (current.uid === uid) return;
-  emit({ uid, history: [], loaded: false });
+  emit({ uid, dismissed: [], loaded: false });
   void AsyncStorage.getItem(keyFor(uid))
-    .then((raw) => (raw ? parsePromptHistory(JSON.parse(raw)) : []))
-    .catch(() => [] as PromptRecord[])
-    .then((history) => {
-      if (current.uid === uid) emit({ uid, history, loaded: true });
+    .then((raw) => (raw ? parsePlusDismissals(JSON.parse(raw)) : []))
+    .catch(() => [] as PlusDismissal[])
+    .then((dismissed) => {
+      if (current.uid === uid) emit({ uid, dismissed, loaded: true });
     });
 }
 
-function save(uid: string, history: PromptRecord[]) {
+function save(uid: string, dismissed: PlusDismissal[]) {
   if (current.uid !== uid) return;
-  emit({ uid, history, loaded: true });
-  void AsyncStorage.setItem(keyFor(uid), JSON.stringify(history)).catch(() => undefined);
+  emit({ uid, dismissed, loaded: true });
+  void AsyncStorage.setItem(keyFor(uid), JSON.stringify(dismissed)).catch(() => undefined);
 }
 
-/** Sign-out: the member's prompt list leaves this phone with them. */
+/** Sign-out: the member's Not now list leaves this phone with them. */
 export async function forgetPlusPrompts(uid: string | null): Promise<void> {
-  if (current.uid === uid) emit({ uid: null, history: [], loaded: false });
-  if (uid) await AsyncStorage.removeItem(keyFor(uid)).catch(() => undefined);
+  if (current.uid === uid) emit({ uid: null, dismissed: [], loaded: false });
+  if (uid) await AsyncStorage.multiRemove([keyFor(uid), oldKeyFor(uid)]).catch(() => undefined);
 }
 
 /**
@@ -80,12 +83,12 @@ export function usePlusWhere(): { where: PlusWhere; known: boolean } {
 export type { PlusOffer } from "./plus-offer-state";
 
 /**
- * Whether this entry point may show Plus now (usePlusOfferFrom in plus-offer-state.ts decides, records and draws).
- * Hidden while anything is unknown: the flag, the age, whether they have Plus (the server row and the store must both
- * have answered, with Plus or with none; a store that cannot be asked, or is not set up in this build, offers nothing),
- * the history, what they are doing.
+ * Whether this entry point may show Plus now (usePlusOfferFrom in plus-offer-state.ts decides). Hidden while anything
+ * is unknown: the flag, the age, whether they have Plus (the server row and the store must both have answered, with
+ * Plus or with none; a store that cannot be asked, or is not set up in this build, offers nothing), the Not now list,
+ * what they are doing.
  */
-export function usePlusOffer(entry: PlusEntry, when = true, visible = when): PlusOffer {
+export function usePlusOffer(entry: PlusEntry, when = true): PlusOffer {
   const uid = useAuth().session?.user.id ?? null;
   const profile = useProfile().data;
   const adult = FEATURES.plus && profile ? isAdultOn(profile.date_of_birth, Date.now()) : null;
@@ -104,10 +107,10 @@ export function usePlusOffer(entry: PlusEntry, when = true, visible = when): Plu
     where,
     whereKnown,
     list,
-    latest: () => current.history,
-    save: (history) => {
-      if (uid) save(uid, history);
+    latest: () => current.dismissed,
+    save: (dismissed) => {
+      if (uid) save(uid, dismissed);
     },
     now: Date.now,
-  }, when, visible);
+  }, when);
 }

@@ -2,7 +2,7 @@
 // view asks the same gate in core as the app (plusOfferDecision) with a made-up member, so `&age=16` shows exactly what
 // an under 18 sees: the screen with nothing of Plus. Buttons here do nothing.
 import { FREE_AI_USES_A_DAY, PLUS_AI_USES_A_DAY } from "@4core/core/plus";
-import { coachLimitOffer, plusOfferDecision, PLUS_NOWHERE_BUSY, PLUS_PREVIEW_IDS, storyOffer, streakFreezeOffer, type PlusEntry, type PlusPreviewId, type PromptRecord } from "@4core/core/plus-offers";
+import { coachLimitOffer, plusOfferDecision, PLUS_NOWHERE_BUSY, PLUS_PREVIEW_IDS, storyOffer, streakFreezeOffer, type PlusEntry, type PlusPreviewId } from "@4core/core/plus-offers";
 import { recapToday, recapWeek, weeklyRecap } from "@4core/core/recap";
 import { storyFooter } from "@4core/core/story-layout";
 import { wrappedStats, wrappedStory } from "@4core/core/wrapped";
@@ -26,11 +26,10 @@ export const OFFER_VIEWS = ["marks", "mark-a", "mark-b", "mark-c", "coach-card",
 export type OfferView = (typeof OFFER_VIEWS)[number];
 
 /** What the gate says for a made-up member: an adult on the free plan unless the link says otherwise. */
-function shows(entry: PlusEntry, o: { age: number; plus?: boolean; used?: boolean; ignoreBuilt?: boolean }): boolean {
-  const history: PromptRecord[] = o.used ? [{ entry: entry === "recapLast" ? "coachLimit" : "recapLast", day: TODAY }] : [];
-  const d = plusOfferDecision(entry, { flagOn: true, adult: o.age >= 18, hasPlus: o.plus ?? false, where: PLUS_NOWHERE_BUSY, history, today: TODAY });
+function shows(entry: PlusEntry, o: { age: number; plus?: boolean; ignoreBuilt?: boolean }): boolean {
+  const d = plusOfferDecision(entry, { flagOn: true, adult: o.age >= 18, hasPlus: o.plus ?? false, where: PLUS_NOWHERE_BUSY, dismissed: [], today: TODAY });
   // The streak line waits for streak freezes to be built; the preview can still draw it for the owner.
-  return d.show || (o.ignoreBuilt === true && d.reason === "not-built" && o.age >= 18 && !o.plus && !o.used);
+  return d.show || (o.ignoreBuilt === true && d.reason === "not-built" && o.age >= 18 && !o.plus);
 }
 
 /** One option on the theme in use: large (the paywall), on a card, and small. */
@@ -73,9 +72,9 @@ function AllMarks() {
 }
 
 /** The coach at the day's limit: the coach's line, and the card under it when the gate allows. */
-function Coach({ age, plus, used }: { age: number; plus: boolean; used: boolean }) {
+function Coach({ age, plus }: { age: number; plus: boolean }) {
   const c = useColours();
-  const show = !plus && shows("coachLimit", { age, used });
+  const show = !plus && shows("coachLimit", { age });
   const o = coachLimitOffer();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end", padding: space.lg, paddingBottom: space.xxl }}>
@@ -95,7 +94,7 @@ const DECEMBER = Array.from({ length: 20 }, (_, i) => ({ day: `2026-12-${String(
  * The last card of the weekly recap or of Wrapped (each its own story from core), with its footer as StoryViewer draws
  * it: the quiet mention first, then Share when the card can be shared, then Done.
  */
-function StoryLast({ age, plus, used, kind }: { age: number; plus: boolean; used: boolean; kind: "week" | "month" }) {
+function StoryLast({ age, plus, kind }: { age: number; plus: boolean; kind: "week" | "month" }) {
   const c = useColours();
   const who = { firstName: "", age, units: METRIC };
   const { from, to } = recapWeek(recapToday(Date.parse(`${TODAY}T12:00:00Z`)), MONDAY_WEEK);
@@ -103,7 +102,7 @@ function StoryLast({ age, plus, used, kind }: { age: number; plus: boolean; used
     ? weeklyRecap({ from, to, workouts: [], earlier: [], xp: [], cores: [], who, streakDays: 12, plannedDays: 3 })
     : wrappedStory(wrappedStats({ month: "2026-12", workouts: [], earlier: [], xp: [], cores: DECEMBER, foods: [] }), who);
   const card = story.cards[story.cards.length - 1]!;
-  const show = !plus && shows(kind === "week" ? "recapLast" : "wrappedLast", { age, used });
+  const show = !plus && shows(kind === "week" ? "recapLast" : "wrappedLast", { age });
   const footer = storyFooter(card.share !== null, true);
   const o = storyOffer();
   return (
@@ -127,8 +126,8 @@ function StoryLast({ age, plus, used, kind }: { age: number; plus: boolean; used
   );
 }
 
-function Streak({ age, plus, used }: { age: number; plus: boolean; used: boolean }) {
-  const show = !plus && shows("streakFreeze", { age, used, ignoreBuilt: true });
+function Streak({ age, plus }: { age: number; plus: boolean }) {
+  const show = !plus && shows("streakFreeze", { age, ignoreBuilt: true });
   const o = streakFreezeOffer();
   return (
     <Screen header={<Header title={t("screens:app.streak.streak")} />}>
@@ -138,14 +137,14 @@ function Streak({ age, plus, used }: { age: number; plus: boolean; used: boolean
   );
 }
 
-export function PlusOffersPreview({ view, age, plus, used, feature }: { view: OfferView; age: number; plus: boolean; used: boolean; feature: string | undefined }) {
+export function PlusOffersPreview({ view, age, plus, feature }: { view: OfferView; age: number; plus: boolean; feature: string | undefined }) {
   if (view === "marks") return <AllMarks />;
   if (view === "mark-a" || view === "mark-b" || view === "mark-c") return <OneMark option={view.slice(5) as PlusMarkOption} />;
-  if (view === "coach-card") return <Coach age={age} plus={false} used={used} />;
-  if (view === "coach-plus") return <Coach age={age} plus used={used} />;
-  if (view === "recap-last") return <StoryLast age={age} plus={plus} used={used} kind="week" />;
-  if (view === "wrapped-last") return <StoryLast age={age} plus={plus} used={used} kind="month" />;
-  if (view === "streak") return <Streak age={age} plus={plus} used={used} />;
+  if (view === "coach-card") return <Coach age={age} plus={false} />;
+  if (view === "coach-plus") return <Coach age={age} plus />;
+  if (view === "recap-last") return <StoryLast age={age} plus={plus} kind="week" />;
+  if (view === "wrapped-last") return <StoryLast age={age} plus={plus} kind="month" />;
+  if (view === "streak") return <Streak age={age} plus={plus} />;
   if (view === "profile-card") {
     return (
       <Screen header={<Header title={t("screens:app.profile.profile")} />}>

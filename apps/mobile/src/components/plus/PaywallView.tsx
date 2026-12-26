@@ -1,14 +1,15 @@
 // The 4Core Plus paywall, drawn from props alone so the development preview can show every state
 // (fourcore://dev/plus). The screen that buys is src/app/plus.tsx. Words and rules: packages/core/src/plus.ts.
 //
-// Plain and calm: both prices, the billed amount first and the yearly plan's monthly equivalent smaller, then the key
+// Plain and calm: both prices, yearly first (the owner, 26 December 2026), the billed amount first and the yearly
+// plan's monthly equivalent smaller, the exact yearly saving worked out from the store's two prices, then the key
 // information the UK subscription rules ask for, then the buy button straight after it in the same scroll (never
 // pinned, so the button is never reachable without the key information above it), and links to the 4Core Plus terms,
 // Privacy and Restore. Prices are only ever the store's own strings: skeletons until it answers, and a plan it does not
-// offer is left out. Nothing is chosen for the member, there is one primary action, and no countdowns, trials or
-// pressure.
+// offer is left out. Yearly is chosen as it opens (chosenPlan in core, decided by the screen); monthly is one tap away,
+// and a screen reader says which is selected. One primary action, and no countdowns, timers, trials or pressure.
 import { comparisonRows } from "@4core/core/plus-offers";
-import { keyInformation, missingPlanLine, paywallCopy, paywallStateLine, planLines, planName, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
+import { keyInformation, missingPlanLine, PAYWALL_PLAN_ORDER, paywallCopy, paywallStateLine, planLines, planName, type PaywallState, type PlusFeature, type PlusPeriod, type Store, type StorePrice } from "@4core/core/plus";
 import { Check } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, useWindowDimensions, View } from "react-native";
@@ -82,7 +83,8 @@ function PlanOption({ period, prices, selected, onPress, disabled }: { period: P
         {/* The billed amount leads; the yearly plan's monthly equivalent follows it, smaller (store rules). */}
         <Text variant="data">{lines.price}</Text>
         {lines.perMonth ? <Text variant="caption" tone="muted">{lines.perMonth}</Text> : null}
-        {lines.saving ? <Text variant="caption" tone="muted">{lines.saving}</Text> : null}
+        {/* The exact saving, from the store's two prices (yearlySavingLine in core): plain words, no badge or deadline. */}
+        {lines.saving ? <Text variant="caption" style={{ color: c.accentText }}>{lines.saving}</Text> : null}
       </View>
       <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? c.accentMark : c.borderStrong, backgroundColor: selected ? c.accent : "transparent", alignItems: "center", justifyContent: "center" }}>
         {selected ? <Check size={14} strokeWidth={3} color={c.onAccent} /> : null}
@@ -272,7 +274,7 @@ export function PaywallView(p: PaywallProps) {
       {showPlans ? (
         <View accessibilityRole="radiogroup" style={{ gap: space.md }}>
           <SectionLabel>{copy.choose}</SectionLabel>
-          {(["monthly", "annual"] as const).map((period) =>
+          {PAYWALL_PLAN_ORDER.map((period) =>
             loading ? (
               <PlanSkeleton key={period} period={period} />
             ) : (
