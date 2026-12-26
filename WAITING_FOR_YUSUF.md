@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (21:18 UTC, 25 December)
+## Yusuf: 10 minutes (00:39 UTC, 26 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -15,7 +15,8 @@ Things only you can do or decide. Each is one step. Read the summary first; the 
 In order of importance. None of these needs Chrome or a console.
 
 **A scoring integrity audit needs your decision.** The details are kept out of this repository on purpose; ask the
-lead in chat.
+lead in chat. A fix is built and has passed review on the lead’s machine only; it is not on GitHub. It waits for
+your say on how to publish it.
 
 **First, two safety gaps found today on main.** Both are about the support lines (Samaritans, or Beat and Samaritans)
 that a member should see when their words suggest a crisis or an eating problem.
@@ -81,9 +82,9 @@ then merge. They do not conflict with each other.
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `17f9a5a`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
+   `8b9677c`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
    is in, the lead fixes the help lines to call and text (above).
-5. **Twenty-six design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+5. **Twenty-seven design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. Since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
    pressing (one mistyped count can leave a false personal best for good), (p) whether + and − end typing, (q) the
@@ -92,9 +93,12 @@ then merge. They do not conflict with each other.
    (u) fewer filled buttons on the workout summary, (v) the onboarding weight as a first body reading, (w) where Best
    lifts lives. The same run adds evidence to decisions already asked (section 5). New since 17:37 UTC: (x) eight
    badges that no member can earn. New since 20:13 UTC: (y) a double add when the score update fails, and (z) the
-   name “Challenge winner”.
+   name “Challenge winner”. New since 21:29 UTC: (aa) the next exercise’s name at the largest text.
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, onboarding’s two
    wordings (item 6 below), and the open items of the 24 December list below.
+7. **Check the fast field switch on an older iPhone of your own, at the largest text size.** #232’s code review
+   asked for it: the fix was proven on the simulator only. In a live workout, tap Reps, then kg, then type at once;
+   do it several times. The field tapped last should keep the keyboard, and no digit should land in the other field.
 
 ### 1. #205, native fixes batch 2
 
@@ -111,8 +115,9 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (21:18 UTC):** head `19aa94a`: up to date with main (`5d44c47`), mergeable, CI passes. The lead brought it
-  up to date again after each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+- **Now (00:39 UTC, 26 December):** head `74f7a2e`: up to date with main (`2fe5bd7`), mergeable, CI passes. The
+  lead brought it up to date again after each merge to main; its native files are still identical to the checked
+  builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -133,7 +138,7 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (21:18 UTC):** head `acb1925`: up
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (00:39 UTC):** head `60fd7ba`: up
   to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
@@ -203,7 +208,7 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (21:18 UTC):** head `17f9a5a`: up to date with main (normal merge commits),
+  so it is ready for you. **Now (00:39 UTC):** head `8b9677c`: up to date with main (normal merge commits),
   mergeable, CI passes.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
@@ -213,7 +218,7 @@ then merge. They do not conflict with each other.
 
 ### 5. Design questions
 
-Twenty-six questions, (a) to (z), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
+Twenty-seven questions, (a) to (aa), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
 section 12.
 No screenshots of the new ones are in the repository: screenshots on request.
 
@@ -297,6 +302,13 @@ New since 20:13 UTC. Nothing was changed for either.
   are finished, not won. The name is the mismatch (from #229). Nothing awards it yet (`social-challenge`, one of the
   eight in (x)). Renaming a badge is a product call. Rename it, or keep it?
 
+New since 21:29 UTC, from #232. Nothing was changed for it.
+
+- **(aa) The next exercise’s name at the largest text.** After the last set of an exercise, the next exercise’s card
+  can be too tall for both its name and Start set to fit above the rest bar. Start set stays clear of the bar (it
+  ends the rest and starts the set), so the name can be off the top. The UX reviewer suggests a “Next: …” line
+  beside the rest clock. Yes, no, or another way?
+
 **The end-of-day first-time run adds to decisions already asked** (no new question):
 
 - **#119, the Today brief** (“#119 Today as the coach’s daily brief” below; section 2 of DESIGN_PROPOSALS.md): Today
@@ -329,16 +341,18 @@ New since 20:13 UTC. Nothing was changed for either.
   onboarding too, or keep them as they are?
 - **Crashes the native layer catches itself** skip the crash-report filter (they carry the native message and a
   random install id). Open since #203’s review; say whether to fix it.
-- **Give the site build test its own time limit:** one line in a test file under `apps/site` (it takes up to 2.2 s
-  against the default 5 s). Say yes and the lead will do it.
+- **Give the site build test its own time limit:** one line in a test file under `apps/site` (it was seen taking up
+  to 2.2 s against the default 5 s). On 26 December it ran past the limit once, at 5,015 ms, in a docs-only PR’s
+  first check, and passed on the rerun (1,134 ms). Say yes and the lead will do it.
 - Everything else in the 24 December list below.
 
 ### Usage
 
 - **EAS builds this December: 34.** One more than planned for the second native batch: its first Android build
   failed at Gradle configuration, and a second was made with the fix.
-- **EAS builds on 25 December:** none.
-- **EAS cloud simulator minutes:** about 295 on 24 December, and about 244 on 25 December. Both high, flagged.
+- **EAS builds on 25 and 26 December:** none.
+- **EAS cloud simulator minutes:** about 295 on 24 December, about 253 on 25 December (both high, flagged), and
+  about 17 so far on 26 December.
 - **Meshy credits used:** 0 (balance 935 of 935).
 - **EAS update:** none published.
 
@@ -427,6 +441,18 @@ Times and main heads from GitHub.
   selected exercise is saved.” when another exercise holds numbers; badge spoken labels read once and clearly.
   JavaScript only, no deploy. Main checked after it, by the lead: root tests 8,450, mobile 3,501, both typechecks
   clean, site build ok. GitHub’s check on main passed.
+- #230, this list’s previous update, 21:29 UTC (`b8c6f04`).
+- #231, the live workout, 22:59 UTC (`b146fb0`). At the largest text the list moves once as the rest bar arrives, so
+  Start set and the tick stay clear of it; a refused figure keeps the last one the member let stand; the finish
+  alert adds one line only for sets worked on but not ticked. JavaScript only, no deploy. Main checked after it, by
+  the lead: root tests 8,489, mobile 3,503, both typechecks clean, site build ok. GitHub’s check on main passed.
+  The sixteenth fix PR merged on 25 December.
+- #232, the live workout, 00:34 UTC on 26 December (`2fe5bd7`), the first fix PR merged on 26 December. After a
+  fast switch between fields the one tapped last keeps the keyboard (iPhone); List view at the largest text also
+  moves clear of the rest bar; after the last set of an exercise Start set stays clear of the bar, and the next
+  exercise’s name shows when the card fits; Up next reads “In progress” with the clock; figures read “8,000 reps”
+  in the row and the note. JavaScript only, no deploy. Main checked after it, by the lead: root tests 8,515, mobile
+  3,508, both typechecks clean, site build ok. GitHub’s check on main passed.
 
 ### End-of-day first-time run on main (25 December)
 
@@ -460,9 +486,15 @@ Times and main heads from GitHub.
   build; the Gradle failure on 24 December could have been caught locally. Installing the Android command-line tools
   would let Android builds be checked here first. Installing them means accepting Google’s licence, so it is your
   step. Say if you want it, and the lead lists exactly what to install.
-- **Old local function servers** from earlier runs are still listening on some local ports. They are not in the way
-  (agents use other ports) and were left alone, apart from one that was blocking the local back end, which a tester
-  stopped at about 04:30 UTC. Say if the rest may be stopped. (This replaces item 17.)
+- **Old local function servers.** One left running since 21 December by another session is still running. It holds
+  the default local function ports, so a functions test run on those ports on this machine tests that session’s
+  code, not the branch’s. The lead stopped one of its own (left since 24 December) on 25 December, and earlier a
+  tester stopped one that was blocking the local back end. You can stop the other, or say the lead may. (This
+  replaces item 17.)
+- **Needs native work:** a + or − tapped right after tapping into a field can be lost (on main before #232 too; the
+  tap never reaches the app’s code).
+- **#232’s Android pass was partial:** quick field switches and big figures were checked and fine; the rest bar, the
+  last set and Up next were not reached before the time ran out (shared code, covered on iPhone).
 - **On-screen checks now prove which code ran.** Every on-screen check restarts the local dev server from the commit
   it judges and proves which code ran, after a builder found a check that had run older code. The merge gates were
   not affected: reviewers and first-time testers serve a fixed commit.
@@ -503,27 +535,36 @@ Times and main heads from GitHub.
   test member’s password went into the Email field and showed only in the tester’s own tool output.
 - **Test member 1** has 5 of today’s 10 coach uses spent, and a consent record that was given and then withdrawn
   (from today’s checks).
+- **A hosted test member took the one-time Play fair pledge** (26 December), on the lead’s decision, so that #232’s
+  Android pass could run. It is a seeded test account, the pledge changes no XP, levels or badges, and the member
+  can be made again. Say if seeded test members should not take it.
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **In progress now:** nothing of the lead’s is open for review; a seventh small batch (three logger follow-ups, no
-  PR yet) is being built.
-- **Fifteen fix PRs merged on 25 December:** #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223,
-  #225, #227 and #229 (see “Merged since 24 December, 16:51 UTC”). Every fix PR opened on 25 December is merged.
-  Their leftovers are below; what #218, #219, #220, #223, #225, #227 and #229 fixed has come out.
+- **In progress now:** nothing of the lead’s is open for review.
+- **Sixteen fix PRs merged on 25 December:** #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223,
+  #225, #227, #229 and #231; and #232 on 26 December (see “Merged since 24 December, 16:51 UTC”). Every fix PR
+  opened on 25 December is merged. Their leftovers are below; what #218, #219, #220, #223, #225, #227, #229, #231
+  and #232 fixed has come out.
+- **The live workout, from #231’s and #232’s reviews and runs:** at the largest text, when the card does not fit and
+  the buttons are already clear, bring the card down as far as the buttons stay clear; best-lift lines and the
+  exercise library write big figures without separators (“1102.3 lb”, “× 8000”) while History and the logger group
+  them; Select All on a field that already has focus, then slow typing, goes back to the old figure; on Android,
+  typing beside the old figure, letting it stand, then a refused key goes back to the old figure (reps 8, then 000,
+  then one more 0, goes back to 8; #231’s rule); at the largest text, switching from List to Focus view opens at the
+  bottom of Up next; a tick about a second after the previous one was lost once; a row with 1 rep reads “1 reps”
+  (on main); the field shows the refused figure beside the note until it is left; a development-only error on first
+  launch before sign-in, from onboarding answers left on the simulator.
 - **From #209 and #215 (the logger):** the set options hint (design question (j)); plan screens that still write
   “150 s rest”; the field shows 132.555 while the note says 132.55 (the row and the summary are right); keys typed on a
   hardware keyboard straight after moving from another field are added to the old number (the platform; the note
   says what the set holds); Delete to empty, then a tick, keeps the old figure with no note. The reps ceiling and +
   and − wait for your answers to (o) and (p).
 - **Logger, from #219’s and #227’s runs (on main before):** “Down 2.5 kg after last session felt hard.” for a member
-  on pounds; the plate line’s “2.1 lb short”; the floating Next key over set 1’s tick with the keypad up; at the
-  largest text the rest bar slides up over Start set after Done, so a quick second tap changes the rest time;
-  “6-10” and “150 s rest” in the plan editor (#200’s files); typing “100000” over 8 reps shows “Kept 8 reps”; iOS
-  sometimes puts typed digits before the old figure; a valid figure followed by a refused one falls back to the
-  figure held before both (“Kept 105 kg” after 110 then 1100); after unticking a set and finishing the last one, the
-  logger moves on and leaves the unticked set behind; a tap where Skip rest is about to appear opens the Up next
-  exercise underneath (only at tool speed); at the largest text the session preview breaks “aim for” from its
+  on pounds; the plate line’s “2.1 lb short”; the floating Next key over set 1’s tick with the keypad up; “6-10” and
+  “150 s rest” in the plan editor (#200’s files); typing “100000” over 8 reps shows “Kept 8 reps”; iOS sometimes
+  puts typed digits before the old figure; a tap where Skip rest is about to appear opens the Up next exercise
+  underneath (only at tool speed); at the largest text the session preview breaks “aim for” from its
   number. Not reached in any run: Train’s “3 × 6 to 10” line on a training day and the timer screen (tests cover
   them).
 - **Squad, badges and the goal change, from #223’s reviews and run:** a member who skipped both goal and days and
