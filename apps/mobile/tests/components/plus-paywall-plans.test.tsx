@@ -43,4 +43,13 @@ describe("the paywall's plans", () => {
     const none = await plans({ monthly: GBP(4.99, "£4.99"), annual: GBP(59.88, "£59.88") });
     expect(none.queryByText(/^Save /)).toBeNull();
   });
+
+  test("one plan offered, of either kind: it is drawn selected, so there is nothing left to choose", async () => {
+    for (const prices of [{ monthly: GBP(4.99, "£4.99"), annual: null }, { monthly: null, annual: GBP(37.99, "£37.99") }]) {
+      const ui = await plans(prices);
+      const buttons = ui.getAllByRole("button");
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0]!.props.accessibilityState?.selected).toBe(true);
+    }
+  });
 });

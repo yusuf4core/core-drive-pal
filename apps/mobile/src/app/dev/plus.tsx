@@ -2,7 +2,8 @@
 // Plus is switched on. Nothing here buys, saves or opens anything. Open fourcore://dev/plus?view=<view>:
 //   paywall, monthly, feature, loading, offline, unavailable, cancelled, failed, not-saved, pending, done, year-only,
 //   month-only                     (the paywall: the mark, the free versus Plus list, every row, then the plans, yearly
-//                                   first and chosen as it opens; `monthly` with monthly picked instead)
+//                                   first and chosen as it opens; `monthly` with monthly picked instead; `year-only` and
+//                                   `month-only` with the store offering one plan, which is then chosen)
 //   free, ended, subscribed, ending, billing, other-store, other-store-ending, store-unavailable, youth            (Profile > Subscription)
 //   help, delete                                                   (the Help row and the Delete account line, with Plus)
 //   marks, mark-a, mark-b, mark-c                                         (the 4Core Plus mark options, for the owner)
@@ -31,7 +32,7 @@ const longDate = (iso: string) => formatDate(Date.parse(iso), { day: "numeric", 
 /** A stand-in for the store's own price for one style pack, so the row reads as it will once packs are on sale. */
 const PACK_PRICE = "£1.99";
 
-/** `picked`: the plan the member tapped; without one the paywall's own rule chooses (chosenPlan in core: yearly). */
+/** `picked`: the plan the member tapped; without one the paywall's own rule chooses (chosenPlan in core: yearly, or the only plan offered). */
 const PAYWALL: Record<string, { state: PaywallState; picked?: PlusPeriod; feature?: boolean; yearOnly?: boolean; monthOnly?: boolean }> = {
   paywall: { state: "ready" },
   monthly: { state: "ready", picked: "monthly" },

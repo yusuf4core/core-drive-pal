@@ -225,12 +225,12 @@ export function offeredPlans(prices: { monthly?: StorePrice | null; annual?: Sto
 }
 
 /**
- * The plan chosen when the paywall opens: yearly, once the store has given its price (the owner, 26 December 2026).
- * Monthly is one tap away. Nothing is chosen while prices load, or when the store offers only monthly: the member
- * picks it themselves, as before.
+ * The plan chosen when the paywall opens: yearly when the store offers both (the owner, 26 December 2026), with
+ * monthly one tap away; the only plan when it offers one, whichever it is, so neither is favoured and Subscribe never
+ * asks for a choice there is not. Nothing while prices load.
  */
 export function defaultPlan(prices: { monthly?: StorePrice | null; annual?: StorePrice | null }): PlusPeriod | null {
-  return plusPrice("annual", prices.annual) !== null ? "annual" : null;
+  return offeredPlans(prices)[0] ?? null;
 }
 
 /**

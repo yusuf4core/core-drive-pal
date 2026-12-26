@@ -302,17 +302,28 @@ describe("Plus: prices and the yearly saving", () => {
     for (const line of keyInformationLines(play)) expect(line).not.toMatch(/today|hurry|limited|only|now\b/i);
   });
 
-  it("the paywall opens with yearly chosen, once the store has given its price; monthly is one tap away", () => {
+  it("the paywall opens with yearly chosen when both are offered, the only plan when one is; monthly is one tap away", () => {
     const m = { priceString: "£4.99", price: 4.99, currencyCode: "GBP" };
     const a = { priceString: "£37.99", price: 37.99, currencyCode: "GBP" };
     expect(PAYWALL_PLAN_ORDER).toEqual(["annual", "monthly"]);
     expect(defaultPlan({ monthly: m, annual: a })).toBe("annual");
     // While prices load, nothing is chosen (the plans are skeletons and Subscribe waits).
     expect(defaultPlan({ monthly: null, annual: null })).toBeNull();
-    // The store gives only monthly: nothing is chosen for the member; they pick it, as before.
-    expect(defaultPlan({ monthly: m })).toBeNull();
-    // The store gives only yearly: it is chosen.
+    // One plan offered, of either kind: that plan is chosen, so neither is favoured and Subscribe is ready.
+    expect(defaultPlan({ monthly: m })).toBe("monthly");
+    expect(defaultPlan({ monthly: m, annual: null })).toBe("monthly");
     expect(defaultPlan({ annual: a })).toBe("annual");
+    expect(defaultPlan({ monthly: null, annual: a })).toBe("annual");
+    // None offered.
+    expect(defaultPlan({})).toBeNull();
+    expect(chosenPlan(null, { monthly: m })).toBe("monthly");
+    expect(chosenPlan("annual", { monthly: m })).toBe("monthly");
+    // Monthly alone: the button names its price and the key information speaks of one plan only.
+    expect(planLines(chosenPlan(null, { monthly: m }), { monthly: m }).button).toMatch(/£4\.99 a month/);
+    const onlyMonthly = keyInformation("app_store", { monthly: m });
+    expect(onlyMonthly.paying.firstPayment).toBe("You pay when you subscribe, then every month until you cancel.");
+    expect(onlyMonthly.paying.plans.map((p) => p.period)).toEqual(["monthly"]);
+    expect(keyInformationLines(onlyMonthly).join(" ")).not.toMatch(/Yearly:|every year|\(yearly\)/);
     // The member's own pick wins, while the store still offers it.
     expect(chosenPlan(null, { monthly: m, annual: a })).toBe("annual");
     expect(chosenPlan("monthly", { monthly: m, annual: a })).toBe("monthly");

@@ -225,6 +225,14 @@ describe("Not now is as easy as See Plus", () => {
   });
   test("the recap and Wrapped mention is quiet, first in the footer, so Share and Done keep their places", () => {
     expect(read("src/components/plus/PlusOffers.tsx")).toMatch(/<PlusOfferCard quiet /);
+    // At the largest text it stays small: both buttons' labels capped alike, side by side, and no mark beside the line.
+    const card = read("src/components/plus/PlusOfferCard.tsx");
+    expect(card).toMatch(/export const QUIET_MAX_FONT_SCALE = 1\.5;/);
+    expect(card).toMatch(/const scale = quiet \? \{ maxFontSizeMultiplier: QUIET_MAX_FONT_SCALE \} : \{\};/);
+    expect(card).toMatch(/action: \{ variant: "secondary", style, \.\.\.scale \} as const/);
+    expect(card).toMatch(/const stacked = !quiet && fontScale >= STACK_AT_FONT_SCALE;/);
+    expect(card).toMatch(/\{quiet \? null : mark\}/);
+    expect(read("src/ui/Button.tsx")).toMatch(/<Text variant="bodyStrong" align="center" maxFontSizeMultiplier=\{maxFontSizeMultiplier\}/);
     const viewer = read("src/components/recap/StoryViewer.tsx");
     expect(viewer.indexOf("{lastCard && offer ? offer : null}")).toBeLessThan(viewer.indexOf("{footer.share ? ("));
   });
@@ -252,6 +260,9 @@ describe("the paywall's plans", () => {
     expect(view).toMatch(/onPress=\{\(\) => p\.onSelect\(period\)\}/);
     // The development preview uses the same rule, so its screenshots are what members see.
     expect(read("src/app/dev/plus.tsx")).toMatch(/selected=\{chosenPlan\(p\.picked \?\? null, prices\)\}/);
+    // Its one-plan views pick nothing themselves: the rule chooses the only plan, as the screen does.
+    expect(read("src/app/dev/plus.tsx")).toMatch(/"month-only": \{ state: "ready", monthOnly: true \},/);
+    expect(read("src/app/dev/plus.tsx")).toMatch(/"year-only": \{ state: "ready", yearOnly: true \},/);
   });
 });
 
