@@ -135,10 +135,50 @@ export function toastAfterWaitShows(startedOn: string | undefined, now: string |
 }
 
 /**
- * After a toast goes, taps where it was are held this long (its fade, and a late reach for its action), so a tap meant
- * for Undo never lands on the card behind it.
+ * After a toast goes, taps where it was are held this long, so a tap meant for Undo never lands on what was behind it
+ * (a waitlist button, an entry). It covers the fade (160 ms), a reach for Undo already on its way as the message went
+ * (seeing it go and stopping takes about a quarter of a second, the finger is often already moving), and a touch the
+ * phone queued while the app was busy. One second covers those, and is short enough that a tap made on purpose after
+ * the message has gone, on what was under it, rarely meets it: the member sees the screen first.
  */
-export const TOAST_TAP_SHIELD_MS = 600;
+export const TOAST_TAP_SHIELD_MS = 1000;
+
+/**
+ * How long taps where a toast was are held once it goes (TOAST_TAP_SHIELD_MS), or 0 for none. Nothing is held with
+ * VoiceOver or TalkBack on: their taps go to the element in focus, chosen on purpose, and a held tap there would be a
+ * double tap that does nothing. A toast with no action is held too: a tap on its words may be a late tap meant to
+ * dismiss it.
+ */
+export function toastTapShieldMs(opts: { screenReader: boolean }): number {
+  return opts.screenReader ? 0 : TOAST_TAP_SHIELD_MS;
+}
+
+/**
+ * A toast placed among rows that may still be moving (the entry just removed, the list closing up, the page scrolling
+ * back as it got shorter) is measured again each frame until two measures in a row agree, and only then shown, so it
+ * is placed against the screen as it is, never against where things were. At most this many frames (about a tenth of
+ * a second): after that it shows where the last measure put it.
+ */
+export const TOAST_SETTLE_FRAMES = 6;
+
+/**
+ * Whether a toast still waiting to be placed (TOAST_SETTLE_FRAMES) shows now: the last two measures agree to within
+ * half a point, or `frames` have passed since it was asked for. Measures are the edges of what it keeps clear of, in
+ * any shape, compared as numbers; none measured both times counts as agreeing.
+ */
+export function toastPlacementSettled(previous: unknown, next: unknown, frames: number): boolean {
+  if (frames >= TOAST_SETTLE_FRAMES) return true;
+  if (frames < 1) return false;
+  const numbers = (v: unknown): number[] => {
+    if (typeof v === "number") return [v];
+    if (Array.isArray(v)) return v.flatMap(numbers);
+    if (v && typeof v === "object") return Object.keys(v).sort().flatMap((k) => numbers((v as Record<string, unknown>)[k]));
+    return [];
+  };
+  const a = numbers(previous);
+  const b = numbers(next);
+  return a.length === b.length && a.every((n, i) => (Number.isFinite(n) && Number.isFinite(b[i]!) ? Math.abs(n - b[i]!) <= 0.5 : Object.is(n, b[i])));
+}
 
 /** Keyboards that are number pads: from iOS 26 their Return key floats above the keyboard, not on it. */
 export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];

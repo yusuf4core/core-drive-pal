@@ -5,7 +5,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { clearOfRows, clearOfRowsFromParams, clearOfRowsParams, TOAST_HEIGHT, toastBottomAmongRows, toastBottomClearOf, toastNoClearPlace } from "../src/display.ts";
+import { clearOfRows, clearOfRowsFromParams, clearOfRowsParams, TOAST_HEIGHT, TOAST_SETTLE_FRAMES, TOAST_TAP_SHIELD_MS, toastBottomAmongRows, toastBottomClearOf, toastNoClearPlace, toastPlacementSettled, toastTapShieldMs } from "../src/display.ts";
 import { SEEN_AFTER_MS, tapMoment, unseenRepeat } from "../src/repeat-tap.ts";
 import { hexLineRoom, hexLinesFit } from "../src/hex.ts";
 import { waterAmountError, waterAmountPlaceholder } from "../src/fuel.ts";
@@ -213,6 +213,62 @@ describe("2 and 3. one order of what gives way for both water messages, nearest 
       const b = toastBottomClearOf({ containerBottom: H, bottom: usual, toastHeight: TOAST_HEIGHT, clearOf: got, topLimit: 62, gap: 8 });
       expect(Number.isFinite(b) && b >= 0 && H - b - TOAST_HEIGHT >= 0).toBe(true);
     }
+  });
+});
+
+describe("round 3. what lies under the message elsewhere on Fuel, and a late tap where it was", () => {
+  // The water card high on the screen, one entry, and Fuel scrolled near its end: the waitlist button sits just above
+  // the tab bar, at the message's usual place (the UX review's case).
+  const header = { top: 140, bottom: 168 };
+  const total = { top: 176, bottom: 260 };
+  const buttons = { top: 272, bottom: 316 };
+  const hint = { top: 328, bottom: 344 };
+  const entries = { top: 352, bottom: 388 };
+  const waitlist = { top: H - usual - 40, bottom: H - usual + 12 };
+  const water = (around = []) => clearOfRows([buttons, entries], { keep: total, label: header, lastRows: around, under: 116, soft: [hint], within: header.top });
+
+  it("on main the message sat on the waitlist button; now it keeps clear of it, as near the tap as it can", () => {
+    expect(covers(place(water()), waitlist)).toBe(true);
+    const b = place(water([waitlist]));
+    expect(covers(b, waitlist)).toBe(false);
+    for (const e of [header, total, buttons, entries]) expect(covers(b, e)).toBe(false);
+    // Just above the button: the nearest clear place to the usual one.
+    expect(H - b).toBe(waitlist.top - 8);
+  });
+
+  it("with the card low, a meal's Copy from yesterday and rows above it stay clear while a place clears them", () => {
+    // The Snacks card's rows and Copy just above the water card; Glass and Bottle at the bottom.
+    const rows = { top: 300, bottom: 420 };
+    const copy = { top: 432, bottom: 476 };
+    const l = { header: { top: 540, bottom: 568 }, total: { top: 576, bottom: 660 }, buttons: { top: 672, bottom: 716 } };
+    const c = clearOfRows([l.buttons], { keep: l.total, label: l.header, lastRows: [rows, copy], under: 116, within: l.header.top });
+    const b = place(c);
+    for (const e of [rows, copy, l.header, l.total, l.buttons]) expect(covers(b, e)).toBe(false);
+  });
+
+  it("taps where the message was are held for about a second once it goes, and never with a screen reader on", () => {
+    // Longer than the fade (160 ms) and a reach already on its way; short enough that the thing under it never feels dead.
+    expect(TOAST_TAP_SHIELD_MS).toBeGreaterThanOrEqual(800);
+    expect(TOAST_TAP_SHIELD_MS).toBeLessThanOrEqual(1500);
+    expect(toastTapShieldMs({ screenReader: false })).toBe(TOAST_TAP_SHIELD_MS);
+    expect(toastTapShieldMs({ screenReader: true })).toBe(0);
+  });
+
+  it("a message measured again each frame shows once two measures agree, or after a few frames at most", () => {
+    const before = clearOfRows([buttons, entries], { keep: total });
+    const after = clearOfRows([buttons, { top: entries.top, bottom: entries.bottom - 44 }], { keep: total });
+    expect(toastPlacementSettled(before, before, 0)).toBe(false);
+    expect(toastPlacementSettled(before, after, 1)).toBe(false);
+    expect(toastPlacementSettled(after, after, 2)).toBe(true);
+    // Half a point is the same place; a whole point is not.
+    expect(toastPlacementSettled({ top: 1, bottom: 2 }, { top: 1.4, bottom: 2 }, 2)).toBe(true);
+    expect(toastPlacementSettled({ top: 1, bottom: 2 }, { top: 2, bottom: 2 }, 2)).toBe(false);
+    // A part measured once and not the next time is a change.
+    expect(toastPlacementSettled(before, { ...before, soft: [hint] }, 2)).toBe(false);
+    expect(toastPlacementSettled(null, null, 1)).toBe(true);
+    // Never longer than TOAST_SETTLE_FRAMES (about a tenth of a second).
+    expect(toastPlacementSettled(before, after, TOAST_SETTLE_FRAMES)).toBe(true);
+    expect(TOAST_SETTLE_FRAMES).toBeLessThanOrEqual(8);
   });
 });
 

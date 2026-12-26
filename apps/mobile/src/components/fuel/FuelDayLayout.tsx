@@ -24,9 +24,9 @@ import { MealsSkeleton } from "@/components/Skeletons";
 import { EmptyState } from "@/ui/EmptyState";
 import { useReduceMotion } from "@/lib/motion";
 import { useFormat } from "@/lib/units";
-import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, edgesInWindow } from "@/ui";
-import { chipsAfterRemoval, type ClearOfRows } from "@4core/core/display";
-import { FirstWaterEntry, waterAddedClearOf, waterRemovedClearOf } from "@/components/fuel/water-added";
+import { Card, Chip, duration, ease, ListItem, ListItems, radius, space, Text, touch, useColours, type ToastMeasure } from "@/ui";
+import type { ClearOfRows } from "@4core/core/display";
+import { aroundRefs, FirstWaterEntry, waterAddedClearOf, waterRemovedMeasure } from "@/components/fuel/water-added";
 
 export type DayTargets = { kcal: number; protein: number; carbs: number; fat: number; waterMl: number };
 export type DayWater = { id: string; amount_ml: number; logged_at: string };
@@ -49,7 +49,8 @@ export type FuelDayLayoutProps<W extends DayWater> = {
   /** The weekly check-in's note about a calorie change: today only, as on main. */
   change?: string | null;
   hint: boolean;
-  footer?: ReactNode;
+  /** Below the day (today only): `buttonRef` measures its button, which a water message keeps clear of (the waitlist). */
+  footer?: (buttonRef: (v: ComponentRef<typeof View> | null) => void) => ReactNode;
   /**
    * How a logged food is drawn: FoodRow (with the swipe for Edit and Delete) on the real screen, FoodRowView (the same
    * row, no swipe) in the development preview, so the preview reaches no gesture code.
@@ -70,7 +71,7 @@ export type FuelDayLayoutProps<W extends DayWater> = {
     /** `clearOf`: the Glass and Bottle row, for the toast after the water sheet closes. */
     customWater: (clearOf?: ClearOfRows | { top: number; bottom: number }) => void;
     /** `clearOf`: the water chips on screen and the total, which the Removed message keeps clear of. */
-    removeWater: (w: W, clearOf?: ClearOfRows) => void;
+    removeWater: (w: W, clearOf?: ClearOfRows | ToastMeasure) => void;
     /** A tap on a row or glass on a day that can only be looked at: says why nothing happens. */
     readOnlyTap: (line: string) => void;
     retry: () => void;
@@ -105,11 +106,9 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const waterPct = targets ? Math.min(100, (hydrationTotal / targets.waterMl) * 100) : 0;
   // Glass and Bottle: their toast goes above them, so a quick second tap lands on a button, not the toast.
   const waterRow = useRef<ComponentRef<typeof View> | null>(null);
-  // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone
-  // (chipsAfterRemoval): the chip being removed is not a chip to keep clear of.
+  // Each entry's own view, so the Removed message knows when the tapped one has gone and measures the entries left.
   const waterChipViews = useRef(new Map<string, ComponentRef<typeof View>>());
   const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };
-  const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
@@ -123,7 +122,10 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const canNote = useRef<ComponentRef<typeof View> | null>(null);
   const waterHint = useRef<ComponentRef<typeof View> | null>(null);
   const drinksHeading = useRef<ComponentRef<typeof View> | null>(null);
-  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, under: headerHeight });
+  // What a member taps elsewhere on Fuel that a water message can lie over: each meal's buttons, rows and “Copy from
+  // yesterday”, and the footer's button. Kept clear as the Drinks rows are (WaterFigures' `around`).
+  const around = aroundRefs(useRef(new Map<string, ComponentRef<typeof View>>()).current);
+  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, around: around.views(), under: headerHeight });
   const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = entries.reduce((n, e) => n + e.nutrients.caffeine, 0);
@@ -213,16 +215,22 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                       </>
                     ) : null
                   }
+                  buttonsRef={around.ref(`${s.slot}:buttons`)}
                 />
-                <ListItems>
-                  {laterLast(s.entries, entryLater).map((e) => (
-                    <ListItem key={e.id}>
-                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={entryLater(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly noTime={entryLater(e)} /></ReadOnly>}
-                    </ListItem>
-                  ))}
-                </ListItems>
+                {/* The rows in a view of their own, the card's gap apart as before, so a water message keeps clear of them. */}
+                {s.entries.length ? (
+                  <View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>
+                    <ListItems>
+                      {laterLast(s.entries, entryLater).map((e) => (
+                        <ListItem key={e.id}>
+                          {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={entryLater(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly noTime={entryLater(e)} /></ReadOnly>}
+                        </ListItem>
+                      ))}
+                    </ListItems>
+                  </View>
+                ) : null}
                 {hadYesterday ? (
-                  <Pressable onPress={() => on.copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
+                  <Pressable ref={around.ref(`${s.slot}:copy`)} onPress={() => on.copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                     <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
                   </Pressable>
                 ) : null}
@@ -279,7 +287,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, waterRemovedClearOf({ ...figures(), row: waterRow, entriesAfter: waterChipsAfter(w.id) }))} /></View>
+                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }))} /></View>
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>
@@ -293,7 +301,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
           </>
         ) : null}
 
-        {isToday ? footer : null}
+        {isToday && footer ? footer(around.ref("waitlist")) : null}
       </Animated.View>
     </>
   );

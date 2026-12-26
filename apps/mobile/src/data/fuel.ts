@@ -51,7 +51,7 @@ import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { useFormat } from "@/lib/units";
 import { db } from "@/lib/supabase";
-import { useToast } from "@/ui";
+import { useToast, type ToastMeasure } from "@/ui";
 import { queryKeys, useActivePlan, useDailyProgress, useProfile, useWeekWorkouts } from "./queries";
 import { crumbSave } from "@/lib/breadcrumbs";
 import { currentPrefs, currentWeekSetting, useUnits } from "@/lib/prefs";
@@ -512,8 +512,8 @@ export function useFuelActions() {
       lastWaterAdd = { key, shownAt: performance.now() };
       return true;
     },
-    /** `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the next entry tapped is removed, never undone. */
-    removeWater: (row: WaterRow, clearOf?: ClearOfRows) => {
+    /** `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the next entry tapped is removed, never undone. As a function, measured once the entry has gone and the screen has settled (ToastMeasure). */
+    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure) => {
       if (!ok(row.logged_on)) return false;
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();

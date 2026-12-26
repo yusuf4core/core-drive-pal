@@ -1,6 +1,6 @@
 // One rule for where the water messages sit, for every way of adding (Glass, Bottle and Custom) and removing, on Fuel
 // and on an earlier day: clear of the water buttons, the entries, the figures and the Drinks rows (WaterFigures).
-import { chipsAfterAdding, clearOfFromParams, clearOfParams, clearOfRows, clearOfRowsFromParams, clearOfRowsParams, type ClearOfRows } from "@4core/core/display";
+import { chipsAfterAdding, chipsAfterRemoval, clearOfFromParams, clearOfParams, clearOfRows, clearOfRowsFromParams, clearOfRowsParams, type ClearOfRows } from "@4core/core/display";
 import type { ComponentRef, RefObject } from "react";
 import { View } from "react-native";
 import { t } from "@/lib/i18n";
@@ -14,15 +14,30 @@ type Ref = RefObject<ComponentRef<typeof View> | null>;
  * with its “% of target”, never covered while any place clears them; and the words that come back when the message
  * goes, kept clear whenever there is room and given up one at a time, the last first: `hint` (“Tap a water entry to
  * remove it.”), `canNote` (“Includes ... from 4Core cans.”) and `drinksHeading` (the Drinks heading). The card's top is
- * where it looks first (`within`), before the places above the card.
+ * where it looks first (`within`), before the places above the card. `around`: the things a member taps elsewhere on
+ * Fuel that can lie where the message goes (each meal's rows, its Add and options buttons and “Copy from yesterday”,
+ * and the 4Core Fuel card's waitlist button), kept clear as the Drinks rows are.
  */
-export type WaterFigures = { header: Ref; total: Ref; canNote?: Ref; hint?: Ref; drinks?: Ref; drinksHeading?: Ref; under: number };
+export type WaterFigures = { header: Ref; total: Ref; canNote?: Ref; hint?: Ref; drinks?: Ref; drinksHeading?: Ref; around?: Iterable<ComponentRef<typeof View> | null>; under: number };
 
 /** The clearOf options for WaterFigures (clearOfRows in core). */
 export function waterFiguresKeep(f: WaterFigures) {
   const header = edgesInWindow(f.header.current);
   const at = (r?: Ref) => edgesInWindow(r?.current ?? null);
-  return { keep: at(f.total) ?? null, label: header ?? null, lastRows: [at(f.drinks)], under: f.under, soft: [at(f.hint), at(f.canNote), at(f.drinksHeading)], ...(header ? { within: header.top } : {}) };
+  const around = [...(f.around ?? [])].map(edgesInWindow);
+  return { keep: at(f.total) ?? null, label: header ?? null, lastRows: [at(f.drinks), ...around], under: f.under, soft: [at(f.hint), at(f.canNote), at(f.drinksHeading)], ...(header ? { within: header.top } : {}) };
+}
+
+/**
+ * A ref for each thing on Fuel a water message keeps clear of besides the water card (WaterFigures' `around`), by key:
+ * `ref(key)` for the view, `views()` for every one drawn now.
+ */
+export function aroundRefs(map: Map<string, ComponentRef<typeof View>>) {
+  return {
+    ref: (key: string) => (v: ComponentRef<typeof View> | null) => { if (v) map.set(key, v); else map.delete(key); },
+    // Read afresh each time it is gone through, so a message measured again each frame sees what is drawn then.
+    views: (): Iterable<ComponentRef<typeof View>> => ({ [Symbol.iterator]: () => map.values() }),
+  };
 }
 
 /**
@@ -41,6 +56,21 @@ export function waterAddedClearOf(v: WaterFigures & { row: Ref; chips: Iterable<
  */
 export function waterRemovedClearOf(v: WaterFigures & { row: Ref; entriesAfter: { top: number; bottom: number } | undefined }): ClearOfRows | undefined {
   return clearOfRows([edgesInWindow(v.row.current), v.entriesAfter], waterFiguresKeep(v));
+}
+
+/**
+ * The Removed message's clearOf as a measure the toast takes again each frame (ToastMeasure): false while the removed
+ * entry is still drawn (`gone` says), then the water buttons, the entries left and the figures as they are, once the
+ * list has closed up and the page has scrolled back if it got shorter. So it is placed against the screen after the
+ * removal, never against where the entries were before it.
+ */
+export function waterRemovedMeasure(v: WaterFigures & { row: Ref; gone: () => boolean; entries: () => Iterable<ComponentRef<typeof View>> }) {
+  return () => {
+    if (!v.gone()) return false as const;
+    // The entries left, all of them (none is being removed now: it has gone).
+    const entries = chipsAfterRemoval([...v.entries()].map((view, i) => ({ key: String(i), edges: edgesInWindow(view) })), "");
+    return clearOfRows([edgesInWindow(v.row.current), entries], waterFiguresKeep(v));
+  };
 }
 
 /**

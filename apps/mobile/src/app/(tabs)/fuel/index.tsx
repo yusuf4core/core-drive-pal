@@ -21,10 +21,9 @@ import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
-import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast, edgesInWindow } from "@/ui";
-import { chipsAfterRemoval } from "@4core/core/display";
+import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast } from "@/ui";
 import { tapMoment } from "@4core/core/repeat-tap";
-import { FirstWaterEntry, waterAddedClearOf, waterRemovedClearOf, waterSheetParams } from "@/components/fuel/water-added";
+import { aroundRefs, FirstWaterEntry, waterAddedClearOf, waterRemovedMeasure, waterSheetParams } from "@/components/fuel/water-added";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -77,20 +76,22 @@ function ClassicFuelScreen() {
   const canNote = useRef<ComponentRef<typeof View> | null>(null);
   const waterHint = useRef<ComponentRef<typeof View> | null>(null);
   const drinksHeading = useRef<ComponentRef<typeof View> | null>(null);
-  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, under: headerHeight });
+  // What a member taps elsewhere on Fuel that a water message can lie over: each meal's buttons, rows and “Copy from
+  // yesterday”, and the waitlist button. Kept clear as the Drinks rows are (WaterFigures' `around`).
+  const around = aroundRefs(useRef(new Map<string, ComponentRef<typeof View>>()).current);
+  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, around: around.views(), under: headerHeight });
   const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });
   // `tapAt`: when the button was touched, so a second tap made before this one showed adds nothing more (repeat-tap.ts in core).
   const addWater = (ml: number, tapAt: number) => actions.addWater(ml, undefined, clearOfAdded(), tapAt);
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
   // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
-  // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone
-  // (chipsAfterRemoval): the chip being removed is not a chip to keep clear of.
+  // Each entry's own view, so the Removed message knows when the tapped one has gone and measures the entries left.
   const waterChipViews = useRef(new Map<string, ComponentRef<typeof View>>());
   const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };
-  const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
-  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, waterRemovedClearOf({ ...figures(), row: waterRow, entriesAfter: waterChipsAfter(w.id) }));
+  // Measured once the entry has gone and the screen has settled (waterRemovedMeasure).
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }));
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -189,16 +190,22 @@ function ClassicFuelScreen() {
                   </Pressable>
                 </>
               }
+              buttonsRef={around.ref(`${s.slot}:buttons`)}
             />
-            <ListItems>
-              {s.entries.map((e) => (
-                <ListItem key={e.id}>
-                  <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
-                </ListItem>
-              ))}
-            </ListItems>
+            {/* The rows in a view of their own, the card's gap apart as before, so a water message keeps clear of them. */}
+            {s.entries.length ? (
+              <View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>
+                <ListItems>
+                  {s.entries.map((e) => (
+                    <ListItem key={e.id}>
+                      <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
+                    </ListItem>
+                  ))}
+                </ListItems>
+              </View>
+            ) : null}
             {hadYesterday ? (
-              <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
+              <Pressable ref={around.ref(`${s.slot}:copy`)} onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
               </Pressable>
             ) : null}
@@ -256,7 +263,7 @@ function ClassicFuelScreen() {
         ) : null}
       </Card>
 
-      <FuelCard />
+      <FuelCard buttonRef={around.ref("waitlist")} />
     </Screen>
   );
 }

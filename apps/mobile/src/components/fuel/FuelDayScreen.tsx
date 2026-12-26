@@ -80,7 +80,7 @@ export function FuelDayScreen() {
         waterTrainingMl={cores?.waterTrainingMl ?? 0}
         change={change?.message ?? null}
         hint={showDayHint(hintDismissed, firstDay, today)}
-        footer={<FuelCard />}
+        footer={(buttonRef) => <FuelCard buttonRef={buttonRef} />}
         row={FoodRow}
         on={{
           pickDay: setDay,

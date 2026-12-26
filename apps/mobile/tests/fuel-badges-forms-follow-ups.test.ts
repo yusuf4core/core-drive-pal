@@ -28,7 +28,12 @@ describe("the Added message keeps clear of the entries and the total", () => {
   });
   test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%s: Glass, Bottle and Custom all use that one rule", (file) => {
     const src = read(file);
-    expect(src).toContain("const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, under: headerHeight });");
+    // Round 3: with what a member taps elsewhere on Fuel (each meal's buttons, rows and Copy, and the waitlist button).
+    expect(src).toContain("const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, around: around.views(), under: headerHeight });");
+    expect(src).toContain("buttonsRef={around.ref(`${s.slot}:buttons`)}");
+    expect(src).toContain("<View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>");
+    expect(src).toContain("<Pressable ref={around.ref(`${s.slot}:copy`)} ");
+    expect(src).toContain('around.ref("waitlist")');
     expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });");
     // Small batch 11 round 2: the Drinks heading is measured on its own, as words that give way.
     expect(src).toContain("<View ref={drinksHeading}><SectionLabel ");

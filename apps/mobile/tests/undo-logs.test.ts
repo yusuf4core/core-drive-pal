@@ -46,7 +46,9 @@ describe("Undo after a log", () => {
     const toast = src("ui/Toast.tsx");
     expect(toast).toMatch(/onStartShouldSetResponder=\{\(\) => true\}\n\s+onLayout=/);
     expect(toast).toMatch(/!toast && shield \?/);
-    expect(toast).toMatch(/setTimeout\(\(\) => setShield\(null\), TOAST_TAP_SHIELD_MS\)/);
+    // How long comes from core, and nothing is held with a screen reader on (toastTapShieldMs).
+    expect(toast).toMatch(/const ms = toastTapShieldMs\(\{ screenReader: readerRef.current \}\);/);
+    expect(toast).toMatch(/setTimeout\(\(\) => setShield\(null\), ms\)/);
   });
 
   test("a workout logged from + Log offers Undo through the same rule, and only from the three + Log sheets", () => {

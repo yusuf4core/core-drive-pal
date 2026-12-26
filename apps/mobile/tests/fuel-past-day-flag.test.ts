@@ -38,9 +38,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * can line and hint measured in their own Views), and Glass and Bottle pass when they were touched (tapMoment), so a
  * repeat made before the first showed adds nothing more; carried into FuelDayLayout too, apart from the tap time; and
  * (its round 2) both messages follow one order of what gives way, with the Drinks rows and the Drinks heading measured
- * on their own and the entries' block no longer, carried into FuelDayLayout too.
+ * on their own and the entries' block no longer, carried into FuelDayLayout too; and (its round 3) both keep clear of
+ * each meal's buttons, rows and Copy from yesterday and the waitlist button, and Removed is measured once the entry has
+ * gone (waterRemovedMeasure), carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "73ec2fef0247fd62ef394e1c881912c87e94a40b66713967b012166308864ab3";
+const FUEL_ON_MAIN = "b6641394bf5f2a5c3e94d860354b561c132afe4c382eea828ba8acc0c520773d";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -210,7 +212,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(data).toMatch(/updateFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\], logged\?: string\) => \{\s*const days = \[\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\];\s*if \(!ok\(\.\.\.days\)\) return false;/);
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
-    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
+    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
     expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}, tapAt\?: number\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
     expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
     // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.

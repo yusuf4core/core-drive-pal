@@ -9,11 +9,11 @@ const read = (path: string) => readFileSync(join(import.meta.dir, "..", "src", p
 describe("1 and 2. water messages keep clear of what was tapped", () => {
   test("Removing an entry keeps the message clear of the entries and Glass and Bottle, on both Fuel screens", () => {
     expect(read("data/fuel.ts")).toContain('"default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync');
-    // The entries are measured as they will be once the tapped one is gone (chipsAfterRemoval leaves out w.id). Since
-    // small batch 11 the Removed message keeps clear of the figures and Drinks rows too, by the order in core
-    // (waterRemovedClearOf with WaterFigures).
-    const rows = "waterRemovedClearOf({ ...figures(), row: waterRow, entriesAfter: waterChipsAfter(w.id) })";
-    const after = "const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);";
+    // Since small batch 11 the Removed message keeps clear of the figures and Drinks rows too, by the order in core
+    // (WaterFigures). Since its round 3 it is measured once the tapped entry has gone and the screen has settled
+    // (waterRemovedMeasure, which waits while w.id is still drawn and then measures the entries left).
+    const rows = "waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() })";
+    const after = "const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };";
     for (const [file, call] of [["app/(tabs)/fuel/index.tsx", "actions.removeWater(w, "], ["components/fuel/FuelDayLayout.tsx", "on.removeWater(w, "]] as const) {
       const src = read(file);
       expect(src).toContain(`${call}${rows})`);
