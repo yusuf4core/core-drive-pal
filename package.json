@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "build": "bun run --filter @4core/site build",
+    "site:exercises": "bun apps/site/scripts/exercises.ts",
     "test": "bun test",
     "format": "prettier --write .",
     "db:push": "bun packages/api/scripts/db-push.ts",

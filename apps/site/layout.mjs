@@ -57,8 +57,13 @@ export const escapeHtml = (text) =>
  * The shared layout around a page's own HTML. `title` and `description` are written as they are: escape anything
  * that did not come from this repository. `head` is extra tags for the head (a share page's Open Graph tags).
  */
-export function layout({ title, description = "", robots, banner, bodyClass = "page", head = "", html }, config) {
+export function layout({ title, description = "", robots, banner, bodyClass = "page", head = "", top = "", html }, config) {
   const noindex = robots === "noindex";
+  // Extra footer links (the exercise library, while its switch is on). None: the footer is as it always was.
+  const links = config.footerLinks ?? [];
+  const footerNav = links.length
+    ? `<nav aria-label="Site">${links.map((l) => `<a href="${l.href}">${escapeHtml(l.label)}</a>`).join("")}<a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete your account</a></nav>`
+    : `<nav aria-label="Legal"><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete your account</a></nav>`;
   const appBanner = banner === "app" && config.appStoreId ? `\n<meta name="apple-itunes-app" content="app-id=${config.appStoreId}">` : "";
   return `<!doctype html>
 <html lang="en-GB">
@@ -76,12 +81,12 @@ export function layout({ title, description = "", robots, banner, bodyClass = "p
 <link rel="preload" href="/fonts/Saira_700Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 </head>
-<body class="${bodyClass}">
+<body class="${bodyClass}">${top ? `\n${fill(top, config)}` : ""}
 <main>
 ${fill(html, config)}
 </main>
 <footer>
-  <nav aria-label="Legal"><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-account">Delete your account</a></nav>
+  ${footerNav}
 </footer>
 </body>
 </html>
