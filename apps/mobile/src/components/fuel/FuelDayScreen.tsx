@@ -10,7 +10,8 @@ import { goalLabel, type GoalType } from "@4core/core/goals";
 import { pickedKey, type MealMenuKey } from "@4core/core/meal-menu";
 import type { LogEntry } from "@4core/core/log";
 import { router } from "expo-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { pageWatch } from "@/lib/page-scroll";
 import { FoodRow } from "@/components/fuel/FoodRow";
 import { FuelCard } from "@/components/fuel/FuelCard";
 import { FuelDayLayout } from "@/components/fuel/FuelDayLayout";
@@ -37,6 +38,8 @@ export function FuelDayScreen() {
   const hintDismissed = useDayHintDismissed();
   const change = useCalorieChanges().data?.findLast((x) => x.date >= previousDay(today, 3));
   const lastToast = useRef(0);
+  // Where the page is and when it last moved, for the water entries' quick-tap rule (lib/page-scroll.ts).
+  const [page] = useState(pageWatch);
   const isToday = day === today;
   // The date on params: only for a day before today, so today's sheets open exactly as they do on main.
   const dated = isToday ? {} : { date: day };
@@ -66,7 +69,7 @@ export function FuelDayScreen() {
   };
 
   return (
-    <Screen nativeHeader logButton clearToast refreshing={refreshing} onRefresh={refresh}>
+    <Screen nativeHeader logButton clearToast refreshing={refreshing} onRefresh={refresh} scrollWatch={page.props}>
       <FuelDayLayout
         day={day}
         today={today}
@@ -98,7 +101,7 @@ export function FuelDayScreen() {
           remove: (e) => actions.removeFood(e),
           addWater: (ml, clearOf) => actions.addWater(ml, isToday ? undefined : day, clearOf),
           customWater: (clearOf) => writeAllowed(day) && router.push({ pathname: "/log/water", params: { ...dated, ...waterSheetParams(clearOf) } }),
-          removeWater: (w, clearOf, tapAt, position, listHeight) => actions.removeWater(w, clearOf, tapAt, position, listHeight),
+          removeWater: (w, clearOf, tapAt, position, listHeight) => actions.removeWater(w, clearOf, tapAt, position, listHeight, page.now()),
           readOnlyTap: (line) => {
             const now = Date.now();
             if (now - lastToast.current < READ_ONLY_TOAST_MS) return;
