@@ -20,10 +20,12 @@ type Props = {
   style?: ViewStyle;
   /** What VoiceOver says when it differs from the label, such as "Add 8 fluid ounces" for "Add 8 fl oz". */
   accessibilityLabel?: string;
+  /** How far the label grows with the phone's text size, for a small control beside other content (as Text's large variants, 1.5). */
+  maxFontSizeMultiplier?: number;
 };
 
 /** A pill button, 52pt high like the web app's .fc-btn. */
-export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style, accessibilityLabel, accessibilityHint }: Props) {
+export function Button({ label, onPress, variant = "primary", icon, loading = false, disabled = false, waiting = false, style, accessibilityLabel, accessibilityHint, maxFontSizeMultiplier }: Props) {
   const c = useColours();
   const bg = { primary: c.accent, secondary: c.surface2, ghost: "transparent", danger: c.dangerSolid }[variant];
   const fg = variant === "primary" ? c.onAccent : variant === "danger" ? c.onDanger : c.text;
@@ -47,7 +49,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading = fa
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
           {icon}
-          <Text variant="bodyStrong" align="center" style={{ color: fg, flexShrink: 1 }}>{label}</Text>
+          <Text variant="bodyStrong" align="center" maxFontSizeMultiplier={maxFontSizeMultiplier} style={{ color: fg, flexShrink: 1 }}>{label}</Text>
         </View>
       )}
     </PressableScale>

@@ -26,6 +26,7 @@ const WIRED: Record<string, { file: string; card: string } | { waits: string }> 
   previewHistory365: { waits: "the 1-year history view is not built" },
   previewMealIdeas: { waits: "Plus meal ideas are not built (the free body-response ideas in Log food stay free)" },
   previewCosmetics: { waits: "cosmetic packs are not built" },
+  previewExerciseInsights: { waits: "exercise progress insights are not built (the exercise sheet, item EX6)" },
   profileCard: { file: "src/app/profile.tsx", card: "ProfilePlusCard" },
   recapLast: { file: "src/app/recap/index.tsx", card: "StoryPlusCard" },
   wrappedLast: { file: "src/app/wrapped/index.tsx", card: "StoryPlusCard" },
@@ -68,12 +69,12 @@ describe("every entry point goes through the gate", () => {
     const hook = read("src/lib/plus-offers.ts");
     const state = read("src/lib/plus-offer-state.ts");
     expect(hook).toMatch(/return usePlusOfferFrom\(entry, \{\n\s*flagOn: FEATURES\.plus,/);
-    expect(state).toMatch(/const input = \(history: PromptRecord\[\]\): PlusOfferInput => \(\{ flagOn: c\.flagOn, adult: c\.adult, hasPlus, where: c\.where, history, today: ukDate\(c\.now\(\)\) \}\);/);
-    expect(state).toMatch(/plusOfferDecision\(entry, now\)/);
+    expect(state).toMatch(/const input: PlusOfferInput = \{ flagOn: c\.flagOn, adult: c\.adult, hasPlus, where: c\.where, dismissed: c\.list\.dismissed, today: ukDate\(c\.now\(\)\) \};/);
+    expect(state).toMatch(/show: when && ready && plusOfferDecision\(entry, input\)\.show,/);
     // Unknown age is null, never an adult.
     expect(hook).toMatch(/const adult = FEATURES\.plus && profile \? isAdultOn\(profile\.date_of_birth, Date\.now\(\)\) : null;/);
     expect(hook).toMatch(/where: plusWhereOf\(\{ first, liveWorkout: live !== null, gpsSession: gps\.run !== null, inTogether: together\.current !== null \}\),/);
-    // Shown only once the saved history has loaded, for this member, and what they are doing is known.
+    // Shown only once the saved Not now list has loaded, for this member, and what they are doing is known.
     expect(state).toMatch(/const ready = c\.whereKnown && c\.list\.loaded && c\.list\.uid === c\.uid && c\.uid !== null;/);
   });
 
@@ -115,19 +116,19 @@ describe("every entry point goes through the gate", () => {
     expect(storePlus).not.toMatch(/return null/);
   });
 
-  test("an unrequested entry is decided and recorded in one step, with the UK date of that moment, and drawn only once it holds the day", () => {
+  test("showing records nothing and counts nothing (no daily or weekly limit); the UK date is that of the moment", () => {
     const hook = read("src/lib/plus-offers.ts");
     const state = read("src/lib/plus-offer-state.ts");
-    expect(state).toMatch(/const r = decideAndRecord\(entry, input\(c\.latest\(\)\)\);\n\s*if \(r\.show\) c\.save\(r\.history\);/);
-    expect(hook).toMatch(/latest: \(\) => current\.history,/);
-    expect(state).toMatch(/const holds = unrequested && ready && when && holdsTodaysPrompt\(entry, now\);/);
-    expect(state).toMatch(/const show = unrequested \? holds \|\| \(eligible && !visible\) : eligible;/);
+    // Only Not now saves; nothing runs when a card is shown.
+    expect(state.match(/c\.save\(/g)?.length).toBe(1);
+    expect(state).not.toMatch(/useEffect|decideAndRecord|holdsTodaysPrompt/);
+    expect(hook).toMatch(/latest: \(\) => notNowList\(\)\.dismissed,/);
     // No date frozen when the screen opened.
     expect(hook + state).not.toMatch(/useState\(\(\) => ukDate/);
     expect(hook).toMatch(/now: Date\.now,/);
   });
 
-  test("the prompt list leaves the phone on sign-out", () => {
+  test("the Not now list leaves the phone on sign-out", () => {
     expect(read("src/lib/sign-out.ts")).toMatch(/await forgetPlusPrompts\(/);
   });
 });
@@ -183,7 +184,7 @@ describe("no entry point outside the list", () => {
     test(`${file} goes through usePlusOffer("${entry}"), which the gate covers`, () => {
       expect(read(file)).toContain(`usePlusOffer("${entry}"`);
       expect(PLUS_ENTRY_IDS).toContain(entry);
-      const base = { flagOn: true, adult: true, hasPlus: false as boolean | null, where: PLUS_NOWHERE_BUSY, history: [], today: "2027-01-10", isBuilt: () => true };
+      const base = { flagOn: true, adult: true, hasPlus: false as boolean | null, where: PLUS_NOWHERE_BUSY, dismissed: [], today: "2027-01-10", isBuilt: () => true };
       expect(plusOfferDecision(entry, { ...base, adult: false }).show).toBe(false);
       expect(plusOfferDecision(entry, { ...base, flagOn: false }).show).toBe(false);
       if (entryKind(entry) !== "screen") {
@@ -219,13 +220,49 @@ describe("Not now is as easy as See Plus", () => {
     expect(card).toMatch(/const edge: ViewStyle = \{ borderWidth: 1, borderColor: c\.textMuted \};/);
     expect(card).toMatch(/minHeight: 44/);
   });
-  test("Not now closes it for the day with one tap", () => {
+  test("Not now closes that card, in that place, for the day, with one tap", () => {
     expect(read("src/lib/plus-offer-state.ts")).toMatch(/notNow: \(\) => \{\n\s*if \(c\.uid\) c\.save\(dismissPlusPrompt\(c\.latest\(\), entry, ukDate\(c\.now\(\)\)\)\);/);
   });
   test("the recap and Wrapped mention is quiet, first in the footer, so Share and Done keep their places", () => {
     expect(read("src/components/plus/PlusOffers.tsx")).toMatch(/<PlusOfferCard quiet /);
+    // At the largest text it stays small: both buttons' labels capped alike, side by side, and no mark beside the line.
+    const card = read("src/components/plus/PlusOfferCard.tsx");
+    expect(card).toMatch(/export const QUIET_MAX_FONT_SCALE = 1\.5;/);
+    expect(card).toMatch(/const scale = quiet \? \{ maxFontSizeMultiplier: QUIET_MAX_FONT_SCALE \} : \{\};/);
+    expect(card).toMatch(/action: \{ variant: "secondary", style, \.\.\.scale \} as const/);
+    expect(card).toMatch(/const stacked = !quiet && fontScale >= STACK_AT_FONT_SCALE;/);
+    expect(card).toMatch(/\{quiet \? null : mark\}/);
+    expect(read("src/ui/Button.tsx")).toMatch(/<Text variant="bodyStrong" align="center" maxFontSizeMultiplier=\{maxFontSizeMultiplier\}/);
     const viewer = read("src/components/recap/StoryViewer.tsx");
     expect(viewer.indexOf("{lastCard && offer ? offer : null}")).toBeLessThan(viewer.indexOf("{footer.share ? ("));
+  });
+});
+
+describe("no fake urgency or countdowns", () => {
+  test("no Plus screen or card runs a timer, or draws a countdown", () => {
+    for (const f of ["src/app/plus.tsx", "src/components/plus/PaywallView.tsx", "src/components/plus/PlanOption.tsx", "src/components/plus/PlusOfferCard.tsx", "src/components/plus/PlusOffers.tsx", "src/lib/plus-offer-state.ts", "src/lib/plus-offers.ts"]) {
+      // The code, not its comments (which may say there is none).
+      const code = read(f).replace(/^\s*\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+      expect({ f, timer: /setInterval|setTimeout|useCountdown|countdown|requestAnimationFrame/i.test(code) }).toEqual({ f, timer: false });
+    }
+  });
+});
+
+describe("the paywall's plans", () => {
+  test("yearly first and chosen as it opens, by core's rule; monthly one tap away; a screen reader hears which is selected", () => {
+    const screen = read("src/app/plus.tsx");
+    expect(screen).toMatch(/const selected = chosenPlan\(picked, prices\);/);
+    expect(screen).toMatch(/onSelect=\{\(p\) => \{\n\s*setPicked\(p\);/);
+    const view = read("src/components/plus/PaywallView.tsx");
+    expect(view).toMatch(/\{PAYWALL_PLAN_ORDER\.map\(\(period\) =>/);
+    expect(view).not.toMatch(/\["monthly", "annual"\] as const\)\.map/);
+    expect(read("src/components/plus/PlanOption.tsx")).toMatch(/\{\.\.\.radioRole\(selected, \{ disabled \}\)\}/);
+    expect(view).toMatch(/onPress=\{\(\) => p\.onSelect\(period\)\}/);
+    // The development preview uses the same rule, so its screenshots are what members see.
+    expect(read("src/app/dev/plus.tsx")).toMatch(/selected=\{chosenPlan\(p\.picked \?\? null, prices\)\}/);
+    // Its one-plan views pick nothing themselves: the rule chooses the only plan, as the screen does.
+    expect(read("src/app/dev/plus.tsx")).toMatch(/"month-only": \{ state: "ready", monthOnly: true \},/);
+    expect(read("src/app/dev/plus.tsx")).toMatch(/"year-only": \{ state: "ready", yearOnly: true \},/);
   });
 });
 

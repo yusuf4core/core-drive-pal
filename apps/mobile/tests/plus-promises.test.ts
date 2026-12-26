@@ -48,7 +48,8 @@ describe("the Plus flag and the free versus Plus list", () => {
     expect(line).not.toMatch(/process\.env|__DEV__|\?/);
   });
   test("the paywall shows the whole list from core, so what it says and what the test checks are the same rows", () => {
-    expect(PLUS_COMPARISON.length).toBe(7);
+    // The owner's six of 24 December, exercise progress insights (26 December) and Whoop and Oura (later).
+    expect(PLUS_COMPARISON.length).toBe(8);
     const paywall = readFileSync(join(import.meta.dir, "../src/components/plus/PaywallView.tsx"), "utf8");
     expect(paywall).toMatch(/const rows = comparisonRows\(\{ packPrice: p\.packPrice \}\);/);
     // Every row is drawn: what the price buys in the list, later rows under their own heading below it.
