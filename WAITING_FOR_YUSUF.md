@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (00:39 UTC, 26 December)
+## Yusuf: 10 minutes (03:19 UTC, 26 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -82,9 +82,9 @@ then merge. They do not conflict with each other.
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `8b9677c`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
+   `6f48a43`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
    is in, the lead fixes the help lines to call and text (above).
-5. **Twenty-seven design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+5. **Twenty-eight design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. Since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
    pressing (one mistyped count can leave a false personal best for good), (p) whether + and − end typing, (q) the
@@ -93,7 +93,8 @@ then merge. They do not conflict with each other.
    (u) fewer filled buttons on the workout summary, (v) the onboarding weight as a first body reading, (w) where Best
    lifts lives. The same run adds evidence to decisions already asked (section 5). New since 17:37 UTC: (x) eight
    badges that no member can earn. New since 20:13 UTC: (y) a double add when the score update fails, and (z) the
-   name “Challenge winner”. New since 21:29 UTC: (aa) the next exercise’s name at the largest text.
+   name “Challenge winner”. New since 21:29 UTC: (aa) the next exercise’s name at the largest text. New since 00:54
+   UTC: (ab) a fast second tick in the live workout.
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, onboarding’s two
    wordings (item 6 below), and the open items of the 24 December list below.
 7. **Check the fast field switch on an older iPhone of your own, at the largest text size.** #232’s code review
@@ -115,7 +116,7 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (00:39 UTC, 26 December):** head `74f7a2e`: up to date with main (`2fe5bd7`), mergeable, CI passes. The
+- **Now (03:19 UTC, 26 December):** head `bf096fd`: up to date with main (`66ec9f9`), mergeable, CI passes. The
   lead brought it up to date again after each merge to main; its native files are still identical to the checked
   builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
@@ -138,7 +139,7 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (00:39 UTC):** head `60fd7ba`: up
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (03:19 UTC):** head `a904d34`: up
   to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
@@ -208,7 +209,7 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (00:39 UTC):** head `8b9677c`: up to date with main (normal merge commits),
+  so it is ready for you. **Now (03:19 UTC):** head `6f48a43`: up to date with main (normal merge commits),
   mergeable, CI passes.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
@@ -218,7 +219,7 @@ then merge. They do not conflict with each other.
 
 ### 5. Design questions
 
-Twenty-seven questions, (a) to (aa), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
+Twenty-eight questions, (a) to (ab), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
 section 12.
 No screenshots of the new ones are in the repository: screenshots on request.
 
@@ -267,7 +268,11 @@ No screenshots of the new ones are in the repository: screenshots on request.
   digits typed after it are added to the stepped number. End typing on + and −, or keep it? (List only.)
 - **(q) The glass for members on fluid ounces.** A glass is stored as 250 ml and shown as 8 fl oz, so the water rows
   do not add up to the total. The reviewer’s fix makes a glass exactly 8 fl oz (237 ml) for them, which changes what
-  is stored. 237 ml, or keep 250 ml? (List only.)
+  is stored. 237 ml, or keep 250 ml? (List only.) **Worked example, from #235’s code review:** a 250 ml glass shows
+  as 8 fl oz but is 8.45, so the entries shown can add up to 1 less than the total (17 + 17 + 25 + 11 + 8 shows
+  79). A change that made the total the sum of the entries shown was built and taken out in review, because it
+  drifts from what was drunk (eleven glasses read 88 fl oz, 87%, where the true figure reads 93 fl oz, 92%). The
+  fix that keeps both honest is a glass and bottle of whole fluid ounces.
 - **(r) A personal best far above the member’s usual.** A ceiling cannot catch every slip (99 for 9 still saves).
   Should a personal best far above the member’s usual ask first, before it is saved? It is a rule, so nothing was
   changed. Yes or no? (List only.)
@@ -290,7 +295,10 @@ New since 17:37 UTC. A product decision; nothing was changed.
 - **(x) Eight badges no member can earn.** The Badges list shows them, but nothing in production awards them (in no
   scoring rule and no database insert): `consistency-14`, `explorer-programmes`, `explorer-all-prog`,
   `explorer-coach`, `explorer-wearable`, `fuel-perfect`, `social-challenge`, `social-crew`. Hide them until they can
-  be earned, or build what awards them?
+  be earned, or build what awards them? **From #235’s UX review:** a member on a 28-day streak sees the 14-day
+  badge locked with “Reach a 14-day streak”. Rewording it to “You reached a 14-day streak” beside a lock was built
+  and taken out, because it leaves the member asking why it is locked. The UX reviewer’s interim idea: the existing
+  “Coming soon” wording on those locked badges.
 
 New since 20:13 UTC. Nothing was changed for either.
 
@@ -308,6 +316,13 @@ New since 21:29 UTC, from #232. Nothing was changed for it.
   can be too tall for both its name and Start set to fit above the rest bar. Start set stays clear of the bar (it
   ends the rest and starts the set), so the name can be off the top. The UX reviewer suggests a “Next: …” line
   beside the rest clock. Yes, no, or another way?
+
+New since 00:54 UTC, from #234. Nothing was changed for it.
+
+- **(ab) A fast second tick.** In the live workout a tick within about a third of a second of the previous tick is
+  dropped (the next set’s tick is a new button each time). Found while building #234: 5 of 5 such taps were lost;
+  ticks half a second or more apart always registered (15 of 15). Keeping the button would let a fast double tap
+  tick two sets. The UX reviewer’s view: it is a useful guard, not a fault. Leave it as it is? Yes or no.
 
 **The end-of-day first-time run adds to decisions already asked** (no new question):
 
@@ -352,7 +367,7 @@ New since 21:29 UTC, from #232. Nothing was changed for it.
   failed at Gradle configuration, and a second was made with the fix.
 - **EAS builds on 25 and 26 December:** none.
 - **EAS cloud simulator minutes:** about 295 on 24 December, about 253 on 25 December (both high, flagged), and
-  about 17 so far on 26 December.
+  about 37 so far on 26 December.
 - **Meshy credits used:** 0 (balance 935 of 935).
 - **EAS update:** none published.
 
@@ -453,6 +468,17 @@ Times and main heads from GitHub.
   exercise’s name shows when the card fits; Up next reads “In progress” with the clock; figures read “8,000 reps”
   in the row and the note. JavaScript only, no deploy. Main checked after it, by the lead: root tests 8,515, mobile
   3,508, both typechecks clean, site build ok. GitHub’s check on main passed.
+- #233, this list’s previous update, 00:54 UTC (`841386e`).
+- #234, the live workout, 01:46 UTC (`ba48166`). At the largest text the next exercise’s card comes down as far as
+  Start set stays clear of the rest bar; switching between List and Focus view opens on the exercise the member is
+  on; “1 rep”, not “1 reps”; best-lift lines group thousands on the finish screen, in History, on a Squad post’s
+  detail and in the exercise library. JavaScript only, no deploy. Main checked after it, by the lead: root tests
+  8,537, mobile 3,512, both typechecks clean, site build ok. GitHub’s check on main passed.
+- #235, Fuel and Today, 03:12 UTC (`66ec9f9`). The water “Added” message keeps clear of the water buttons, the Drinks
+  rows, the hint and the entries, and fades in place (with Reduce Motion it simply appears and goes); Today’s
+  check-in card says it uses the last 2 weeks when its figure differs from the Body card’s. JavaScript only, no
+  deploy. Main checked after it, by the lead: root tests 8,549, mobile 3,514, both typechecks clean, site build ok.
+  GitHub’s check on main passed.
 
 ### End-of-day first-time run on main (25 December)
 
@@ -493,8 +519,11 @@ Times and main heads from GitHub.
   replaces item 17.)
 - **Needs native work:** a + or − tapped right after tapping into a field can be lost (on main before #232 too; the
   tap never reaches the app’s code).
-- **#232’s Android pass was partial:** quick field switches and big figures were checked and fine; the rest bar, the
-  last set and Up next were not reached before the time ran out (shared code, covered on iPhone).
+- **#232’s Android gaps are covered:** its Android pass reached only quick field switches and big figures. #234’s
+  run then checked the rest bar, the last set of an exercise, Up next, the view switch and “1 rep” on Android, at
+  default text in light.
+- **Not seen in #235’s first-time run:** the check-in line (the seeded member has no weigh-ins; the UX reviewer saw
+  it on screen in the first round) and Undo on Android.
 - **On-screen checks now prove which code ran.** Every on-screen check restarts the local dev server from the commit
   it judges and proves which code ran, after a builder found a check that had run older code. The merge gates were
   not affected: reviewers and first-time testers serve a fixed commit.
@@ -543,18 +572,18 @@ Times and main heads from GitHub.
 
 - **In progress now:** nothing of the lead’s is open for review.
 - **Sixteen fix PRs merged on 25 December:** #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223,
-  #225, #227, #229 and #231; and #232 on 26 December (see “Merged since 24 December, 16:51 UTC”). Every fix PR
-  opened on 25 December is merged. Their leftovers are below; what #218, #219, #220, #223, #225, #227, #229, #231
-  and #232 fixed has come out.
-- **The live workout, from #231’s and #232’s reviews and runs:** at the largest text, when the card does not fit and
-  the buttons are already clear, bring the card down as far as the buttons stay clear; best-lift lines and the
-  exercise library write big figures without separators (“1102.3 lb”, “× 8000”) while History and the logger group
-  them; Select All on a field that already has focus, then slow typing, goes back to the old figure; on Android,
-  typing beside the old figure, letting it stand, then a refused key goes back to the old figure (reps 8, then 000,
-  then one more 0, goes back to 8; #231’s rule); at the largest text, switching from List to Focus view opens at the
-  bottom of Up next; a tick about a second after the previous one was lost once; a row with 1 rep reads “1 reps”
-  (on main); the field shows the refused figure beside the note until it is left; a development-only error on first
-  launch before sign-in, from onboarding answers left on the simulator.
+  #225, #227, #229 and #231; and #232, #234 and #235 on 26 December (see “Merged since 24 December, 16:51 UTC”).
+  Every fix PR opened on 25 December is merged. Their leftovers are below; what #218, #219, #220, #223, #225, #227,
+  #229, #231, #232, #234 and #235 fixed has come out.
+- **The live workout, from #231’s, #232’s and #234’s reviews and runs:** Select All on a field that already has
+  focus, then slow typing, goes back to the old figure; on Android, typing beside the old figure, letting it stand,
+  then a refused key goes back to the old figure (reps 8, then 000, then one more 0, goes back to 8; #231’s rule);
+  a tick about a second after the previous one was lost once (a faster one is question (ab)); the field shows the
+  refused figure beside the note until it is left; a development-only error on first launch before sign-in, from
+  onboarding answers left on the simulator. From #234, small: at the largest text the exercise’s name sits just
+  under the view switch; on Android, List view opened with the first exercise at the top and the one in progress
+  in the lower third; an empty band between the steppers and Start set on one card at the largest text in dark,
+  where the plate line sits (seen once).
 - **From #209 and #215 (the logger):** the set options hint (design question (j)); plan screens that still write
   “150 s rest”; the field shows 132.555 while the note says 132.55 (the row and the summary are right); keys typed on a
   hardware keyboard straight after moving from another field are added to the old number (the platform; the note
@@ -585,20 +614,22 @@ Times and main heads from GitHub.
   check on a phone); the Open Food Facts wording (after #200); unconfirmed: on Android the support reply was gone
   after a help tap and a text-size change. Describe a meal on Android was not tested in #225’s run.
 - **Water and body, from #218’s runs:** Assisted moves Equipment to Machine without saying so, and the rows jump as the
-  hint grows; Today’s check-in trend and the Body card’s differ, and Today does not say why; “Trend: down 0.2 in a
-  week” on Waist can be misread; on Body metrics the trend line ends above the latest dot; the home screen widget
+  hint grows; Today’s check-in line, new in #235, repeats “the last 2 weeks” from the reason above it (#235’s UX
+  review); “Trend: down 0.2 in a week” on Waist can be misread; on Body metrics the trend line ends above the latest dot; the home screen widget
   and the share card still use the core’s water progress, so a member on fl oz could see them a point away from
   Fuel; the check-in caption on Today. The glass size waits for your answer to (q).
-- **Fuel, best lifts and badges, from #225’s and #229’s reviews and runs.** From #229, cosmetic: the “Added” message
-  briefly covers the “Tap a water entry to remove it.” hint and can sit over the first Drinks row; a hand-made link
-  with a huge value could put the message off screen (clamp it); a plain fade would remove the brief overlap as it
-  rises into place. There before: badge rows that look wrong on seeded members (Gold league locked while in Gold
-  league: the badge is for moving up at a week’s close; First friend locked with two friends: the seed makes
-  friends without the badge; “Two weeks strong: not earned yet” beside a 28-day streak); on Android, Hydration read
-  59% then 70% after sign-in (the can counted late; not reproduced on iPhone); fl oz totals drift by 1 to 2 when
-  adding (70 + 8 showed 79); no sense check on a 308 dumbbell; at the largest text the Dinner chip is cut off on Add
-  to Dinner. The “Challenge winner” name is question (z). Not tested: Android with 3-button navigation, and a fresh
-  badge celebration.
+- **Fuel, best lifts and badges, from #225’s, #229’s and #235’s reviews and runs.** From #235’s run, all on main
+  before it: the “Added” message briefly covers the can note and the Drinks heading, and at the largest text in dark
+  with the rows below the fold it covers the “Water” heading and “% of target”; the first Glass tap after sign-in
+  seemed to do nothing (two glasses were logged); the “Removed” message covers part of the first drink row and the
+  hint; the Custom field’s grey placeholder looks like a typed amount; at the largest text in dark the kcal ring
+  cuts its number short. There before: badge rows that look wrong on seeded members (Gold league locked while in
+  Gold league: the badge is for moving up at a week’s close; First friend locked with two friends: the seed makes
+  friends without the badge); on Android, Hydration read 59% then 70% after sign-in (looked for on iPhone in #235
+  and not found; #235’s builder thinks it most likely a first paint from the copy of the data kept on the phone,
+  not confirmed); no sense check on a 308 dumbbell; at the largest text the Dinner chip is cut off on Add to
+  Dinner. The fl oz total is question (q), the 14-day badge is in (x), and the “Challenge winner” name is (z). Not
+  tested: Android with 3-button navigation, and a fresh badge celebration.
 - **From the end-of-day run, not in a batch yet:** the coach’s “Clear chat” dialog survives Back and covers Today
   (after #200, whose file it is); “Volume” and “working sets” unexplained on the summary; “Build muscle. Built for
   building muscle”; the water target moved from 3.15 L to 2.8 L on a goal change with no note; the under 18 username
