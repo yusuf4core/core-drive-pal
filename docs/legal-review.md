@@ -481,7 +481,7 @@ The site pull request changes these, to go live only with the switch and the dat
 - [ ] What we collect and why: “4Core Fuel waitlist: that you joined and when. Members aged 18 and over only” becomes
   “Members aged 16 and over”.
 - [ ] Age limit and members aged 16 and 17: “never news, offers or the 4Core Fuel waitlist” becomes “never news or
-  offers”, with the waitlist named as open to them.
+  offers”. Should it also say that 16 and 17 year olds may join the waitlist, and what that one email will be?
 - [ ] The opening paragraph’s mention of 4corefuel.com, “our drinks website”, becomes a link to it.
 
 ## Health Connect on Android (December 2026)
