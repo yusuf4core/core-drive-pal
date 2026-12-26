@@ -114,12 +114,12 @@ describe("every reader gives the same content for the same exercise", () => {
     expect(bench.spoken).toEqual({
       figurePlaceholder: "No picture yet for Barbell bench press",
       figure: { start: "Barbell bench press, start position", middle: "Barbell bench press, middle position", end: "Barbell bench press, end position" },
-      muscleMap: "Muscle map. Main: Chest. Also: Triceps and Front shoulders.",
+      muscleMap: "Muscle map. Main: chest. Also: triceps and front shoulders.",
       favouriteAdd: "Add Barbell bench press to favourites",
       favouriteRemove: "Remove Barbell bench press from favourites",
     });
     expect(bench.alternatives[0].swapSpoken).toBe(`Swap Barbell bench press for ${bench.alternatives[0].name}`);
-    expect(exerciseSheet("hammer-curl").spoken.muscleMap).toBe(`Muscle map. Main: ${joinedNames(exerciseSheet("hammer-curl").muscles.primary)}.`);
+    expect(exerciseSheet("hammer-curl").spoken.muscleMap).toBe(`Muscle map. Main: ${joinedNames(exerciseSheet("hammer-curl").muscles.primary).toLowerCase()}.`);
   });
 
   it("has no numbered steps yet: the cues stand in until steps are written", () => {
@@ -194,23 +194,49 @@ describe("alternatives", () => {
     expect(alternativesFor("bench-press", ["barbell"]).map((a) => a.id)).toEqual(swapAlternatives("bench-press", ["barbell"]).filter((e) => isForLaunch(e.id)).map((e) => e.id));
   });
 
-  it("Swap with no pool given is today's: the same as with the whole library passed in", () => {
+  it("for every launch exercise in the app: Swap's own list, in Swap's order, not-for-launch taken out, still full", () => {
     setCustomExercises([customExerciseFromRow({ ...ownRow, name: "Leg press machine", primary_muscles: ["quads"] })]);
     for (const ex of LAUNCH) {
-      const today = swapAlternatives(ex.id, ["machine"], 30).map((e) => e.id);
-      expect([ex.id, today]).toEqual([ex.id, swapAlternatives(ex.id, ["machine"], 30, allExercises()).map((e) => e.id)]);
+      for (const owned of [ALL_EQUIPMENT, ["dumbbell", "bodyweight"]]) {
+        const swap = swapAlternatives(ex.id, owned, 500).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
+        expect([ex.id, alternativesFor(ex.id, owned).map((a) => a.id)]).toEqual([ex.id, swap]);
+      }
     }
-    expect(swapAlternatives("leg-press", ["machine"], 30).some((e) => e.custom)).toBe(true);
+    // The member's own exercises stay in the app's alternatives, as in Swap.
+    expect(exerciseSheet("leg-press").alternatives.some((a) => a.name === "Leg press machine")).toBe(true);
   });
 
-  it("the public page passes in its own pool and never reads or changes the member's own exercises", () => {
-    const own = [customExerciseFromRow(ownRow)];
+  // Own exercises on every main muscle and kit, so they score into Swap's list for many pages.
+  const manyOwn = () => ["quads", "chest", "lats", "glutes", "hamstrings", "abs", "biceps", "triceps"].flatMap((m, i) =>
+    ["machine", "bodyweight", "barbell", "dumbbell", "cable", "band", "kettlebell"].map((equipment, j) =>
+      customExerciseFromRow({ id: `00000000-0000-0000-0000-0000000${i}${j}000`, name: `Own ${m} ${equipment}`, primary_muscles: [m], secondary_muscles: [], equipment, kind: "weight_reps" })));
+
+  it("on public pages: never a member's own exercise, even with many loaded in the registry, and the registry untouched", () => {
+    const own = manyOwn();
     setCustomExercises(own);
-    const before = publicExercise("leg-press");
-    expect(before.alternatives.some((a) => a.name === "Prowler drive")).toBe(false);
-    for (const a of before.alternatives) expect([a.slug, hasPublicPage(exerciseIdForSlug(a.slug))]).toEqual([a.slug, true]);
-    setCustomExercises([]);
-    expect(publicExercise("leg-press")).toEqual(before);
+    // Swap itself does offer them, so the filter is what keeps them out.
+    expect(LAUNCH.some((ex) => swapAlternatives(ex.id, ALL_EQUIPMENT, 500).some((e) => e.custom))).toBe(true);
+    const lib = publicLibrary();
+    const ownIds = new Set(own.map((e) => e.id));
+    for (const page of lib.exercises) {
+      for (const a of page.alternatives) {
+        const id = exerciseIdForSlug(a.slug);
+        expect([page.id, a.slug, ownIds.has(id), hasPublicPage(id), a.name.startsWith("Own ")]).toEqual([page.id, a.slug, false, true, false]);
+      }
+    }
+    expect(JSON.stringify(lib)).not.toContain("Own ");
+    expect(allExercises().filter((e) => e.custom).map((e) => e.id)).toEqual(own.map((e) => e.id));
+  });
+
+  it("on public pages: Swap's order with everything but public built-in pages taken out, and as many as at 41c72ab", () => {
+    for (const page of publicLibrary().exercises) {
+      const swap = swapAlternatives(page.id, ALL_EQUIPMENT, 500).filter((e) => !e.custom && isForLaunch(e.id) && hasPublicPage(e.id)).slice(0, 8).map((e) => exerciseSlug(e.id));
+      expect([page.id, page.alternatives.map((a) => a.slug)]).toEqual([page.id, swap]);
+    }
+    // How many alternatives each page has: 173 have 8; the rest have every one there is. Unchanged since 41c72ab.
+    const counts = {};
+    for (const page of publicLibrary().exercises) counts[page.alternatives.length] = (counts[page.alternatives.length] ?? 0) + 1;
+    expect(counts).toEqual({ 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 1, 6: 1, 8: 173 });
   });
 });
 
@@ -336,11 +362,15 @@ describe("the public form", () => {
     expect(JSON.stringify(lib)).not.toContain("Prowler");
     expect(lib.exercises.length).toBe(190);
     expect(lib.index.map((e) => e.slug)).toEqual(lib.exercises.map((e) => e.slug));
-    // The member's own list is read by nothing here: it is the same before and after.
+    // The member's own list is left as it was: still loaded after.
     expect(libraryIndex()[0].name).toBe("Prowler drive");
     expect(EXERCISES).toEqual(own);
+    // With no member (the website build) the content is the same. Only the order of alternatives may differ: an own
+    // exercise in the registry takes a place in Swap's scoring before the filter drops it.
     setCustomExercises([]);
-    expect(publicLibrary()).toEqual(lib);
+    const plain = publicLibrary();
+    const noAlternatives = (l) => ({ ...l, exercises: l.exercises.map(({ alternatives, ...rest }) => rest) });
+    expect(noAlternatives(plain)).toEqual(noAlternatives(lib));
   });
 
   it("filters list only what is used, with their names", () => {
@@ -360,18 +390,21 @@ describe("public page titles and descriptions", () => {
   const NEEDS_MORE_BY_NAME = /\b(bar|box|rope|wheel|bench|dip|hanging|pull-up|chin-up)\b/i;
   const NEEDS_MORE_PINNED = ["inverted-row", "back-extension", "chair-split-squat", "sliding-leg-curl", "nordic-negative", "nordic-curl"];
   const needsMore = (e) => e.trackingType === "weighted-bodyweight" || NEEDS_MORE_BY_NAME.test(e.name) || NEEDS_MORE_PINNED.includes(e.id);
-  const BODY_ONLY = /no equipment|without equipment|body ?weight only|only your body|just your body|nothing but/i;
+  const KIT = { barbell: "with a barbell", dumbbell: "with dumbbells", kettlebell: "with a kettlebell", machine: "on a gym machine", cable: "on a cable machine", bodyweight: "using your own body weight", band: "with a resistance band" };
+  const BODY_ONLY =/no equipment|without equipment|body ?weight only|only your body|just your body|nothing but/i;
 
   it("are as the wording review set them, for a few", () => {
     expect(publicExercise("bench-press").seo).toEqual({
       title: "Barbell bench press: muscles worked and tips | 4Core",
-      description: "Works your chest, with help from your triceps and front shoulders. An intermediate exercise with a barbell: muscles worked, cues and common mistakes.",
+      description: "Works your chest, with help from your triceps and front shoulders. An intermediate exercise with a barbell: cues and common mistakes.",
     });
     expect(publicExercise("run-distance").seo.title).toBe("Run for distance: muscles worked and tips | 4Core");
     expect(publicExercise("weighted-pull-up").seo.description).toContain("using your body weight plus added weight");
-    expect(publicExercise("push-up").seo.description).toBe("Works your chest. A beginner exercise using your own body weight: muscles worked, cues and common mistakes.");
+    expect(publicExercise("push-up").seo.description).toBe("Works your chest, with help from your triceps, front shoulders and abs. A beginner exercise using your own body weight: cues and common mistakes.");
+    // Runs: no equipment phrase.
+    expect(publicExercise("run-z2").seo.description).toMatch(/^Works your [^.]+\. A beginner exercise: cues and common mistakes\.$/);
     // `other` (a wall ball, a sled): no kit phrase at all, and no double space.
-    expect(publicExercise("wall-ball").seo.description).toMatch(/^Works your [^.]+\. An? \w+ exercise: muscles worked, cues and common mistakes\.$/);
+    expect(publicExercise("wall-ball").seo.description).toMatch(/^Works your [^.]+\. An? \w+ exercise: cues and common mistakes\.$/);
   });
 
   it("for every public exercise: true about equipment, no name-dependent verb, within length, brand in the title", () => {
@@ -389,6 +422,13 @@ describe("public page titles and descriptions", () => {
       if (ex.equipment !== "bodyweight") expect([page.id, /body weight/.test(description)]).toEqual([page.id, false]);
       if (ex.trackingType === "weighted-bodyweight") expect([page.id, description.includes("added weight")]).toEqual([page.id, true]);
       if (ex.equipment === "other") expect([page.id, /exercise (with|on|using)\b|other equipment|  /.test(description)]).toEqual([page.id, false]);
+      // Every exercise: the one kit phrase its own data gives, written out here from the English words, and no
+      // other. A wrong phrase on any exercise fails, not only on bodyweight ones.
+      const run = ex.equipment === "bodyweight" && (ex.trackingType === "cardio" || ex.trackingType === "intervals");
+      const expected = ex.equipment === "other" || run ? null : ex.trackingType === "weighted-bodyweight" ? "using your body weight plus added weight" : KIT[ex.equipment];
+      const said = Object.values({ ...KIT, added: "using your body weight plus added weight" }).filter((p) => description.includes(` exercise ${p}:`));
+      expect([page.id, said]).toEqual([page.id, expected ? [expected] : []]);
+      if (!expected) expect([page.id, / exercise: cues and common mistakes\.$/.test(description)]).toEqual([page.id, true]);
       // No sentence names the exercise, so none depends on it being singular or plural.
       expect([page.id, description.includes(page.name), description.startsWith("Works your ")]).toEqual([page.id, false, true]);
       expect([page.id, /\b(works|is|has|targets|builds)\b/i.test(description.replace(/^Works your /, ""))]).toEqual([page.id, false]);
@@ -406,12 +446,23 @@ describe("public page titles and descriptions", () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
 
+  it("shares a description between pages only where two exercises have the same muscles, level and kit (listed in the PR)", () => {
+    const byText = new Map();
+    for (const page of lib.exercises) byText.set(page.seo.description, [...(byText.get(page.seo.description) ?? []), page.id]);
+    const shared = [...byText.values()].filter((ids) => ids.length > 1);
+    expect([shared.length, shared.flat().length]).toEqual([13, 28]);
+    for (const ids of shared) {
+      const facts = ids.map((id) => { const p = lib.exercises.find((e) => e.id === id); return JSON.stringify([p.muscles.primary, p.difficulty.id]); });
+      expect(new Set(facts).size).toBe(1);
+    }
+  });
+
   it("shortens by rule: a long title loses its tail, a long description its helping muscles, then its level line", () => {
     const c = (name, primary, secondary, difficulty = "beginner") => ({ name, countedIn: null, muscles: { primary, secondary }, difficulty: { id: difficulty } });
     const bar = { equipment: "barbell", trackingType: "strength" };
     expect(exerciseSeo(bar, c("A".repeat(40), ["Chest"], [])).title).toBe(`${"A".repeat(40)} | 4Core`);
     const many = ["Front shoulders", "Side shoulders", "Rear shoulders", "Upper back", "Lower back"];
-    expect(exerciseSeo(bar, c("Thing", ["Chest"], many)).description).toBe("Works your chest. A beginner exercise with a barbell: muscles worked, cues and common mistakes.");
+    expect(exerciseSeo(bar, c("Thing", ["Chest"], many)).description).toBe("Works your chest. A beginner exercise with a barbell: cues and common mistakes.");
     expect(exerciseSeo(bar, c("Thing", [...many, ...many, "Chest", "Chest"], [])).description.startsWith("Works your ")).toBe(true);
   });
 });
@@ -542,7 +593,7 @@ describe("library search and filters", () => {
     expect(filterChipSpoken("equipment", "Barbell", true)).toEqual({ label: "Equipment: Barbell", selected: true });
     expect(filterChipSpoken("equipment", "Barbell", false)).toEqual({ label: "Equipment: Barbell", selected: false });
     expect(libraryResultWords(1)).toEqual({ count: "1 exercise", nothing: null });
-    expect(libraryResultWords(0)).toEqual({ count: "0 exercises", nothing: "Nothing matches. Try another word or filter." });
+    expect(libraryResultWords(0)).toEqual({ count: null, nothing: "Nothing matches. Try another word or filter." });
   });
 });
 
@@ -589,14 +640,5 @@ describe("recent and favourites", () => {
     expect(libraryTop(shelf, index).recent.map((e) => e.id)).toEqual(["rdl"]);
     expect(readShelf(null)).toEqual(EMPTY_SHELF);
     expect(readShelf("garbage")).toEqual(EMPTY_SHELF);
-  });
-});
-
-describe("the logger's Swap is unchanged by the pool parameter", () => {
-  it("gives the same list with no pool as with the default spelled out", () => {
-    for (const ex of LAUNCH) {
-      const plain = swapAlternatives(ex.id, ALL_EQUIPMENT).map((e) => e.id);
-      expect([ex.id, plain]).toEqual([ex.id, swapAlternatives(ex.id, ALL_EQUIPMENT, 8, EXERCISES).map((e) => e.id)]);
-    }
   });
 });

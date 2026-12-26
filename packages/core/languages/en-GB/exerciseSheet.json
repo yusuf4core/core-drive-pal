@@ -28,7 +28,8 @@
     "lastSession": "Last session, {{date}}",
     "sessions_one": "{{count}} session",
     "sessions_other": "{{count}} sessions",
-    "youthBestSetNote": "Your best set shows here after a set of 3 reps or more."
+    "youthBestSetNote_one": "Your best set shows here after a set of {{count}} rep or more.",
+    "youthBestSetNote_other": "Your best set shows here after a set of {{count}} reps or more."
   },
   "set": {
     "kg_one": "{{num}} kilogram",
@@ -70,14 +71,14 @@
     "works": "Works your {{primary}}.",
     "worksWithHelp": "Works your {{primary}}, with help from your {{secondary}}.",
     "level": {
-      "beginner": "A beginner exercise {{kit}}: muscles worked, cues and common mistakes.",
-      "intermediate": "An intermediate exercise {{kit}}: muscles worked, cues and common mistakes.",
-      "advanced": "An advanced exercise {{kit}}: muscles worked, cues and common mistakes."
+      "beginner": "A beginner exercise {{kit}}: cues and common mistakes.",
+      "intermediate": "An intermediate exercise {{kit}}: cues and common mistakes.",
+      "advanced": "An advanced exercise {{kit}}: cues and common mistakes."
     },
     "levelNoKit": {
-      "beginner": "A beginner exercise: muscles worked, cues and common mistakes.",
-      "intermediate": "An intermediate exercise: muscles worked, cues and common mistakes.",
-      "advanced": "An advanced exercise: muscles worked, cues and common mistakes."
+      "beginner": "A beginner exercise: cues and common mistakes.",
+      "intermediate": "An intermediate exercise: cues and common mistakes.",
+      "advanced": "An advanced exercise: cues and common mistakes."
     },
     "kit": {
       "barbell": "with a barbell",

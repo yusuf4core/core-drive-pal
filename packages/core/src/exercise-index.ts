@@ -212,7 +212,7 @@ export function filterChipSpoken(filter: LibraryFilterName, value: string, selec
   return { label: t("exerciseSheet:spoken.filterChip", { filter: filterName(filter), value }), selected };
 }
 
-/** The count over the results (“12 exercises”), and the line when nothing matches. */
-export function libraryResultWords(count: number): { count: string; nothing: string | null } {
-  return { count: t("screens:train.libraryList.exercise", { count }), nothing: count ? null : t("screens:train.libraryList.nothingMatchesTryAnotherWord") };
+/** What shows over the results: the count (“12 exercises”), or, when nothing matches, only that line. */
+export function libraryResultWords(count: number): { count: string | null; nothing: string | null } {
+  return count ? { count: t("screens:train.libraryList.exercise", { count }), nothing: null } : { count: null, nothing: t("screens:train.libraryList.nothingMatchesTryAnotherWord") };
 }

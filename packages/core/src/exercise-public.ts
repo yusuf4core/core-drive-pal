@@ -38,9 +38,11 @@ export const SEO_TITLE_MAX = 70;
 /** The longest description search engines show in full. */
 export const SEO_DESCRIPTION_MAX = 155;
 
-/** The kit phrase in the level sentence. None for `other` (a sled, a sandbag, a medicine ball): it would say nothing. */
+/** The kit phrase in the level sentence. None for `other` (a sled, a sandbag, a medicine ball), nor for runs. */
 function kitPhrase(ex: Pick<Exercise, "equipment" | "trackingType">): string | null {
   if (ex.equipment === "other") return null;
+  // Runs (bodyweight, logged as cardio or intervals): “using your own body weight” reads oddly there, so no phrase.
+  if (ex.equipment === "bodyweight" && (ex.trackingType === "cardio" || ex.trackingType === "intervals")) return null;
   // Weighted pull-up and push-up: body weight with weight added, as their data says (trackingType).
   if (ex.equipment === "bodyweight" && ex.trackingType === "weighted-bodyweight") return t("exerciseSheet:seo.kit.bodyweightAdded");
   return t(`exerciseSheet:seo.kit.${ex.equipment}`);
@@ -71,15 +73,19 @@ export function exerciseSeo(ex: Pick<Exercise, "equipment" | "trackingType">, c:
   return { title, description };
 }
 
-/** Exercises a public page may link to: built-in, for launch, with a page. Never a member's own. */
-const PUBLIC_POOL = (): Exercise[] => EXERCISES.filter((e) => hasPublicPage(e.id));
+const BUILT_IN: ReadonlySet<string> = new Set(EXERCISES.map((e) => e.id));
+/**
+ * Exercises a public page may link to: built-in (by id), with a page. A member's own exercise in the registry is
+ * filtered out here, never cleared from the registry.
+ */
+const publicAlternative = (e: Exercise): boolean => BUILT_IN.has(e.id) && !e.custom && hasPublicPage(e.id);
 
 /** One exercise's public page content, or null for an unknown, own or not-for-launch exercise. */
 export function publicExercise(id: string, figures: FigureRegistry = APPROVED_FIGURES): PublicExercise | null {
-  return publicPage(id, figures, PUBLIC_POOL());
+  return publicPage(id, figures);
 }
 
-function publicPage(id: string, figures: FigureRegistry, pool: readonly Exercise[]): PublicExercise | null {
+function publicPage(id: string, figures: FigureRegistry): PublicExercise | null {
   const ex = launchExercise(id);
   if (!ex || !hasPublicPage(ex.id)) return null;
   const c = contentOf(ex);
@@ -88,7 +94,7 @@ function publicPage(id: string, figures: FigureRegistry, pool: readonly Exercise
   return {
     ...c,
     slug: c.slug,
-    alternatives: alternativesFor(ex.id, ALL_EQUIPMENT, 8, pool).flatMap((a) => (a.slug ? [{ slug: a.slug, name: a.name }] : [])),
+    alternatives: alternativesFor(ex.id, ALL_EQUIPMENT, 8, publicAlternative).flatMap((a) => (a.slug ? [{ slug: a.slug, name: a.name }] : [])),
     figure: figure ? { clip: figure.clip, positions: [...figure.positions] } : null,
     seo: exerciseSeo(ex, c),
   };
@@ -112,8 +118,7 @@ export type PublicLibrary = {
 
 /** The whole public library, as plain JSON-safe data: every launch exercise with a public page (hasPublicPage). */
 export function publicLibrary(figures: FigureRegistry = APPROVED_FIGURES): PublicLibrary {
-  const pool = PUBLIC_POOL();
-  const exercises = EXERCISES.flatMap((ex) => publicPage(ex.id, figures, pool) ?? []);
+  const exercises = EXERCISES.flatMap((ex) => publicPage(ex.id, figures) ?? []);
   const index = libraryIndex({ own: false }).flatMap((e) =>
     e.slug && hasPublicPage(e.id) ? [{ slug: e.slug, name: e.name, countedIn: e.countedIn, equipment: e.equipment, movement: e.movement, difficulty: e.difficulty, primaryRegions: e.primaryRegions, secondaryRegions: e.secondaryRegions, muscles: e.muscles }] : [],
   );

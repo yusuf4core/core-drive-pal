@@ -4,12 +4,12 @@
 // in exercise-library.ts), never beside it. Also here: which exercises are for launch, the member's history with one
 // exercise, the words for a set, and the figure slot. Pure: no React, no phone or browser APIs. Explicit .ts imports,
 // for Deno.
-import { FALLBACK_LANGUAGE, formatDate, formatNumber, languageResources, t, tList } from "./i18n.ts";
+import { FALLBACK_LANGUAGE, formatDate, formatNumber, languageResources, locale, t, tList } from "./i18n.ts";
 import { isYouth } from "./body-metrics.ts";
 import { exerciseKindLabel, exerciseStats, historyKind, historyLines, howTo, musclesWorked } from "./exercise-library.ts";
 import { exerciseSlug } from "./exercise-slugs.ts";
 import {
-  ALL_EQUIPMENT, allExercises, canonicalExerciseId, countedIn, DIFFICULTIES, EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS,
+  ALL_EQUIPMENT, canonicalExerciseId, countedIn, DIFFICULTIES, EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS,
   type Difficulty, type EquipmentType, type Exercise, type MovementPattern,
 } from "./exercises.ts";
 import { exerciseMuscleWeights, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
@@ -163,15 +163,16 @@ export type SheetAlternative = {
 };
 
 /**
- * What it can be swapped for, in the order the logger's Swap offers them (swapAlternatives): same muscles, the same
- * equipment first, then other equipment in `owned`. Not-for-launch exercises are left out, keeping the order.
- * `from`: the exercises to choose from; the whole library, the member's own included, by default. The public page
- * passes the built-in ones.
+ * What it can be swapped for, in the order the logger's Swap offers them (swapAlternatives, called as it is): same
+ * muscles, the same equipment first, then other equipment in `owned`. Swap is asked for every candidate, then
+ * not-for-launch exercises, and any `keep` refuses, are taken out, keeping the order, so the list is still full.
+ * The public page's `keep` takes out everything that is not a built-in exercise with a public page, by id: a member's
+ * own exercise in the registry at that moment is dropped, never shown. Nothing here changes the registry.
  */
-export function alternativesFor(id: string, owned: readonly EquipmentType[] = ALL_EQUIPMENT, limit = 8, from: readonly Exercise[] = allExercises()): SheetAlternative[] {
+export function alternativesFor(id: string, owned: readonly EquipmentType[] = ALL_EQUIPMENT, limit = 8, keep: (e: Exercise) => boolean = () => true): SheetAlternative[] {
   const ex = exerciseById(canonicalExerciseId(id, ""));
-  return swapAlternatives(id, [...owned], 64, from)
-    .filter((e) => isForLaunch(e.id))
+  return swapAlternatives(id, [...owned], Number.MAX_SAFE_INTEGER)
+    .filter((e) => isForLaunch(e.id) && keep(e))
     .slice(0, limit)
     .map((e) => ({
       id: e.id,
@@ -208,7 +209,9 @@ export function exerciseSheet(id: string, opts: { owned?: readonly EquipmentType
   if (!ex) return null;
   const c = contentOf(ex);
   const name = c.name;
-  const primary = joinedNames(c.muscles.primary);
+  // Inside a sentence, so lower case: "Muscle map. Main: chest. Also: triceps and front shoulders."
+  const lower = (names: readonly string[]) => joinedNames(names.map((n) => n.toLocaleLowerCase(locale())));
+  const primary = lower(c.muscles.primary);
   return {
     ...c,
     own: Boolean(ex.custom),
@@ -222,7 +225,7 @@ export function exerciseSheet(id: string, opts: { owned?: readonly EquipmentType
         end: t("exerciseSheet:spoken.figure.end", { name }),
       },
       muscleMap: c.muscles.secondary.length
-        ? t("exerciseSheet:spoken.muscleMapWithHelp", { primary, secondary: joinedNames(c.muscles.secondary) })
+        ? t("exerciseSheet:spoken.muscleMapWithHelp", { primary, secondary: lower(c.muscles.secondary) })
         : t("exerciseSheet:spoken.muscleMap", { primary }),
       favouriteAdd: t("exerciseSheet:spoken.favouriteAdd", { name }),
       favouriteRemove: t("exerciseSheet:spoken.favouriteRemove", { name }),
@@ -318,7 +321,7 @@ export function exerciseHistory(ex: Exercise, history: readonly WorkoutEntry[], 
     empty: null,
     lastSession: { heading: t("exerciseSheet:history.lastSession", { date: sessionDate(last.w.date, today) }), date: last.w.date, sets: last.sets.map((s) => setLine(s, ex, unit)) },
     best: best ? { label: lines.best, set: setLine(best, ex, unit) } : null,
-    note: youthLift && !best ? t("exerciseSheet:history.youthBestSetNote") : null,
+    note: youthLift && !best ? t("exerciseSheet:history.youthBestSetNote", { count: YOUTH_BEST_SET_MIN_REPS }) : null,
     oneRepMax: stats.est1RM ? { label: t("screens:library.id.estimated1rm"), kg: stats.est1RM } : null,
     sessions: { count: stats.sessions, text: t("exerciseSheet:history.sessions", { count: stats.sessions }) },
   };
