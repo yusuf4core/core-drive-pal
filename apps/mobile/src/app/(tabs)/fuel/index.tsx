@@ -68,7 +68,11 @@ function ClassicFuelScreen() {
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
   // place on a day with none) and the total, as the Removed message does, whichever way the water was added.
   const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
-  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight });
+  // The Drinks rows (not their heading) and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
+  // clear of too: the member may tap a drink or an entry next.
+  const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
+  const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
+  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight, rows: [drinksBlock, waterEntries] });
   const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
   // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
@@ -220,19 +224,21 @@ function ClassicFuelScreen() {
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
             <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
-            <ListItems>
-              {drinks.map((e) => (
-                <ListItem key={e.id}>
-                  <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
-                </ListItem>
-              ))}
-            </ListItems>
+            <View ref={drinksBlock} style={{ gap: space.sm }}>
+              <ListItems>
+                {drinks.map((e) => (
+                  <ListItem key={e.id}>
+                    <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
+                  </ListItem>
+                ))}
+              </ListItems>
+            </View>
             {caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
           </View>
         ) : null}
         {!(water.data ?? []).length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
         {(water.data ?? []).length ? (
-          <View style={{ gap: space.sm }}>
+          <View ref={waterEntries} style={{ gap: space.sm }}>
             <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (

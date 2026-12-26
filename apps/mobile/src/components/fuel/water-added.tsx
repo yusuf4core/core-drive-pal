@@ -11,11 +11,14 @@ type Ref = RefObject<ComponentRef<typeof View> | null>;
 /**
  * The clearOf for the Added message: `row` the water buttons, `chips` the entries' own views, `firstEntry` the unseen
  * copy of the entries' block (shown only while there are none, so the first entry's place is kept clear too), `total`
- * the total and its bar, `under` the bar's bottom edge. With nothing measured, the buttons' edges.
+ * the total and its bar, `under` the bar's bottom edge. `rows` are more of the card the member may tap or read next,
+ * kept clear too: the Drinks list and the entries' block with its “Tap a water entry to remove it.” line. With nothing
+ * measured, the buttons' edges.
  */
-export function waterAddedClearOf(v: { row: Ref; chips: Iterable<ComponentRef<typeof View>>; firstEntry: Ref; total: Ref; under: number }): ClearOfRows | ReturnType<typeof edgesInWindow> {
+export function waterAddedClearOf(v: { row: Ref; chips: Iterable<ComponentRef<typeof View>>; firstEntry: Ref; total: Ref; under: number; rows?: Ref[] }): ClearOfRows | ReturnType<typeof edgesInWindow> {
   const entries = chipsAfterAdding([...v.chips].map(edgesInWindow), space.sm, { block: edgesInWindow(v.firstEntry.current), blockGap: space.md });
-  return clearOfRows([edgesInWindow(v.row.current), entries], { keep: edgesInWindow(v.total.current), under: v.under }) ?? edgesInWindow(v.row.current);
+  const more = (v.rows ?? []).map((r) => edgesInWindow(r.current));
+  return clearOfRows([edgesInWindow(v.row.current), ...more, entries], { keep: edgesInWindow(v.total.current), under: v.under }) ?? edgesInWindow(v.row.current);
 }
 
 /**
@@ -27,9 +30,12 @@ export function waterSheetParams(c: ClearOfRows | ReturnType<typeof edgesInWindo
   return clearOfParams(c);
 }
 
-/** What waterSheetParams carried: the rows when they came, else the plain edges, else nothing. */
-export function waterSheetClearOf(params: { clearRows?: unknown; clearTop?: unknown; clearBottom?: unknown }) {
-  return clearOfRowsFromParams(params.clearRows) ?? clearOfFromParams(params.clearTop, params.clearBottom);
+/**
+ * What waterSheetParams carried: the rows when they came, else the plain edges, else nothing. Every edge is held to the
+ * window (`windowHeight`), so a value typed into a link cannot put the message off screen.
+ */
+export function waterSheetClearOf(params: { clearRows?: unknown; clearTop?: unknown; clearBottom?: unknown }, windowHeight: number) {
+  return clearOfRowsFromParams(params.clearRows, windowHeight) ?? clearOfFromParams(params.clearTop, params.clearBottom, windowHeight);
 }
 
 /**

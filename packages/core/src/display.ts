@@ -319,8 +319,31 @@ export function toastBottomAmongRows(p: { containerBottom: number; bottom: numbe
     .flatMap((b) => [b.top - gap, b.bottom + gap + th])
     .filter((edge) => edge <= usualEdge && edge - th >= top + gap && clear(edge));
   if (places.length) return h - Math.max(...places);
-  return h - (top + gap + th);
+  // Just under the bar, and never off the top of the screen, whatever the bar's edge said.
+  return Math.max(0, Math.min(h - (top + gap + th), h - th));
 }
+
+/**
+ * How a toast comes in and goes. `still`: Reduce Motion (or the app's Reduce animations) is on, so it simply appears
+ * and goes, with nothing moving or fading. `placed`: it was placed clear of buttons or rows (a `clearOf`), so it fades in
+ * and out where it sits, never rising into place over the row below it. Otherwise it rises a little as it fades in.
+ */
+export function toastMotion(p: { placed: boolean; still: boolean }): "none" | "fade" | "rise" {
+  if (p.still) return "none";
+  return p.placed ? "fade" : "rise";
+}
+
+/**
+ * A window edge read from a route value, held to the screen: from 0 to `max` (the window's height). Route values can be
+ * typed by hand into a link, so a huge or negative one must not put a message off screen.
+ */
+export function routeEdge(value: number, max: number): number {
+  const limit = Number.isFinite(max) && max > 0 ? max : Infinity;
+  return Math.max(0, Math.min(value, limit));
+}
+
+/** The lowest a screen's bar can end, as a share of the window: a bar never reaches past the middle of the screen. */
+export const BAR_EDGE_MAX_SHARE = 0.5;
 
 /**
  * The water entries as they will be once one is removed, for the Removed message: the chip tapped is gone when the
@@ -375,11 +398,14 @@ export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?
 
 /**
  * A `clearOf` carried to a sheet as two route values (Fuel's Custom opens the water sheet, whose toast shows once it
- * closes, over Fuel's Glass and Bottle). Anything that is not two numbers, top above bottom, is no `clearOf`.
+ * closes, over Fuel's Glass and Bottle). Anything that is not two numbers, top above bottom, is no `clearOf`. With
+ * `windowHeight`, each edge is held to the screen (routeEdge), so an edge typed into a link cannot be off it.
  */
-export function clearOfFromParams(top: unknown, bottom: unknown): Edges | undefined {
-  const t = typeof top === "string" && top.trim() !== "" ? Number(top) : NaN;
-  const b = typeof bottom === "string" && bottom.trim() !== "" ? Number(bottom) : NaN;
+export function clearOfFromParams(top: unknown, bottom: unknown, windowHeight?: number): Edges | undefined {
+  const read = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
+  const hold = (n: number) => (windowHeight === undefined || !Number.isFinite(n) ? n : routeEdge(n, windowHeight));
+  const t = hold(read(top));
+  const b = hold(read(bottom));
   return Number.isFinite(t) && Number.isFinite(b) && b > t ? { top: t, bottom: b } : undefined;
 }
 
@@ -395,15 +421,20 @@ export function clearOfRowsParams(c: ClearOfRows | null | undefined): { clearRow
   return { clearRows: [c.rows.map(pair).join(";"), c.keep ? pair(c.keep) : "", c.under !== undefined ? String(Math.round(c.under)) : ""].join("|") };
 }
 
-/** The clearOfRows from clearOfRowsParams. Anything malformed is left out; with no row left, undefined. */
-export function clearOfRowsFromParams(value: unknown): ClearOfRows | undefined {
+/**
+ * The clearOfRows from clearOfRowsParams. Anything malformed is left out; with no row left, undefined. With
+ * `windowHeight`, every edge is held to the screen (routeEdge), a row wholly off it is left out, and the bar's edge is
+ * held to the top half (BAR_EDGE_MAX_SHARE), so values typed into a link cannot put the message off screen.
+ */
+export function clearOfRowsFromParams(value: unknown, windowHeight?: number): ClearOfRows | undefined {
   if (typeof value !== "string" || value === "") return undefined;
   const [rowsPart = "", keepPart = "", underPart = ""] = value.split("|");
+  const hold = (n: number, max = windowHeight) => (max === undefined || !Number.isFinite(n) ? n : routeEdge(n, max));
   const edges = (s: string): Edges | undefined => {
-    const [t, b] = s.split(",").map((n) => (n.trim() === "" ? NaN : Number(n)));
+    const [t, b] = s.split(",").map((n) => hold(n.trim() === "" ? NaN : Number(n)));
     return Number.isFinite(t) && Number.isFinite(b) && b! > t! ? { top: t!, bottom: b! } : undefined;
   };
-  const under = underPart.trim() === "" ? NaN : Number(underPart);
+  const under = hold(underPart.trim() === "" ? NaN : Number(underPart), windowHeight === undefined ? undefined : windowHeight * BAR_EDGE_MAX_SHARE);
   return clearOfRows(rowsPart.split(";").map(edges), { keep: edges(keepPart) ?? null, ...(Number.isFinite(under) ? { under } : {}) });
 }
 

@@ -32,7 +32,7 @@ describe("1 and 2. water messages keep clear of what was tapped", () => {
     expect(read("app/(tabs)/fuel/index.tsx")).toContain('router.push({ pathname: "/log/water", params: waterSheetParams(clearOfAdded()) })');
     expect(read("components/fuel/FuelDayLayout.tsx")).toContain("on.customWater(clearOfAdded())");
     const water = read("app/log/water.tsx");
-    expect(water).toContain("return waterSheetClearOf(params);");
+    expect(water).toContain("return waterSheetClearOf(params, useWindowDimensions().height);");
     expect(water).toContain("actions.addWater(amount, undefined, clearOf);");
     expect(water).toContain("actions.addWater(amount, to, clearOf);");
     // + Log's own Custom passes nothing: its toast stays where it was.
