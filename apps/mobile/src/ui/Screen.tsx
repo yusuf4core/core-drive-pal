@@ -1,12 +1,19 @@
 import { keyboardSpacerPadding, LOG_BUTTON, logButtonContentPadding, toastClearPadding } from "@4core/core/display";
 import { useIsFocused } from "expo-router";
 import type { ReactNode } from "react";
-import { RefreshControl, View, type ViewStyle } from "react-native";
+import { RefreshControl, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ViewStyle } from "react-native";
 import { initialWindowMetrics, SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { KeyboardScroll, SCREEN_KEYBOARD_MODE } from "./keyboard";
 import { useLogButtonRoom } from "./log-button-room";
 import { useColours } from "./theme";
 import { space } from "./tokens";
+
+/** What a page watch (lib/page-scroll.ts) listens to on a screen's scroll view. */
+export type ScrollWatchProps = {
+  onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  onContentSizeChange: (width: number, height: number) => void;
+  onLayout: (e: LayoutChangeEvent) => void;
+};
 
 type Props = {
   children: ReactNode;
@@ -30,9 +37,11 @@ type Props = {
    * list the button sits above the toast, not under it (toastClearPadding in core). With `logButton` and `scroll`.
    */
   clearToast?: boolean;
+  /** Tells a page watch (lib/page-scroll.ts) where the page is and when it moves. Nothing else changes. */
+  scrollWatch?: ScrollWatchProps;
 };
 
-export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false, clearToast = false }: Props) {
+export function Screen({ children, header, scroll = true, refreshing = false, onRefresh, edges = ["top", "left", "right"], contentStyle, nativeHeader = false, logButton = false, clearToast = false, scrollWatch }: Props) {
   const c = useColours();
   // Only the screen in front follows the keyboard: every keyboard scroll view hears every keyboard, including one on
   // a sheet or a screen pushed over this one.
@@ -59,6 +68,7 @@ export function Screen({ children, header, scroll = true, refreshing = false, on
           contentContainerStyle={[scrollPadding, contentStyle]}
           contentInsetAdjustmentBehavior="automatic"
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.accentText} /> : undefined}
+          {...scrollWatch}
         >
           {children}
         </KeyboardScroll>

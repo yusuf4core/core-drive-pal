@@ -59,6 +59,7 @@ import { crumbSave } from "@/lib/breadcrumbs";
 import { currentPrefs, currentWeekSetting, useUnits } from "@/lib/prefs";
 import type { LiquidUnit } from "@4core/core/units";
 import { track } from "@/lib/analytics";
+import type { PageNow } from "@/lib/page-scroll";
 
 /** Recents and copy menus look back this far. */
 export const FOOD_DAYS = 15;
@@ -536,17 +537,19 @@ export function useFuelActions() {
      * slid into its place, so it removes nothing (unseenRemoval in core): the lightest tick says the tap was felt, as
      * for a press the logger swallows, and false. An entry before the removed one goes at once while the list of
      * entries is as tall as it was (`listHeight`, measured by the screen): a list a row shorter can scroll the page
-     * back and move every entry. Removals by the same member while a Removed message is showing share one message,
+     * back and move every entry. `page`: the page as its scroll view last said (lib/page-scroll.ts): a list a row
+     * shorter scrolls it back only when it had less room below than that, and then a tap waits until it has stopped
+     * and been seen. Removals by the same member while a Removed message is showing share one message,
      * whose Undo puts every one back (joinRemovalRun in core).
      */
-    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number, position?: number, listHeight?: number | null) => {
+    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number, position?: number, listHeight?: number | null, page?: PageNow) => {
       if (!ok(row.logged_on)) return false;
       const at = tapAt ?? performance.now();
-      if (unseenRemoval(lastWaterRemoval, at, position, listHeight)) {
+      if (unseenRemoval(lastWaterRemoval, at, position, listHeight, page?.scrolledAt)) {
         haptic.selection();
         return false;
       }
-      const removal: LastRemoval = { tappedAt: at, shownAt: typeof clearOf === "function" ? null : performance.now(), position: position ?? null, listHeight: listHeight ?? null };
+      const removal: LastRemoval = { tappedAt: at, shownAt: typeof clearOf === "function" ? null : performance.now(), position: position ?? null, listHeight: listHeight ?? null, roomBelow: page?.roomBelow ?? null };
       lastWaterRemoval = removal;
       // Its result is drawn once the Removed message is last measured: the entry gone and the screen settled.
       if (typeof clearOf === "function") {
