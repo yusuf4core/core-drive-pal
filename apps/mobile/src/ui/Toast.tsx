@@ -87,11 +87,18 @@ export function ToastProvider({ children, logButtonSide = "right", route, member
   const deadline = useRef(0);
   const paused = useRef<number | null>(null);
   const ended = useCallback(() => {
+    // Gone by any way (a new screen and a sign-out hide it without hide()): a finger still on it holds nothing, so a
+    // late release starts no timer, and no timer left running puts up the tap hold with no message there.
+    paused.current = null;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
     const end = ending.current;
     ending.current = null;
     end?.();
   }, []);
   const hide = useCallback(() => {
+    // A finger still on the message lets go of nothing: its late release starts no timer for a message already gone.
+    paused.current = null;
     setToast(null);
     if (!frame.current) return;
     // With VoiceOver or TalkBack on, nothing is held: their taps go where the member chose (toastTapShieldMs in core).

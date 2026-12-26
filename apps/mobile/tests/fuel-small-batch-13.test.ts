@@ -9,16 +9,18 @@ const removal = fuel.slice(fuel.indexOf("removeWater: (row: WaterRow"), fuel.ind
 
 describe("1. a quick second removal on an entry that did not move", () => {
   test("the removed entry's place is kept with the removal, and the tap's place is checked against it", () => {
-    expect(removal).toContain("if (unseenRemoval(lastWaterRemoval, at, position, listHeight)) {");
+    // Small batch 14: with when the page last scrolled.
+    expect(removal).toContain("if (unseenRemoval(lastWaterRemoval, at, position, listHeight, page?.scrolledAt)) {");
     // Round 2: the list's height is kept with the removal, and each screen measures it on the list itself.
-    expect(removal).toContain("position: position ?? null, listHeight: listHeight ?? null };");
+    // Small batch 14: and the room the page had below.
+    expect(removal).toContain("position: position ?? null, listHeight: listHeight ?? null, roomBelow: page?.roomBelow ?? null };");
     for (const file of ["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"]) {
       expect(read(file)).toContain(`<View onLayout={(e) => { waterListHeight.current = e.nativeEvent.layout.height; }} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>`);
     }
-    expect(read("app/(tabs)/fuel/index.tsx")).toContain("tapAt, position, waterListHeight.current);");
+    // Small batch 14: classic Fuel passes the page too.
+    expect(read("app/(tabs)/fuel/index.tsx")).toContain("tapAt, position, waterListHeight.current, page.now());");
     expect(read("components/fuel/FuelDayLayout.tsx")).toContain("tapMoment(e.nativeEvent.timestamp, performance.now()), i, waterListHeight.current)} />");
-    expect(read("components/fuel/FuelDayScreen.tsx")).toContain("actions.removeWater(w, clearOf, tapAt, position, listHeight)");
-    expect(removal).toContain("position: position ?? null, listHeight: listHeight ?? null };");
+    expect(read("components/fuel/FuelDayScreen.tsx")).toContain("actions.removeWater(w, clearOf, tapAt, position, listHeight, page.now())");
   });
 
   test("a dropped tap gets the logger's lightest tick and nothing else: no write, no message", () => {
