@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { toastEndsOnMemberChange } from "../src/display.ts";
+import { TOAST_AFTER_PRESS_MS, toastActionAllowed, toastDuration, toastEndsOnMemberChange, toastTimerOnPress } from "../src/display.ts";
 import { REMOVAL_SEEN_AFTER_MS, REMOVAL_SHOWN_BY_MS, stillAfterRemoval, unseenRemoval } from "../src/repeat-tap.ts";
 import { joinRemovalRun, removedRunMessage, rowsToRestore } from "../src/water-removals.ts";
 
@@ -167,5 +167,57 @@ describe("a message across a sign-out", () => {
     expect(toastEndsOnMemberChange("member-a", "member-a")).toBe(false);
     expect(toastEndsOnMemberChange(null, "member-a")).toBe(false);
     expect(toastEndsOnMemberChange(undefined, null)).toBe(false);
+  });
+
+  it("keeps a plain message shown as part of signing out or deleting the account, never one with an action", () => {
+    // “Your account is deleted.”: shown in the same batch as the change or after it, it stays by design.
+    expect(toastEndsOnMemberChange("member-a", null, { keep: true })).toBe(false);
+    expect(toastEndsOnMemberChange("member-a", null, { keep: true, action: false })).toBe(false);
+    expect(toastEndsOnMemberChange("member-a", null, { keep: true, action: true })).toBe(true);
+    expect(toastEndsOnMemberChange("member-a", null, { keep: false })).toBe(true);
+    expect(toastEndsOnMemberChange("member-a", null, {})).toBe(true);
+  });
+});
+
+describe("a message's action and the member", () => {
+  it("runs only for the member it was shown to, while they are signed in", () => {
+    expect(toastActionAllowed("member-a", "member-a")).toBe(true);
+    expect(toastActionAllowed(null, null)).toBe(true);
+    expect(toastActionAllowed(undefined, null)).toBe(true);
+  });
+
+  it("does nothing once they have signed out, or another member has signed in (every Undo, not only water)", () => {
+    expect(toastActionAllowed("member-a", null)).toBe(false);
+    expect(toastActionAllowed("member-a", undefined)).toBe(false);
+    expect(toastActionAllowed("member-a", "member-b")).toBe(false);
+    expect(toastActionAllowed(null, "member-b")).toBe(false);
+  });
+});
+
+describe("a finger on a message holds its timer", () => {
+  it("stops the timer on touch-down, however near the end", () => {
+    for (const left of [5000, 150, 1, 0, -20]) expect(toastTimerOnPress({ phase: "in", remainingMs: left })).toEqual({ stop: true, restartMs: null });
+  });
+
+  it("starts it again on release for what was left, never less than TOAST_AFTER_PRESS_MS", () => {
+    expect(toastTimerOnPress({ phase: "out", remainingMs: 4000 })).toEqual({ stop: false, restartMs: 4000 });
+    expect(toastTimerOnPress({ phase: "out", remainingMs: 150 })).toEqual({ stop: false, restartMs: TOAST_AFTER_PRESS_MS });
+    expect(toastTimerOnPress({ phase: "out", remainingMs: -20 })).toEqual({ stop: false, restartMs: TOAST_AFTER_PRESS_MS });
+  });
+
+  it("does nothing when the message has no timer (an action with a screen reader on)", () => {
+    expect(toastDuration({ action: true, screenReader: true })).toBeNull();
+    for (const phase of ["in", "out"]) {
+      expect(toastTimerOnPress({ phase, remainingMs: null })).toEqual({ stop: false, restartMs: null });
+      expect(toastTimerOnPress({ phase, remainingMs: Number.NaN })).toEqual({ stop: false, restartMs: null });
+    }
+  });
+
+  it("is the same with Reduce Motion on or off", () => {
+    for (const phase of ["in", "out"]) {
+      for (const left of [null, 150, 4000]) {
+        expect(toastTimerOnPress({ phase, remainingMs: left, reduceMotion: true })).toEqual(toastTimerOnPress({ phase, remainingMs: left, reduceMotion: false }));
+      }
+    }
   });
 });

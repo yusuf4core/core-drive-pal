@@ -57,3 +57,51 @@ describe("2. one Undo for removals made while a Removed message shows", () => {
     expect(toast).toContain("ending.current = null;");
   });
 });
+
+describe("a message and its action never outlive the member (rounds 2 and 3)", () => {
+  const layout = read("app/_layout.tsx");
+  const toast = read("ui/Toast.tsx");
+
+  test("the provider hears who is signed in", () => {
+    expect(layout).toContain("const member = useAuth().session?.user.id ?? null;");
+    expect(layout).toContain("<ToastProvider member={member} logButtonSide={logButtonSide} route={route}>");
+    expect(toast).toMatch(/export function ToastProvider\(\{[^}]*\bmember\b/);
+  });
+
+  test("guard 1: a sign-out, or another member signing in, clears the message (fails if the effect goes)", () => {
+    expect(toast).toMatch(
+      /useEffect\(\(\) => \{\s*const before = memberThen\.current;\s*memberThen\.current = member \?\? null;\s*const now = showing\.current;\s*if \(!now \|\| !toastEndsOnMemberChange\(before, member, \{ keep: now\.keep === true, action: !!now\.action \}\)\) return;\s*if \(timer\.current\) clearTimeout\(timer\.current\);\s*setToast\(null\);\s*\}, \[member\]\);/,
+    );
+  });
+
+  test("guard 2: a message remembers who it was shown to, and its action runs only for them", () => {
+    expect(toast).toContain("shownTo: memberThen.current,");
+    expect(toast).toMatch(/const act = \(\) => \{\s*if \(!toast\?\.action\) return;\s*if \(timer\.current\) clearTimeout\(timer\.current\);\s*if \(toastActionAllowed\(toast\.shownTo, memberThen\.current\)\) toast\.action\.onPress\(\);\s*hide\(\);\s*\};/);
+    // VoiceOver's copy in a sheet uses the same act.
+    expect(toast).toContain("onAccessibilityTap={act}");
+  });
+
+  test("the account-deleted message stays through the sign-out by design", () => {
+    expect(read("app/settings/account.tsx")).toContain('toast(t("screens:settings.account.yourAccountIsDeleted"), "default", { keepOnSignOut: true });');
+    expect(toast).toContain("...(options.keepOnSignOut ? { keep: true } : {})");
+  });
+});
+
+describe("a finger on a message holds its timer (round 3)", () => {
+  const toast = read("ui/Toast.tsx");
+
+  test("touch-down on the message or its action stops the timer, and release starts it again", () => {
+    expect(toast).toContain("<Pressable onPress={act} onPressIn={pressIn} onPressOut={pressOut}");
+    expect(toast).toMatch(/onResponderGrant=\{pressIn\}\s*onResponderRelease=\{pressOut\}\s*onResponderTerminate=\{pressOut\}\s*\/\/[^\n]*\n\s*onStartShouldSetResponder=\{\(\) => true\}/);
+    expect(toast).toContain('toastTimerOnPress({ phase: "in", remainingMs: left, reduceMotion: still })');
+    expect(toast).toContain('toastTimerOnPress({ phase: "out", remainingMs: left, reduceMotion: still })');
+    // Every timer started records when it ends, so a press knows what was left.
+    expect(toast).toContain("deadline.current = ms === null ? 0 : Date.now() + ms;");
+    expect(toast).toContain("deadline.current = Date.now() + restartMs;");
+  });
+
+  test("the one-second hold after a message goes (#237) is untouched", () => {
+    expect(toast).toContain("const ms = toastTapShieldMs({ screenReader: readerRef.current });");
+    expect(toast).toContain("shieldTimer.current = setTimeout(() => setShield(null), ms);");
+  });
+});

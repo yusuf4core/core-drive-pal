@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { useReduceMotion } from "@/lib/motion";
-import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_SETTLE_FRAMES, toastBottomClearOf, toastPlacementSettled, toastTapShieldMs, toastAfterWaitShows, toastDuration, toastEndsOnMemberChange, toastEndsOnRouteChange, toastMotion, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_SETTLE_FRAMES, toastBottomClearOf, toastPlacementSettled, toastTapShieldMs, toastAfterWaitShows, toastActionAllowed, toastDuration, toastEndsOnMemberChange, toastEndsOnRouteChange, toastTimerOnPress, toastMotion, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
@@ -25,8 +25,10 @@ export type ToastMeasure = () => ClearOf | undefined | false;
  * against the screen as it is (toastPlacementSettled in core), never against where things were before a change.
  */
 /** onEnd: told once when this message goes: its time is up, it is used or dismissed, or another takes its place. */
-type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; clearOf?: ClearOf | ToastMeasure; onEnd?: () => void };
-type ToastState = { id: number; message: string; tone: Tone; action?: Action; clearOf?: ClearOf; measure?: ToastMeasure; settling?: boolean } | null;
+/** keepOnSignOut: a plain message shown as part of signing out or deleting the account, which stays through the change. */
+type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; clearOf?: ClearOf | ToastMeasure; onEnd?: () => void; keepOnSignOut?: boolean };
+/** shownTo: the member signed in when it was shown (null: no one), whose action alone it runs (toastActionAllowed). */
+type ToastState = { id: number; message: string; tone: Tone; action?: Action; clearOf?: ClearOf; measure?: ToastMeasure; settling?: boolean; shownTo: string | null; keep?: boolean } | null;
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
 const ToastContext = createContext<Show>(() => {});
@@ -79,6 +81,11 @@ export function ToastProvider({ children, logButtonSide = "right", route, member
   const shieldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The showing message's onEnd, told once as it goes.
   const ending = useRef<(() => void) | null>(null);
+  // The member signed in, as last drawn: a message remembers it, and its action runs only for them.
+  const memberThen = useRef(member ?? null);
+  // When the timer will hide the message, and what was left of it while a finger is on the message (toastTimerOnPress).
+  const deadline = useRef(0);
+  const paused = useRef<number | null>(null);
   const ended = useCallback(() => {
     const end = ending.current;
     ending.current = null;
@@ -114,8 +121,10 @@ export function ToastProvider({ children, logButtonSide = "right", route, member
     // The message on show now goes: it is told before this one takes its place.
     ended();
     ending.current = options.onEnd ?? null;
-    setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}), ...(first ? { clearOf: first } : {}), ...(measure ? { measure, settling: true } : {}) });
+    setToast({ id: Date.now(), message, tone, shownTo: memberThen.current, ...(options.keepOnSignOut ? { keep: true } : {}), ...(options.action ? { action: options.action } : {}), ...(first ? { clearOf: first } : {}), ...(measure ? { measure, settling: true } : {}) });
     const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, afterSheet: options.afterSheet === true, ...(options.durationMs ? { requested: options.durationMs } : {}) });
+    paused.current = null;
+    deadline.current = ms === null ? 0 : Date.now() + ms;
     timer.current = ms === null ? null : setTimeout(hide, ms);
     // iOS does not read a live region out, so say it. Android's live region on the toast does.
     // Volumes in words, so VoiceOver says “8 fluid ounces”, not “8 f l oz”.
@@ -136,11 +145,11 @@ export function ToastProvider({ children, logButtonSide = "right", route, member
   }, [route]);
   // The member signed out, or another signed in: the message about the last one goes, Undo and all, so it can never
   // write as the next (toastEndsOnMemberChange in core).
-  const memberThen = useRef(member);
   useEffect(() => {
     const before = memberThen.current;
-    memberThen.current = member;
-    if (!toastEndsOnMemberChange(before, member)) return;
+    memberThen.current = member ?? null;
+    const now = showing.current;
+    if (!now || !toastEndsOnMemberChange(before, member, { keep: now.keep === true, action: !!now.action })) return;
     if (timer.current) clearTimeout(timer.current);
     setToast(null);
   }, [member]);
@@ -180,11 +189,31 @@ export function ToastProvider({ children, logButtonSide = "right", route, member
     hide();
   };
 
+  // Shown to another member, or to one now signed out: the action does nothing and the message goes, since every
+  // write goes as whoever is signed in now (toastActionAllowed in core).
   const act = () => {
     if (!toast?.action) return;
     if (timer.current) clearTimeout(timer.current);
-    toast.action.onPress();
+    if (toastActionAllowed(toast.shownTo, memberThen.current)) toast.action.onPress();
     hide();
+  };
+
+  // A finger on the message or its action stops its timer, and lifting it starts it again (toastTimerOnPress in core),
+  // so a press begun while the message shows always counts, however near its end.
+  const pressIn = () => {
+    const left = timer.current ? deadline.current - Date.now() : null;
+    if (!toastTimerOnPress({ phase: "in", remainingMs: left, reduceMotion: still }).stop || !timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = null;
+    paused.current = left;
+  };
+  const pressOut = () => {
+    const left = paused.current;
+    paused.current = null;
+    const { restartMs } = toastTimerOnPress({ phase: "out", remainingMs: left, reduceMotion: still });
+    if (restartMs === null) return;
+    deadline.current = Date.now() + restartMs;
+    timer.current = setTimeout(hide, restartMs);
   };
 
   // The bottom edge of the view the toast is drawn in, measured in the window as the buttons are, so both are in one
@@ -217,6 +246,10 @@ export function ToastProvider({ children, logButtonSide = "right", route, member
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
               onAccessibilityEscape={dismiss}
+              // A finger on the message holds its time, as on its action.
+              onResponderGrant={pressIn}
+              onResponderRelease={pressOut}
+              onResponderTerminate={pressOut}
               // A tap on the message is the toast's own: it never falls through to the screen behind.
               onStartShouldSetResponder={() => true}
               onLayout={(e) => { const { x, width, height } = e.nativeEvent.layout; frame.current = { x, width, height }; if (height > 0) setToastHeight(height); }}
@@ -228,7 +261,7 @@ export function ToastProvider({ children, logButtonSide = "right", route, member
             >
               <Text variant="label" accessibilityLabel={spokenVolumes(toast.message)} style={{ color: c.bg, flexShrink: 1 }}>{toast.message}</Text>
               {toast.action ? (
-                <Pressable onPress={act} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, paddingHorizontal: space.md, justifyContent: "center", alignItems: "center", alignSelf: stacked ? "flex-end" : "auto", borderRadius: radius.pill }, pressed && { opacity: 0.6 }]}>
+                <Pressable onPress={act} onPressIn={pressIn} onPressOut={pressOut} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [{ minHeight: 44, minWidth: 44, paddingHorizontal: space.md, justifyContent: "center", alignItems: "center", alignSelf: stacked ? "flex-end" : "auto", borderRadius: radius.pill }, pressed && { opacity: 0.6 }]}>
                   <Text variant="label" style={{ color: c.bg, fontFamily: "Geist_700Bold", textDecorationLine: "underline" }}>{toast.action.label}</Text>
                 </Pressable>
               ) : null}
