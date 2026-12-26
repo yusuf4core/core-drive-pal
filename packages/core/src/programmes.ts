@@ -121,7 +121,7 @@ export const PROGRAMMES: Programme[] = [
         exercises: [
           { id: "back-squat", name: "Back squat", sets: 4, reps: "5-6", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Front squat", "Hack squat"] },
           { id: "rdl", name: "Romanian deadlift", sets: 3, reps: "8-10", targetRpe: 8, restSec: 150, isLower: true, alternatives: ["Dumbbell RDL", "Trap bar deadlift"] },
-          { id: "split-squat", name: "Rear-foot-elevated split squat (bench)", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking lunges", "Leg press"] },
+          { id: "split-squat", name: "Weighted rear-foot-elevated split squat", sets: 3, reps: "8-10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking lunges", "Leg press"] },
           { id: "calf-raise", name: "Standing calf raise", sets: 3, reps: "12-15", targetRpe: 8, restSec: 60, isLower: true, alternatives: ["Seated calf raise"] },
         ],
       },
@@ -192,7 +192,7 @@ export const PROGRAMMES: Programme[] = [
         estMinutes: 48,
         load: "high",
         exercises: [
-          { id: "split-squat", name: "Rear-foot-elevated split squat (bench)", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking lunges"] },
+          { id: "split-squat", name: "Weighted rear-foot-elevated split squat", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: true, alternatives: ["Walking lunges"] },
           { id: "incline-db", name: "Incline dumbbell press", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Push-ups"] },
           { id: "barbell-row", name: "Barbell row", sets: 3, reps: "10", targetRpe: 8, restSec: 90, isLower: false, alternatives: ["Single-arm DB row"] },
         ],
@@ -216,7 +216,7 @@ export const PROGRAMMES: Programme[] = [
         exercises: [
           { id: "back-squat", name: "Back squat", sets: 4, reps: "5", targetRpe: 8, restSec: 180, isLower: true, alternatives: ["Trap bar deadlift"] },
           { id: "rdl", name: "Romanian deadlift", sets: 3, reps: "8", targetRpe: 7.5, restSec: 120, isLower: true, alternatives: ["Single-leg RDL"] },
-          { id: "split-squat", name: "Rear-foot-elevated split squat (bench)", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Step-ups"] },
+          { id: "split-squat", name: "Weighted rear-foot-elevated split squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Step-ups"] },
         ],
       },
       {
@@ -291,7 +291,7 @@ export const PROGRAMMES: Programme[] = [
         load: "moderate",
         exercises: [
           { id: "ohp", name: "Overhead press", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Seated dumbbell press"] },
-          { id: "split-squat", name: "Rear-foot-elevated split squat (bench)", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Walking lunges"] },
+          { id: "split-squat", name: "Weighted rear-foot-elevated split squat", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: true, alternatives: ["Walking lunges"] },
           { id: "weighted-pull-up", name: "Weighted pull-up", sets: 3, reps: "8", targetRpe: 7.5, restSec: 90, isLower: false, alternatives: ["Lat pulldown"] },
         ],
       },

@@ -39,6 +39,20 @@ describe("muscle regions", () => {
     for (const id of ["hammer-curl", "reverse-curl"]) expect(exerciseMuscleWeights(exerciseById(id))).toContainEqual({ region: "forearm", weight: 1 });
   });
 
+  it("follow the developer notes of 26 December 2026: one lead muscle, the rest helping", () => {
+    const w = (id) => Object.fromEntries(exerciseMuscleWeights(exerciseById(id)).map((x) => [x.region, x.weight]));
+    expect(w("pike-push-up")).toEqual({ "front-deltoids": 1, triceps: 0.5 });
+    expect(w("face-pull")).toEqual({ "back-deltoids": 1, "upper-back": 0.5, trapezius: 0.5, biceps: 0.5 });
+    expect(w("reverse-curl")).toEqual({ forearm: 1, biceps: 0.5 });
+  });
+
+  it("tell the two rear-foot-elevated split squats apart, and label the decline push-up advanced", () => {
+    expect(exerciseById("split-squat").name).toBe("Weighted rear-foot-elevated split squat");
+    expect(exerciseById("chair-split-squat").name).toBe("Bodyweight rear-foot-elevated split squat");
+    expect(exerciseById("db-overhead-tricep").name).toBe("Two-dumbbell overhead triceps extension");
+    expect(exerciseById("decline-push-up")).toMatchObject({ name: "Decline push-up (advanced)", difficulty: "advanced" });
+  });
+
   it("keep the higher weight when two muscles share a region", () => {
     const w = exerciseMuscleWeights({ id: "x", primaryMuscles: ["lats"], secondaryMuscles: ["upper_back", "side_delts"] });
     expect(w).toEqual([{ region: "upper-back", weight: 1 }, { region: "front-deltoids", weight: 0.5 }, { region: "back-deltoids", weight: 0.5 }]);

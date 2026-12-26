@@ -292,7 +292,7 @@ exports[`example members Leah's week and targets 1`] = `
       "exercises": [
         "thruster-db 3x6-10 @7",
         "db-rdl 2x6-10 @7",
-        "decline-push-up 4x8-12 @7",
+        "push-up 4x8-12 @7",
         "db-bent-over-row 3x8-12 @7",
         "curtsy-lunge 2x8-12 @7",
         "single-leg-rdl 2x8-12 @7",
@@ -499,7 +499,7 @@ exports[`example members Priya's week and targets 1`] = `
     {
       "day": "Sat",
       "exercises": [
-        "push-up 2x8-12 @8",
+        "incline-push-up 2x8-12 @8",
         "sissy-squat 2x8-12 @8",
         "single-leg-bridge 1x8-12 @8",
         "hamstring-walkout 2x8-12 @8",
@@ -513,12 +513,12 @@ exports[`example members Priya's week and targets 1`] = `
     },
   ],
   "sets": {
-    "back": 7,
+    "back": 6,
     "chest": 7,
     "glutes": 7.5,
     "hamstrings": 6,
     "quads": 6,
-    "shoulders": 8,
+    "shoulders": 7,
   },
   "startLoads": {},
   "steps": 7000,

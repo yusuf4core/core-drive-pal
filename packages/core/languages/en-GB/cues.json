@@ -2,6 +2,7 @@
   "exercises": {
     "bench-press": {
       "cues": [
+        "Set the safety bars just below chest height, or ask for a spotter.",
         "Plant feet flat and pull shoulder blades together.",
         "Lower the bar to mid-chest with elbows around 45 degrees.",
         "Press up and slightly back to lockout."
@@ -499,7 +500,7 @@
     },
     "band-row": {
       "cues": [
-        "Sit tall, legs out, knees soft. Loop the band round the soles of both feet.",
+        "Sit tall, legs out, knees soft. Loop the band round the middle of both soles and check it can’t slip.",
         "Hold the ends, arms long, and pull your elbows back past your sides.",
         "Squeeze your shoulder blades together, then let the band back slowly."
       ],
@@ -523,6 +524,17 @@
     }
   },
   "defaults": {
+    "front-plank": {
+      "cues": [
+        "Elbows under your shoulders, forearms flat on the floor.",
+        "One straight line from head to heels, ribs down, glutes tight.",
+        "Hold still and keep breathing until the time is up."
+      ],
+      "mistakes": [
+        "Letting your hips sag or lift.",
+        "Holding your breath."
+      ]
+    },
     "push": {
       "cues": [
         "Set your shoulder blades back and down.",
