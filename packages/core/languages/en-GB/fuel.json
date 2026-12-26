@@ -183,5 +183,8 @@
   },
   "quickAdd": {
     "energyExample": "For example, {{value}}"
+  },
+  "water": {
+    "amountExample": "For example, {{value}}"
   }
 }

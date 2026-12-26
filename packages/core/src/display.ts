@@ -135,10 +135,50 @@ export function toastAfterWaitShows(startedOn: string | undefined, now: string |
 }
 
 /**
- * After a toast goes, taps where it was are held this long (its fade, and a late reach for its action), so a tap meant
- * for Undo never lands on the card behind it.
+ * After a toast goes, taps where it was are held this long, so a tap meant for Undo never lands on what was behind it
+ * (a waitlist button, an entry). It covers the fade (160 ms), a reach for Undo already on its way as the message went
+ * (seeing it go and stopping takes about a quarter of a second, the finger is often already moving), and a touch the
+ * phone queued while the app was busy. One second covers those, and is short enough that a tap made on purpose after
+ * the message has gone, on what was under it, rarely meets it: the member sees the screen first.
  */
-export const TOAST_TAP_SHIELD_MS = 600;
+export const TOAST_TAP_SHIELD_MS = 1000;
+
+/**
+ * How long taps where a toast was are held once it goes (TOAST_TAP_SHIELD_MS), or 0 for none. Nothing is held with
+ * VoiceOver or TalkBack on: their taps go to the element in focus, chosen on purpose, and a held tap there would be a
+ * double tap that does nothing. A toast with no action is held too: a tap on its words may be a late tap meant to
+ * dismiss it.
+ */
+export function toastTapShieldMs(opts: { screenReader: boolean }): number {
+  return opts.screenReader ? 0 : TOAST_TAP_SHIELD_MS;
+}
+
+/**
+ * A toast placed among rows that may still be moving (the entry just removed, the list closing up, the page scrolling
+ * back as it got shorter) is measured again each frame until two measures in a row agree, and only then shown, so it
+ * is placed against the screen as it is, never against where things were. At most this many frames (about a tenth of
+ * a second): after that it shows where the last measure put it.
+ */
+export const TOAST_SETTLE_FRAMES = 6;
+
+/**
+ * Whether a toast still waiting to be placed (TOAST_SETTLE_FRAMES) shows now: the last two measures agree to within
+ * half a point, or `frames` have passed since it was asked for. Measures are the edges of what it keeps clear of, in
+ * any shape, compared as numbers; none measured both times counts as agreeing.
+ */
+export function toastPlacementSettled(previous: unknown, next: unknown, frames: number): boolean {
+  if (frames >= TOAST_SETTLE_FRAMES) return true;
+  if (frames < 1) return false;
+  const numbers = (v: unknown): number[] => {
+    if (typeof v === "number") return [v];
+    if (Array.isArray(v)) return v.flatMap(numbers);
+    if (v && typeof v === "object") return Object.keys(v).sort().flatMap((k) => numbers((v as Record<string, unknown>)[k]));
+    return [];
+  };
+  const a = numbers(previous);
+  const b = numbers(next);
+  return a.length === b.length && a.every((n, i) => (Number.isFinite(n) && Number.isFinite(b[i]!) ? Math.abs(n - b[i]!) <= 0.5 : Object.is(n, b[i])));
+}
 
 /** Keyboards that are number pads: from iOS 26 their Return key floats above the keyboard, not on it. */
 export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];
@@ -266,10 +306,15 @@ type Edges = { top: number; bottom: number };
 /**
  * A `clearOf` for a toast that must keep clear of several rows of chips and of a figure they change (clearOfRows):
  * `rows` the chips (Fuel's Glass and Bottle, and the water entries), `keep` what the toast must never hide (the water
- * total and its bar), `under` the bottom edge of the screen's bar, in the window. `top` and `bottom` span the rows, so
- * code that knows only plain edges still keeps clear of them.
+ * total and its bar), `under` the bottom edge of the screen's bar, in the window. `soft` is what it keeps clear of
+ * whenever there is room (the line saying how much of the total came from 4Core cans), given up only when no place
+ * clears it as well. `within` is the top of the part of the screen the toast tries first (the water card's top).
+ * `lastRows` are rows it keeps clear of like `rows`, but that give way before `keep` and `rows` when the screen is so
+ * full that no place clears them all (the Drinks rows), and `label` a heading kept clear of like `keep` that gives way
+ * before them (the water card's heading with its percentage). `top` and `bottom` span the rows, so code that knows only plain edges still keeps
+ * clear of them.
  */
-export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number };
+export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number; soft?: Edges[]; within?: number; lastRows?: Edges[]; label?: Edges };
 
 /**
  * Where a toast sits (its distance from the bottom of the view it is drawn in) when it must keep clear of the buttons
@@ -293,13 +338,41 @@ export function toastBottomClearOf(p: { containerBottom: number; bottom: number;
 }
 
 /**
- * Where the Removed water message sits, so the next chip tapped is removed, never undone, and the total stays in view.
- * Only the part of each row that is on screen counts (between the bar, `under`, and the bottom). The usual place is
- * kept when it covers no chip and not the total. Otherwise the nearest place to the usual one (never lower) that
- * covers neither, `gap` clear: just above or just below a row or the total. With no such place under the bar, it sits
- * at the top, just under the bar. The same layout always gives the same place.
+ * Where a water message (Added or Removed) sits among the rows it keeps clear of, so the next tap lands on what the
+ * member meant, never on the message or on something it hid, and the total stays in view. Only the part of each row
+ * that is on screen counts (between the bar, `under`, and the bottom). What gives way, most protected first:
+ * - `rows` (the water buttons and the entries a member taps): never covered while any place under the bar clears them;
+ * - `keep` (the total and its bar): the same, giving way only to keep `rows` clear;
+ * - `lastRows` (the Drinks rows, which open a drink to edit): the same, giving way only to keep `keep` and `rows` clear;
+ * - `label` (the card's heading with its percentage): the same, giving way first where the screen is so full that no
+ *   place clears all of these: it is words, where a tap meant for Undo just after the message goes changes nothing;
+ * - `soft`, in order, most protected first (the entries' hint, the can line, the Drinks heading): words only, never a
+ *   target, back when the message goes. The last gives way first, one at a time, before the message moves further.
+ * Where, nearest the tap first: the usual place when it covers nothing; else the nearest place above it inside the
+ * area it belongs to (`within`, the water card's top), just above or below a row, a figure or a line, `gap` clear;
+ * else, with every `soft` line kept again, the nearest place above that area (just above the card when its top is on
+ * screen) and up to just under the bar. Only when no place under the bar clears `rows`, `keep`, `lastRows` and `label`
+ * does one of them give way, the least protected first, the same search run again without it (toastNoClearPlace
+ * says when); with none at all, it sits just under the bar. The same layout always gives the same place.
  */
 export function toastBottomAmongRows(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf: ClearOfRows; topLimit?: number; gap?: number }): number {
+  const { containerBottom: h, bottom: usual, toastHeight: th } = p;
+  const placed = toastPlaceAmongRows(p);
+  if (placed !== null) return placed;
+  // Just under the bar, and never off the top of the screen, whatever the bar's edge said.
+  const top = Math.max(p.clearOf.under ?? 0, p.topLimit ?? 0);
+  return Number.isFinite(top) ? Math.max(0, Math.min(h - (top + (p.gap ?? 8) + th), h - th)) : usual;
+}
+
+/**
+ * True when no place under the bar keeps a water message clear of its `rows`, `keep`, `lastRows` and `label`
+ * (toastBottomAmongRows), so one of them gives way. For tests and the layouts reported in the pull request.
+ */
+export function toastNoClearPlace(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf: ClearOfRows; topLimit?: number; gap?: number }): boolean {
+  return toastPlaceAmongRows(p, 0) === null;
+}
+
+function toastPlaceAmongRows(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf: ClearOfRows; topLimit?: number; gap?: number }, givenWay = 3): number | null {
   const { containerBottom: h, bottom: usual, toastHeight: th, clearOf } = p;
   const gap = p.gap ?? 8;
   const top = Math.max(clearOf.under ?? 0, p.topLimit ?? 0);
@@ -310,27 +383,50 @@ export function toastBottomAmongRows(p: { containerBottom: number; bottom: numbe
   };
   const chips = clearOf.rows.map(onScreen).filter((e): e is Edges => e !== null);
   const keep = onScreen(clearOf.keep);
-  const blocked = keep ? [...chips, keep] : chips;
-  // A toast whose bottom edge is at `edge` (window y) covers none of them.
-  const clear = (edge: number) => blocked.every((b) => b.bottom <= edge - th || b.top >= edge);
+  const last = (clearOf.lastRows ?? []).map(onScreen).filter((e): e is Edges => e !== null);
+  const label = onScreen(clearOf.label);
+  // With no row on screen the usual place is kept, as before; the Drinks rows and the heading count as rows here.
+  if (!chips.length && !last.length && !label) return usual;
+  const kept = keep ? [keep] : [];
+  // What must stay clear, then with the heading given way, then the Drinks rows, then the total.
+  const tiers = [[...chips, ...kept, ...last, ...(label ? [label] : [])], [...chips, ...kept, ...last], [...chips, ...kept], chips].slice(0, givenWay + 1);
+  const soft = (clearOf.soft ?? []).map(onScreen).filter((e): e is Edges => e !== null);
   const usualEdge = h - usual;
-  if (!chips.length || clear(usualEdge)) return usual;
-  const places = blocked
-    .flatMap((b) => [b.top - gap, b.bottom + gap + th])
-    .filter((edge) => edge <= usualEdge && edge - th >= top + gap && clear(edge));
-  if (places.length) return h - Math.max(...places);
-  // Just under the bar, and never off the top of the screen, whatever the bar's edge said.
-  return Math.max(0, Math.min(h - (top + gap + th), h - th));
+  // The highest a message may go at first: under the bar, and not above the area it belongs to.
+  const area = Math.max(top, clearOf.within !== undefined && Number.isFinite(clearOf.within) ? clearOf.within : -Infinity);
+  // The place nearest the usual one, no higher than `ceiling`, that covers none of `blocked`, or null.
+  const placeClearOf = (blocked: Edges[], ceiling: number): number | null => {
+    // A toast whose bottom edge is at `edge` (window y) covers none of them.
+    const clear = (edge: number) => blocked.every((e) => e.bottom <= edge - th || e.top >= edge);
+    if (clear(usualEdge)) return usual;
+    const places = [...blocked.flatMap((e) => [e.top - gap, e.bottom + gap + th]), ceiling + gap + th]
+      .filter((edge) => edge <= usualEdge && edge - th >= ceiling + gap && clear(edge));
+    return places.length ? h - Math.max(...places) : null;
+  };
+  // Inside the area, the soft lines giving way one at a time, the last first; then above it, all kept again. Once
+  // something more than words has to give way, every word line has given way first, so the message sits as near the
+  // tap as it can and Undo lands over words, not over the row or figures it covers.
+  for (const [given, hard] of tiers.entries()) {
+    for (const ceiling of area > top ? [area, top] : [top]) {
+      for (let lines = given ? 0 : soft.length; lines >= 0; lines--) {
+        const found = placeClearOf([...hard, ...soft.slice(0, lines)], ceiling);
+        if (found !== null) return found;
+      }
+    }
+  }
+  return null;
 }
 
 /**
  * How a toast comes in and goes. `still`: Reduce Motion (or the app's Reduce animations) is on, so it simply appears
  * and goes, with nothing moving or fading. `placed`: it was placed clear of buttons or rows (a `clearOf`), so it fades in
- * and out where it sits, never rising into place over the row below it. Otherwise it rises a little as it fades in.
+ * and out where it sits, never rising into place over the row below it. `measured`: it will be placed once the screen
+ * settles (a measure, as Removed is), so it is treated as placed from its first frame: its entrance is picked when it is
+ * first drawn, before the placement is known. Otherwise it rises a little as it fades in.
  */
-export function toastMotion(p: { placed: boolean; still: boolean }): "none" | "fade" | "rise" {
+export function toastMotion(p: { placed: boolean; still: boolean; measured?: boolean }): "none" | "fade" | "rise" {
   if (p.still) return "none";
-  return p.placed ? "fade" : "rise";
+  return p.placed || p.measured === true ? "fade" : "rise";
 }
 
 /**
@@ -383,17 +479,29 @@ export function chipsAfterAdding(chips: Array<Edges | null | undefined>, rowGap:
  * toastBottomAmongRows. Rows not measured are left out; with none measured, undefined (the toast shows in its usual
  * place).
  */
-export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?: Edges | null; under?: number } = {}): ClearOfRows | undefined {
-  const measured = rows.filter((r): r is Edges => !!r && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.bottom > r.top);
+export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?: Edges | null; under?: number; soft?: Array<Edges | null | undefined>; within?: number; lastRows?: Array<Edges | null | undefined>; label?: Edges | null } = {}): ClearOfRows | undefined {
+  const measured = rows.filter(isEdges);
   if (!measured.length) return undefined;
-  const keep = more.keep && Number.isFinite(more.keep.top) && Number.isFinite(more.keep.bottom) && more.keep.bottom > more.keep.top ? { top: more.keep.top, bottom: more.keep.bottom } : undefined;
+  const lastRows = (more.lastRows ?? []).filter(isEdges).map((r) => ({ top: r.top, bottom: r.bottom }));
+  const all = [...measured, ...lastRows];
+  const keep = isEdges(more.keep) ? { top: more.keep.top, bottom: more.keep.bottom } : undefined;
+  const soft = (more.soft ?? []).filter(isEdges).map((r) => ({ top: r.top, bottom: r.bottom }));
   return {
-    top: Math.min(...measured.map((r) => r.top)),
-    bottom: Math.max(...measured.map((r) => r.bottom)),
+    top: Math.min(...all.map((r) => r.top)),
+    bottom: Math.max(...all.map((r) => r.bottom)),
     rows: measured.map((r) => ({ top: r.top, bottom: r.bottom })),
     ...(keep ? { keep } : {}),
     ...(more.under !== undefined && Number.isFinite(more.under) ? { under: more.under } : {}),
+    ...(soft.length ? { soft } : {}),
+    ...(more.within !== undefined && Number.isFinite(more.within) ? { within: more.within } : {}),
+    ...(lastRows.length ? { lastRows } : {}),
+    ...(isEdges(more.label) ? { label: { top: more.label.top, bottom: more.label.bottom } } : {}),
   };
+}
+
+/** Edges that were measured: two finite numbers, top above bottom. */
+function isEdges(r: Edges | null | undefined): r is Edges {
+  return !!r && Number.isFinite(r.top) && Number.isFinite(r.bottom) && r.bottom > r.top;
 }
 
 /**
@@ -412,13 +520,17 @@ export function clearOfFromParams(top: unknown, bottom: unknown, windowHeight?: 
 /**
  * A clearOfRows carried to a sheet as one route value, so Custom's Added message (shown once the water sheet closes)
  * keeps clear of the same chips and total as Glass and Bottle. Whole points: rows as "top,bottom" joined by ";", then
- * "|" and the kept figure (or nothing), then "|" and the bar's edge (or nothing). None when there is nothing to keep
- * clear of.
+ * "|" and the kept figure (or nothing), then "|" and the bar's edge (or nothing); and, only when there are any, "|"
+ * and the soft lines joined by ";", then "|" and the top of the area (`within`, or nothing), then, only when there are
+ * any, "|" and the rows that give way last (`lastRows`), then "|" and the heading (`label`, or nothing). None when there is nothing to keep clear of.
  */
 export function clearOfRowsParams(c: ClearOfRows | null | undefined): { clearRows: string } | Record<string, never> {
   if (!c || !c.rows.length) return {};
   const pair = (e: Edges) => `${Math.round(e.top)},${Math.round(e.bottom)}`;
-  return { clearRows: [c.rows.map(pair).join(";"), c.keep ? pair(c.keep) : "", c.under !== undefined ? String(Math.round(c.under)) : ""].join("|") };
+  const parts = [c.rows.map(pair).join(";"), c.keep ? pair(c.keep) : "", c.under !== undefined ? String(Math.round(c.under)) : ""];
+  if (c.soft?.length || c.within !== undefined || c.lastRows?.length || c.label) parts.push((c.soft ?? []).map(pair).join(";"), c.within !== undefined ? String(Math.round(c.within)) : "");
+  if (c.lastRows?.length || c.label) parts.push((c.lastRows ?? []).map(pair).join(";"), c.label ? pair(c.label) : "");
+  return { clearRows: parts.join("|") };
 }
 
 /**
@@ -428,14 +540,15 @@ export function clearOfRowsParams(c: ClearOfRows | null | undefined): { clearRow
  */
 export function clearOfRowsFromParams(value: unknown, windowHeight?: number): ClearOfRows | undefined {
   if (typeof value !== "string" || value === "") return undefined;
-  const [rowsPart = "", keepPart = "", underPart = ""] = value.split("|");
+  const [rowsPart = "", keepPart = "", underPart = "", softPart = "", withinPart = "", lastPart = "", labelPart = ""] = value.split("|");
   const hold = (n: number, max = windowHeight) => (max === undefined || !Number.isFinite(n) ? n : routeEdge(n, max));
   const edges = (s: string): Edges | undefined => {
     const [t, b] = s.split(",").map((n) => hold(n.trim() === "" ? NaN : Number(n)));
     return Number.isFinite(t) && Number.isFinite(b) && b! > t! ? { top: t!, bottom: b! } : undefined;
   };
   const under = hold(underPart.trim() === "" ? NaN : Number(underPart), windowHeight === undefined ? undefined : windowHeight * BAR_EDGE_MAX_SHARE);
-  return clearOfRows(rowsPart.split(";").map(edges), { keep: edges(keepPart) ?? null, ...(Number.isFinite(under) ? { under } : {}) });
+  const within = hold(withinPart.trim() === "" ? NaN : Number(withinPart));
+  return clearOfRows(rowsPart.split(";").map(edges), { keep: edges(keepPart) ?? null, ...(Number.isFinite(under) ? { under } : {}), soft: softPart.split(";").map(edges), ...(Number.isFinite(within) ? { within } : {}), lastRows: lastPart.split(";").map(edges), label: edges(labelPart) ?? null });
 }
 
 /** The route values for clearOfFromParams, or none when there is nothing to keep clear of. */

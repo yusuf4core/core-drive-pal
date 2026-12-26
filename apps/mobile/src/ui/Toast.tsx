@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { useReduceMotion } from "@/lib/motion";
-import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_TAP_SHIELD_MS, toastBottomClearOf, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastMotion, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_SETTLE_FRAMES, toastBottomClearOf, toastPlacementSettled, toastTapShieldMs, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastMotion, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
@@ -16,9 +16,16 @@ type Tone = "default" | "error";
 type Action = { label: string; onPress: () => void };
 /** afterSheet: shown as a sheet closes, so an action gets longer (toastDuration in core). */
 type Clear = { top: number; bottom: number };
-/** clearOf: the window edges of the buttons that showed it; the toast keeps clear of them (toastBottomClearOf in core). */
-type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; clearOf?: Clear };
-type ToastState = { id: number; message: string; tone: Tone; action?: Action; clearOf?: Clear } | null;
+type ClearOf = NonNullable<Parameters<typeof toastBottomClearOf>[0]["clearOf"]>;
+/** Measures what the toast keeps clear of, now; false while what it is about is still on its way (a removed entry still drawn). */
+export type ToastMeasure = () => ClearOf | undefined | false;
+/**
+ * clearOf: the window edges of the buttons that showed it; the toast keeps clear of them (toastBottomClearOf in core).
+ * As a function, it is measured again each frame until the screen settles, and the toast shows only then, placed
+ * against the screen as it is (toastPlacementSettled in core), never against where things were before a change.
+ */
+type Options = { action?: Action; durationMs?: number; afterSheet?: boolean; clearOf?: ClearOf | ToastMeasure };
+type ToastState = { id: number; message: string; tone: Tone; action?: Action; clearOf?: ClearOf; measure?: ToastMeasure; settling?: boolean } | null;
 type Show = (message: string, tone?: Tone, options?: Options) => void;
 
 const ToastContext = createContext<Show>(() => {});
@@ -60,6 +67,9 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     };
   }, []);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reader = useScreenReader();
+  const readerRef = useRef(reader);
+  readerRef.current = reader;
   // Where the toast was drawn, and a short hold on taps there once it goes.
   const frame = useRef<{ x: number; width: number; height: number } | null>(null);
   // How far up the toast is drawn now, so the tap hold after it stays where it was (a toast lifted clear of buttons).
@@ -69,9 +79,12 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   const hide = useCallback(() => {
     setToast(null);
     if (!frame.current) return;
+    // With VoiceOver or TalkBack on, nothing is held: their taps go where the member chose (toastTapShieldMs in core).
+    const ms = toastTapShieldMs({ screenReader: readerRef.current });
+    if (ms <= 0) return;
     setShield({ ...frame.current, bottom: placed.current });
     if (shieldTimer.current) clearTimeout(shieldTimer.current);
-    shieldTimer.current = setTimeout(() => setShield(null), TOAST_TAP_SHIELD_MS);
+    shieldTimer.current = setTimeout(() => setShield(null), ms);
   }, []);
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
@@ -82,15 +95,15 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
   // The toast's own height, measured once drawn, so one asked to keep clear of buttons goes just above them.
   const [toastHeight, setToastHeight] = useState(TOAST_HEIGHT);
   const stacked = toastStacked(fontScale);
-  const reader = useScreenReader();
   // Reduce Motion: the toast appears and goes with nothing moving (toastMotion in core).
   const still = useReduceMotion();
-  const readerRef = useRef(reader);
-  readerRef.current = reader;
 
   const show = useCallback<Show>((message, tone = "default", options = {}) => {
     if (timer.current) clearTimeout(timer.current);
-    setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}), ...(options.clearOf ? { clearOf: options.clearOf } : {}) });
+    const given = options.clearOf;
+    const measure = typeof given === "function" ? given : undefined;
+    const first = typeof given === "function" ? given() || undefined : given;
+    setToast({ id: Date.now(), message, tone, ...(options.action ? { action: options.action } : {}), ...(first ? { clearOf: first } : {}), ...(measure ? { measure, settling: true } : {}) });
     const ms = toastDuration({ action: !!options.action, screenReader: readerRef.current, afterSheet: options.afterSheet === true, ...(options.durationMs ? { requested: options.durationMs } : {}) });
     timer.current = ms === null ? null : setTimeout(hide, ms);
     // iOS does not read a live region out, so say it. Android's live region on the toast does.
@@ -110,6 +123,32 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     if (timer.current) clearTimeout(timer.current);
     setToast(null);
   }, [route]);
+
+  // A toast measured by a function shows once what it keeps clear of stops moving: measured each frame until two
+  // measures in a row agree, or TOAST_SETTLE_FRAMES pass (toastPlacementSettled in core). Until then it is drawn
+  // unseen, so it never shows in one place and then jumps.
+  const settlingId = toast?.settling ? toast.id : null;
+  useEffect(() => {
+    const now = showing.current;
+    if (settlingId === null || !now?.measure) return;
+    const measure = now.measure;
+    let frames = 0;
+    let previous: ClearOf | null | undefined = undefined;
+    let raf = 0;
+    const finish = (clearOf: ClearOf | null | undefined) =>
+      setToast((cur) => (cur && cur.id === settlingId ? { ...cur, settling: false, clearOf: clearOf ?? cur.clearOf } : cur));
+    const step = () => {
+      frames += 1;
+      const next = measure();
+      if (next !== false) {
+        if ((previous !== undefined && toastPlacementSettled(previous, next ?? null, frames)) || frames >= TOAST_SETTLE_FRAMES) return finish(next);
+        previous = next ?? null;
+      } else if (frames >= TOAST_SETTLE_FRAMES) return finish(previous);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [settlingId]);
 
   const dismiss = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -141,13 +180,15 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
       {children}
       <Overlay>
         <View ref={host} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" onLayout={measureHost} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
-        <View pointerEvents="box-none" style={{ position: "absolute", left: clear.left, right: clear.right, bottom, alignItems: "center" }}>
+        {/* While it settles it is drawn unseen and takes no touches. Once it goes, the hold on taps is as tall as the
+            toast was, so a late tap anywhere on it lands on the hold. */}
+        <View pointerEvents={toast?.settling ? "none" : "box-none"} style={{ position: "absolute", left: clear.left, right: clear.right, bottom, alignItems: "center", opacity: toast?.settling ? 0 : 1, ...(!toast && shield ? { height: shield.height } : {}) }}>
           {toast ? (
             <Animated.View
               key={toast.id}
               // Placed clear of rows (a clearOf), it fades where it sits, so it never rises over the row below it.
-              entering={{ rise: FadeInDown.duration(200), fade: FadeIn.duration(200), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}
-              exiting={{ rise: FadeOutDown.duration(160), fade: FadeOut.duration(160), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}
+              entering={{ rise: FadeInDown.duration(200), fade: FadeIn.duration(200), none: undefined }[toastMotion({ placed: !!toast.clearOf, measured: !!toast.measure, still })]}
+              exiting={{ rise: FadeOutDown.duration(160), fade: FadeOut.duration(160), none: undefined }[toastMotion({ placed: !!toast.clearOf, measured: !!toast.measure, still })]}
               accessibilityLiveRegion="polite"
               accessibilityRole="alert"
               onAccessibilityEscape={dismiss}
@@ -171,6 +212,7 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
           {!toast && shield ? (
             <View
               accessible={false}
+              accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               onStartShouldSetResponder={() => true}
               style={{ position: "absolute", bottom: 0, left: shield.x, width: shield.width, height: shield.height }}

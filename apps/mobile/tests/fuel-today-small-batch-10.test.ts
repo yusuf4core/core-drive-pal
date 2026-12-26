@@ -15,7 +15,7 @@ describe("the Added message", () => {
   test("the toast's motion comes from core and follows Reduce Motion", () => {
     const toast = read("ui/Toast.tsx");
     expect(toast).toContain("const still = useReduceMotion();");
-    expect(toast).toContain("entering={{ rise: FadeInDown.duration(200), fade: FadeIn.duration(200), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}");
-    expect(toast).toContain("exiting={{ rise: FadeOutDown.duration(160), fade: FadeOut.duration(160), none: undefined }[toastMotion({ placed: !!toast.clearOf, still })]}");
+    expect(toast).toContain("entering={{ rise: FadeInDown.duration(200), fade: FadeIn.duration(200), none: undefined }[toastMotion({ placed: !!toast.clearOf, measured: !!toast.measure, still })]}");
+    expect(toast).toContain("exiting={{ rise: FadeOutDown.duration(160), fade: FadeOut.duration(160), none: undefined }[toastMotion({ placed: !!toast.clearOf, measured: !!toast.measure, still })]}");
   });
 });

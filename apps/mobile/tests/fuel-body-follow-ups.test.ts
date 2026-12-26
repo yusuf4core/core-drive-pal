@@ -21,14 +21,16 @@ describe("a quick second tap on Glass or Bottle lands", () => {
   test.each(["app/(tabs)/fuel/index.tsx", "components/fuel/FuelDayLayout.tsx"])("%s hands the Glass and Bottle row's edges to the water toast", (file) => {
     const src = read(file);
     expect(src).toContain("<View ref={waterRow} style={{ flexDirection: \"row\", flexWrap: \"wrap\", gap: space.sm }}>");
-    expect(src.match(/edgesInWindow\(waterRow\.current\)/g)?.length).toBeGreaterThanOrEqual(1);
+    // Since small batch 11 both water messages measure the row in water-added.tsx (row: waterRow).
+    expect(src.match(/row: waterRow, /g)?.length).toBe(2);
   });
 
   test("one tap is one write: the water action is called once per press, as before", () => {
     const src = read("app/(tabs)/fuel/index.tsx");
-    expect(src).toContain("const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());");
-    expect(src).toContain("onPress={() => addWater(250)}");
-    expect(src).toContain("onPress={() => addWater(500)}");
+    // Small batch 11: with the moment it was touched, so a repeat made before the first showed adds nothing more.
+    expect(src).toContain("const addWater = (ml: number, tapAt: number) => actions.addWater(ml, undefined, clearOfAdded(), tapAt);");
+    expect(src).toContain("onPress={(at) => addWater(250, at)}");
+    expect(src).toContain("onPress={(at) => addWater(500, at)}");
     expect(read("data/fuel.ts")).toContain('toast(t("screens:data.fuel.addedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action:');
   });
 
