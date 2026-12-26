@@ -35,6 +35,7 @@ export function waterFiguresKeep(f: WaterFigures) {
 export function aroundRefs(map: Map<string, ComponentRef<typeof View>>) {
   return {
     ref: (key: string) => (v: ComponentRef<typeof View> | null) => { if (v) map.set(key, v); else map.delete(key); },
+    get: (key: string): ComponentRef<typeof View> | null => map.get(key) ?? null,
     // Read afresh each time it is gone through, so a message measured again each frame sees what is drawn then.
     views: (): Iterable<ComponentRef<typeof View>> => ({ [Symbol.iterator]: () => map.values() }),
   };

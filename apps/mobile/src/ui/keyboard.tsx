@@ -9,9 +9,12 @@
 //   the form (its button) is kept clear above it (`useFloatingReturnRoom`, `keyboardRoom` in core).
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref, type RefObject } from "react";
 import { findNodeHandle, Platform, StyleSheet, TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
-import { KeyboardAwareScrollView, KeyboardController, KeyboardEvents, KeyboardToolbar, useKeyboardState, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef, type KeyboardEventData } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView, KeyboardController, KeyboardEvents, KeyboardToolbar, useKeyboardState, useReanimatedFocusedInput, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef, type KeyboardEventData } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FLOATING_RETURN_ROOM, hasFloatingReturn, keyboardMaxGap, keyboardRoom, type KeyboardRoom } from "@4core/core/display";
+import { FLOATING_RETURN_ROOM, hasFloatingReturn, keyboardMaxGap, keyboardRoom, pinnedFooterBottom, pinnedFooterRoomMs, type KeyboardRoom } from "@4core/core/display";
+import { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { useReduceMotion } from "@/lib/motion";
+import { ease } from "./motion";
 import { palette, space } from "./tokens";
 
 type Input = ComponentRef<typeof TextInput>;
@@ -251,6 +254,24 @@ const NUMBER_PAD_TOOLBAR = 44;
 export function useNumberPadCover(): { keyboard: number; band: number } {
   const keyboard = useKeyboardState((s) => (s.isVisible ? s.height : 0));
   return { keyboard, band: keyboard > 0 ? (numberPadHasReturn ? FLOATING_RETURN_ROOM : NUMBER_PAD_TOOLBAR) : 0 };
+}
+
+/**
+ * The bottom padding of a sheet's pinned footer: `base`, or with a number pad (`numberPad`, iOS 26 on) room for the
+ * floating Done key while a field is focused, which is when that key shows with the keyboard itself hidden
+ * (pinnedFooterBottom in core). While the keyboard is drawn the footer is in the form instead (useFooterInForm).
+ * The button moves there over the keyboard's own time, eased in and out as something moving on screen (ease out put
+ * nearly all of it in the first frame); with Reduce Motion it moves at once
+ * (pinnedFooterRoomMs in core).
+ */
+export function usePinnedFooterRoom(base: number, numberPad: boolean) {
+  const { input } = useReanimatedFocusedInput();
+  const room = pinnedFooterBottom({ base, floatingReturn: numberPad && numberPadHasReturn, focused: true });
+  const ms = pinnedFooterRoomMs(useReduceMotion());
+  return useAnimatedStyle(() => {
+    const to = input.value ? room : base;
+    return { paddingBottom: ms > 0 ? withTiming(to, { duration: ms, easing: ease.inOut }) : to };
+  });
 }
 
 /**
