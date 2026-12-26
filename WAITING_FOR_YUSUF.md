@@ -6,7 +6,7 @@ keeps a list of its own; it points here. Entries below keep the date they were w
 the latest. Things already done have been taken out (the coach’s OpenAI key, Firebase and the FCM key, the Sentry
 token, the EAS project and its settings, the applied migrations).
 
-## Yusuf: 10 minutes (03:19 UTC, 26 December)
+## Yusuf: 10 minutes (10:21 UTC, 26 December)
 
 Things only you can do or decide. Each is one step. Read the summary first; the rest of this section is detail.
 
@@ -64,15 +64,23 @@ that a member should see when their words suggest a crisis or an eating problem.
 
   The full list is in #221’s description.
 
+**For your information: a stray tap can join the 4Core Fuel waitlist.** Before #237, a message on Fuel could sit on
+“Join the waitlist”, and a tap where Undo had been, just after the message went, joined the waitlist. Found in
+#237’s UX review; #237’s builder confirmed it on main. Fixed in the code on main by #237 (merged 06:19 UTC): for one
+second after any message goes, a tap where it was does nothing, on every screen. It reaches phones only with a new
+build or an update, and publishing those is your call. **Until a build or an update carries it, the app on
+members’ phones still has the fault. Anyone who has joined the waitlist by accident is still on it;** the record
+does not show whether anyone has.
+
 GitHub only merges a branch that is up to date with main. The lead brings each of these up to date and keeps doing so
 after every merge; if one still shows “Update branch” when you get to it, press that, wait for the check to go green,
 then merge. They do not conflict with each other.
 
 1. **Merge #205 (native fixes batch 2).** Reviewed and checked on iPhone and Android cloud simulators. It waits for
    you because it changes native config. It also carries the purchases package pin (11.1.1) that mends main’s iPhone
-   build, broken since #118: no iPhone build from main works until #205 merges. It is up to date with main and GitHub
-   shows it mergeable. If anything else merges first, the lead brings #205 up to date again and says so. After
-   merging: nothing to deploy.
+   build, broken since #118: no iPhone build from main works until #205 merges. Head `5d2be73`: green and up to
+   date with main again, after a one-line fix for #238’s new test, reviewed (item 1 below). If anything else
+   merges first, the lead brings #205 up to date again and says so. After merging: nothing to deploy.
 2. **Merge #206 (Strava deauthorise leftovers; touches `supabase/`), then say “deploy” or “hold”.** “Deploy” means
    the lead runs the held deploy from main: the test project first (all suites), then live, the database before the
    functions, including the two 4Core Plus migrations. Live deploys have been held since 20:08 UTC on 24 December.
@@ -81,10 +89,11 @@ then merge. They do not conflict with each other.
    design. (b) Confirm what Strava’s API Agreement requires when a genuine revoke is never acted on. (c) Add one line
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
-   Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `6f48a43`). It waits for you because it touches the coach function; only `coach` deploys, no migration. Once it
-   is in, the lead fixes the help lines to call and text (above).
-5. **Twenty-eight design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
+   Code, UX and a first-time member re-run all passed at `17d4d27`; since then, merges of main and one reviewed fix
+   for #238’s new test (item 4 below). Head `785c8f6`: green and up to date with main again. It waits for you
+   because it touches the coach function; only `coach` deploys, no migration. Once it is in, the lead fixes the help
+   lines to call and text (above).
+5. **Thirty design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
    [DESIGN_PROPOSALS.md](https://github.com/yusuf4core/core-drive-pal/blob/main/docs/review/DESIGN_PROPOSALS.md),
    section 12). Approve, Change or Drop each. Since 07:37 UTC: (o) a lower ceiling for reps in a set, the most
    pressing (one mistyped count can leave a false personal best for good), (p) whether + and − end typing, (q) the
@@ -94,12 +103,18 @@ then merge. They do not conflict with each other.
    lifts lives. The same run adds evidence to decisions already asked (section 5). New since 17:37 UTC: (x) eight
    badges that no member can earn. New since 20:13 UTC: (y) a double add when the score update fails, and (z) the
    name “Challenge winner”. New since 21:29 UTC: (aa) the next exercise’s name at the largest text. New since 00:54
-   UTC: (ab) a fast second tick in the live workout.
+   UTC: (ab) a fast second tick in the live workout. New since 03:29 UTC: (ac) loading the Train and Squad tabs only
+   when first opened, for a faster start, and (ad) the one-second hold over the coach screen’s input row.
 6. **Questions still open from earlier:** the training-day macros, the five test project secrets, onboarding’s two
    wordings (item 6 below), and the open items of the 24 December list below.
 7. **Check the fast field switch on an older iPhone of your own, at the largest text size.** #232’s code review
    asked for it: the fix was proven on the simulator only. In a live workout, tap Reps, then kg, then type at once;
    do it several times. The field tapped last should keep the keyboard, and no digit should land in the other field.
+8. **On a real phone, also try a tap half a second after a message goes.** Since #237 a tap where a message was does
+   nothing for one second after it goes. The simulator tool’s fastest tap after a message went was about a second,
+   so the first half second was not seen on screen (#237’s UX review). On Fuel, remove a water entry, then tap where
+   Undo was about half a second after the message goes: nothing should happen. A tap a second or more later should
+   work as usual.
 
 ### 1. #205, native fixes batch 2
 
@@ -116,9 +131,13 @@ then merge. They do not conflict with each other.
   through Swift Package Manager, and this app builds iPhone with CocoaPods. Everything the app’s Plus code uses is
   the same in 11.1.1. Proved by a local iPhone simulator compile and by the cloud iPhone build. `FEATURES.plus` stays
   off, so no member is affected either way.
-- **Now (03:19 UTC, 26 December):** head `bf096fd`: up to date with main (`66ec9f9`), mergeable, CI passes. The
-  lead brought it up to date again after each merge to main; its native files are still identical to the checked
-  builds’ (`b062d76`).
+- **Now (10:21 UTC, 26 December):** head `5d2be73`: up to date with main (`65cdfae`), mergeable, CI passes. Why
+  the head moved: after main was merged in, the React Compiler test that #238 added failed on `23e3edc` (the live
+  GPS screen no longer compiled), so one line was removed in the run screen (a lint-disable comment), and the
+  screen compiles as on main. The test on the branch is identical to main’s. Code review of the fix: PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8090656993)). The lead brought it
+  up to date again after each merge to main; its native files are still identical to the checked builds’
+  (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -139,7 +158,7 @@ then merge. They do not conflict with each other.
   project. #206 makes the test read only once the connection is gone, and makes the removal safe if the function is
   stopped part-way (a mark first; the member’s next call finishes it). Code review PASS at `82bdfad`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/206#issuecomment-8045717063)). No migration, no new
-  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (03:19 UTC):** head `a904d34`: up
+  secret. Bundles that change: `connections`, `export-data`, `delete-account`. **Now (10:21 UTC):** head `e4c7478`: up
   to date with main (normal merge commits), mergeable, CI passes.
 - **Live now:** the database as of the go-live at 14:53 UTC on 24 December (main `1762845`, 71 migrations), and the
   functions from main `fa770c6`, deployed at 17:28 UTC on 24 December (functions only). Nothing has gone live since.
@@ -209,17 +228,24 @@ then merge. They do not conflict with each other.
   took the fallback for the “Ready to save” card: its slot keeps its height, so nothing moves under the finger, and
   the blank space under the card (about 120 pt) stays for now (design question (d)). A first-time member re-run at
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
-  so it is ready for you. **Now (03:19 UTC):** head `6f48a43`: up to date with main (normal merge commits),
-  mergeable, CI passes.
+  so it is ready for you. **Now (10:21 UTC):** head `785c8f6`: up to date with main, mergeable, CI passes. Why the
+  head moved: after main was merged in, the React Compiler test that #238 added failed on `69b18e1`, because the
+  coach screen and the plan editor no longer compiled (both do on main). The test did its job: it showed #200
+  would have taken two main screens out of the compiler. One commit fixes both with two small changes that do not
+  change behaviour; #200’s own tests pass (35 mobile, 217 core). Code review of the fix: PASS
+  ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8090657313)).
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
   lead fixes it first among the follow-ups (the new session scrolls into view).
+- **Noted in #200’s fix review, the same on main:** the plan editor works out a member’s age again only when the
+  profile is read again, so someone who turns 18 with the editor open keeps the under-18 limits until then (a limit
+  held longer, never dropped).
 - **After merging:** only the `coach` function deploys, no migration.
 
 ### 5. Design questions
 
-Twenty-eight questions, (a) to (ab), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
+Thirty questions, (a) to (ad), one line each; the fuller notes for (a) to (i) are in DESIGN_PROPOSALS.md,
 section 12.
 No screenshots of the new ones are in the repository: screenshots on request.
 
@@ -324,6 +350,19 @@ New since 00:54 UTC, from #234. Nothing was changed for it.
   ticks half a second or more apart always registered (15 of 15). Keeping the button would let a fast double tap
   tick two sets. The UX reviewer’s view: it is a useful guard, not a fault. Leave it as it is? Yes or no.
 
+New since 03:29 UTC, from #237 and #238. Nothing was changed for either.
+
+- **(ac) A faster start: load the Train and Squad tabs only when first opened.** #238 measured the start in a
+  development build (a release build is several times faster). After sign-in the app is mostly busy for about
+  1.2 s, because all four tabs are built at once. On a cold launch the longest stall was about 1.4 s, and about
+  1.14 to 1.2 s after #238’s fixes. The biggest remaining win is building Train and Squad only when first opened.
+  It changes when those tabs fetch their data: the first visit to each would load it, not the launch. Build it?
+  Yes or no.
+- **(ad) The one-second hold on the coach screen.** Since #237, for one second after a message goes (0.6 s before),
+  a tap where it was does nothing. On the coach screen a message shown over the open keyboard sits just above it,
+  so for that second its hold can cover the input row. #237’s code review called it a judgement call for you, not a
+  fault. Leave it at one second? Yes or no.
+
 **The end-of-day first-time run adds to decisions already asked** (no new question):
 
 - **#119, the Today brief** (“#119 Today as the coach’s daily brief” below; section 2 of DESIGN_PROPOSALS.md): Today
@@ -367,7 +406,7 @@ New since 00:54 UTC, from #234. Nothing was changed for it.
   failed at Gradle configuration, and a second was made with the fix.
 - **EAS builds on 25 and 26 December:** none.
 - **EAS cloud simulator minutes:** about 295 on 24 December, about 253 on 25 December (both high, flagged), and
-  about 37 so far on 26 December.
+  about 51 so far on 26 December.
 - **Meshy credits used:** 0 (balance 935 of 935).
 - **EAS update:** none published.
 
@@ -479,6 +518,21 @@ Times and main heads from GitHub.
   check-in card says it uses the last 2 weeks when its figure differs from the Body card’s. JavaScript only, no
   deploy. Main checked after it, by the lead: root tests 8,549, mobile 3,514, both typechecks clean, site build ok.
   GitHub’s check on main passed.
+- #236, this list’s previous update, 03:29 UTC (`f873495`).
+- #237, Fuel, 06:19 UTC (`655d3a4`). For one second after any message goes, a tap where it was does nothing, on every
+  screen (0.6 s before): the waitlist fault at the top is closed on main. The water “Added” and “Removed” messages
+  keep clear of the water buttons, entries, total and percentage, the drink rows, each meal’s buttons, rows and
+  “Copy from yesterday”, and “Join the waitlist”, and fade in place. A second tap on Glass or Bottle made before the
+  first could be seen no longer logs a second drink. The empty Custom field reads “For example, 24” (or 750 in ml).
+  A guard keeps the kcal ring’s figure whole. JavaScript only, no deploy. Main checked after it, by the lead: root
+  tests 8,573, mobile 3,515, both typechecks clean, site build ok. GitHub’s check on main passed.
+- #238, a faster start and Fuel, 09:41 UTC (`65cdfae`). Fuel is compiled by the React Compiler again, which mends a
+  slowdown #237 brought (see “On this machine”), and a new test fails when a screen falls out of the compiler. On
+  iPhone the lock-screen rest countdown is cleared 4 s after launch, and only if no rest has started. A food logged
+  from Fuel shows its message by its meal, never on the water buttons or entries. A second removal of a water entry
+  made before the first one’s result could be seen is dropped. The bottom button on number-pad sheets is clear of
+  the floating Done key and slides into place. JavaScript only, no deploy. Main checked after it, by the lead: root
+  tests 8,614, mobile 3,533, both typechecks clean, site build ok. GitHub’s check on main passed.
 
 ### End-of-day first-time run on main (25 December)
 
@@ -525,6 +579,19 @@ Times and main heads from GitHub.
   checked on iPhone).
 - **Not seen in #235’s first-time run:** the check-in line (the seeded member has no weigh-ins; the UX reviewer saw
   it on screen in the first round) and Undo on Android.
+- **#237 slowed Fuel on main from 06:19 to 09:41 UTC.** The Fuel screens fell out of the React Compiler, so each
+  update redrew every meal row. Nothing a member sees or logs changed. #238 mended it and added a test that fails
+  when a screen falls out of the compiler (asked for by #238’s code review, which found no such check before). It
+  never reached members’ phones: no build or update was made in those three hours.
+- **Before #238, two quick taps on a water entry removed two entries, and Undo brought back only the second.** The
+  first was lost with no way back (found in #238’s UX review). On main, #238 drops a second removal made before the
+  first one’s result could be seen; members’ phones get it with the next build or update. In #238’s first-time run
+  a second removal about half a second later was ignored on entries that had not moved (2 of 2 on iPhone, 1 of 1 on
+  Android), with nothing to say why. That is being refined in the thirteenth small batch.
+- **A stuck agent (26 December).** One of the lead’s builders waited on a permission prompt for a tool while holding
+  the shared test simulator; it was found 57 minutes in. The lead stopped it and cleaned up after it: its test
+  member, its servers, its settings files, the simulator’s settings and the locks. **A permission prompt from it may
+  still be showing on your Mac and can be dismissed.**
 - **On-screen checks now prove which code ran.** Every on-screen check restarts the local dev server from the commit
   it judges and proves which code ran, after a builder found a check that had run older code. The merge gates were
   not affected: reviewers and first-time testers serve a fixed commit.
@@ -571,12 +638,22 @@ Times and main heads from GitHub.
 
 ### Follow-up rounds queued (the lead does these without you)
 
-- **In progress now:** nothing of the lead’s is open for review; an eleventh small batch (Fuel follow-ups from #235’s
-  run, no PR yet) is being built.
+- **In progress now:** #240, the thirteenth small batch (Fuel follow-ups from #238’s first-time run), is open and
+  in review. Its code and UX reviews passed, and the lead sent it back for a third round to close what they left.
 - **Sixteen fix PRs merged on 25 December:** #209, #210, #211, #212, #214, #215, #217, #218, #219, #220, #221, #223,
-  #225, #227, #229 and #231; and #232, #234 and #235 on 26 December (see “Merged since 24 December, 16:51 UTC”).
-  Every fix PR opened on 25 December is merged. Their leftovers are below; what #218, #219, #220, #223, #225, #227,
-  #229, #231, #232, #234 and #235 fixed has come out.
+  #225, #227, #229 and #231; and five on 26 December: #232, #234, #235, #237 and #238 (see “Merged since 24
+  December, 16:51 UTC”). Every fix PR opened on 25 December is merged. Their leftovers are below; what #218, #219,
+  #220, #223, #225, #227, #229, #231, #232, #234, #235, #237 and #238 fixed has come out.
+- **Fuel, from #237’s and #238’s reviews and runs:** Undo after two removals brings back only the last (bringing back
+  both needs new words, “Removed 2 water entries”); on the Custom water sheet, with the field focused, the big total
+  is clipped under the sheet’s header; on a food’s amount sheet, with Servings focused, Add jumps into the form
+  behind the number pad, to be reached by a scroll or Done (main not checked); first taps and swipes are still lost
+  at times at start-up (#238’s first-time run: tab taps 3 of 4 worked, about 2 of 5 swipes lost, and right after
+  sign-in both the first Fuel tab tap and a swipe); two taps lost right after closing Edit food (#237’s first-time
+  run); the Daily targets card under a message was not checked (it could not be on screen with the water card).
+  Clean-up: the React Compiler test keeps an allow-list of 58 files that do not compile. Not reached in #238’s
+  first-time run: Reduce Motion, the indoor Train together sheet, and where a food message sits on Android. The
+  start-up stall’s next step is question (ac).
 - **The live workout, from #231’s, #232’s and #234’s reviews and runs:** Select All on a field that already has
   focus, then slow typing, goes back to the old figure; on Android, typing beside the old figure, letting it stand,
   then a refused key goes back to the old figure (reps 8, then 000, then one more 0, goes back to 8; #231’s rule);
@@ -620,18 +697,17 @@ Times and main heads from GitHub.
   review); “Trend: down 0.2 in a week” on Waist can be misread; on Body metrics the trend line ends above the
   latest dot; the home screen widget and the share card still use the core’s water progress, so a member on fl oz
   could see them a point away from Fuel; the check-in caption on Today. The glass size waits for your answer to (q).
-- **Fuel, best lifts and badges, from #225’s, #229’s and #235’s reviews and runs.** From #235’s run, all on main
-  before it: the “Added” message briefly covers the can note and the Drinks heading, and at the largest text in dark
-  with the rows below the fold it covers the “Water” heading and “% of target”; the first Glass tap after sign-in
-  seemed to do nothing (two glasses were logged); the “Removed” message covers part of the first drink row and the
-  hint; the Custom field’s grey placeholder looks like a typed amount; at the largest text in dark the kcal ring
-  cuts its number short. There before: badge rows that look wrong on seeded members (Gold league locked while in
-  Gold league: the badge is for moving up at a week’s close; First friend locked with two friends: the seed makes
-  friends without the badge); on Android, Hydration read 59% then 70% after sign-in (looked for on iPhone in #235
-  and not found; #235’s builder thinks it most likely a first paint from the copy of the data kept on the phone,
-  not confirmed); no sense check on a 308 dumbbell; at the largest text the Dinner chip is cut off on Add to
-  Dinner. The fl oz total is question (q), the 14-day badge is in (x), and the “Challenge winner” name is (z). Not
-  tested: Android with 3-button navigation, and a fresh badge celebration.
+- **Fuel, best lifts and badges, from #225’s, #229’s and #235’s reviews and runs** (#237 closed what #235’s run
+  found on the water heading, the percentage and the first drink row, the first Glass tap and the Custom
+  placeholder. Under its rule the can note, the Drinks heading and the hint still give way to a message by design,
+  and the kcal ring has a guard, though its cut-off could not be reproduced.) Still open:
+  badge rows that look wrong on seeded members (Gold league locked while in Gold league: the badge is for moving up
+  at a week’s close; First friend locked with two friends: the seed makes friends without the badge); on Android,
+  Hydration read 59% then 70% after sign-in (looked for on iPhone in #235 and not found; #235’s builder thinks it
+  most likely a first paint from the copy of the data kept on the phone, not confirmed); no sense check on a 308
+  dumbbell; at the largest text the Dinner chip is cut off on Add to Dinner. The fl oz total is question (q), the
+  14-day badge is in (x), and the “Challenge winner” name is (z). Not tested: Android with 3-button navigation, and
+  a fresh badge celebration.
 - **From the end-of-day run, not in a batch yet:** the coach’s “Clear chat” dialog survives Back and covers Today
   (after #200, whose file it is); “Volume” and “working sets” unexplained on the summary; “Build muscle. Built for
   building muscle”; the water target moved from 3.15 L to 2.8 L on a goal change with no note; the under 18 username
