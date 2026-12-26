@@ -97,9 +97,10 @@ export const REGION_ZONE: Record<MuscleRegion, MuscleZone> = {
   calves: "calves",
 };
 
-// Regions the library's zones have no name for: traps, inner thighs and outer hips. Weights by exercise id.
+// Regions the library's zones have no name for: traps, inner thighs and outer hips. Weights by exercise id. A weight
+// here replaces the zone's own: a shrug is listed under upper back, but its traps lead and the rest only helps.
 const EXTRA: Record<string, Partial<Record<MuscleRegion, number>>> = {
-  "bb-shrug": { trapezius: 1 },
+  "bb-shrug": { trapezius: 1, "upper-back": 0.5 },
   "upright-row-cable": { trapezius: 1 },
   "farmers-carry": { trapezius: 1 },
   "farmers-carry-distance": { trapezius: 1 },
@@ -143,7 +144,7 @@ export function exerciseMuscleWeights(ex: Pick<Exercise, "id" | "primaryMuscles"
   const add = (region: MuscleRegion, weight: number) => out.set(region, Math.max(out.get(region) ?? 0, weight));
   for (const z of ex.primaryMuscles) for (const r of ZONE_REGIONS[z]) add(r, PRIMARY_WEIGHT);
   for (const z of ex.secondaryMuscles) for (const r of ZONE_REGIONS[z]) add(r, SECONDARY_WEIGHT);
-  for (const [r, w] of Object.entries(EXTRA[ex.id] ?? {})) add(r as MuscleRegion, w);
+  for (const [r, w] of Object.entries(EXTRA[ex.id] ?? {})) out.set(r as MuscleRegion, w);
   return sortWeights([...out].map(([region, weight]) => ({ region, weight })));
 }
 
@@ -158,7 +159,7 @@ function sortWeights(list: MuscleWeight[]): MuscleWeight[] {
   return [...list].sort((a, b) => b.weight - a.weight || MUSCLE_REGIONS.indexOf(a.region) - MUSCLE_REGIONS.indexOf(b.region));
 }
 
-/** Every built-in exercise's rows for the exercise_muscles table. The migration seeds exactly these. */
+/** Every built-in exercise's rows for the exercise_muscles table. The table must match these: a change here needs a migration too. */
 export function builtInMuscleRows(): Array<{ exercise_id: string; region: MuscleRegion; weight: number }> {
   return EXERCISES.flatMap((ex) => exerciseMuscleWeights(ex).map((w) => ({ exercise_id: ex.id, region: w.region, weight: w.weight })));
 }

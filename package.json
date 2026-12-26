@@ -36,5 +36,8 @@
     "prettier": "^3.7.3",
     "supabase": "3.5.0",
     "typescript": "^5.8.3"
+  },
+  "patchedDependencies": {
+    "react-native-body-highlighter@3.2.0": "patches/react-native-body-highlighter@3.2.0.patch"
   }
 }

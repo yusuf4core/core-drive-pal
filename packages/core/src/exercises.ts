@@ -216,7 +216,7 @@ const ROWS: Row[] = [
   ["front-raise-db", "push", "shoulders", ["front_delts"], ["side_delts"], "dumbbell", "strength", "beginner", "press"],
 
   // ARMS (20)
-  ["bb-bicep-curl", "pull", "arms", ["biceps"], ["forearms"], "barbell", "strength", "beginner", "curl"],
+  ["bb-bicep-curl", "pull", "arms", ["biceps"], [], "barbell", "strength", "beginner", "curl"],
   ["ez-bar-curl", "pull", "arms", ["biceps"], ["forearms"], "barbell", "strength", "beginner", "curl"],
   ["db-bicep-curl", "pull", "arms", ["biceps"], ["forearms"], "dumbbell", "strength", "beginner", "curl"],
   ["hammer-curl", "pull", "arms", ["biceps", "forearms"], [], "dumbbell", "strength", "beginner", "curl"],

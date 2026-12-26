@@ -1,8 +1,8 @@
 // The exercise library: what an exercise works, how to do it, and the member's own history with it. Pure.
 import { t, locale, monthName } from "./i18n.ts";
 import { cuesFor } from "./custom-exercises.ts";
-import { canonicalExerciseId, MUSCLE_LABELS, type Exercise } from "./exercises.ts";
-import { PRIMARY_WEIGHT, REGION_LABELS } from "./muscle-regions.ts";
+import { canonicalExerciseId, MUSCLE_LABELS, type Exercise, type MuscleZone } from "./exercises.ts";
+import { exerciseMuscleWeights, PRIMARY_WEIGHT, REGION_LABELS, ZONE_REGIONS } from "./muscle-regions.ts";
 import { est1RM, MAX_REPS_FOR_1RM, type LoggedSet, type WorkoutEntry } from "./programmes.ts";
 import { formatTrackedWeight, isAssistedExercise, showsWeightInput, unitAmount } from "./tracking.ts";
 
@@ -63,7 +63,15 @@ export function musclesWorked(ex: Exercise): { primary: string[]; secondary: str
       secondary: ex.regions.filter((r) => r.weight < PRIMARY_WEIGHT).map((r) => REGION_LABELS[r.region]),
     };
   }
-  return { primary: ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]), secondary: ex.secondaryMuscles.map((m) => MUSCLE_LABELS[m]) };
+  // A muscle the map only counts as a helper is listed as one, after the region that leads (a shrug's traps).
+  const weights = exerciseMuscleWeights(ex);
+  const helps = (z: MuscleZone) => ZONE_REGIONS[z].every((r) => weights.some((w) => w.region === r && w.weight < PRIMARY_WEIGHT));
+  const helpers = ex.primaryMuscles.filter(helps);
+  const leads = helpers.length ? weights.filter((w) => w.weight >= PRIMARY_WEIGHT && !ex.primaryMuscles.some((z) => ZONE_REGIONS[z].includes(w.region))) : [];
+  return {
+    primary: [...leads.map((w) => REGION_LABELS[w.region]), ...ex.primaryMuscles.filter((z) => !helps(z)).map((m) => MUSCLE_LABELS[m])],
+    secondary: [...helpers, ...ex.secondaryMuscles].map((m) => MUSCLE_LABELS[m]),
+  };
 }
 
 /** How to do it: the exercise's own cues, or general cues for its movement for a custom one. */

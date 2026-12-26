@@ -4,8 +4,10 @@ Code the 4Core app ships that is under its own licence.
 
 ## react-native-body-highlighter 3.2.0
 
-The body diagram on the muscle map and the outline guide for progress photos.
-https://github.com/HichamELBSI/react-native-body-highlighter. Licence: MIT. Drawn in 4Core colours; the shapes are unchanged.
+The body diagram on the muscle map and the outline guide for progress photos. Changed by 4Core.
+https://github.com/HichamELBSI/react-native-body-highlighter. Licence: MIT. Drawn in 4Core colours.
+Six shapes on the woman’s back are redrawn (trapezius, lats and lower back, left and right), in
+`patches/react-native-body-highlighter@3.2.0.patch`. Every other shape is as the package draws it.
 
 ```text
 MIT License

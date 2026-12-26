@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { customExerciseFromRow } from "../src/custom-exercises.ts";
 import { musclesWorked } from "../src/exercise-library.ts";
-import { EXERCISES, exerciseById, filterExercises, setCustomExercises } from "../src/exercises.ts";
+import { EXERCISES, exerciseById, filterExercises, MUSCLE_LABELS, setCustomExercises } from "../src/exercises.ts";
 import { builtInMuscleRows, exerciseMuscleWeights, MUSCLE_REGIONS, weightsFromPicks } from "../src/muscle-regions.ts";
 import { planWarnings, addPlanExercise, blankPlan } from "../src/plan-editor.ts";
 
@@ -25,6 +25,18 @@ describe("muscle regions", () => {
     expect(exerciseMuscleWeights(exerciseById("sumo-deadlift"))).toContainEqual({ region: "adductor", weight: 1 });
     expect(exerciseMuscleWeights(exerciseById("hip-abduction"))).toContainEqual({ region: "abductors", weight: 1 });
     expect(exerciseMuscleWeights(exerciseById("back-squat"))).toContainEqual({ region: "adductor", weight: 0.5 });
+  });
+
+  it("lead a shrug with the traps, the rest of the upper back helping", () => {
+    const shrug = exerciseById("bb-shrug");
+    expect(exerciseMuscleWeights(shrug)).toEqual([{ region: "trapezius", weight: 1 }, { region: "upper-back", weight: 0.5 }, { region: "forearm", weight: 0.5 }]);
+    expect(musclesWorked(shrug)).toEqual({ primary: ["Traps"], secondary: ["Upper back", "Forearms"] });
+    expect(musclesWorked(exerciseById("sumo-deadlift")).primary).toEqual(exerciseById("sumo-deadlift").primaryMuscles.map((m) => MUSCLE_LABELS[m]));
+  });
+
+  it("leave the forearms out of the barbell curl only", () => {
+    expect(exerciseMuscleWeights(exerciseById("bb-bicep-curl"))).toEqual([{ region: "biceps", weight: 1 }]);
+    for (const id of ["hammer-curl", "reverse-curl"]) expect(exerciseMuscleWeights(exerciseById(id))).toContainEqual({ region: "forearm", weight: 1 });
   });
 
   it("keep the higher weight when two muscles share a region", () => {

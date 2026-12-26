@@ -1,5 +1,6 @@
 import { t } from "@/lib/i18n";
-import { EQUIPMENT_TYPES, filterExercises, MUSCLE_LABELS, type Exercise } from "@4core/core/exercises";
+import { EQUIPMENT_TYPES, filterExercises, type Exercise } from "@4core/core/exercises";
+import { musclesWorked } from "@4core/core/exercise-library";
 import { addExercise } from "@4core/core/workout-session";
 import { router } from "expo-router";
 import { Plus } from "lucide-react-native";
@@ -34,7 +35,7 @@ export default function AddExerciseSheet() {
         <Pressable key={ex.id} onPress={() => pick(ex)} accessibilityRole="button" accessibilityLabel={t("screens:logger.add.add", { name: ex.name })} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.inner, backgroundColor: c.surface2, opacity: pressed ? 0.75 : 1 })}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="bodyStrong">{ex.name}</Text>
-            <Text variant="caption" tone="muted">{[ex.primaryMuscles.map((m) => MUSCLE_LABELS[m]).join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
+            <Text variant="caption" tone="muted">{[musclesWorked(ex).primary.join(", "), equipmentLabel(ex.equipment)].filter(Boolean).join(" · ")}</Text>
           </View>
           <Plus size={18} color={c.accentText} />
         </Pressable>
