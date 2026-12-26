@@ -10,8 +10,10 @@ const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path)
 
 describe("the Android widget after a light or dark switch", () => {
   it("redraws by the core rule, which counts the phone's light or dark and the app coming to the front", () => {
-    const lib = src("lib/home-widget.ts");
-    expect(lib).toContain("homeWidgetNeedsRedraw({ platform: Platform.OS, last, lastScheme, next: data, scheme, cameToFront: o.cameToFront })");
+    // The glue and its sender (which keeps what was last shown).
+    const lib = src("lib/home-widget.ts") + src("lib/home-widget-send.ts");
+    expect(lib).toContain("platform: Platform.OS,");
+    expect(lib).toContain("homeWidgetNeedsRedraw({ platform: deps.platform, last, lastScheme, next: data, scheme, cameToFront: o.cameToFront })");
     expect(lib).not.toContain("homeWidgetChanged(");
     expect(lib).toContain("Appearance.addChangeListener(() => again(false))");
     expect(lib).toContain('AppState.addEventListener("change", (s) => s === "active" && again(true))');

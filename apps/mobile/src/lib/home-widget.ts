@@ -1,14 +1,13 @@
 // The home-screen widget's glue: today's 4 Cores and the streak to the iPhone widget (through the App Group) and the
 // Android widgets (Glance). What it shows comes from packages/core/src/home-widget.ts. On iPhone redrawn only when
 // something on it changes, since iOS budgets widget reloads; on Android also after a light or dark switch and whenever
-// the app comes to the front (watchHomeWidget).
-import { homeWidgetNeedsRedraw, homeWidgetTimeline, signedOutHomeWidget, type HomeWidgetData, type HomeWidgetScheme } from "@4core/core/home-widget";
+// the app comes to the front (watchHomeWidget). The sending itself, and what was last shown, is lib/home-widget-send.ts.
+import type { HomeWidgetData, HomeWidgetScheme } from "@4core/core/home-widget";
 import { Appearance, AppState, Platform } from "react-native";
 import { coreColours, coreTextColours, palette } from "@/ui/tokens";
 import { widgetFlame, widgetFlameFolder } from "@/lib/widget-flame";
-import { afterWidgetUpdate } from "@4core/core/streak-flame";
-import type { TodayCoresProps, WidgetColours } from "@/widgets/TodayCores";
-import type { Widget } from "expo-widgets";
+import { homeWidgetSender, type WidgetKinds } from "@/lib/home-widget-send";
+import type { WidgetColours } from "@/widgets/TodayCores";
 
 const colours = (mode: "light" | "dark"): WidgetColours => {
   const core = coreColours[mode];
@@ -27,10 +26,8 @@ const colours = (mode: "light" | "dark"): WidgetColours => {
 };
 const COLOURS = { light: colours("light"), dark: colours("dark") };
 
-type Widgets = { ios: Widget<TodayCoresProps> } | { android: Widget<TodayCoresProps>[] };
-
 /** The widget types, on builds that have them. */
-function widgets(): Widgets | null {
+function widgets(): WidgetKinds | null {
   try {
     if (Platform.OS === "ios") return { ios: require("@/widgets/TodayCores").default };
     if (Platform.OS === "android") {
@@ -43,48 +40,33 @@ function widgets(): Widgets | null {
   return null;
 }
 
-let last: HomeWidgetData | null = null;
-let lastScheme: HomeWidgetScheme | null = null;
-
 const phoneScheme = (): HomeWidgetScheme | null => {
   const s = Appearance.getColorScheme();
   return s === "light" || s === "dark" ? s : null;
 };
 
+const sender = homeWidgetSender({
+  platform: Platform.OS,
+  widgets,
+  scheme: phoneScheme,
+  flame: widgetFlame,
+  folder: widgetFlameFolder,
+  colours: COLOURS,
+  warn: (what, e) => {
+    if (!__DEV__) return;
+    if (what === "clear") console.warn("Home widget not cleared", e);
+    else console.warn("Home widget not updated", e);
+  },
+});
+
 /** Shows these figures on the home-screen widgets, if they differ from what is there (homeWidgetNeedsRedraw in core). */
 export function showOnHomeWidget(data: HomeWidgetData, nowMs = Date.now(), o: { cameToFront?: boolean } = {}): void {
-  const scheme = phoneScheme();
-  if (!homeWidgetNeedsRedraw({ platform: Platform.OS, last, lastScheme, next: data, scheme, cameToFront: o.cameToFront })) return;
-  const kinds = widgets();
-  if (!kinds) return;
-  // Signed out the widget shows no streak, so no flame is asked for or saved.
-  const flameFor = (d: HomeWidgetData) => (d.signedIn ? widgetFlame(d.streakDays) : null);
-  const props: TodayCoresProps = { ...data, colours: COLOURS, flame: flameFor(data) };
-  const given: (string | undefined)[] = [props.flame?.uri];
-  try {
-    // Flame files from earlier drawings are deleted only once this update has gone through (afterWidgetUpdate).
-    afterWidgetUpdate(widgetFlameFolder(), given, () => {
-      if ("ios" in kinds) {
-        const now = new Date(nowMs);
-        const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-        const entries = homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS, flame: flameFor(e.props) } }));
-        for (const e of entries) given.push(e.props.flame?.uri);
-        kinds.ios.updateTimeline(entries);
-      } else {
-        for (const w of kinds.android) w.updateSnapshot(props);
-      }
-    });
-    last = data;
-    lastScheme = scheme;
-  } catch (e) {
-    // The system said no: try again next time.
-    if (__DEV__) console.warn("Home widget not updated", e);
-  }
+  sender.show(data, nowMs, o);
 }
 
-/** After sign-out: the widget keeps no numbers from the account. */
+/** After sign-out: the widget keeps no numbers from the account (homeWidgetSender's clear). */
 export function clearHomeWidget(): void {
-  showOnHomeWidget(signedOutHomeWidget());
+  sender.clear();
 }
 
 /**
@@ -96,6 +78,7 @@ export function clearHomeWidget(): void {
 export function watchHomeWidget(): () => void {
   if (Platform.OS !== "android") return () => undefined;
   const again = (cameToFront: boolean) => {
+    const last = sender.lastShown();
     if (last) showOnHomeWidget(last, Date.now(), { cameToFront });
   };
   const scheme = Appearance.addChangeListener(() => again(false));

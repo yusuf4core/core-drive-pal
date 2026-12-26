@@ -42,7 +42,10 @@ describe("the widgets' streak flame", () => {
     expect(ios).toContain("color={props.flame.filled ? c.streak : c.muted}");
     expect(ios).toContain('renderingMode("template")');
     expect(ios).toContain("accessibilityHidden(true)");
+    // 4 between the flame and the words everywhere, as the app's streak badge: an HStack of its own on both iPhone sizes.
+    expect(ios.match(/<HStack spacing=\{4\}>\s*(\{\/\*[^}]*\*\/\}\s*)?\{flame\}/g)?.length).toBe(2);
     const android = src("widgets/TodayCoresAndroid.tsx");
+    expect(android.match(/padding\(0, 0, 4, 0\)\]\} \/> : null\}/g)?.length).toBe(2);
     expect(android.match(/tint=\{props\.flame\.filled \? c\.streak : c\.muted\} contentDescription=\{null\}/g)?.length).toBe(2);
   });
 
@@ -53,16 +56,19 @@ describe("the widgets' streak flame", () => {
     expect(lib).toContain('require("expo-widgets").widgetsDirectory');
     // Bytes written as they are, decoded natively: no drawing and no decoding in JavaScript.
     expect(lib).toContain('writeSync(base64, { encoding: "base64" })');
+    // The glue hands the sender the real flame and folder; what is sent is run in tests/home-widget-send.test.ts.
     const glue = src("lib/home-widget.ts");
-    expect(glue).toContain("const flameFor = (d: HomeWidgetData) => (d.signedIn ? widgetFlame(d.streakDays) : null);");
-    expect(glue).toContain("flame: flameFor(data)");
-    expect(glue).toContain("flame: flameFor(e.props)");
-    expect(glue.match(/widgetFlame\(/g)?.length).toBe(1);
+    expect(glue).toContain("flame: widgetFlame,");
+    expect(glue).toContain("folder: widgetFlameFolder,");
+    const send = src("lib/home-widget-send.ts");
+    expect(send).toContain("const flame = d.signedIn ? deps.flame(d.streakDays) : null;");
+    expect(send).toContain("props: propsFor(e.props)");
+    expect(send).toContain("const props = propsFor(data);");
     // Old flame files go only after the widgets have their new props (afterWidgetUpdate in core, tested there), and
     // the update itself runs inside it, so a failed update deletes nothing.
-    const wrap = glue.indexOf("afterWidgetUpdate(widgetFlameFolder(), given, () => {");
+    const wrap = send.indexOf("afterWidgetUpdate(deps.folder(), given, () => {");
     expect(wrap).toBeGreaterThan(-1);
-    for (const call of ["kinds.ios.updateTimeline(", "w.updateSnapshot(props)"]) expect(glue.indexOf(call)).toBeGreaterThan(wrap);
+    for (const call of ["kinds.ios.updateTimeline(", "w.updateSnapshot(props)"]) expect(send.indexOf(call)).toBeGreaterThan(wrap);
     expect(lib).not.toMatch(/staleStreakFlameFiles|\.remove\(old\)/);
   });
 

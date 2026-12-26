@@ -22,8 +22,11 @@ export type WidgetColours = {
 
 export type TodayCoresProps = HomeWidgetData & {
   colours: { light: WidgetColours; dark: WidgetColours };
-  /** The app's streak flame as a PNG the widget can read, and whether it is the filled one (lib/widget-flame.ts). */
-  flame?: { uri: string; filled: boolean } | null;
+  /**
+   * The app's streak flame as a PNG the widget can read, and whether it is the filled one (lib/widget-flame.ts). Left
+   * out when there is none: never null, which the iPhone cannot store (lib/home-widget-send.ts).
+   */
+  flame?: { uri: string; filled: boolean };
 };
 
 const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
@@ -93,8 +96,11 @@ const TodayCores = (props: TodayCoresProps, env: WidgetEnvironment) => {
       <HStack>
         <Text modifiers={[font({ size: 15, weight: "semibold" }), foregroundStyle(c.text)]}>{props.title}</Text>
         <Spacer />
-        {flame}
-        <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(c.muted), lineLimit(1)]}>{props.streakLine}</Text>
+        {/* 4 pt between flame and words, as on the small widget and the app's streak badge. */}
+        <HStack spacing={4}>
+          {flame}
+          <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(c.muted), lineLimit(1)]}>{props.streakLine}</Text>
+        </HStack>
       </HStack>
       <HStack spacing={0}>
         {props.cores.map((core, i) => (
