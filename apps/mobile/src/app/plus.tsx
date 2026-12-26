@@ -4,7 +4,7 @@
 // GPS session or a training together session (plusBusy in core): opened then, by a link or otherwise, it goes back to
 // where the member was.
 // The drawing is components/plus/PaywallView.tsx; the store is lib/purchases.ts.
-import { doneSummary, isAdultOn, PAYWALL_COPY_VERSION, PLUS_CATALOGUE, PLUS_FEATURES, plusPrice, type PaywallState, type PlusFeature, type PlusPeriod } from "@4core/core/plus";
+import { chosenPlan, doneSummary, isAdultOn, PAYWALL_COPY_VERSION, PLUS_CATALOGUE, PLUS_FEATURES, plusPrice, type PaywallState, type PlusFeature, type PlusPeriod } from "@4core/core/plus";
 import { ActivityIndicator, View } from "react-native";
 import { recordPlusPurchase } from "@4core/api";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -60,7 +60,9 @@ function Paywall() {
   const feature = (PLUS_FEATURES as readonly string[]).includes(params.feature ?? "") ? (params.feature as PlusFeature) : null;
   const { standing, refresh } = usePlusStanding();
   const offer = usePlusStoreOffer(true);
-  const [selected, setSelected] = useState<PlusPeriod | null>(null);
+  // The plan the member tapped, if any. Until they tap one, yearly is chosen once the store has given its price
+  // (chosenPlan in core: the owner, 26 December 2026); monthly is one tap away.
+  const [picked, setPicked] = useState<PlusPeriod | null>(null);
   const [outcome, setOutcome] = useState<PaywallState | null>(null);
   const [buying, setBuying] = useState(false);
   const [restoring, setRestoring] = useState(false);
@@ -78,6 +80,7 @@ function Paywall() {
     : outcome ?? "ready";
 
   const prices = offer.data?.ok ? offer.data.offer.prices : { monthly: null, annual: null };
+  const selected = chosenPlan(picked, prices);
 
   const subscribe = async () => {
     if (!selected || buying) return;
@@ -142,7 +145,7 @@ function Paywall() {
       prices={prices}
       selected={selected}
       onSelect={(p) => {
-        setSelected(p);
+        setPicked(p);
         if (outcome === "cancelled" || outcome === "failed" || outcome === "notSaved") setOutcome(null);
       }}
       onSubscribe={() => void subscribe()}

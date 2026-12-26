@@ -34,6 +34,10 @@
     "cosmetics": {
       "title": "Style packs",
       "body": "Extra colours, app icons and share card styles. Looks only: they change nothing else."
+    },
+    "exerciseInsights": {
+      "title": "Exercise progress insights",
+      "body": "Your trend over time, record history and volume for each exercise."
     }
   },
   "paywall": {
@@ -45,7 +49,8 @@
       "longerHistory": "4Core Plus gives you 90‑day and 1‑year views.",
       "sessionInsights": "4Core Plus gives you session insights.",
       "mealIdeas": "4Core Plus gives you meal ideas that fit your day.",
-      "cosmetics": "4Core Plus gives you every style pack."
+      "cosmetics": "4Core Plus gives you every style pack.",
+      "exerciseInsights": "4Core Plus gives you progress insights for each exercise."
     },
     "intro": "Everything you use now stays free. Plus gives you more coach messages each day.",
     "includes": "What you get",
@@ -107,6 +112,11 @@
       "free": "Simple ideas when you log",
       "plus": "Ideas that fit what’s left of your day"
     },
+    "exerciseInsights": {
+      "title": "Exercise progress insights",
+      "free": "Your best set for each exercise",
+      "plus": "Trend over time, record history and volume for each exercise"
+    },
     "wearables": {
       "title": "Whoop and Oura",
       "free": "Not included",
@@ -158,6 +168,10 @@
     "cosmetics": {
       "title": "Style packs",
       "body": "Extra colours, app icons and share card styles. Looks only: they change nothing else."
+    },
+    "exerciseInsights": {
+      "title": "Exercise progress insights",
+      "body": "See your trend over time, record history and volume for each exercise."
     }
   },
   "state": {
@@ -216,12 +230,12 @@
     "title": "Before you subscribe",
     "paying": "Paying",
     "renews": "4Core Plus renews automatically until you cancel.",
-    "firstPayment": "You pay when you subscribe, then every month or every year, depending on your plan, until you cancel.",
+    "firstPayment": "You pay when you subscribe, then every year or every month, depending on your plan, until you cancel.",
     "firstPaymentMonthly": "You pay when you subscribe, then every month until you cancel.",
     "firstPaymentAnnual": "You pay when you subscribe, then every year until you cancel.",
     "monthly": "Monthly: {{price}} every month.",
     "annual": "Yearly: {{price}} every year.",
-    "minimum": "No minimum term. The least you’ll pay is {{monthly}} (monthly) or {{annual}} (yearly).",
+    "minimum": "No minimum term. The least you’ll pay is {{annual}} (yearly) or {{monthly}} (monthly).",
     "minimumOne": "No minimum term. The least you’ll pay is {{price}} ({{plan}}).",
     "cancelling": "Cancelling",
     "cancelPlay": "Cancel any time in Google Play subscriptions. No notice needed. Plus stays on until the end of the period you’ve paid for.",

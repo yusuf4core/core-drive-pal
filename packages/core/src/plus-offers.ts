@@ -1,28 +1,33 @@
 // Where 4Core Plus may be offered, and when. Pure. Every place in the app that shows Plus asks plusOfferDecision
 // first; the words and the free versus Plus list live here too, so the paywall, the previews and the tests read the
-// same thing. The owner's rules of 24 December 2026 (they replace “the coach never shows an upgrade prompt”):
+// same thing. The owner's rules of 24 December 2026, as changed by him on 26 December 2026 (no daily or weekly limit;
+// Plus offered wherever a Plus feature appears):
 //
 // - Adults only. Under 18s never see Plus anywhere: no card, no mark, no line, no price.
 // - Members who have Plus are never offered it.
 // - Never during a workout or GPS session, in onboarding, while logging or training together, in a push notification
 //   or in an email (push-text.ts, push.ts and the email templates never mention Plus: tests check).
-// - At most ONE unrequested prompt a day (UK date), first come first served: the coach limit card, the weekly recap's
-//   and Wrapped's last card, and the streak freeze line. The streak freeze line also at most once in any 7 days.
-// - Tapping a Plus feature (its preview) is requested, and the Profile card is a standing entry: neither counts and
-//   neither is capped.
-// - “Not now” closes a card for the rest of that day with one tap, and is as easy as “See Plus”.
+// - Offered wherever a built Plus feature appears: the coach limit card, the weekly recap's and Wrapped's last card,
+//   the streak freeze line, a tapped Plus feature's preview, and the Profile card. No limit on how many a day, and the
+//   streak freeze line has no weekly limit.
+// - “Not now” is one tap and exactly as easy as “See Plus” (the same control, size and weight). It closes that one
+//   card, at that one entry point, for the rest of that UK day: the member is not shown the card they just closed again
+//   in the same place the same day (the recap read twice, the coach opened again at its limit), and every other place
+//   Plus is offered is untouched. The builder's reading of the owner's words of 26 December 2026, for him to confirm:
+//   the smallest step that is not nagging, and a fresh day starts clean. Only these closes are kept (entry names and
+//   UK dates, on the phone, gone on sign-out); nothing counts or limits the prompts themselves.
+// - No fake urgency: no countdowns, timers, deadlines or “only today” (the words tests check every Plus line).
 // - An entry tied to a Plus feature shows only once that feature is built (PLUS_BENEFITS in plus.ts): nothing offers
 //   what a member cannot use yet.
 import { t } from "./i18n.ts";
 import { FREE_AI_USES_A_DAY, PLUS_AI_USES_A_DAY, PLUS_BENEFITS, PLUS_CATALOGUE, PLUS_STREAK_FREEZES_A_MONTH, type PlusFeature } from "./plus.ts";
-import { addDays } from "./time-zones.ts";
 
 // ---------------------------------------------------------------- Every place Plus is offered
 
 /**
- * - unrequested: Plus brought up without the member asking. One a day in total.
- * - requested: the member tapped a Plus feature. Not counted, not capped.
- * - standing: always in the same place (Profile). Not counted, not capped.
+ * - unrequested: Plus brought up without the member asking. It has “Not now”, which closes it there for the day.
+ * - requested: the member tapped a Plus feature (its preview has “Back”).
+ * - standing: always in the same place (Profile).
  * - screen: the paywall and Profile > Subscription themselves. Plus members reach them too (to manage Plus).
  */
 export type PlusEntryKind = "unrequested" | "requested" | "standing" | "screen";
@@ -35,6 +40,8 @@ export const PLUS_ENTRY_POINTS = [
   { id: "previewHistory365", kind: "requested", feature: "longerHistory" },
   { id: "previewMealIdeas", kind: "requested", feature: "mealIdeas" },
   { id: "previewCosmetics", kind: "requested", feature: "cosmetics" },
+  // On the exercise sheet, once exercise progress insights are built (item EX6). Nothing draws it yet.
+  { id: "previewExerciseInsights", kind: "requested", feature: "exerciseInsights" },
   { id: "profileCard", kind: "standing", feature: null },
   { id: "recapLast", kind: "unrequested", feature: null },
   { id: "wrappedLast", kind: "unrequested", feature: null },
@@ -51,53 +58,42 @@ export const entryKind = (entry: PlusEntry): PlusEntryKind => ENTRY.get(entry)!.
 export const isUnrequested = (entry: PlusEntry): boolean => entryKind(entry) === "unrequested";
 
 /** The preview a Plus feature opens when tapped, one per feature. */
-export const PREVIEW_ENTRY: Record<"advancedMetrics" | "sessionInsights" | "history90" | "history365" | "mealIdeas" | "cosmetics", PlusEntry> = {
+export const PREVIEW_ENTRY: Record<"advancedMetrics" | "sessionInsights" | "history90" | "history365" | "mealIdeas" | "cosmetics" | "exerciseInsights", PlusEntry> = {
   advancedMetrics: "previewAdvancedMetrics",
   sessionInsights: "previewSessionInsights",
   history90: "previewHistory90",
   history365: "previewHistory365",
   mealIdeas: "previewMealIdeas",
   cosmetics: "previewCosmetics",
+  exerciseInsights: "previewExerciseInsights",
 };
 export type PlusPreviewId = keyof typeof PREVIEW_ENTRY;
 export const PLUS_PREVIEW_IDS = Object.keys(PREVIEW_ENTRY) as PlusPreviewId[];
 
-/** The streak freeze line shows at most once in this many days. */
-export const STREAK_FREEZE_LINE_EVERY_DAYS = 7;
-/** Unrequested prompts a day, in total, across every entry point. */
-export const UNREQUESTED_A_DAY = 1;
-
 const builtFeature = (feature: PlusFeature | null): boolean => feature === null || PLUS_BENEFITS.some((b) => b.id === feature && b.built);
 
-// ---------------------------------------------------------------- The prompt history (kept on the phone)
+// ---------------------------------------------------------------- Not now (kept on the phone)
 
-/** One prompt shown, or closed with Not now, on a UK date. */
-export type PromptRecord = { entry: PlusEntry; day: string; dismissed?: boolean };
-export type PromptHistory = readonly PromptRecord[];
+/** One “Not now”: that entry point's card closed on that UK date. */
+export type PlusDismissal = { entry: PlusEntry; day: string };
+export type PlusDismissals = readonly PlusDismissal[];
 
-/** Days kept: enough for the 7-day streak rule. Older records are dropped when one is added. */
-const KEEP_DAYS = 14;
-
-/** Records that it showed today. Showing the same entry again on the same day changes nothing. */
-export function recordPlusPrompt(history: PromptHistory, entry: PlusEntry, today: string): PromptRecord[] {
-  const kept = history.filter((r) => r.day >= addDays(today, -KEEP_DAYS));
-  if (!isUnrequested(entry) || kept.some((r) => r.entry === entry && r.day === today)) return kept;
+/**
+ * Not now: the card at this entry point stays closed for the rest of this UK day. Only today's closes are kept (older
+ * ones are dropped as this one is added), and only entries that have a Not now are recorded. Nothing else is counted.
+ */
+export function dismissPlusPrompt(dismissed: PlusDismissals, entry: PlusEntry, today: string): PlusDismissal[] {
+  const kept = dismissed.filter((r) => r.day === today);
+  if (!isUnrequested(entry) || kept.some((r) => r.entry === entry)) return kept;
   return [...kept, { entry, day: today }];
 }
 
-/** Not now: the entry stays closed for the rest of the day. It still used the day's one prompt. */
-export function dismissPlusPrompt(history: PromptHistory, entry: PlusEntry, today: string): PromptRecord[] {
-  const kept = recordPlusPrompt(history, entry, today);
-  if (!isUnrequested(entry)) return kept;
-  return kept.map((r) => (r.entry === entry && r.day === today ? { ...r, dismissed: true } : r));
-}
-
-/** A history read back from the phone, kept only if every record is the right shape. Anything else is empty. */
-export function parsePromptHistory(raw: unknown): PromptRecord[] {
+/** A list read back from the phone, kept only if every record is the right shape. Anything else is empty. */
+export function parsePlusDismissals(raw: unknown): PlusDismissal[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((r): r is PromptRecord =>
-    Boolean(r) && typeof r === "object" && PLUS_ENTRY_IDS.includes((r as PromptRecord).entry) && typeof (r as PromptRecord).day === "string" && /^\d{4}-\d{2}-\d{2}$/.test((r as PromptRecord).day),
-  ).map((r) => (r.dismissed ? { entry: r.entry, day: r.day, dismissed: true } : { entry: r.entry, day: r.day }));
+  return raw.filter((r): r is PlusDismissal =>
+    Boolean(r) && typeof r === "object" && PLUS_ENTRY_IDS.includes((r as PlusDismissal).entry) && typeof (r as PlusDismissal).day === "string" && /^\d{4}-\d{2}-\d{2}$/.test((r as PlusDismissal).day),
+  ).map((r) => ({ entry: r.entry, day: r.day }));
 }
 
 // ---------------------------------------------------------------- The one gate
@@ -114,7 +110,8 @@ export type PlusOfferInput = {
   /** Whether they have Plus now. Null while not known: no offer until it is. */
   hasPlus: boolean | null;
   where: PlusWhere;
-  history: PromptHistory;
+  /** The Not now closes kept on the phone. */
+  dismissed: PlusDismissals;
   /** The UK date (YYYY-MM-DD), taken at the moment of deciding. */
   today: string;
   /** Tests only: whether a Plus feature counts as built. Defaults to PLUS_BENEFITS. */
@@ -122,7 +119,7 @@ export type PlusOfferInput = {
 };
 
 export type PlusOfferReason =
-  | "show" | "flag-off" | "not-adult" | "has-plus" | "busy" | "not-built" | "dismissed-today" | "daily-limit" | "streak-weekly";
+  | "show" | "flag-off" | "not-adult" | "has-plus" | "busy" | "not-built" | "dismissed-today";
 
 /** Whether an entry point may show now, and why not. Every entry point asks this before it shows anything of Plus. */
 export function plusOfferDecision(entry: PlusEntry, x: PlusOfferInput): { show: boolean; reason: PlusOfferReason } {
@@ -138,38 +135,12 @@ export function plusOfferDecision(entry: PlusEntry, x: PlusOfferInput): { show: 
   if (e.kind === "screen") return { show: true, reason: "show" };
   if (x.hasPlus !== false) return no("has-plus");
   if (e.kind !== "unrequested") return { show: true, reason: "show" };
-  const today = x.history.filter((r) => r.day === x.today && isUnrequested(r.entry));
-  const mine = today.find((r) => r.entry === entry);
-  if (mine?.dismissed) return no("dismissed-today");
-  // Already showing today (the coach opened again, the recap read twice): the same prompt, not a second one. Only the
-  // entry holding the day's first record may: if two records were ever written, the second never shows.
-  const holders = [...new Set(today.map((r) => r.entry))].slice(0, UNREQUESTED_A_DAY);
-  if (mine) return holders.includes(entry) ? { show: true, reason: "show" } : no("daily-limit");
-  if (holders.length >= UNREQUESTED_A_DAY) return no("daily-limit");
-  if (entry === "streakFreeze") {
-    const since = addDays(x.today, -(STREAK_FREEZE_LINE_EVERY_DAYS - 1));
-    if (x.history.some((r) => r.entry === "streakFreeze" && r.day >= since && r.day < x.today)) return no("streak-weekly");
-  }
+  // Closed here with Not now today. Nothing else limits an unrequested entry: no daily or weekly count.
+  if (x.dismissed.some((r) => r.entry === entry && r.day === x.today)) return no("dismissed-today");
   return { show: true, reason: "show" };
 }
 
 export const mayShowPlus = (entry: PlusEntry, x: PlusOfferInput): boolean => plusOfferDecision(entry, x).show;
-
-/**
- * Decide and record in one step, against the history as it is now: what the phone calls the moment an entry point is
- * on screen. An unrequested entry that may show is recorded at once, so whatever the timing, on any day only the entry
- * holding the day's record ever shows. The app shows an unrequested entry only once this has recorded it.
- */
-export function decideAndRecord(entry: PlusEntry, x: PlusOfferInput): { show: boolean; reason: PlusOfferReason; history: PromptRecord[] } {
-  const d = plusOfferDecision(entry, x);
-  const history = d.show && isUnrequested(entry) ? recordPlusPrompt(x.history, entry, x.today) : [...x.history];
-  return { ...d, history };
-}
-
-/** Whether an unrequested entry holds today's record, so it may be drawn (decided and recorded already). */
-export function holdsTodaysPrompt(entry: PlusEntry, x: PlusOfferInput): boolean {
-  return isUnrequested(entry) && x.history.some((r) => r.entry === entry && r.day === x.today) && plusOfferDecision(entry, x).show;
-}
 
 // ---------------------------------------------------------------- Whether they have Plus, only once it is known
 
@@ -207,7 +178,7 @@ export const CATALOGUE_MONEY = { monthly: { minor: PLUS_CATALOGUE.monthly.pence,
 // ---------------------------------------------------------------- Free versus Plus, one list
 
 /**
- * The owner's list, in his order. `features`: what must be built for the row to be true. The paywall shows every row;
+ * The owner's list, in his order (exercise progress insights added by him on 26 December 2026). `features`: what must be built for the row to be true. The paywall shows every row;
  * FEATURES.plus may not be on in any build while a row promised today is not built (apps/mobile/tests/
  * plus-promises.test.ts). `later`: planned, not built and not promised today (Whoop and Oura, added by the owner on
  * 24 December 2026, waiting for his approval of the scope). Such a row always carries the “Coming later” tag, has no
@@ -220,6 +191,9 @@ export const PLUS_COMPARISON = [
   { id: "insights", features: ["advancedMetrics", "sessionInsights"] },
   { id: "history", features: ["longerHistory"] },
   { id: "mealIdeas", features: ["mealIdeas"] },
+  // Added by the owner on 26 December 2026. Not built: it waits for the exercise sheet (EX6) and his answer on what
+  // goes behind it, and holds the flag back until then, as every promised row does.
+  { id: "exerciseInsights", features: ["exerciseInsights"] },
   { id: "wearables", features: [], later: true },
 ] as const satisfies ReadonlyArray<{ id: string; features: readonly PlusFeature[]; later?: true }>;
 
@@ -280,4 +254,5 @@ export const PREVIEW_FEATURE: Record<PlusPreviewId, PlusFeature> = {
   history365: "longerHistory",
   mealIdeas: "mealIdeas",
   cosmetics: "cosmetics",
+  exerciseInsights: "exerciseInsights",
 };
