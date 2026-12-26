@@ -55,25 +55,47 @@ export function clearOfRestBar(o: { buttonsTop: number; buttonsBottom: number; r
  *
  * Start set wins: it is how the member begins the next set, and pressing it ends the rest (startSet), so it never sits
  * under the bar where clearOfRestBar would have cleared it. The name is shown only as far as that allows:
- * - The card from the name down to the buttons fits between the top and the bar, a gap at each end: the buttons rise
- *   just as clearOfRestBar takes them (which keeps the name in view), or, when they are clear already and the name is
- *   above the top, the list moves down just far enough to show the name, which still leaves the buttons clear.
- * - It does not fit (the largest text sizes): exactly clearOfRestBar's move. The name can then be above the top.
+ * - The buttons are under the bar: exactly clearOfRestBar's move. Where the card from the name down to the buttons
+ *   fits between the top and the bar, a gap at each end, that lift keeps the name in view; where it does not (the
+ *   largest text sizes), the name can be above the top.
+ * - The buttons are clear and the name is above the top: the list moves down to show the name, but never further than
+ *   leaves the buttons `gap` above the bar. Where the card fits, that shows the name; where it does not, the card comes
+ *   down as far as the buttons allow, so what sits above them (the set's fields, “Set 1 of 3”, the reps to aim for)
+ *   shows, and only the top of the card stays above the top.
  * Null to stay put.
  */
 export function clearOfRestBarShowingName(o: { buttonsTop: number; buttonsBottom: number; restTop: number; visibleTop: number; offset: number; gap: number; nameTop: number }): number | null {
   const { nameTop, ...rest } = o;
-  const buttonsFirst = clearOfRestBar(rest);
-  const fits = nameTop - o.buttonsBottom + o.restTop - o.visibleTop - 2 * o.gap >= 0;
-  if (!fits) return buttonsFirst;
-  // Fits: a lift up to clear the buttons keeps the name in view, so clearOfRestBar's move stands.
-  if (o.buttonsBottom + o.gap - o.restTop > 0) return buttonsFirst;
-  // The buttons are clear: only bring the name down into view, if it is above the top.
-  const down = o.visibleTop + o.gap - nameTop;
+  const over = o.buttonsBottom + o.gap - o.restTop;
+  // Under the bar (or not measured): the buttons win, as clearOfRestBar takes them.
+  if (!(over <= 0)) return clearOfRestBar(rest);
+  // The buttons are clear: bring the name down into view, if it is above the top, by no more than keeps them clear.
+  const down = Math.min(o.visibleTop + o.gap - nameTop, -over);
   if (!(down >= 1)) return null;
   const from = Math.max(0, o.offset);
   const y = Math.max(0, from - down);
   return y === from ? null : y;
+}
+
+/**
+ * Where the logger scrolls when the member switches between Focus view and List view (the two tabs, the options menu,
+ * or a set row in List view). The two views are of different lengths and the list kept its offset, so at a large text
+ * size Focus view opened at the bottom of Up next with the exercise the member is on out of sight above, and List view
+ * could open with the open exercise below. One move, at the switch, with no animation (the whole view has just
+ * changed): the open exercise's card in view by the rules of the rest bar's move (clearOfRestBarShowingName), so Start
+ * set and the tick (`buttons`, the open set's row) sit clear above `bottom` and the name shows where there is room.
+ * `bottom` is the rest bar's top while a rest runs, otherwise the bottom of what can be seen. With no set to start
+ * (every set done), the card's top is brought into view. Null to stay put (the card already shows).
+ */
+export function viewSwitchScroll(o: { cardTop: number; buttons: { top: number; bottom: number } | null; bottom: number; visibleTop: number; offset: number; gap: number }): number | null {
+  if (o.buttons) {
+    return clearOfRestBarShowingName({ buttonsTop: o.buttons.top, buttonsBottom: o.buttons.bottom, restTop: o.bottom, visibleTop: o.visibleTop, offset: o.offset, gap: o.gap, nameTop: o.cardTop });
+  }
+  const top = o.visibleTop + o.gap;
+  if (!(o.cardTop < top || o.cardTop > o.bottom - o.gap)) return null;
+  const from = Math.max(0, o.offset);
+  const y = Math.max(0, from + o.cardTop - top);
+  return Math.abs(y - from) < 1 ? null : y;
 }
 
 /**

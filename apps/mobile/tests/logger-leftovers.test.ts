@@ -28,8 +28,9 @@ describe("2. an exercise opened from Up next shows its set and fields", () => {
     expect(focusView).toContain("if (exKey === null || opened.current !== exKey) return;\n    opened.current = null;");
     expect(focusView).toContain("const y = openedExerciseScroll({ cardTop: top.top, visibleTop: area.top, cardY: cardY.current, gap: space.lg });");
     expect(focusView).toContain("if (y !== null) bounds?.scroll.current?.scrollTo({ y, animated: false });");
-    // Two scrolls in all: this one, and the one that keeps Start set clear of the rest bar as it arrives (batch 7).
-    expect(focusView.match(/scrollTo\(/g)?.length).toBe(2);
+    // Three scrolls in all: this one, the one that keeps Start set clear of the rest bar as it arrives (batch 7), and
+    // the one at a switch of view (batch 9).
+    expect(focusView.match(/scrollTo\(/g)?.length).toBe(3);
     expect(focusView).toContain("}, [exKey, bounds]);");
   });
 

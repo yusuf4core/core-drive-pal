@@ -155,10 +155,13 @@ export function setText(set: Pick<LoggedSet, "weightKg" | "reps">, exerciseId: s
   // (keptText in typed-field.ts): the row and the note read alike.
   const reps = formatNumber(set.reps);
   if (meta?.unit) return `${unitAmount(set.reps, meta.unit)}${showsWeightInput(type) && set.weightKg > 0 ? ` · ${liftFigure(set.weightKg, unit)} ${unit}` : ""}`;
-  if (type === "time" || type === "cardio" || type === "intervals") return tx("train:workoutSession.sec", { reps });
-  if (type === "bodyweight") return tx("train:workoutSession.repsBodyweight", { reps });
-  if (type === "band") return tx("train:workoutSession.repsBand", { reps });
-  return `${reps} ${type === "loaded-time" ? "sec" : "reps"} · ${formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta), unit, true)}`;
+  // Each sentence in its plural forms, by the count itself (“1 rep”, “8 reps”), as the note says it (keptText).
+  const count = set.reps;
+  if (type === "time" || type === "cardio" || type === "intervals") return tx("train:workoutSession.secCount", { count, reps });
+  if (type === "bodyweight") return tx("train:workoutSession.repsBodyweight", { count, reps });
+  if (type === "band") return tx("train:workoutSession.repsBand", { count, reps });
+  const weight = formatTrackedWeight(set.weightKg, type, isAssistedExercise(meta), unit, true);
+  return tx(type === "loaded-time" ? "train:workoutSession.secWeight" : "train:workoutSession.repsWeight", { count, reps, weight });
 }
 
 /** The amount in a plan: "8-12 reps", "800 m", "30 sec", "6 rounds". */
