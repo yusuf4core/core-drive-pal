@@ -20,11 +20,11 @@ import { FEATURES } from "@/lib/features";
 import { useGettingStarted } from "@/data/getting-started";
 import { usePlayFairOnToday } from "@/data/play-fair";
 import { useWeekSetting } from "@/lib/prefs";
-import { locale } from "@4core/core/i18n";
+import { formatDate } from "@4core/core/i18n";
 import { usePullRefresh } from "@/lib/pull-refresh";
 
 function todayLabel(now = new Date()) {
-  return now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
+  return formatDate(now, { weekday: "long", day: "numeric", month: "long" });
 }
 
 export default function TodayScreen() {

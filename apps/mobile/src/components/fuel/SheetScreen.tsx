@@ -4,9 +4,10 @@ import { router, useNavigation } from "expo-router";
 import { X } from "lucide-react-native";
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { onNearEnd } from "@/lib/paging";
-import { IconButton, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useFooterInForm, type KeyboardScrollRef } from "@/ui";
+import { IconButton, KeyboardScroll, NumberPadToolbar, space, Text, useColours, useFooterInForm, useKeyboardOpen, usePinnedFooterRoom, type KeyboardScrollRef } from "@/ui";
 
 type Props = {
   title: string;
@@ -63,6 +64,11 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
   const c = useColours();
   const insets = useSafeAreaInsets();
   const inline = useFooterInForm();
+  // With a number pad, Add stays above the floating Done key when the keyboard itself is hidden.
+  const footerRoom = usePinnedFooterRoom(Math.max(insets.bottom, space.lg), numberPad);
+  // In the form at the largest text sizes, the same, unless the keyboard is drawn (KeyboardScroll makes room then).
+  const keyboardOpen = useKeyboardOpen();
+  const inlineRoom = usePinnedFooterRoom(0, numberPad && !keyboardOpen);
   const measure = useFitSheet(fit, insets.bottom);
   const body = { paddingHorizontal: space.xl, paddingBottom: space.xl, gap: space.lg };
   return (
@@ -81,13 +87,13 @@ export function SheetScreen({ title, subtitle, children, footer, scroll = true, 
         <View collapsable={false} style={{ flex: 1 }}>
           <KeyboardScroll ref={scrollRef} contentContainerStyle={body} style={{ flex: 1 }} onScroll={onScrollNearEnd ? onNearEnd(onScrollNearEnd) : undefined} scrollEventThrottle={onScrollNearEnd ? 200 : undefined} onContentSizeChange={fit ? (_w, h) => measure.content(h) : undefined}>
             {children}
-            {footer && inline ? <View style={{ paddingTop: space.md, gap: space.sm }}>{footer}</View> : null}
+            {footer && inline ? <Animated.View style={[{ paddingTop: space.md, gap: space.sm }, inlineRoom]}>{footer}</Animated.View> : null}
           </KeyboardScroll>
         </View>
       ) : (
         <View style={[{ flex: 1 }, body]} onLayout={fit ? (e) => measure.content(e.nativeEvent.layout.height) : undefined}>{children}</View>
       )}
-      {footer && (!inline || !scroll) ? <View collapsable={false} onLayout={fit ? (e) => measure.footer(e.nativeEvent.layout.height) : undefined} style={{ paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg), borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>{footer}</View> : null}
+      {footer && (!inline || !scroll) ? <Animated.View collapsable={false} onLayout={fit ? (e) => measure.footer(e.nativeEvent.layout.height) : undefined} style={[{ paddingHorizontal: space.xl, paddingTop: space.md, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }, footerRoom]}>{footer}</Animated.View> : null}
       {numberPad ? <NumberPadToolbar /> : null}
     </View>
   );
