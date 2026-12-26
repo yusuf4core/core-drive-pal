@@ -122,10 +122,16 @@ describe("every reader gives the same content for the same exercise", () => {
     expect(exerciseSheet("hammer-curl").spoken.muscleMap).toBe(`Muscle map. Main: ${joinedNames(exerciseSheet("hammer-curl").muscles.primary).toLowerCase()}.`);
   });
 
-  it("has no numbered steps yet: the cues stand in until steps are written", () => {
+  it("has no numbered steps yet: the cues stand in until steps are written, and a section with nothing has no heading", () => {
     const withSteps = LAUNCH.filter((ex) => exerciseSheet(ex.id).steps.length > 0);
     expect(withSteps.map((e) => e.id)).toEqual([]);
-    for (const ex of LAUNCH) expect([ex.id, exerciseSheet(ex.id).cues.length > 0]).toEqual([ex.id, true]);
+    // A general cue that does not fit is withheld (exercise-fit.ts), so some have none: then there is no heading.
+    for (const ex of LAUNCH) {
+      const s = exerciseSheet(ex.id);
+      expect([ex.id, s.headings.cues !== null]).toEqual([ex.id, s.cues.length > 0]);
+      expect([ex.id, s.headings.commonMistakes !== null]).toEqual([ex.id, s.mistakes.length > 0]);
+      if (!s.cues.length) expect([ex.id, s.headings.generalCuesNote]).toEqual([ex.id, null]);
+    }
   });
 
   it("an old or merged id opens today's exercise", () => {

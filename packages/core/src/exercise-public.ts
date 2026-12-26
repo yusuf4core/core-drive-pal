@@ -3,10 +3,10 @@
 // generated from this at build time, so web and app never differ. Pure: it reads no member state and changes none.
 // Explicit .ts imports, for Deno.
 import { locale, t } from "./i18n.ts";
-import { libraryIndex, type LibraryEntry } from "./exercise-index.ts";
+import { libraryIndex, muscleFilterLabel, type LibraryEntry } from "./exercise-index.ts";
 import { alternativesFor, APPROVED_FIGURES, contentOf, figureEntry, joinedNames, launchExercise, type Choice, type ExerciseContent, type FigureEntry, type FigureRegistry } from "./exercise-sheet.ts";
 import { ALL_EQUIPMENT, DIFFICULTIES, EQUIPMENT_TYPES, EXERCISES, MOVEMENT_PATTERNS, type Difficulty, type EquipmentType, type Exercise, type MovementPattern } from "./exercises.ts";
-import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
+import { MUSCLE_REGIONS, type MuscleRegion } from "./muscle-regions.ts";
 import { BENCHMARKS } from "./benchmarks.ts";
 
 /** Plan items that are a round of anything, not one move: no page of their own. */
@@ -130,7 +130,7 @@ export function publicLibrary(figures: FigureRegistry = APPROVED_FIGURES): Publi
     exercises,
     index,
     filters: {
-      regions: used(index.flatMap((e) => [...e.primaryRegions, ...e.secondaryRegions]), MUSCLE_REGIONS.map((id) => ({ id, label: REGION_LABELS[id] }))),
+      regions: used(index.flatMap((e) => [...e.primaryRegions, ...e.secondaryRegions]), MUSCLE_REGIONS.map((id) => ({ id, label: muscleFilterLabel(id) }))),
       equipment: used(index.map((e) => e.equipment.id), [...EQUIPMENT_TYPES, { id: "other" as const, label: t("exercises:equipment.other") }]),
       movement: used(index.map((e) => e.movement.id), MOVEMENT_PATTERNS),
       difficulty: used(index.map((e) => e.difficulty.id), DIFFICULTIES),
