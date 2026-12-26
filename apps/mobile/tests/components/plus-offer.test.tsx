@@ -1,19 +1,19 @@
-// 4Core Plus offers through the hook that decides, records and draws them (usePlusOfferFrom, which usePlusOffer hands
-// what the phone knows). A free adult whose store and server row have both answered “no Plus” is offered Plus; while an
-// answer is not in, has failed, or the store cannot be asked or is not set up in this build, nothing is offered and
-// nothing recorded. How these tests run: tests/README.md.
+// 4Core Plus offers through the hook that decides and draws them (usePlusOfferFrom, which usePlusOffer hands what the
+// phone knows). A free adult whose store and server row have both answered “no Plus” is offered Plus, every time, with
+// no daily or weekly limit; while an answer is not in, has failed, or the store cannot be asked or is not set up in
+// this build, nothing is offered. Showing records nothing; only Not now is kept. How these tests run: tests/README.md.
 import { describe, expect, test } from "bun:test";
 import { render } from "@testing-library/react-native/pure";
-import { PLUS_NOWHERE_BUSY, type PlusEntry, type PromptRecord, type StoreReply } from "@4core/core/plus-offers";
+import { PLUS_NOWHERE_BUSY, type PlusDismissal, type PlusEntry, type StoreReply } from "@4core/core/plus-offers";
 import { Text } from "react-native";
 import { usePlusOfferFrom, type PlusOfferContext } from "../../src/lib/plus-offer-state";
 
 const NOON = Date.parse("2027-01-10T12:00:00Z");
 type Answer = "pending" | "error" | "success";
-type Case = { row?: Answer; store?: Answer; storeReply?: StoreReply; kind?: string | null; adult?: boolean | null; history?: PromptRecord[]; busy?: boolean };
+type Case = { row?: Answer; store?: Answer; storeReply?: StoreReply; kind?: string | null; adult?: boolean | null; dismissed?: PlusDismissal[]; busy?: boolean };
 
-function context(x: Case, saved: PromptRecord[][]): PlusOfferContext {
-  const history = x.history ?? [];
+function context(x: Case, saved: PlusDismissal[][]): PlusOfferContext {
+  const dismissed = x.dismissed ?? [];
   return {
     flagOn: true,
     uid: "member",
@@ -22,31 +22,46 @@ function context(x: Case, saved: PromptRecord[][]): PlusOfferContext {
     answers: { row: x.row ?? "success", store: x.store ?? "success", storeReply: x.storeReply === undefined ? "answered" : x.storeReply },
     where: x.busy ? { ...PLUS_NOWHERE_BUSY, workout: true } : PLUS_NOWHERE_BUSY,
     whereKnown: true,
-    list: { uid: "member", history, loaded: true },
-    latest: () => saved.at(-1) ?? history,
+    list: { uid: "member", dismissed, loaded: true },
+    latest: () => saved.at(-1) ?? dismissed,
     save: (h) => void saved.push(h),
     now: () => NOON,
   };
 }
 
+let notNow: (() => void) | null = null;
 function Probe({ entry, c }: { entry: PlusEntry; c: PlusOfferContext }) {
   const offer = usePlusOfferFrom(entry, c);
+  notNow = offer.notNow;
   return <Text>{offer.show ? "offered" : "nothing"}</Text>;
 }
 
 /** Renders the entry point, then again with whatever it saved, as the shared list does on the phone. */
-async function offered(entry: PlusEntry, x: Case): Promise<{ shown: boolean; saved: PromptRecord[][] }> {
-  const saved: PromptRecord[][] = [];
+async function offered(entry: PlusEntry, x: Case): Promise<{ shown: boolean; saved: PlusDismissal[][] }> {
+  const saved: PlusDismissal[][] = [];
   const ui = await render(<Probe entry={entry} c={context(x, saved)} />);
-  if (saved.length) await ui.rerender(<Probe entry={entry} c={context({ ...x, history: saved.at(-1) }, saved)} />);
+  if (saved.length) await ui.rerender(<Probe entry={entry} c={context({ ...x, dismissed: saved.at(-1) }, saved)} />);
   return { shown: ui.queryByText("offered") !== null, saved };
 }
 
 describe("a free adult whose store has answered", () => {
-  test("is offered the coach limit card, and that day's prompt is recorded once", async () => {
+  test("is offered the coach limit card, and showing it records nothing", async () => {
     const r = await offered("coachLimit", {});
     expect(r.shown).toBe(true);
-    expect(r.saved).toEqual([[{ entry: "coachLimit", day: "2027-01-10" }]]);
+    expect(r.saved).toEqual([]);
+  });
+  test("no daily limit: every unrequested card is offered, one after another, the same day", async () => {
+    for (const entry of ["coachLimit", "recapLast", "wrappedLast", "coachLimit", "recapLast"] as const) expect({ entry, shown: (await offered(entry, {})).shown }).toEqual({ entry, shown: true });
+  });
+  test("Not now closes that card for the day and leaves every other one offered", async () => {
+    const saved: PlusDismissal[][] = [];
+    const ui = await render(<Probe entry="coachLimit" c={context({}, saved)} />);
+    expect(ui.queryByText("offered")).not.toBeNull();
+    notNow!();
+    expect(saved).toEqual([[{ entry: "coachLimit", day: "2027-01-10" }]]);
+    await ui.rerender(<Probe entry="coachLimit" c={context({ dismissed: saved.at(-1) }, saved)} />);
+    expect(ui.queryByText("offered")).toBeNull();
+    for (const entry of ["recapLast", "wrappedLast", "profileCard"] as const) expect((await offered(entry, { dismissed: saved.at(-1) })).shown).toBe(true);
   });
   test("is offered the Profile card and the recap mention", async () => {
     expect((await offered("profileCard", {})).shown).toBe(true);
