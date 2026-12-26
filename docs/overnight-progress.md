@@ -8,7 +8,7 @@ read this file, then `docs/plan-2027.md`, then carry on from “In progress”.
 Short version of the last day. The full log, newest first, is under “Latest summary” below. The one list of everything
 that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:19 UTC on 26 December).
 
-- **Main is `65cdfae`** (#238 at 09:41 UTC 26 Dec; #237 at 06:19 UTC 26 Dec). Its full check passes: root tests 8,573, mobile tests 3,515, both
+- **Main is `65cdfae`** (#238 at 09:41 UTC 26 Dec; #237 at 06:19 UTC 26 Dec). Its full check passes: root tests 8,614, mobile tests 3,533, both
   typechecks clean, site build ok, GitHub’s check green. Nothing was deployed: live deploys have been held since
   20:08 UTC on 24 December.
 - **Merged by the lead since yesterday’s summary, all JavaScript only, no deploy needed.** Each passed code review, UX
