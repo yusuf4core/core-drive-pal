@@ -22,7 +22,7 @@ that needs the owner is `WAITING_FOR_YUSUF.md` on main (current to 03:19 UTC on 
     #234 (the next exercise’s card in view at the largest text; “1 rep”), #235 (the water “Added” message clear of
     rows and buttons; the check-in line on Today), #237 (a stray tap where a message was no longer lands on what is
     underneath, which on main could join the 4Core Fuel waitlist by accident; no double glass from one tap).
-  - The owner’s list, eight updates: #216, #222, #224, #226, #228, #230, #233, #236.
+  - The owner’s list, nine updates: #213, #216, #222, #224, #226, #228, #230, #233, #236.
 - **Waiting for the owner, in order (each mergeable, clean and green when read at 07:17 UTC):**
   1. **Merge #205** (native fixes batch 2, `016d458`). It also mends main’s iPhone build, broken since #118: no iPhone
      build from main works until it merges.
