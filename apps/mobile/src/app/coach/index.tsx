@@ -61,7 +61,8 @@ export default function CoachScreen() {
   // view above the message bar, and the end does not pull it away until new content arrives. Without animation under
   // Reduce Motion. Both scrolls work from the laid-out screen on the next frame (the list's own row heights lag a card
   // that has just grown): the end is the scroll view's own, and a reason is measured where it is.
-  const scroller = useRef(chatScroller()).current;
+  // Made once and kept (state, not a ref, so the React Compiler can still compile this screen).
+  const [scroller] = useState(chatScroller);
   scroller.seen(chatSignature(rows));
   const scrollY = useRef(0);
   const scrollNow = () => {

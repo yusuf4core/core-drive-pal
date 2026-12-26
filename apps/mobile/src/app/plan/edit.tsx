@@ -5,7 +5,7 @@ import type { ProgrammeDay } from "@4core/core/programmes";
 import { weekdaysInOrder } from "@4core/core/week-start";
 import { router, Stack } from "expo-router";
 import { AlertTriangle, Check, Plus, Trash2 } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/fuel/SheetScreen";
@@ -72,10 +72,12 @@ export default function PlanEditorScreen() {
   const ready = card === "ready" && held && checks ? readyToSave(held, checks) : null;
   // What Before you save lists is kept while it shows, so Ready to save knows what was fixed.
   const listed = checks ? `${checks.errors.join("\n")}|${checks.youthTimeErrors.join("\n")}` : "";
-  useEffect(() => {
+  // Run only when the card or its words change, not on every new `checks` (an effect event, so no lint rule is turned
+  // off and the React Compiler can still compile this screen).
+  const hold = useEffectEvent(() => {
     if (card === "reasons" && checks) setHeld({ errors: checks.errors, youthTimeErrors: checks.youthTimeErrors });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card, listed]);
+  });
+  useEffect(() => hold(), [card, listed]);
   // Said as “That fits now. Every session is within 60 min. Ready to save.”: what changed first, then the state.
   const readyWords = ready ? `${ready.body} ${ready.title}.` : null;
   useEffect(() => {
