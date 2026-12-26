@@ -5,6 +5,7 @@
 import { homeWidgetNeedsRedraw, homeWidgetTimeline, signedOutHomeWidget, type HomeWidgetData, type HomeWidgetScheme } from "@4core/core/home-widget";
 import { Appearance, AppState, Platform } from "react-native";
 import { coreColours, coreTextColours, palette } from "@/ui/tokens";
+import { widgetFlame } from "@/lib/widget-flame";
 import type { TodayCoresProps, WidgetColours } from "@/widgets/TodayCores";
 import type { Widget } from "expo-widgets";
 
@@ -55,12 +56,12 @@ export function showOnHomeWidget(data: HomeWidgetData, nowMs = Date.now(), o: { 
   if (!homeWidgetNeedsRedraw({ platform: Platform.OS, last, lastScheme, next: data, scheme, cameToFront: o.cameToFront })) return;
   const kinds = widgets();
   if (!kinds) return;
-  const props: TodayCoresProps = { ...data, colours: COLOURS };
+  const props: TodayCoresProps = { ...data, colours: COLOURS, flame: widgetFlame(data.streakDays) };
   try {
     if ("ios" in kinds) {
       const now = new Date(nowMs);
       const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-      kinds.ios.updateTimeline(homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS } })));
+      kinds.ios.updateTimeline(homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS, flame: widgetFlame(e.props.streakDays) } })));
     } else {
       for (const w of kinds.android) w.updateSnapshot(props);
     }

@@ -4,7 +4,7 @@
 // Android cannot clear the Cores at midnight, so the 4 x 2 is titled with the day the figures are for, not “Today”.
 // The 2 x 2 has the short weekday beside the streak for the same reason. TalkBack reads the text: each Core's name
 // beside its percentage, and the streak.
-import { Box, CircularProgressIndicator, Column, Row, Text } from "@expo/ui/jetpack-compose";
+import { Box, CircularProgressIndicator, Column, Image, Row, Text } from "@expo/ui/jetpack-compose";
 import { background, cornerRadius, fillMaxSize, padding, paddingAll, size, wrapContentWidth } from "@expo/ui/jetpack-compose/modifiers";
 import type { HomeWidgetCore } from "@4core/core/home-widget";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
@@ -32,6 +32,7 @@ const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
     <Column verticalAlignment="center" horizontalAlignment="center" modifiers={[fillMaxSize(), background(c.bg), cornerRadius(20), paddingAll(8), open]}>
       <Row verticalAlignment="center">
         <Text color={c.text} style={{ fontSize: 15, fontWeight: "bold" }}>{`${props.dayTitle}   `}</Text>
+        {props.flame ? <Image source={{ uri: props.flame.uri }} tint={props.flame.filled ? c.streak : c.muted} contentDescription={null} modifiers={[size(16, 16), padding(0, 0, 3, 0)]} /> : null}
         <Text color={props.streakDays > 0 ? c.streakText : c.muted} maxLines={1} style={{ fontSize: 13, fontWeight: "bold" }}>{props.streakLine}</Text>
       </Row>
       {/* Each column is as wide as its own name or ring, so a name is never cut to fit a width guessed for it, and
@@ -81,6 +82,7 @@ const TodayCoresSmallAndroid = (props: TodayCoresProps, env: WidgetEnvironment) 
       ))}
       <Row verticalAlignment="center" modifiers={[paddingAll(2)]}>
         <Text color={c.muted} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{`${props.dayShort}  `}</Text>
+        {props.flame ? <Image source={{ uri: props.flame.uri }} tint={props.flame.filled ? c.streak : c.muted} contentDescription={null} modifiers={[size(14, 14), padding(0, 0, 3, 0)]} /> : null}
         <Text color={props.streakDays > 0 ? c.streakText : c.muted} maxLines={1} style={{ fontSize: 12, fontWeight: "bold" }}>{props.streakLine}</Text>
       </Row>
     </Column>
