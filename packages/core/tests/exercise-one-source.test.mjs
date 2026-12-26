@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { customExerciseFromRow } from "../src/custom-exercises.ts";
 import { EXERCISES, exerciseById, setCustomExercises } from "../src/exercises.ts";
-import { exercisePageFor, howTo, liveExerciseMenu, musclesWorked } from "../src/exercise-library.ts";
+import { exercisePageFor, historyKind, howTo, liveExerciseMenu, musclesWorked } from "../src/exercise-library.ts";
 import { EMPTY_SHELF, filterLibrary, libraryIndex, libraryTop, noteRecent, readShelf, RECENT_LIMIT, searchText, toggleFavourite } from "../src/exercise-index.ts";
-import { exerciseSeo, publicExercise, publicLibrary } from "../src/exercise-public.ts";
+import { exerciseSeo, hasPublicPage, publicExercise, publicLibrary } from "../src/exercise-public.ts";
 import {
   alternativesFor, APPROVED_FIGURES, exerciseHistory, exerciseSheet, figureAssetKey, figureBody, figureFrames, figureSlot, isForLaunch, NOT_FOR_LAUNCH,
 } from "../src/exercise-sheet.ts";
@@ -41,8 +41,13 @@ describe("every reader gives the same content for the same exercise", () => {
     for (const ex of LAUNCH) {
       const sheet = exerciseSheet(ex.id);
       const entry = index.get(ex.id);
+      expect([ex.id, Boolean(sheet && entry)]).toEqual([ex.id, true]);
+      expect(entry.name).toBe(sheet.name);
+      if (!hasPublicPage(ex.id)) {
+        expect([ex.id, pub.has(ex.id)]).toEqual([ex.id, false]);
+        continue;
+      }
       const page = pub.get(ex.id);
-      expect([ex.id, Boolean(sheet && entry && page)]).toEqual([ex.id, true]);
       const same = (x) => ({ name: x.name, steps: x.steps, cues: x.cues, mistakes: x.mistakes, muscles: x.muscles, safety: x.safety, equipment: x.equipment, difficulty: x.difficulty, movement: x.movement, slug: x.slug });
       expect(same(page)).toEqual(same(sheet));
       expect(entry.name).toBe(sheet.name);
@@ -108,8 +113,35 @@ describe("not-for-launch exercises appear nowhere", () => {
     const names = new Set(NOT_LAUNCH_IDS.map((id) => exerciseById(id).name));
     for (const ex of LAUNCH) {
       for (const alt of exerciseSheet(ex.id).alternatives) expect([ex.id, NOT_FOR_LAUNCH.has(alt.id)]).toEqual([ex.id, false]);
-      for (const alt of publicExercise(ex.id).alternatives) expect([ex.id, names.has(alt.name)]).toEqual([ex.id, false]);
+      for (const alt of publicExercise(ex.id)?.alternatives ?? []) expect([ex.id, names.has(alt.name)]).toEqual([ex.id, false]);
     }
+  });
+});
+
+describe("no public page for blocks of minutes, sport, classes, benchmarks and the conditioning round", () => {
+  const NO_PAGE = [
+    "run-minutes", "ride-minutes", "swim-minutes", "walk-minutes", "hike-minutes", "row-minutes", "mobility-flow",
+    "sport-boxing", "sport-run", "sport-class", "sport-ride", "sport-walk", "sport-swim", "sport-team", "sport-other",
+    "bench-rounds-12", "bench-row-10", "bench-bike-5", "bench-thruster-8", "conditioning-round",
+  ];
+
+  it("leaves out exactly these 20, by the rule", () => {
+    expect(LAUNCH.filter((e) => !hasPublicPage(e.id)).map((e) => e.id).sort()).toEqual([...NO_PAGE].sort());
+    expect(LAUNCH.length - NO_PAGE.length).toBe(190);
+  });
+
+  it("gives them no page, no index row and no place in any public alternatives, and keeps them in the app's library", () => {
+    const lib = publicLibrary();
+    const slugs = new Set(NO_PAGE.map((id) => EXERCISE_SLUGS[id]));
+    for (const id of NO_PAGE) {
+      expect(publicExercise(id)).toBeNull();
+      expect(exerciseSheet(id)?.id).toBe(id);
+      expect(libraryIndex().some((e) => e.id === id)).toBe(true);
+    }
+    expect(lib.index.some((e) => slugs.has(e.slug))).toBe(false);
+    for (const page of lib.exercises) for (const alt of page.alternatives) expect([page.id, slugs.has(alt.slug)]).toEqual([page.id, false]);
+    expect(lib.exercises.length).toBe(190);
+    expect(lib.index.length).toBe(190);
   });
 });
 
@@ -142,6 +174,31 @@ describe("history", () => {
   it("takes the later of two workouts on one day", () => {
     const day = [workout("bench-press", [set(50, 5)], "2026-12-10", 2000), workout("bench-press", [set(55, 5)], "2026-12-10", 1000)];
     expect(exerciseHistory(bench, day, 30, "2026-12-10").lastSession.sets).toEqual(["5 reps · 50 kg"]);
+  });
+
+  it("under 18, picks the best set only from sets of 3 reps or more, and lists last session's sets as logged", () => {
+    const young = exerciseHistory(bench, history, 16, "2026-12-26");
+    // The heaviest set of 3 or more reps: 80 kg × 5, not the 100 kg single.
+    expect(young.best).toEqual({ label: "Best set", value: "80 kg × 5" });
+    expect(young.oneRepMax).toBeNull();
+    // Equal weights: the one with more reps.
+    const tie = [workout("bench-press", [set(60, 3), set(60, 6), set(60, 4)], "2026-12-01")];
+    expect(exerciseHistory(bench, tie, 16, "2026-12-26").best.value).toBe("60 kg × 6");
+    // Only singles and doubles: no best set line, no empty line hinting at a max, and the sets still listed.
+    const heavy = [workout("bench-press", [set(90, 1), set(85, 2)], "2026-12-20")];
+    const h = exerciseHistory(bench, heavy, 15, "2026-12-26");
+    expect(h).toEqual({ empty: null, lastSession: { label: "Last session", date: "2026-12-20", when: "Last done 20 Dec", sets: ["1 rep · 90 kg", "2 reps · 85 kg"] }, best: null, oneRepMax: null, sessions: 1 });
+    // Adults are unchanged: their best is exerciseStats' (highest estimated 1RM), a single or double included.
+    expect(exerciseHistory(bench, heavy, 30, "2026-12-26").best.value).toBe("85 kg × 2");
+    expect(exerciseHistory(bench, history, 30, "2026-12-26").best.value).toBe("100 kg × 1");
+  });
+
+  it("never gives an under 18 a set of 1 or 2 reps as best, for any loaded lift", () => {
+    for (const ex of LAUNCH.filter((e) => historyKind(e) === "lift")) {
+      const logs = [workout(ex.id, [set(120, 1), set(110, 2), set(50, 3), set(40, 10)], "2026-12-01"), workout(ex.id, [set(130, 1)], "2026-12-08")];
+      const value = exerciseHistory(ex, logs, 16, "2026-12-26").best?.value ?? "";
+      expect([ex.id, / × [12]$/.test(value) || /\b1[123]0 kg/.test(value)]).toEqual([ex.id, false]);
+    }
   });
 
   it("says what shows once it is logged, while never done", () => {
@@ -184,7 +241,7 @@ describe("the public form", () => {
     expect(JSON.parse(JSON.stringify(lib))).toEqual(lib);
     expect([...keys(lib)].filter((k) => MEMBER_FIELDS.has(k))).toEqual([]);
     expect(JSON.stringify(lib)).not.toContain("Prowler");
-    expect(lib.exercises.length).toBe(LAUNCH.length);
+    expect(lib.exercises.length).toBe(190);
     expect(lib.index.map((e) => e.slug)).toEqual(lib.exercises.map((e) => e.slug));
     setCustomExercises([]);
     expect(publicLibrary()).toEqual(lib);

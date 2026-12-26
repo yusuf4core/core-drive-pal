@@ -4,14 +4,15 @@
 // exercise-library.ts), never beside it. Also here: which exercises are for launch, the member's history with one
 // exercise, and the figure slot. Pure: no React, no phone or browser APIs. Explicit .ts imports, for Deno.
 import { FALLBACK_LANGUAGE, languageResources, t, tList } from "./i18n.ts";
-import { exerciseKindLabel, exerciseStats, historyLines, howTo, lastDoneText, musclesWorked } from "./exercise-library.ts";
+import { isYouth } from "./body-metrics.ts";
+import { exerciseKindLabel, exerciseStats, historyKind, historyLines, howTo, lastDoneText, musclesWorked } from "./exercise-library.ts";
 import { exerciseSlug } from "./exercise-slugs.ts";
 import {
   ALL_EQUIPMENT, canonicalExerciseId, countedIn, DIFFICULTIES, EQUIPMENT_TYPES, exerciseById, MOVEMENT_PATTERNS,
   type Difficulty, type EquipmentType, type Exercise, type MovementPattern,
 } from "./exercises.ts";
 import { exerciseMuscleWeights, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
-import type { WorkoutEntry } from "./programmes.ts";
+import type { LoggedSet, WorkoutEntry } from "./programmes.ts";
 import type { WeightUnit } from "./units.ts";
 import { setText, swapAlternatives } from "./workout-session.ts";
 
@@ -155,7 +156,10 @@ export type ExerciseHistory = {
   empty: string | null;
   /** The latest finished workout with it: when, and each working set as the logger writes it ("60 kg × 8 reps"). */
   lastSession: { label: string; date: string; when: string; sets: string[] } | null;
-  /** The best set, labelled for the kind of exercise ("Best set", "Longest time"). */
+  /**
+   * The best set, labelled for the kind of exercise ("Best set", "Longest time"). Under 18, for a loaded lift, only a
+   * set of 3 reps or more can be best (youthBestSet): null when every set was a single or a double.
+   */
   best: { label: string; value: string } | null;
   /** Estimated one-rep max in kg, for a loaded lift. Always null under 18 (showsOneRepMax). */
   oneRepMax: { label: string; kg: number } | null;
@@ -177,6 +181,7 @@ export function exerciseHistory(ex: Exercise, history: readonly WorkoutEntry[], 
     .filter((x) => x.sets.length > 0)
     .sort((a, b) => a.w.date.localeCompare(b.w.date) || (a.w.finishedAt ?? 0) - (b.w.finishedAt ?? 0));
   const last = worked.at(-1)!;
+  const best = isYouth(age) && historyKind(ex) === "lift" ? youthBestSet(ex, worked, age, unit) : stats.bestSet;
   return {
     empty: null,
     lastSession: {
@@ -185,10 +190,27 @@ export function exerciseHistory(ex: Exercise, history: readonly WorkoutEntry[], 
       when: lastDoneText(last.w.date, today),
       sets: last.sets.map((s) => setText(s, ex.id, ex.name, unit)),
     },
-    best: { label: lines.best, value: stats.bestSet },
+    best: best === null ? null : { label: lines.best, value: best },
     oneRepMax: stats.est1RM ? { label: t("screens:library.id.estimated1rm"), kg: stats.est1RM } : null,
     sessions: stats.sessions,
   };
+}
+
+/** Under 18, a best set is a set of at least this many reps: a single or a double is a heavy single in all but name. */
+export const YOUTH_BEST_SET_MIN_REPS = 3;
+
+/**
+ * An under 18's best set for a loaded lift: the heaviest set of YOUTH_BEST_SET_MIN_REPS reps or more, and of those
+ * the one with the most reps (equal sets read the same). Null when every set was a single or a double: then the card
+ * has no best set line at all, and says nothing about a max. Written as exerciseStats writes it ("60 kg × 8"), by
+ * handing it only that set. exerciseStats itself, which today's page reads, is unchanged.
+ */
+function youthBestSet(ex: Exercise, worked: ReadonlyArray<{ w: WorkoutEntry; sets: LoggedSet[] }>, age: number, unit: WeightUnit): string | null {
+  const sets = worked.flatMap((x) => x.sets).filter((s) => s.reps >= YOUTH_BEST_SET_MIN_REPS);
+  if (!sets.length) return null;
+  const top = sets.reduce((a, b) => (b.weightKg > a.weightKg || (b.weightKg === a.weightKg && b.reps > a.reps) ? b : a));
+  const only: WorkoutEntry = { ...worked[0]!.w, exercises: [{ exerciseId: ex.id, name: ex.name, isLower: ex.isLower, sets: [top] }] };
+  return exerciseStats(ex, [only], age, unit)?.bestSet ?? null;
 }
 
 // ---------------------------------------------------------------- Figures

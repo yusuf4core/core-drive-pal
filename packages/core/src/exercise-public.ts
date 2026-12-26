@@ -6,6 +6,21 @@ import { libraryIndex, type LibraryEntry } from "./exercise-index.ts";
 import { alternativesFor, APPROVED_FIGURES, contentOf, launchExercise, type Choice, type ExerciseContent, type FigureEntry, type FigureRegistry } from "./exercise-sheet.ts";
 import { ALL_EQUIPMENT, customExercises, DIFFICULTIES, EQUIPMENT_TYPES, EXERCISES, MOVEMENT_PATTERNS, setCustomExercises, type Difficulty, type EquipmentType, type MovementPattern } from "./exercises.ts";
 import { MUSCLE_REGIONS, REGION_LABELS, type MuscleRegion } from "./muscle-regions.ts";
+import { BENCHMARKS } from "./benchmarks.ts";
+
+/** Plan items that are a round of anything, not one move: no page of their own. */
+const PLAN_ONLY: ReadonlySet<string> = new Set(["conditioning-round"]);
+const BENCHMARK_IDS: ReadonlySet<string> = new Set(BENCHMARKS.map((b) => b.id));
+
+/**
+ * Whether an exercise gets a public page. Not a block of minutes (a walk, a ride, a swim, a mobility flow, a member's
+ * own sport or class: logged in minutes, `unit: "minutes"`), not a benchmark test (BENCHMARKS), and not the plan's
+ * conditioning round. They stay in the app's library; on the website they would be thin pages with general cues.
+ */
+export function hasPublicPage(id: string): boolean {
+  const ex = launchExercise(id);
+  return Boolean(ex && !ex.custom && ex.unit !== "minutes" && !BENCHMARK_IDS.has(ex.id) && !PLAN_ONLY.has(ex.id));
+}
 
 export type PublicExercise = Omit<ExerciseContent, "slug"> & {
   slug: string;
@@ -63,13 +78,15 @@ export function publicExercise(id: string, figures: FigureRegistry = APPROVED_FI
 
 function publicPage(id: string, figures: FigureRegistry): PublicExercise | null {
   const ex = launchExercise(id);
-  if (!ex || ex.custom) return null;
+  if (!ex || !hasPublicPage(ex.id)) return null;
   const c = contentOf(ex);
   if (!c.slug) return null;
   return {
     ...c,
     slug: c.slug,
-    alternatives: alternativesFor(ex.id, ALL_EQUIPMENT, 8, false).flatMap((a) => (a.slug ? [{ slug: a.slug, name: a.name }] : [])),
+    alternatives: alternativesFor(ex.id, ALL_EQUIPMENT, 64, false)
+      .flatMap((a) => (a.slug && hasPublicPage(a.id) ? [{ slug: a.slug, name: a.name }] : []))
+      .slice(0, 8),
     figure: figures[ex.id] && figures[ex.id]!.positions.length >= 2 ? { clip: figures[ex.id]!.clip, positions: [...figures[ex.id]!.positions] } : null,
     seo: exerciseSeo(c),
   };
@@ -91,7 +108,7 @@ export type PublicLibrary = {
   };
 };
 
-/** The whole public library, as plain JSON-safe data: every launch exercise, built-in only. */
+/** The whole public library, as plain JSON-safe data: every launch exercise with a public page (hasPublicPage). */
 export function publicLibrary(figures: FigureRegistry = APPROVED_FIGURES): PublicLibrary {
   return asNoMember(() => buildLibrary(figures));
 }
@@ -99,7 +116,7 @@ export function publicLibrary(figures: FigureRegistry = APPROVED_FIGURES): Publi
 function buildLibrary(figures: FigureRegistry): PublicLibrary {
   const exercises = EXERCISES.flatMap((ex) => publicPage(ex.id, figures) ?? []);
   const index = libraryIndex({ own: false }).flatMap((e) =>
-    e.slug ? [{ slug: e.slug, name: e.name, countedIn: e.countedIn, equipment: e.equipment, movement: e.movement, difficulty: e.difficulty, primaryRegions: e.primaryRegions, secondaryRegions: e.secondaryRegions, muscles: e.muscles }] : [],
+    e.slug && hasPublicPage(e.id) ? [{ slug: e.slug, name: e.name, countedIn: e.countedIn, equipment: e.equipment, movement: e.movement, difficulty: e.difficulty, primaryRegions: e.primaryRegions, secondaryRegions: e.secondaryRegions, muscles: e.muscles }] : [],
   );
   const used = <T extends string>(ids: Iterable<T>, list: ReadonlyArray<{ id: T; label: string }>) => {
     const set = new Set(ids);
