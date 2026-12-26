@@ -1,6 +1,6 @@
 import { t } from "@/lib/i18n";
 import { useReduceMotion } from "@/lib/motion";
-import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_SETTLE_FRAMES, toastBottomClearOf, toastPlacementSettled, toastTapShieldMs, toastAfterWaitShows, toastDuration, toastEndsOnRouteChange, toastMotion, toastStacked, type LogButtonSide } from "@4core/core/display";
+import { logButtonClearance, TOAST_HEIGHT, TOAST_LIFT, TOAST_SETTLE_FRAMES, toastBottomClearOf, toastPlacementSettled, toastTapShieldMs, toastAfterWaitShows, toastDuration, toastEndsOnMemberChange, toastEndsOnRouteChange, toastMotion, toastStacked, type LogButtonSide } from "@4core/core/display";
 import { spokenVolumes } from "@4core/core/water-units";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { AccessibilityInfo, Keyboard, Platform, Pressable, useWindowDimensions, View } from "react-native";
@@ -52,7 +52,7 @@ const Overlay =
  * Undo) taps where it was are held too. `route` is the screen on show: a plain message that has been up a while goes
  * when it changes, so it never sits over the next screen's buttons (toastEndsOnRouteChange in core).
  */
-export function ToastProvider({ children, logButtonSide = "right", route }: { children: ReactNode; logButtonSide?: LogButtonSide; route?: string }) {
+export function ToastProvider({ children, logButtonSide = "right", route, member }: { children: ReactNode; logButtonSide?: LogButtonSide; route?: string; member?: string | null }) {
   const c = useColours();
   const insets = useSafeAreaInsets();
   const clear = logButtonClearance(logButtonSide, space.lg);
@@ -134,7 +134,17 @@ export function ToastProvider({ children, logButtonSide = "right", route }: { ch
     if (timer.current) clearTimeout(timer.current);
     setToast(null);
   }, [route]);
-  // Gone by any way (its time, used, dismissed, a new screen): its onEnd is told. Replaced, it is told in show.
+  // The member signed out, or another signed in: the message about the last one goes, Undo and all, so it can never
+  // write as the next (toastEndsOnMemberChange in core).
+  const memberThen = useRef(member);
+  useEffect(() => {
+    const before = memberThen.current;
+    memberThen.current = member;
+    if (!toastEndsOnMemberChange(before, member)) return;
+    if (timer.current) clearTimeout(timer.current);
+    setToast(null);
+  }, [member]);
+  // Gone by any way (its time, used, dismissed, a new screen, a sign-out): its onEnd is told. Replaced, it is told in show.
   useEffect(() => {
     if (!toast) ended();
   }, [toast, ended]);

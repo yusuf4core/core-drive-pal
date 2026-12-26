@@ -126,6 +126,16 @@ export function toastEndsOnRouteChange(opts: { action: boolean; error?: boolean;
 }
 
 /**
+ * Whether the message showing goes because the member signed out or another signed in (`before` and `after`, their
+ * ids, null when signed out). A message shown to a member is about them, and its Undo writes as them: once they have
+ * signed out it goes at once, whatever it is. A member's own session refreshing changes nothing, and a message shown
+ * while no one was signed in (on the way to signing in) stays.
+ */
+export function toastEndsOnMemberChange(before: string | null | undefined, after: string | null | undefined): boolean {
+  return before != null && before !== (after ?? null);
+}
+
+/**
  * Whether a message that comes after a wait (a pull to refresh that failed) still shows: only on the screen where the
  * wait began. Once the member has moved on it is about a screen they left, and would land on the next one (over a
  * sheet’s buttons), so it is dropped. Errors included: this one says nothing the next screen needs.

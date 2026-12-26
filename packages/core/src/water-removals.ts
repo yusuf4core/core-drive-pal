@@ -8,15 +8,23 @@ import { daysBefore, dayDate } from "./fuel-past-day.ts";
 import { t } from "./i18n.ts";
 
 /** The water entries removed while one Removed message showed, all from one day, in the order they went. */
-export type RemovalRun<T> = { day: string; rows: readonly T[] };
+export type RemovalRun<T> = { member: string | null; day: string; rows: readonly T[] };
 
 /**
- * The run after removing `row` from `day`. It joins the run so far only while that run's Removed message is still on
- * screen (`showing`) and the entry is from the same day; otherwise it starts a new run of its own.
+ * The run after `member` removes `row` from `day`. It joins the run so far only while that run's Removed message is
+ * still on screen (`showing`), the entry is from the same day and the same member removed it; otherwise it starts a new
+ * run of its own. No member (signed out) never joins, so an Undo only ever puts back the entries of the member who
+ * removed them.
  */
-export function joinRemovalRun<T>(run: RemovalRun<T> | null | undefined, showing: boolean, day: string, row: T): RemovalRun<T> {
-  if (run && showing && run.day === day && run.rows.length > 0) return { day, rows: [...run.rows, row] };
-  return { day, rows: [row] };
+export function joinRemovalRun<T>(run: RemovalRun<T> | null | undefined, showing: boolean, member: string | null | undefined, day: string, row: T): RemovalRun<T> {
+  const who = member ?? null;
+  if (run && showing && who !== null && run.member === who && run.day === day && run.rows.length > 0) return { member: who, day, rows: [...run.rows, row] };
+  return { member: who, day, rows: [row] };
+}
+
+/** The entries an Undo may put back for `member`: the run's, only when that member removed them. */
+export function rowsToRestore<T>(run: RemovalRun<T> | null | undefined, member: string | null | undefined): readonly T[] {
+  return run && member != null && run.member === member ? run.rows : [];
 }
 
 /**

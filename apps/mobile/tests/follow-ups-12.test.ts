@@ -37,7 +37,8 @@ describe("follow-ups 12", () => {
   });
 
   test("toasts hear about the screen changing", () => {
-    expect(read("app/_layout.tsx")).toContain("<ToastProvider logButtonSide={logButtonSide} route={route}>");
+    // Small batch 13, round 2: the provider also hears who is signed in (a sign-out clears the message).
+    expect(read("app/_layout.tsx")).toContain("<ToastProvider member={member} logButtonSide={logButtonSide} route={route}>");
     const toast = read("ui/Toast.tsx");
     // The whole effect: on every route change, ask core, and clear the toast when it says so. Removing the effect,
     // its route dependency or the clear fails here.

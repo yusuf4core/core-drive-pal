@@ -46,14 +46,15 @@ describe("two quick taps on the water entries", () => {
   test("each entry passes when it was touched, on Fuel and on an earlier day", () => {
     // Small batch 13: and its place in the list (i), so an entry the last removal did not move goes at once.
     expect(read("app/(tabs)/fuel/index.tsx")).toContain("onPress={(e) => removeWater(w, tapMoment(e.nativeEvent.timestamp, performance.now()), i)}");
-    expect(read("components/fuel/FuelDayLayout.tsx")).toContain("tapMoment(e.nativeEvent.timestamp, performance.now()), i)} />");
-    expect(read("components/fuel/FuelDayScreen.tsx")).toContain("removeWater: (w, clearOf, tapAt, position) => actions.removeWater(w, clearOf, tapAt, position),");
+    // Its round 2: the past-day layout also passes how tall the list is (classic Fuel adds it in its removeWater).
+    expect(read("components/fuel/FuelDayLayout.tsx")).toContain("tapMoment(e.nativeEvent.timestamp, performance.now()), i, waterListHeight.current)} />");
+    expect(read("components/fuel/FuelDayScreen.tsx")).toContain("removeWater: (w, clearOf, tapAt, position, listHeight) => actions.removeWater(w, clearOf, tapAt, position, listHeight),");
   });
 
   test("a removal tapped before the last one showed removes nothing, before anything is written or said", () => {
     const body = fuel.slice(fuel.indexOf("removeWater: (row: WaterRow"), fuel.indexOf("saveOwnFood:"));
     // Small batch 13: with the entry's place in the list, and a light tick before the false.
-    const check = body.indexOf("if (unseenRemoval(lastWaterRemoval, at, position)) {\n        haptic.selection();\n        return false;\n      }");
+    const check = body.indexOf("if (unseenRemoval(lastWaterRemoval, at, position, listHeight)) {\n        haptic.selection();\n        return false;\n      }");
     expect(check).toBeGreaterThan(0);
     expect(check).toBeLessThan(body.indexOf("deleteWaterM.mutateAsync"));
     expect(check).toBeLessThan(body.indexOf("haptic.warning()"));
