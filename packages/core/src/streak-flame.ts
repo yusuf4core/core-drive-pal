@@ -75,8 +75,8 @@ export type FlameFolder = {
 /**
  * Saves a flame where the widgets read it and gives its address, or null for no flame (the widget then shows the
  * streak's words alone). Never leaves a half-written file under the real name: it writes a temporary file, checks
- * its size and moves it into place. A file already there counts only at the right size. When it writes a new file it
- * clears flame files from earlier drawings (staleStreakFlameFiles), and nothing else.
+ * its size and moves it into place. A file already there counts only at the right size. It deletes nothing else:
+ * old drawings go only after the widgets have their new props (afterWidgetUpdate).
  */
 export function saveStreakFlame(look: StreakFlameLook, folder: FlameFolder): string | null {
   const want = streakFlameFile(look);
@@ -103,11 +103,24 @@ export function saveStreakFlame(look: StreakFlameLook, folder: FlameFolder): str
     }
     return null;
   }
+  return folder.uri(want.name);
+}
+
+/** The file name in a flame's address (file:///…/streak-flame-filled-1a2b3c4d.png). */
+const nameOf = (uri: string) => decodeURIComponent(uri.slice(uri.lastIndexOf("/") + 1));
+
+/**
+ * Updates the widgets, then clears flame files from earlier drawings (and half-written ones), only once the update
+ * has gone through: until then a widget may still be showing an old file. Never deletes the files in use now nor any
+ * file the widgets were just given. If the update throws, nothing is deleted and the error goes to the caller.
+ */
+export function afterWidgetUpdate(folder: FlameFolder | null, given: readonly (string | null | undefined)[], update: () => void): void {
+  update();
+  if (!folder) return;
   try {
-    const keep = STREAK_FLAME_LOOKS.map((l) => streakFlameFile(l).name);
+    const keep = [...STREAK_FLAME_LOOKS.map((l) => streakFlameFile(l).name), ...given.filter((u): u is string => !!u).map(nameOf)];
     for (const old of staleStreakFlameFiles(folder.list(), keep)) folder.remove(old);
   } catch {
-    // Old files only take a little room: the new flame is saved all the same.
+    // Old files only take a little room: the widgets are updated all the same.
   }
-  return folder.uri(want.name);
 }

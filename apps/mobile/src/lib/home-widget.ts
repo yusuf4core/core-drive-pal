@@ -5,7 +5,8 @@
 import { homeWidgetNeedsRedraw, homeWidgetTimeline, signedOutHomeWidget, type HomeWidgetData, type HomeWidgetScheme } from "@4core/core/home-widget";
 import { Appearance, AppState, Platform } from "react-native";
 import { coreColours, coreTextColours, palette } from "@/ui/tokens";
-import { widgetFlame } from "@/lib/widget-flame";
+import { widgetFlame, widgetFlameFolder } from "@/lib/widget-flame";
+import { afterWidgetUpdate } from "@4core/core/streak-flame";
 import type { TodayCoresProps, WidgetColours } from "@/widgets/TodayCores";
 import type { Widget } from "expo-widgets";
 
@@ -59,14 +60,20 @@ export function showOnHomeWidget(data: HomeWidgetData, nowMs = Date.now(), o: { 
   // Signed out the widget shows no streak, so no flame is asked for or saved.
   const flameFor = (d: HomeWidgetData) => (d.signedIn ? widgetFlame(d.streakDays) : null);
   const props: TodayCoresProps = { ...data, colours: COLOURS, flame: flameFor(data) };
+  const given: (string | undefined)[] = [props.flame?.uri];
   try {
-    if ("ios" in kinds) {
-      const now = new Date(nowMs);
-      const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-      kinds.ios.updateTimeline(homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS, flame: flameFor(e.props) } })));
-    } else {
-      for (const w of kinds.android) w.updateSnapshot(props);
-    }
+    // Flame files from earlier drawings are deleted only once this update has gone through (afterWidgetUpdate).
+    afterWidgetUpdate(widgetFlameFolder(), given, () => {
+      if ("ios" in kinds) {
+        const now = new Date(nowMs);
+        const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+        const entries = homeWidgetTimeline(data, nowMs, nextDay).map((e) => ({ date: e.date, props: { ...e.props, colours: COLOURS, flame: flameFor(e.props) } }));
+        for (const e of entries) given.push(e.props.flame?.uri);
+        kinds.ios.updateTimeline(entries);
+      } else {
+        for (const w of kinds.android) w.updateSnapshot(props);
+      }
+    });
     last = data;
     lastScheme = scheme;
   } catch (e) {

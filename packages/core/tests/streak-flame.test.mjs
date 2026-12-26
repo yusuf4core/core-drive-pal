@@ -7,6 +7,7 @@ import {
   STREAK_FLAME_LOOKS,
   STREAK_FLAME_PATH,
   STREAK_FLAME_PX,
+  afterWidgetUpdate,
   fnv1a,
   saveStreakFlame,
   staleStreakFlameFiles,
@@ -314,15 +315,73 @@ describe("saveStreakFlame", () => {
     expect(d.files).toEqual({ [outline.name]: outline.size });
   });
 
-  it("clears flame files from earlier drawings when it writes, keeps the other look and never touches other files", () => {
-    const d = folder({
-      [outline.name]: outline.size,
-      "streak-flame-filled-72-2ff805a8.png": 20000,
-      "streak-flame-outline-00000000.png": 20000,
-      "today-cores.json": 10,
-      "photo.png": 10,
-    });
+  it("deletes nothing but its own temporary file: old drawings wait for the widget update", () => {
+    const d = folder({ "streak-flame-filled-72-2ff805a8.png": 20000, "photo.png": 10 });
     expect(saveStreakFlame("filled", d)).toBe(`file:///widgets/${filled.name}`);
-    expect(Object.keys(d.files).sort()).toEqual([filled.name, outline.name, "photo.png", "today-cores.json"].sort());
+    expect(Object.keys(d.files).sort()).toEqual([filled.name, "photo.png", "streak-flame-filled-72-2ff805a8.png"].sort());
+  });
+});
+
+describe("afterWidgetUpdate", () => {
+  const filled = streakFlameFile("filled");
+  const outline = streakFlameFile("outline");
+  const old = "streak-flame-filled-72-2ff805a8.png";
+  const start = () => {
+    const files = { [old]: 20000, [`${outline.name}.tmp`]: 5, "streak-flame-outline-00000000.png": 900, "today-cores.json": 10, "photo.png": 10 };
+    const removed = [];
+    const d = {
+      size: (n) => (n in files ? files[n] : null),
+      writeBase64: () => {},
+      move: () => {},
+      remove: (n) => {
+        removed.push(n);
+        delete files[n];
+      },
+      list: () => Object.keys(files),
+      uri: (n) => `file:///widgets/${n}`,
+    };
+    return { files, removed, d };
+  };
+
+  it("leaves the previous file in place when the widget update fails", () => {
+    const { files, removed, d } = start();
+    files[filled.name] = filled.size;
+    expect(() =>
+      afterWidgetUpdate(d, [`file:///widgets/${filled.name}`], () => {
+        throw new Error("widget update refused");
+      }),
+    ).toThrow("widget update refused");
+    expect(removed).toEqual([]);
+    expect(files[old]).toBe(20000);
+  });
+
+  it("clears old drawings and half-written files once the update has gone through, and nothing else", () => {
+    const { files, d } = start();
+    files[filled.name] = filled.size;
+    files[outline.name] = outline.size;
+    let updated = false;
+    afterWidgetUpdate(d, [`file:///widgets/${filled.name}`], () => {
+      updated = true;
+    });
+    expect(updated).toBe(true);
+    expect(Object.keys(files).sort()).toEqual([filled.name, outline.name, "photo.png", "today-cores.json"].sort());
+  });
+
+  it("never deletes the file the widget was just given, even from an earlier drawing", () => {
+    const { files, d } = start();
+    afterWidgetUpdate(d, [`file:///widgets/${old}`, null, undefined], () => {});
+    expect(files[old]).toBe(20000);
+    expect(files["streak-flame-outline-00000000.png"]).toBeUndefined();
+  });
+
+  it("still updates with no folder, and an error while clearing is not the update's", () => {
+    let n = 0;
+    afterWidgetUpdate(null, [], () => n++);
+    const { d } = start();
+    d.list = () => {
+      throw new Error("no folder");
+    };
+    afterWidgetUpdate(d, [], () => n++);
+    expect(n).toBe(2);
   });
 });

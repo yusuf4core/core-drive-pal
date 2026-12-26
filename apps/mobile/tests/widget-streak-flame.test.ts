@@ -48,7 +48,7 @@ describe("the widgets' streak flame", () => {
 
   it("reaches every widget as core's ready-made PNG, filled or outline by core's rule, saved safely", () => {
     const lib = src("lib/widget-flame.ts");
-    expect(lib).toContain("saveStreakFlame(look, folderAt(dir))");
+    expect(lib).toContain("saveStreakFlame(look, folder)");
     expect(lib).toContain("streakFlameLook(streakDays)");
     expect(lib).toContain('require("expo-widgets").widgetsDirectory');
     // Bytes written as they are, decoded natively: no drawing and no decoding in JavaScript.
@@ -58,6 +58,12 @@ describe("the widgets' streak flame", () => {
     expect(glue).toContain("flame: flameFor(data)");
     expect(glue).toContain("flame: flameFor(e.props)");
     expect(glue.match(/widgetFlame\(/g)?.length).toBe(1);
+    // Old flame files go only after the widgets have their new props (afterWidgetUpdate in core, tested there), and
+    // the update itself runs inside it, so a failed update deletes nothing.
+    const wrap = glue.indexOf("afterWidgetUpdate(widgetFlameFolder(), given, () => {");
+    expect(wrap).toBeGreaterThan(-1);
+    for (const call of ["kinds.ios.updateTimeline(", "w.updateSnapshot(props)"]) expect(glue.indexOf(call)).toBeGreaterThan(wrap);
+    expect(lib).not.toMatch(/staleStreakFlameFiles|\.remove\(old\)/);
   });
 
   it("is never drawn on the phone: nothing in the app imports the drawing, only the bytes", () => {

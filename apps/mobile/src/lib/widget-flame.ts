@@ -2,7 +2,8 @@
 // in the folder the widgets can read (expo-widgets' widgetsDirectory: the App Group on iPhone, the app's files on
 // Android). A widget cannot draw a path, and runs on its own, so it gets the file's address through its props.
 // The PNG's bytes come ready-made from core (drawn by a script, never on the phone): this only writes them, once per
-// drawing, safely (saveStreakFlame), and the file's name is a hash of its bytes.
+// drawing, safely (saveStreakFlame), and the file's name is a hash of its bytes. Files from earlier drawings are
+// deleted only after the widgets have their new props (afterWidgetUpdate, in lib/home-widget.ts).
 import { saveStreakFlame, streakFlameLook, type FlameFolder, type StreakFlameLook } from "@4core/core/streak-flame";
 import { Directory, File } from "expo-file-system";
 
@@ -29,14 +30,23 @@ function folderAt(dir: string): FlameFolder {
   };
 }
 
+/** The widgets' folder, or null in builds from before expo-widgets (no widgets, and no folder for them). */
+export function widgetFlameFolder(): FlameFolder | null {
+  try {
+    const dir: string | undefined = require("expo-widgets").widgetsDirectory;
+    return dir ? folderAt(dir) : null;
+  } catch {
+    return null;
+  }
+}
+
 function fileFor(look: StreakFlameLook): string | null {
   const known = saved.get(look);
   if (known) return known;
   try {
-    // Builds from before expo-widgets have no widgets, and no folder for them.
-    const dir: string | undefined = require("expo-widgets").widgetsDirectory;
-    if (!dir) return null;
-    const uri = saveStreakFlame(look, folderAt(dir));
+    const folder = widgetFlameFolder();
+    if (!folder) return null;
+    const uri = saveStreakFlame(look, folder);
     if (uri) saved.set(look, uri);
     // No flame: the widget then shows the streak's words alone, and the next update tries again.
     return uri;
