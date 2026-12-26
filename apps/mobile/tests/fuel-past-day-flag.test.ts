@@ -35,7 +35,7 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * batch 10) in fl oz the water total is the sum of the amounts listed (hydrationPartsMl), and the Added message keeps
  * clear of the Drinks list and the entries' block with its hint, carried into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "7a0859764a11c204b926bd332a1b92f21534eaee8c4ccfa0d5a175841047dddc";
+const FUEL_ON_MAIN = "b8147b53851219a987cf992a2bfb7fc6aa1303f94117152a96109f49597f7160";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);

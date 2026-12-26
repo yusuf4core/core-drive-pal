@@ -117,7 +117,7 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
   // place on a day with none) and the total, whichever way the water was added (waterAddedClearOf).
   const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
-  // The Drinks list and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
+  // The Drinks rows (not their heading) and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
   // clear of too: the member may tap a drink or an entry next.
   const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
   const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
@@ -249,16 +249,18 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
             ) : null}
             {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
             {drinks.length ? (
-              <View ref={drinksBlock} style={{ gap: space.sm }}>
+              <View style={{ gap: space.sm }}>
                 {/* The caffeine warning speaks about today, so an earlier day shows the total only, never in red. */}
                 <SectionLabel right={<Text variant="caption" tone={view.caffeineWarning && caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
-                <ListItems>
-                  {laterLast(drinks, entryLater).map((e) => (
-                    <ListItem key={e.id}>
-                      {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={entryLater(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly noTime={entryLater(e)} /></ReadOnly>}
-                    </ListItem>
-                  ))}
-                </ListItems>
+                <View ref={drinksBlock} style={{ gap: space.sm }}>
+                  <ListItems>
+                    {laterLast(drinks, entryLater).map((e) => (
+                      <ListItem key={e.id}>
+                        {editable ? <FoodRow entry={e} onEdit={() => on.edit(e)} onDelete={() => on.remove(e)} noTime={entryLater(e)} /> : <ReadOnly onTap={readOnlyTap}><FoodRow entry={e} onEdit={readOnlyTap} onDelete={readOnlyTap} readOnly noTime={entryLater(e)} /></ReadOnly>}
+                      </ListItem>
+                    ))}
+                  </ListItems>
+                </View>
                 {view.caffeineWarning && caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
               </View>
             ) : null}

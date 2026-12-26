@@ -27,7 +27,9 @@ describe("the Added message keeps clear of the entries and the total", () => {
     const src = read(file);
     expect(src).toContain("const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight, rows: [drinksBlock, waterEntries] });");
     // Small batch 10: the Drinks list and the entries' block (with its hint) are kept clear of too.
-    expect(src).toContain("<View ref={drinksBlock} style={{ gap: space.sm }}>");
+    // The rows only, not the Drinks heading, so at the largest text the message can sit between the buttons and the rows.
+    expect(src).toContain("<View ref={drinksBlock} style={{ gap: space.sm }}>\n");
+    expect(src).not.toMatch(/ref={drinksBlock}[^\n]*\n\s*(?:{\/\*[^\n]*\n\s*)?<SectionLabel/);
     expect(src).toContain("<View ref={waterEntries} style={{ gap: space.sm }}>");
     // No add path measures on its own any more.
     expect(src).not.toContain("chipsAfterAdding");
