@@ -4,13 +4,15 @@ import { exerciseById, type EquipmentType, type Exercise } from "./exercises.ts"
 import { swapAlternatives } from "./workout-session.ts";
 
 /**
- * An everyday exercise (sets of reps or a hold) is never swapped for a test counted in metres, calories or rounds:
- * a machine hack squat once offered "Benchmark: ten-minute row". A distance or calorie test keeps every option it had.
+ * A strength or mobility exercise counted in sets of reps or a hold is never swapped for a measured test (metres,
+ * calories, rounds or minutes: the exercise's `unit`). A machine hack squat once offered "Benchmark: ten-minute row".
+ * Decided by the library's own fields: `type` ("cardio" keeps main's list unchanged, so a row or a run still offers
+ * the row or run by distance, calories or minutes) and `unit` (a measured test keeps every option it had).
  * The order is kept.
  */
 export function withoutUnitTests(exerciseId: string, alternatives: readonly Exercise[]): Exercise[] {
   const current = exerciseById(exerciseId);
-  if (!current || current.unit) return [...alternatives];
+  if (!current || current.type === "cardio" || current.unit) return [...alternatives];
   return alternatives.filter((e) => !e.unit);
 }
 

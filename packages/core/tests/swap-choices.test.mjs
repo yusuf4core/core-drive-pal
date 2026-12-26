@@ -3,48 +3,58 @@ import { readFileSync } from "node:fs";
 import { ALL_EQUIPMENT, EXERCISES } from "../src/exercises.ts";
 import { alternativesFor, isForLaunch } from "../src/exercise-sheet.ts";
 import { swapChoices, withoutUnitTests } from "../src/swap-choices.ts";
+import { equipmentForPreference } from "../src/train.ts";
 import { swapAlternatives } from "../src/workout-session.ts";
 
-const all = ["machine", "barbell", "dumbbell", "cable", "bodyweight", "kettlebell", "band"];
+// The equipment a member can have: everything, the plan's three choices, barbell only and none.
+const KITS = [[...ALL_EQUIPMENT], equipmentForPreference("gym"), equipmentForPreference("dumbbells"), equipmentForPreference("bodyweight"), ["barbell"], []];
+const ids = (list) => list.map((e) => e.id);
+const filtered = (ex) => ex.type !== "cardio" && !ex.unit;
 
 describe("swap choices", () => {
-  it("never swaps an everyday exercise for one counted in metres, calories or rounds", () => {
-    // Seen on a device: the machine hack squat offered "Benchmark: ten-minute row" and "Benchmark: five-minute bike".
-    expect(swapAlternatives("hack-squat", all, 50).some((e) => e.id === "bench-row-10" || e.id === "bench-bike-5")).toBe(true);
-    const hack = swapChoices("hack-squat", all, 50);
+  it("the machine hack squat no longer offers the two Benchmark rows (seen on a device)", () => {
+    const all = equipmentForPreference("gym");
+    expect(ids(swapAlternatives("hack-squat", all, 50))).toContain("bench-row-10");
+    const hack = ids(swapChoices("hack-squat", all, 50));
     expect(hack.length).toBeGreaterThan(1);
-    expect(hack.some((e) => e.id === "bench-row-10" || e.id === "bench-bike-5")).toBe(false);
-    for (const ex of EXERCISES.filter((e) => !e.unit)) {
-      expect([ex.id, swapChoices(ex.id, all, 50).filter((e) => e.unit).map((e) => e.id)]).toEqual([ex.id, []]);
+    expect(hack).not.toContain("bench-row-10");
+    expect(hack).not.toContain("bench-bike-5");
+  });
+
+  it("a cardio exercise keeps main's list exactly, with every kit", () => {
+    const cardio = EXERCISES.filter((e) => e.type === "cardio");
+    expect(cardio.length).toBeGreaterThan(10);
+    for (const ex of cardio) for (const kit of KITS) {
+      expect([ex.id, ids(swapChoices(ex.id, kit))]).toEqual([ex.id, ids(swapAlternatives(ex.id, kit))]);
+    }
+    // A too-wide rule once cut these: the rowing machine still offers a row by distance, calories or minutes.
+    expect(swapChoices("rowing-erg", ["barbell"]).some((e) => e.unit)).toBe(true);
+  });
+
+  it("a strength exercise is offered no measured test, and keeps everything else main offered, in main's order", () => {
+    for (const ex of EXERCISES.filter((e) => e.type !== "cardio")) for (const kit of KITS) {
+      const main = swapAlternatives(ex.id, kit, Number.MAX_SAFE_INTEGER);
+      const got = swapChoices(ex.id, kit);
+      const expected = filtered(ex) ? main.filter((e) => !e.unit) : main;
+      expect([ex.id, ids(got)]).toEqual([ex.id, ids(expected.slice(0, 8))]);
+      if (filtered(ex)) expect([ex.id, ids(got.filter((e) => e.unit))]).toEqual([ex.id, []]);
     }
   });
 
-  it("a distance or calorie test keeps every option it had, in order", () => {
-    expect(swapChoices("row-distance", all, 50).length).toBeGreaterThan(0);
-    for (const ex of EXERCISES.filter((e) => e.unit)) {
-      expect(swapChoices(ex.id, all, 50).map((e) => e.id)).toEqual(swapAlternatives(ex.id, all, 50).map((e) => e.id));
-    }
-  });
-
-  it("keeps Swap's order and cuts to 8 by default, after the tests are taken out", () => {
-    for (const ex of EXERCISES) {
-      const full = swapAlternatives(ex.id, all, Number.MAX_SAFE_INTEGER);
-      const kept = withoutUnitTests(ex.id, full);
-      expect(kept.every((e, i) => i === 0 || full.indexOf(kept[i - 1]) < full.indexOf(e))).toBe(true);
-      expect(swapChoices(ex.id, all).map((e) => e.id)).toEqual(kept.slice(0, 8).map((e) => e.id));
+  it("no list goes from some to none", () => {
+    for (const ex of EXERCISES) for (const kit of KITS) {
+      if (swapAlternatives(ex.id, kit).length > 0) expect([ex.id, swapChoices(ex.id, kit).length > 0]).toEqual([ex.id, true]);
     }
     expect(withoutUnitTests("not-an-exercise", [])).toEqual([]);
   });
 
   it("the Swap screen and the exercise sheet offer the same list", () => {
-    for (const ex of EXERCISES.filter((e) => isForLaunch(e.id))) {
-      for (const owned of [ALL_EQUIPMENT, ["dumbbell", "bodyweight"], ["barbell"]]) {
-        const swapScreen = swapChoices(ex.id, owned).map((e) => e.id);
-        const sheet = alternativesFor(ex.id, owned).map((a) => a.id);
-        // The sheet also leaves out not-for-launch exercises; otherwise the two lists are the same.
-        if (swapScreen.every(isForLaunch)) expect([ex.id, sheet]).toEqual([ex.id, swapScreen]);
-        else expect([ex.id, sheet]).toEqual([ex.id, swapChoices(ex.id, owned, Number.MAX_SAFE_INTEGER).map((e) => e.id).filter(isForLaunch).slice(0, 8)]);
-      }
+    for (const ex of EXERCISES.filter((e) => isForLaunch(e.id))) for (const kit of KITS) {
+      const sheet = ids(alternativesFor(ex.id, kit));
+      // The sheet also leaves out not-for-launch exercises; otherwise the two lists are the same.
+      expect([ex.id, sheet]).toEqual([ex.id, ids(swapChoices(ex.id, kit, Number.MAX_SAFE_INTEGER)).filter(isForLaunch).slice(0, 8)]);
+      const screen = ids(swapChoices(ex.id, kit));
+      if (screen.every(isForLaunch)) expect([ex.id, sheet]).toEqual([ex.id, screen]);
     }
     const screen = readFileSync(new URL("../../../apps/mobile/src/app/logger/swap.tsx", import.meta.url), "utf8");
     expect(screen).toContain("swapChoices(ex.exerciseId, ctx.equipment)");
