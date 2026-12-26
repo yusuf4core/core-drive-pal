@@ -78,6 +78,29 @@ export function bodyTrendLine(metric: MetricId, perWeek: number, units: { weight
   return t(TREND_KEYS[perWeek < 0 ? "down" : "up"][form], { change: options.short ? change : change.replace(/ /g, NO_BREAK), count: span.count });
 }
 
+/** A weekly weight trend as it reads: which way, and the figure to 0.1 in the member's unit (none when steady). */
+function weightTrendAsRead(kgWeek: number, unit: WeightUnit, steady: (kg: number, tenths: number) => boolean): string {
+  const tenths = Math.round(Math.abs(inWeightUnit(kgWeek, unit)) * 10);
+  if (!Number.isFinite(kgWeek) || steady(kgWeek, tenths)) return "steady";
+  return `${kgWeek < 0 ? "down" : "up"} ${tenths}`;
+}
+
+/**
+ * Whether Today's check-in card says why its trend and the Body card's can differ (the line Body metrics already shows
+ * under its check-in, screens:body.checkInBasis). They differ by design: the check-in fits a straight line through the
+ * weigh-ins of its last 2 full weeks (weeklyCheckIn), the Body card follows the smoothed trend line over up to 4 weeks
+ * (trendLine, trendChange). Only when the Body card shows a trend and the two figures, as written, are not the same:
+ * “was down about 0.4 kg a week” beside “Trend: down 0.5 kg a week”. Neither calculation changes. Display only.
+ */
+export function checkInBasisOnToday(p: { checkInKgWeek: number; bodyPerWeekKg: number | null | undefined; unit: WeightUnit }): boolean {
+  if (p.bodyPerWeekKg === null || p.bodyPerWeekKg === undefined || !Number.isFinite(p.bodyPerWeekKg) || !Number.isFinite(p.checkInKgWeek)) return false;
+  // Each as its own line decides steady: the check-in within 0.05 kg either way (checkInTrendWords), the Body card under
+  // STEADY_A_WEEK or a figure that rounds to 0 (bodyTrendLine).
+  const checkIn = weightTrendAsRead(p.checkInKgWeek, p.unit, (kg) => kg > -0.05 && kg < 0.05);
+  const body = weightTrendAsRead(p.bodyPerWeekKg, p.unit, (kg, tenths) => Math.abs(kg) < STEADY_A_WEEK || tenths === 0);
+  return checkIn !== body;
+}
+
 // ---------------------------------------------------------------- Waist
 
 /** Waist is written in inches for a member whose height is in feet and inches, in cm otherwise. Stored in cm. */
