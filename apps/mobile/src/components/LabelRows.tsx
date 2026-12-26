@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
 import { labelRowsStack, mealHeaderStacks, ROW_GAP, type LabelRow } from "@/lib/label-rows";
 import { useBoldText } from "@/ui/system-settings";
@@ -25,7 +25,7 @@ export function LabelRowLine({ stacked, children }: { stacked: boolean; children
  * A meal card's title row: the title and its summary, with options and + Add beside them while both fit, or on a row
  * of their own below them once either would not, so the title only ever wraps between words.
  */
-export function MealHeader({ title, summary, heading, buttons }: { title: string; summary: string; heading: ReactNode; buttons: ReactNode }) {
+export function MealHeader({ title, summary, heading, buttons, buttonsRef }: { title: string; summary: string; heading: ReactNode; buttons: ReactNode; buttonsRef?: Ref<ComponentRef<typeof View>> }) {
   const { fontScale } = useWindowDimensions();
   const bold = useBoldText();
   const [width, setWidth] = useState(0);
@@ -33,7 +33,7 @@ export function MealHeader({ title, summary, heading, buttons }: { title: string
   return (
     <View onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))} style={stacked ? { gap: ROW_GAP } : { flexDirection: "row", alignItems: "center", gap: ROW_GAP }}>
       {heading}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: ROW_GAP }}>{buttons}</View>
+      <View ref={buttonsRef} style={{ flexDirection: "row", alignItems: "center", gap: ROW_GAP }}>{buttons}</View>
     </View>
   );
 }

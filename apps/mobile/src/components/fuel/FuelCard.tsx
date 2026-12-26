@@ -2,6 +2,7 @@
 // Every word and the age rule come from packages/core (fuel-waitlist.ts). No money is taken here.
 import { fuelCardCopy, fuelCardShown, FUEL_WAITLIST_TOASTS } from "@4core/core/fuel-waitlist";
 import { ageOn } from "@4core/core/game-replay";
+import type { ComponentRef, Ref } from "react";
 import { View } from "react-native";
 import { FourMark } from "@/components/FourMark";
 import { useFuelWaitlist } from "@/data/fuel-waitlist";
@@ -10,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
 import { Button, Card, space, Text, useColours, useToast } from "@/ui";
 
-export function FuelCard() {
+export function FuelCard({ buttonRef }: { buttonRef?: Ref<ComponentRef<typeof View>> } = {}) {
   const toast = useToast();
   const email = useAuth().session?.user.email ?? "";
   const profile = useProfile();
@@ -28,11 +29,11 @@ export function FuelCard() {
       onError: () => toast(FUEL_WAITLIST_TOASTS.failed, "error"),
     });
   };
-  return <FuelCardView joined={joined} email={email} busy={waitlist.join.isPending || waitlist.leave.isPending} onPress={press} />;
+  return <FuelCardView joined={joined} email={email} busy={waitlist.join.isPending || waitlist.leave.isPending} onPress={press} buttonRef={buttonRef} />;
 }
 
 /** The card itself. Also drawn by the development preview (fourcore://dev/fuel-card), which makes no calls. */
-export function FuelCardView({ joined, email, busy = false, onPress }: { joined: boolean; email: string; busy?: boolean; onPress: () => void }) {
+export function FuelCardView({ joined, email, busy = false, onPress, buttonRef }: { joined: boolean; email: string; busy?: boolean; onPress: () => void; buttonRef?: Ref<ComponentRef<typeof View>> }) {
   const c = useColours();
   const copy = fuelCardCopy({ joined, email });
   return (
@@ -49,7 +50,8 @@ export function FuelCardView({ joined, email, busy = false, onPress }: { joined:
       <Text>{copy.body}</Text>
       <Text variant="bodyStrong">{copy.status}</Text>
       <Text variant="caption" tone="muted">{copy.note}</Text>
-      <Button label={copy.button} variant={joined ? "secondary" : "primary"} onPress={onPress} loading={busy} />
+      {/* Measured by Fuel (buttonRef), so a water message keeps clear of the button. */}
+      <View ref={buttonRef}><Button label={copy.button} variant={joined ? "secondary" : "primary"} onPress={onPress} loading={busy} /></View>
     </Card>
   );
 }

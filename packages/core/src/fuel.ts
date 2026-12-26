@@ -1,6 +1,6 @@
 // Fuel: the rules behind the + Log sheet and the Fuel tab. Slots, day totals, food drafts that can be edited before
 // saving, copying meals, recent foods, unified search, quick add, water amounts and barcodes. Pure: no React, no I/O.
-import { FALLBACK_LANGUAGE, t as tx, locale, translate } from "./i18n.ts";
+import { FALLBACK_LANGUAGE, formatNumber, t as tx, locale, translate } from "./i18n.ts";
 import { buildCores, hydrationTotalMl, type CoreId } from "./cores.ts";
 import { waterPercent } from "./water-units.ts";
 import { EXERCISES } from "./exercises.ts";
@@ -545,6 +545,14 @@ export const WATER_MAX_ML = 2000;
 /** The whole fluid ounces a member can type: every one of them, once in ml, is inside 50 to 2000 ml. */
 export function waterFlOzRange(): { min: number; max: number } {
   return { min: Math.ceil(mlToFlOz(WATER_MIN_ML)), max: Math.floor(mlToFlOz(WATER_MAX_ML)) };
+}
+
+/**
+ * The grey words in the empty Custom amount field: “For example, 24” in fl oz, “For example, 750” in ml. Said as an
+ * example, so a bare grey number never reads as an amount already typed. Both are amounts the field takes.
+ */
+export function waterAmountPlaceholder(unit: LiquidUnit): string {
+  return tx("fuel:water.amountExample", { value: formatNumber(unit === "fl-oz" ? 24 : 750) });
 }
 
 /** Checks the amount in ml, and says the limits in the unit the member types in. */

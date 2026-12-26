@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from "react-native";
-import { ringLabelSizes, type RingLine } from "@/lib/ring-label";
+import { hexLineRoom } from "@4core/core/hex";
+import { RING_PADDING, ringLabelSizes, type RingLine } from "@/lib/ring-label";
 import { CountUp, formatCount, Text, useColours, type CountFormat } from "@/ui";
 import { useBoldText } from "@/ui/system-settings";
 
@@ -18,12 +19,15 @@ export function RingLabel({ radius, stroke, lines }: { radius: number; stroke: n
   const { fontScale } = useWindowDimensions();
   const bold = useBoldText();
   const sizes = ringLabelSizes(radius, stroke, lines.map((l) => (l.count ? { ...l, text: formatCount(l.count.value, l.count.format) } : l)), fontScale, bold);
+  // A counting figure is drawn in a box as wide as its line's room in the ring (hexLineRoom in core), digits centred:
+  // its field would otherwise keep the width of an earlier, narrower figure and cut the last digit off.
+  const room = hexLineRoom(radius, stroke, RING_PADDING, sizes.map((s) => ({ height: s.lineHeight })));
   return (
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" }}>
       {lines.map((l, i) => {
         const size = sizes[i]!;
         return l.count ? (
-          <CountUp key={i} value={l.count.value} format={l.count.format} variant={l.variant} tone={l.tone ?? "default"} allowFontScaling={false} style={{ ...size, color: l.tone === "muted" ? c.textMuted : c.text }} />
+          <CountUp key={i} value={l.count.value} format={l.count.format} variant={l.variant} tone={l.tone ?? "default"} allowFontScaling={false} style={{ ...size, ...(room[i] ? { width: room[i], textAlign: "center" } : {}), color: l.tone === "muted" ? c.textMuted : c.text }} />
         ) : (
           <Text key={i} variant={l.variant} tone={l.tone ?? "default"} allowFontScaling={false} numberOfLines={1} style={size}>{l.text}</Text>
         );

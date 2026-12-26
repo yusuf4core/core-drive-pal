@@ -33,9 +33,18 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * in their round 2 Custom uses the same rule (through the water sheet's route) and the first glass of a day keeps clear
  * of where the first entry will appear (waterAddedClearOf, FirstWaterEntry), carried into FuelDayLayout too; and (small
  * batch 10) the Added message keeps clear of the Drinks rows and the entries’ block with its hint, carried into
- * FuelDayLayout too.
+ * FuelDayLayout too; and (small batch 11) both water messages keep clear of the heading with its percentage, the can
+ * line when there is room, the Drinks rows and the hint, and stay inside the water card (waterFiguresKeep, the heading,
+ * can line and hint measured in their own Views), and Glass and Bottle pass when they were touched (tapMoment), so a
+ * repeat made before the first showed adds nothing more; carried into FuelDayLayout too, apart from the tap time; and
+ * (its round 2) both messages follow one order of what gives way, with the Drinks rows and the Drinks heading measured
+ * on their own and the entries' block no longer, carried into FuelDayLayout too; and (its round 3) both keep clear of
+ * each meal's buttons, rows and Copy from yesterday and the waitlist button, and Removed is measured once the entry has
+ * gone (waterRemovedMeasure), carried into FuelDayLayout too; and (its round 4) each meal's rows sit in a View of their
+ * own inside ListItems, which stays mounted while the meal is empty, so the first row added still animates in, carried
+ * into FuelDayLayout too.
  */
-const FUEL_ON_MAIN = "3b722a236be61e5c55595b411a06fd9cfb73343ab1a31307547e5c3d43b8231e";
+const FUEL_ON_MAIN = "ba5cd87425d07fcc68278c604766c2b8e8675ef0a816a3d95515b98233d45967";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -205,8 +214,8 @@ describe("Fuel with the day selector flag on", () => {
     expect(data).toMatch(/updateFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\], logged\?: string\) => \{\s*const days = \[\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\];\s*if \(!ok\(\.\.\.days\)\) return false;/);
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
-    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
-    expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
+    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
+    expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}, tapAt\?: number\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
     expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
     // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.
     const confirm = read("src/app/log/confirm.tsx");
