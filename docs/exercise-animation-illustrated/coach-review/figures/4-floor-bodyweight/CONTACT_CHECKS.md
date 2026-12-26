@@ -244,7 +244,7 @@ Pass.
 | --- | --- | --- | --- |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (leg in mat, frame 27) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (leg in mat, frame 87) | at most 1.0 |
 
 ## prone-back-extension.male
 
@@ -254,7 +254,7 @@ Pass.
 | --- | --- | --- | --- |
 | Head clear of bars, ropes, cables, handles and plates (cm) | pass | no equipment near | at least 2.0 |
 | No mesh collisions: Hands and arms never pass into the trunk, head or legs (cm inside) | pass | 0 | at most 1.0 |
-| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (leg in mat, frame 36) | at most 1.0 |
+| No mesh collisions: Equipment never passes into the body, nor the body into it (cm inside) | pass | 0.2 (trunk in mat, frame 0) | at most 1.0 |
 
 ## prone-ytw-raise.female
 

@@ -45,7 +45,7 @@ The map is a flat front and back drawing. `tools/figure_regions.py` wraps those 
 (collarbone, chest, navel, knee, elbow, wrist), eases the borders over 14 mm and draws the lines again at 4 mm. Down the
 sides, where the front and back drawings meet, the shapes are only as exact as a flat map allows.
 
-One correction, waiting for Yusuf: the app’s female back draws the lats in to the spine, its male back does not.
+One correction, approved by Yusuf on 26 December 2026 and in the app on the PR 74 branch: the app’s female back draws the lats in to the spine, its male back does not.
 `tools/map_proposal.py` holds six corrected shapes, and the figures are painted from them. `tools/muscle-map.json` stays an
 exact copy of the app.
 

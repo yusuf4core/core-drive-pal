@@ -86,7 +86,7 @@ This batch only: 26 clips (each exercise, man and woman).
 |---|---|---|---|
 | Shoulder: keeps its volume (share of rest) | 0.97 to 0.99 | 0.75 to 1.25 | pass |
 | Shoulder: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Shoulder: no stretched skin (99% of patches grow by at most) | 1.32x | at most 3.0x | pass |
+| Shoulder: no stretched skin (99% of patches grow by at most) | 1.33x | at most 3.0x | pass |
 | Elbow: keeps its volume (share of rest) | 0.91 to 1.00 | 0.75 to 1.25 | pass |
 | Elbow: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
 | Elbow: no stretched skin (99% of patches grow by at most) | 2.41x | at most 3.0x | pass |
@@ -103,13 +103,13 @@ This batch only: 26 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Shoulder: keeps its volume (share of rest) | 0.97 to 0.99 | 0.75 to 1.25 | pass |
+| Shoulder: keeps its volume (share of rest) | 0.96 to 0.98 | 0.75 to 1.25 | pass |
 | Shoulder: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
 | Shoulder: no stretched skin (99% of patches grow by at most) | 1.43x | at most 3.0x | pass |
 | Elbow: keeps its volume (share of rest) | 0.81 to 1.10 | 0.75 to 1.25 | pass |
 | Elbow: skin never passes through itself (cm) | 0.22 | at most 1.0 | pass |
 | Elbow: no stretched skin (99% of patches grow by at most) | 2.26x | at most 3.0x | pass |
-| Elbow: never pinched (thinnest place, share of rest) | 0.89 | at least 0.85 | pass |
+| Elbow: never pinched (thinnest place, share of rest) | 0.90 | at least 0.85 | pass |
 | Hip: keeps its volume (share of rest) | 0.99 to 0.99 | 0.75 to 1.25 | pass |
 | Hip: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
 | Hip: no stretched skin (99% of patches grow by at most) | 1.09x | at most 3.0x | pass |
@@ -312,16 +312,16 @@ This batch only: 26 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Shoulder: keeps its volume (share of rest) | 1.14 to 1.14 | 0.75 to 1.25 | pass |
+| Shoulder: keeps its volume (share of rest) | 1.11 to 1.11 | 0.75 to 1.25 | pass |
 | Shoulder: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Shoulder: no stretched skin (99% of patches grow by at most) | 1.83x | at most 3.0x | pass |
-| Elbow: keeps its volume (share of rest) | 0.92 to 0.93 | 0.75 to 1.25 | pass |
-| Elbow: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Elbow: no stretched skin (99% of patches grow by at most) | 2.31x | at most 3.0x | pass |
-| Elbow: never pinched (thinnest place, share of rest) | 0.90 | at least 0.85 | pass |
-| Hip: keeps its volume (share of rest) | 0.97 to 0.98 | 0.75 to 1.25 | pass |
+| Shoulder: no stretched skin (99% of patches grow by at most) | 1.54x | at most 3.0x | pass |
+| Elbow: keeps its volume (share of rest) | 0.90 to 0.91 | 0.75 to 1.25 | pass |
+| Elbow: skin never passes through itself (cm) | 0.04 | at most 1.0 | pass |
+| Elbow: no stretched skin (99% of patches grow by at most) | 2.70x | at most 3.0x | pass |
+| Elbow: never pinched (thinnest place, share of rest) | 0.86 | at least 0.85 | pass |
+| Hip: keeps its volume (share of rest) | 0.98 to 0.98 | 0.75 to 1.25 | pass |
 | Hip: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Hip: no stretched skin (99% of patches grow by at most) | 1.26x | at most 3.0x | pass |
+| Hip: no stretched skin (99% of patches grow by at most) | 1.18x | at most 3.0x | pass |
 | Knee: keeps its volume (share of rest) | 1.00 to 1.00 | 0.75 to 1.25 | pass |
 | Knee: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
 | Knee: no stretched skin (99% of patches grow by at most) | 1.13x | at most 3.0x | pass |
@@ -331,16 +331,16 @@ This batch only: 26 clips (each exercise, man and woman).
 
 | Check | Measured | Wanted | |
 |---|---|---|---|
-| Shoulder: keeps its volume (share of rest) | 1.12 to 1.12 | 0.75 to 1.25 | pass |
+| Shoulder: keeps its volume (share of rest) | 1.11 to 1.12 | 0.75 to 1.25 | pass |
 | Shoulder: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Shoulder: no stretched skin (99% of patches grow by at most) | 1.84x | at most 3.0x | pass |
-| Elbow: keeps its volume (share of rest) | 0.87 to 0.89 | 0.75 to 1.25 | pass |
-| Elbow: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Elbow: no stretched skin (99% of patches grow by at most) | 2.04x | at most 3.0x | pass |
-| Elbow: never pinched (thinnest place, share of rest) | 0.89 | at least 0.85 | pass |
+| Shoulder: no stretched skin (99% of patches grow by at most) | 1.41x | at most 3.0x | pass |
+| Elbow: keeps its volume (share of rest) | 0.91 to 0.93 | 0.75 to 1.25 | pass |
+| Elbow: skin never passes through itself (cm) | 0.82 | at most 1.0 | pass |
+| Elbow: no stretched skin (99% of patches grow by at most) | 2.46x | at most 3.0x | pass |
+| Elbow: never pinched (thinnest place, share of rest) | 0.86 | at least 0.85 | pass |
 | Hip: keeps its volume (share of rest) | 0.99 to 1.01 | 0.75 to 1.25 | pass |
 | Hip: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
-| Hip: no stretched skin (99% of patches grow by at most) | 1.31x | at most 3.0x | pass |
+| Hip: no stretched skin (99% of patches grow by at most) | 1.22x | at most 3.0x | pass |
 | Knee: keeps its volume (share of rest) | 1.01 to 1.01 | 0.75 to 1.25 | pass |
 | Knee: skin never passes through itself (cm) | 0.00 | at most 1.0 | pass |
 | Knee: no stretched skin (99% of patches grow by at most) | 1.06x | at most 3.0x | pass |

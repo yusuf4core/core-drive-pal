@@ -7,7 +7,7 @@
 - `all-light.png`, `all-dark.png`: the whole batch on one sheet, in the same order.
 - `CHECKS.md`, `POSE_CHECKS.md`, `CONTACT_CHECKS.md`, `FIGURE_CHECKS.md` (joints and hands), `BALANCE_CHECKS.md` (primary muscles lead): results for these figures.
 
-The barbell curl is blocked: rule query (see `COACH_REVIEW.md`). The barbell row and overhead press still wait for the reviewer; the deadlift waits for the coach.
+The barbell row and overhead press still wait for the reviewer; the deadlift waits for the coach.
 
 Exercises: `deadlift`, `trap-bar-deadlift`, `barbell-row`, `hip-thrust`, `overhead-press`, `close-grip-bench`, `lying-triceps-extension`, `barbell-shrug`, `barbell-curl`, `reverse-curl`, `dumbbell-bench-press`, `incline-dumbbell-press`, `seated-dumbbell-press`, `db-chest-fly`, `db-pullover`, `chest-supported-row`, `incline-db-curl`.
 Show the light ones on `#ffffff` and the dark ones on `#151515`.

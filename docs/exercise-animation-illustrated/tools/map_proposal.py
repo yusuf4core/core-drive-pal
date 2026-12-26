@@ -1,6 +1,7 @@
-"""A proposed correction to the female back of the app's muscle map (December 2026, waiting for Yusuf).
+"""The correction to the female back of the app's muscle map (approved by Yusuf, 26 December 2026; in the app on PR 74).
 
-    ./py tools/map_proposal.py            writes tools/map-proposal.json and coach-review/muscle-map/*.png
+    ./py tools/map_proposal.py            writes tools/map-proposal.json (the before-and-after picture was
+                                          made when tools/muscle-map.json still had the package's own shapes)
 
 In react-native-body-highlighter the two back drawings disagree. On the man the lats lie down the sides, with the lower
 trapezius and the lower back between them. On the woman the lats run in to the spine, and the trapezius and lower back
@@ -9,7 +10,7 @@ right: the lat's muscle is at the side, and the middle of the lower back is the 
 erectors under a broad sheet of tendon.
 
 Six shapes change (trapezius, lat, lower back, left and right). Their outer edges stay where the package drew them.
-The figures are painted from the proposal; tools/muscle-map.json stays an exact copy of what the app draws today.
+The app draws them through patches/react-native-body-highlighter@3.2.0.patch, and tools/muscle-map.json has them too.
 """
 import json
 import os

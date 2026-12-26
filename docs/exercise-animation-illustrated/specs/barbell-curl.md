@@ -39,7 +39,7 @@ High.
 ```pose-rules
 {
   "camera": {"view": "side", "azimuth": 90, "elevation": 0, "why": "Elbow flexion, elbow position beside the trunk and any lean back are sagittal."},
-  "figure_camera": {"view": "three-quarter side", "azimuth": 60, "elevation": 5, "whole": ["plate", "sleeve"], "why": "The reverse curl's view: both hands show on the bar. Blocked: rule query on the colour balance check. The app lists the forearms as secondary, and in any view that shows the hands they cover more of the picture than the biceps; the views that passed hid the hands behind a plate (independent review, 26 December 2026)."},
+  "figure_camera": {"view": "three-quarter side", "azimuth": 60, "elevation": 5, "whole": ["plate", "sleeve"], "why": "The reverse curl's view: both hands show on the bar. The forearms are not coloured: Yusuf took them off this exercise’s secondary muscles on 26 December 2026."},
   "symmetric": true,
   "middle": false,
   "muscles": ["biceps"],

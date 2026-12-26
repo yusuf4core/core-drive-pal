@@ -28,6 +28,11 @@ for (const [view, file] of Object.entries(VIEWS)) {
   shapes[view] = list.flatMap((p) => Object.entries(p.path ?? {}).filter(([, d]) => d.length).map(([side, d]) => ({ part: p.slug, side, d })));
 }
 
+// The corrected woman's back (tools/map-proposal.json) is in the app through a patch on the package, on PR 74. Until
+// that is merged this branch's package is unpatched, so the same six shapes are put in here. Afterwards this changes nothing.
+const corrected = JSON.parse(readFileSync(join(HERE, "map-proposal.json"), "utf8")) as { changes: Array<{ view: string; part: string; side: string; index: number; d: string }> };
+for (const c of corrected.changes) shapes[c.view]!.find((s) => s.part === c.part && s.side === c.side)!.d[c.index] = c.d;
+
 const library = (JSON.parse(readFileSync(join(HERE, "muscle-weights.json"), "utf8")) as { _library: Record<string, string> })._library;
 // Three exercises the app gains with its own branch (claude/exercise-stills-screen, PR 74), copied from exercises.ts
 // there. Once that branch is merged the app's own entry is used and these are never read.
@@ -36,18 +41,30 @@ const PENDING: Record<string, { id: string; name: string; primaryMuscles: string
   "prone-back-extension": { id: "prone-back-extension", name: "Prone back extension", primaryMuscles: ["upper_back", "lower_back"], secondaryMuscles: ["glutes", "rear_delts"] },
   "reverse-snow-angel": { id: "reverse-snow-angel", name: "Reverse snow angel", primaryMuscles: ["upper_back", "rear_delts"], secondaryMuscles: ["lats", "lower_back"] },
 };
+// Two exercises whose muscles change on the same branch (Yusuf, 26 December 2026): what they were, and what they are there.
+// Once the app's own entry differs from `was` it is used as it is.
+type Muscles = { primary: string[]; secondary: string[]; map: Record<string, number> };
+const CHANGED: Record<string, { was: Muscles; now: Muscles }> = {
+  "bb-shrug": {
+    was: { primary: ["upper_back"], secondary: ["forearms"], map: { trapezius: 1, "upper-back": 1, forearm: 0.5 } },
+    now: { primary: [], secondary: ["upper_back", "forearms"], map: { trapezius: 1, "upper-back": 0.5, forearm: 0.5 } },
+  },
+  "bb-bicep-curl": {
+    was: { primary: ["biceps"], secondary: ["forearms"], map: { biceps: 1, forearm: 0.5 } },
+    now: { primary: ["biceps"], secondary: [], map: { biceps: 1 } },
+  },
+};
 const exercises: Record<string, unknown> = {};
 for (const [clip, id] of Object.entries(library)) {
   const ex = exerciseById(id) ?? (PENDING[id] as unknown as ReturnType<typeof exerciseById>);
   if (!ex) continue; // added on the app branch, not here yet
-  exercises[clip] = {
-    id,
-    name: ex.name,
-    primary: ex.primaryMuscles,
-    secondary: ex.secondaryMuscles,
-    // What the app's own map colours for it: 1 primary, 0.5 secondary, traps, inner thighs and outer hips included.
-    map: Object.fromEntries(exerciseMuscleWeights(ex).map((w) => [w.region, w.weight])),
-  };
+  // What the app's own map colours for it: 1 primary, 0.5 secondary, traps, inner thighs and outer hips included.
+  const weights = Object.fromEntries(exerciseMuscleWeights(ex).map((w) => [w.region, w.weight]));
+  // A muscle listed as primary that the map only counts as a helper is a helper here too (a shrug's upper back).
+  const helps = ex.primaryMuscles.filter((z) => ZONE_REGIONS[z].every((r) => (weights[r] ?? 0) < 1));
+  const own: Muscles = { primary: ex.primaryMuscles.filter((z) => !helps.includes(z)), secondary: [...helps, ...ex.secondaryMuscles], map: weights };
+  const change = CHANGED[id];
+  exercises[clip] = { id, name: ex.name, ...(change && JSON.stringify(own) === JSON.stringify(change.was) ? change.now : own) };
 }
 
 const map = {

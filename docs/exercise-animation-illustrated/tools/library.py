@@ -929,7 +929,32 @@ def hand_frames(c):
     print("SET palm normal %s depth %.3f %.3f" % (tuple(round(v, 2) for v in c.palm["l"][0]), c.palm["l"][2], c.palm["r"][2]))
 
 
-def flat_hand(c, side, yaw_out=8.0, floor=0.0):
+def snug_belt(c, q, mid, hc, pel, zc, n=36, half_h=0.024, thick=0.007, gap=0.001):
+    """dip_belt for the muscle-map figures. q: the waist's points from its middle, in the pelvis's frame."""
+    P = c.P
+    ang = np.arctan2(q[:, 0], -q[:, 1])
+    rad = np.hypot(q[:, 0], q[:, 1])
+    corner = []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        off = np.abs((ang - a + math.pi) % (2 * math.pi) - math.pi)
+        corner.append((float(rad[off < 1.2 * math.pi / n].max()) + gap + thick / 2) * np.array([math.sin(a), -math.cos(a)]) + mid)
+    local, front, inv = {}, {}, P.matrix("pelvis").inverted()
+    for k in range(n):
+        a, b = corner[k], corner[(k + 1) % n]
+        m2, d = (a + b) / 2, b - a
+        L = float(np.linalg.norm(d))
+        d = d / L
+        c.props[f"belt_{k}"] = box(f"belt_{k}", (1, 1, 1), (0, 0, 0), "pad")
+        R = Matrix(((d[0], -d[1], 0), (d[1], d[0], 0), (0, 0, 1)))
+        local[f"belt_{k}"] = inv @ (Matrix.Translation(hc + pel @ Vector((float(m2[0]), float(m2[1]), zc))) @ (pel @ R).to_4x4()
+                                    @ Matrix.Diagonal((L + 0.002, thick, 2 * half_h, 1)))
+        out = np.array([d[1], -d[0]]) * thick
+        front[k] = inv @ (hc + pel @ Vector((float(m2[0] + out[0]), float(m2[1] + out[1]), zc - half_h)))
+    return local, {"l": front[3], "r": front[n - 4]}
+
+
+def flat_hand(c, side, yaw_out=8.0, floor=0.0, diamond=False):
     """The hand flat on the floor where the arm has put the wrist: palm down, fingers straight, forward and turned
     out a little, each fingertip resting on the floor."""
     P = c.P
@@ -948,6 +973,8 @@ def flat_hand(c, side, yaw_out=8.0, floor=0.0):
         h = P.head(bones[0])
         out = Vector((h.x - wrist.x, h.y - wrist.y, 0)).normalized()
         d = (fwd * 0.6 + out * 0.4) if f != "thumb" else (fwd * 0.55 + Vector((-sx, 0, 0)) * 0.6)
+        if diamond:      # fingers together, the thumb straight in to meet the other one: the four make the diamond
+            d = (fwd * 0.9 + out * 0.1) if f != "thumb" else Vector((-sx, 0.10, 0))
         d.normalize()
         ln = sum(P.length[b] for b in bones)
         dz = h.z - floor - (0.012 if f == "thumb" else p.FINGER_R)
@@ -988,6 +1015,9 @@ def toe_stance(c, side, ball, pitch):
     # Set directly: Poser.set would cache the leg above the foot at its rest pose, before the leg is solved.
     ankle = Vector(ball) - foot_offset(c, side, pitch)
     P.pose[f"foot_{side}"] = Matrix.Translation(ankle) @ r.to_4x4()
+    if getattr(c, "laces", False):      # lying with the feet pointed: the toes in line with the foot, its top on the floor
+        P.pose[f"ball_{side}"] = P.pose[f"foot_{side}"] @ P.rest[f"foot_{side}"].inverted() @ P.rest[f"ball_{side}"]
+        return ankle
     P.pose[f"ball_{side}"] = Matrix.Translation(Vector(ball)) @ (rz @ P.rest[f"ball_{side}"].to_3x3()).to_4x4()
     return ankle
 
@@ -1067,7 +1097,7 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
         balls[s].z += foot_h
     wz = {s: c.palm[s][2] - 0.001 + hand_h for s in "lr"}
     d_top = straight_reach(c, 172.0)
-    st = {"theta": 15.0, "wy": 0.0, "shift": 0.0, "hand_x": hand_x, "back": back}
+    st = {"theta": 15.0, "wy": 0.0, "shift": 0.0, "hand_x": hand_x, "back": back, "yaw": yaw}
     lo, hi = (-8.0, 45.0) if plain else (-50.0, 65.0)
 
     def lowest(pts, mask):
@@ -1094,7 +1124,7 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
             w = Vector((sx * st["hand_x"] + (0.0 if diamond else st["shift"]),
                         st["wy"] + (sx * st["shift"] if diamond else 0.0), wz[side]))
             p.arm_ik(P, side, w, Vector((sx * pole[0], pole[1], pole[2])))
-            flat_hand(c, side, yaw_out=yaw, floor=hand_h)
+            flat_hand(c, side, yaw_out=st["yaw"], floor=hand_h, diamond=diamond and bool(c.figure))
 
     def at_top(z, shift):
         st["shift"] = shift
@@ -1106,7 +1136,22 @@ def make_push_up(c, hands=1.38, hand_h=0.0, foot_h=0.0, yaw=8.0, pole=(0.75, 0.7
         dx = st["hand_x"] - B.shoulder.x
         return wz["l"] + math.sqrt(d_top * d_top - dx * dx - (0.0 if plain else st["back"] ** 2))
 
-    if diamond:
+    if diamond and c.figure:
+        # A figure's hands meet: turned in until the first finger and the thumb reach equally far, then brought
+        # together until both pairs of tips touch at the middle line. The space between them is the diamond.
+        def tip(f_):
+            return (P.matrix(f"{f_}_03_l") @ Vector((0, P.length[f"{f_}_03_l"], 0))).x
+        st["hand_x"] = 0.15
+        for _ in range(4):
+            def reach(a):
+                st["yaw"] = a
+                at_top(top_z(), 0.0)
+                return tip("index") - tip("thumb")
+            p.bisect(reach, -75.0, -5.0, iters=14)
+            st["hand_x"] -= min(tip("index"), tip("thumb")) - 0.0060
+        at_top(top_z(), 0.0)
+        print("DIAMOND yaw %.1f tips x %.4f %.4f" % (st["yaw"], tip("index"), tip("thumb")))
+    elif diamond:
         # Hands as close as leaves the fingers of one hand 1.5 cm from the middle line (3 cm between the hands).
         for i in range(40):
             st["hand_x"] = 0.04 + 0.005 * i
@@ -1210,7 +1255,7 @@ def make_decline_push_up(c):
 
 
 def make_diamond_push_up(c):
-    return make_push_up(c, yaw=-34.0 if c.figure and c.female else -42.0, off=0.065 if c.figure and not c.female else 0.05, pole=(0.8, 0.8, 0.3), back=0.10 * c.B.height / 1.8, diamond=True)
+    return make_push_up(c, yaw=-29.0 if c.figure else -42.0, off=0.065 if c.figure and not c.female else 0.05, pole=(0.8, 0.8, 0.3), back=0.10 * c.B.height / 1.8, diamond=True)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -7146,7 +7191,7 @@ def make_band_row(c):
     k = B.height / 1.80
     KNEE, TOES, FOOT_X = 18.0, 82.0, 0.075
     LEAN0, LEAN1 = 5.0, 0.0
-    BEND0, R_H, GRIP_L = 12.0, 0.010, 0.10
+    BEND0, R_H, GRIP_L = 12.0, 0.010, (0.112 if c.female else 0.122) if c.figure else 0.10     # a figure's loop shows above and below the fist
     held = held_fingers(c, R_H + 0.004)
     l1, l2 = B.thigh, B.shank
     d_leg = math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * math.cos(D(KNEE)))
@@ -7192,6 +7237,16 @@ def make_band_row(c):
     ARCH, HALF = 0.42 * toe_top, 0.015
     sole = pts[(cats == "foot") & (np.abs(pts[:, 2] - ARCH) < 0.05)]
     wrap_y, wrap_x = float(sole[:, 1].min()) - 0.007, float(np.abs(sole[:, 0]).max()) + 0.010
+
+    # A figure's band lies on the shoes: up the outer edge, round the corner and across both soles, for each strand.
+    wrap = {}
+    if c.figure:
+        for e, dz in (("a", HALF), ("b", -HALF)):
+            q = pts[(cats == "foot") & (np.abs(pts[:, 2] - ARCH - dz) < 0.012)][:, :2]
+            nr = [np.array([math.cos(D(a)), -math.sin(D(a))]) for a in range(-10, 191, 20)]
+            h_ = [float((q @ n_).max()) + 0.0065 for n_ in nr]
+            wrap[e] = [np.linalg.solve(np.array([nr[i], nr[i + 1]]), np.array([h_[i], h_[i + 1]])) for i in range(len(nr) - 1)]
+        wrap_y = min(float(v[1]) for w_ in wrap.values() for v in w_)
 
     def grip_axis(g, side):
         S = P.head(f"upperarm_{side}")
@@ -7259,7 +7314,15 @@ def make_band_row(c):
         for e in "ab":
             c.props[f"band_{e}_{s}"] = strand(f"band_{e}_{s}")
         c.props[f"band_grip_{s}"] = strand(f"band_grip_{s}", 0.010)
-    for e, dz in (("a", HALF), ("b", -HALF)):
+    around = {}
+    for e, w_ in wrap.items():
+        z_ = ARCH + (HALF if e == "a" else -HALF)
+        for i in range(len(w_) - 1):
+            a_, b_ = (Vector((float(v[0]), float(v[1]), z_)) for v in w_[i:i + 2])
+            t_ = (b_ - a_).normalized() * 0.002
+            c.props[f"band_wrap_{e}{i}"] = strand(f"band_wrap_{e}{i}")
+            around[f"band_wrap_{e}{i}"] = cable_matrix(a_ - t_, b_ + t_)
+    for e, dz in (("a", HALF), ("b", -HALF)) if not c.figure else ():
         cyl(f"band_sole_{e}", 0.006, 2 * wrap_x, (0, wrap_y, ARCH + dz), "X", "plate", verts=12)
 
     def pose(u, f=None):
@@ -7269,8 +7332,11 @@ def make_band_row(c):
             g, ax = M[side]
             hi, lo = g + ax * GRIP_L / 2, g - ax * GRIP_L / 2
             props[f"band_grip_{side}"] = cable_matrix(lo, hi)
-            props[f"band_a_{side}"] = cable_matrix(hi, Vector((sx * wrap_x, wrap_y, ARCH + HALF)))
-            props[f"band_b_{side}"] = cable_matrix(lo, Vector((sx * wrap_x, wrap_y, ARCH - HALF)))
+            end = {e: Vector((sx * wrap_x, wrap_y, ARCH + dz)) if not c.figure else
+                   Vector((*(float(v) for v in wrap[e][0 if sx > 0 else -1]), ARCH + dz)) for e, dz in (("a", HALF), ("b", -HALF))}
+            props[f"band_a_{side}"] = cable_matrix(hi, end["a"])
+            props[f"band_b_{side}"] = cable_matrix(lo, end["b"])
+        props.update(around)
         return {"props": props, "M": M}
 
     def extra(info, pts, cats, kinds):
@@ -8981,6 +9047,8 @@ def dip_belt(c, zc, half_h=0.028, gap=0.004, thick=0.010, n=14):
     q = (pts[(cats == "trunk") & (kinds != "eyes")] - np.array(hc)) @ np.array(pel)
     q = q[np.abs(q[:, 2] - zc) < half_h + 0.012]
     mid = np.array([0.0, (q[:, 1].min() + q[:, 1].max()) / 2])
+    if c.figure:      # a figure's belt follows the waist: finer plates, on the skin itself and not on the hull round it
+        return snug_belt(c, q[:, :2] - mid, mid, hc, pel, zc)
     ang_ = [2 * math.pi * (k + 0.5) / n for k in range(n)]
     nrm = [np.array([math.sin(a), -math.cos(a)]) for a in ang_]          # 0 points to the front
     sup = [float(((q[:, :2] - mid) @ v).max()) + gap + thick / 2 for v in nrm]
@@ -9142,14 +9210,15 @@ def make_chin_up(c, neutral=False, weighted=False):
             props = {n: pm @ m for n, m in st["belt"].items()}
             hc = (P.head("thigh_l") + P.head("thigh_r")) / 2
             at = Vector((0, hc.y + float(np.interp(rise, *st["plate_y"])), hc.z - PLATE_DOWN))
-            props["load_plate"] = Matrix.Translation(at) @ Matrix.Rotation(math.pi / 2, 4, "X")
+            props["load_plate"] = Matrix.Translation(at) @ Matrix.Rotation(-TURN, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
             for s_, sx in (("l", 1), ("r", -1)):
                 props[f"chain_{s_}"] = cable_matrix(pm @ st["front"][s_], at + Vector((sx * 0.012, 0, PLATE_R * 0.55)))
             out["props"] = props
         return out
 
     if weighted:
-        PLATE_R, PLATE_T, PLATE_DOWN = (0.14, 0.035, 0.34) if c.figure else (0.11, 0.035, 0.27)
+        PLATE_R, PLATE_T, PLATE_DOWN = (0.115, 0.035, 0.42) if c.figure else (0.11, 0.035, 0.27)
+        TURN = D(42.0) if c.figure else 0.0      # on its chain a figure's plate hangs turned to its left, so its face shows beside the legs
         settle(c, lambda: pose(0.0))
         belt, st["front"] = dip_belt(c, 0.075 * B.height / 1.8)
         c.props["load_plate"] = cyl("load_plate", PLATE_R, PLATE_T, (0, 0, 0), "Y", "plate", verts=40)
@@ -9163,7 +9232,7 @@ def make_chin_up(c, neutral=False, weighted=False):
             hc = (P.head("thigh_l") + P.head("thigh_r")) / 2
             q = pts[np.isin(cats, ["leg", "trunk"]) & (np.abs(pts[:, 0]) < PLATE_R + 0.01)
                     & (np.abs(pts[:, 2] - (hc.z - PLATE_DOWN)) < PLATE_R + 0.01)]
-            ys.append(float(q[:, 1].min()) - PLATE_T / 2 - 0.024 - hc.y)   # 0.006 left a chain 1.6 cm in his thigh at the top
+            ys.append(float((q[:, 1] + q[:, 0] * math.tan(TURN)).min()) - PLATE_T / 2 / math.cos(TURN) - (0.008 if c.figure else 0.024) - hc.y)   # 0.006 left a chain 1.6 cm in his thigh at the top
         st["plate_y"] = (us, ys)
         st["belt"] = belt
         print("PULLUP grip %.2f m apart, plate %.1f to %.1f cm in front of the hips" % (2 * grip_x, -max(ys) * 100, -min(ys) * 100))
@@ -9497,7 +9566,15 @@ SNOW_END = float(os.environ.get("SNOW_END", "6"))
 def make_prone_floor(c, kind):
     P, B = c.P, c.B
     hand_frames(c)
-    balls, PITCH = even_toes(c, B.hip.x * 1.0, 78.0)
+    ext = bool(c.figure) and kind == "prone-back-extension"
+    c.laces = ext      # a figure's bent toes read as a shoe curled like a hook, so its feet lie pointed
+    balls, PITCH = even_toes(c, B.hip.x * 1.0, 148.0 if ext else 78.0)
+    if ext:
+        for _ in range(3):
+            settle(c, lambda: prone(c, 3.0, balls, PITCH))
+            pts, cats, kinds = points(c)
+            for s_, sx in (("l", 1), ("r", -1)):
+                balls[s_].z += 0.001 - float(pts[(cats == "foot") & (pts[:, 0] * sx > 0), 2].min())
     U = (P.rest["lowerarm_l"].translation - P.rest["upperarm_l"].translation).length
     F = (P.rest["hand_l"].translation - P.rest["lowerarm_l"].translation).length
     reach = straight_reach(c, 172.0)
@@ -9545,6 +9622,30 @@ def make_prone_floor(c, kind):
                 # Overhead toward the ears (SNOW_END from straight ahead): the third-pass review (page 24) read the
                 # finish at 15 as a broad V.
                 straight(side, sx, lerp(168.0, SNOW_END, u), HW)
+            elif ext and "temple" in st:
+                # Fingertips on the temple, the hand in one line with the forearm, palm down.
+                T = P.matrix("head") @ st["temple"][side] + P.matrix("head").to_3x3() @ (P.rest["head"].to_3x3().inverted() @ Vector((sx * st["off"], 0, 0)))
+                ln = (P.rest[f"middle_03_{side}"].translation - P.rest[f"hand_{side}"].translation).length + P.length[f"middle_03_{side}"]
+                v = Vector((sx, 0.2, 0.0)).normalized()
+                for _ in range(40):
+                    el = p.arm_ik(P, side, T + v * ln * 0.985, Vector((sx, 0.35, 0.10)))
+                    v = (v + (el - T).normalized()).normalized()
+                p.arm_ik(P, side, T + v * ln * 0.985, Vector((sx, 0.35, 0.10)))
+                fwd, dn = -v, Vector((0, 0, -1))
+                dn = (dn - fwd * dn.dot(fwd)).normalized()
+                n_, along, _ = c.palm[side]
+                P.set(f"hand_{side}", Matrix((fwd.cross(dn), fwd, dn)).transposed() @ Matrix((along.cross(n_), along, n_)))
+                for nm in list(P.pose):
+                    if nm.endswith(f"_{side}") and nm.startswith(("thumb_", "index_", "middle_", "ring_", "pinky_")):
+                        P.pose.pop(nm)
+                for f_ in p.FINGERS + ["thumb"]:
+                    bones = [f"{f_}_0{i}_{side}" for i in (1, 2, 3)]
+                    side_ = P.head(bones[0]) - P.head(f"hand_{side}")
+                    side_ = side_ - fwd * side_.dot(fwd) - dn * side_.dot(dn)
+                    for i, b_ in enumerate(bones):
+                        P.pose.pop(b_, None)
+                        P.aim(b_, P.follow(b_).translation + (fwd + side_ * (0.5 if f_ != "thumb" else 8.0) + dn * 0.06 * i) * 0.1)
+                continue
             else:
                 # Fingertips at the temples: the wrist beside the head, the elbow out to the side.
                 t = (P.head("head") - (P.head("thigh_l") + P.head("thigh_r")) / 2).normalized()
@@ -9567,6 +9668,17 @@ def make_prone_floor(c, kind):
         head = float(pts[cats == "head", 2].min())
         return chest, hips, head
 
+    if ext:      # the temples, in the head's own frame: 13.5 cm above the chin, 10 cm behind the brow
+        settle(c, lambda: body(0.0))
+        pts, cats, kinds = points(c)
+        inv, rh = P.matrix("head").inverted(), P.rest["head"]
+        q = np.array([tuple(rh @ (inv @ Vector(v))) for v in pts[cats == "head"]])
+        zt = (rh @ B.chin_local).z + 0.135
+        q = q[np.abs(q[:, 2] - zt) < 0.012]
+        yt = float(q[:, 1].min()) + 0.100
+        xt = float(np.abs(q[np.abs(q[:, 1] - yt) < 0.015, 0]).max())
+        st["off"] = 0.008
+        st["temple"] = {s_: rh.inverted() @ Vector((sx * xt, yt, zt)) for s_, sx in (("l", 1), ("r", -1))}
     for _ in range(3):
         def tilt(ln):
             st["lean"] = ln
@@ -9607,8 +9719,9 @@ def make_prone_floor(c, kind):
             t.balance()
             return min(t.find(Vector(q))[2] for q in pts[np.isin(cats, ["hand", "forearm"])][::2])
         for _ in range(12):
-            if min(clear(u) for u in (0.0, 0.5, 1.0)) >= 0.015:
+            if min(clear(u) for u in (0.0, 0.5, 1.0)) >= (0.002 if ext else 0.015):
                 break
+            st["off"] = st.get("off", 0.0) + 0.002
             st["temple_x"] = st.get("temple_x", 0.195) + 0.01
     settle(c, lambda: body(0.0))
     hp, hc, _ = points(c)
@@ -9621,7 +9734,7 @@ def make_prone_floor(c, kind):
         pts.append(allp)
     allp = np.concatenate(pts)
     make_mat(float(allp[:, 1].min()) - 0.12, float(allp[:, 1].max()) + 0.12, max(0.7, 2 * float(np.abs(allp[:, 0]).max()) + 0.14))
-    box("towel", PRONE_TOWEL, (0, head_y, PRONE_TOWEL[2] / 2 - 0.004), "pad")
+    box("towel", PRONE_TOWEL, (0, head_y, PRONE_TOWEL[2] / 2 - 0.004), "pad")["quiet"] = int(ext)     # a dark slab under a figure's forehead drew the eye
     print("PRONE %s lean %.1f theta %.1f to %.1f neck %.0f" % (kind, st["lean"], theta0, theta1, st["neck"]))
 
     def pose(u, f=None):

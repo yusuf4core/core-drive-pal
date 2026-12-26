@@ -62,22 +62,22 @@ This batch only.
 | lying-triceps-extension female start | dark | 5293 | 5911 | 2.4 | yes |
 | lying-triceps-extension female end | light | 5439 | 4680 | 3.3 | yes |
 | lying-triceps-extension female end | dark | 5806 | 4823 | 3.3 | yes |
-| barbell-shrug male start | light | 54280 | 14154 | 10.9 | yes |
-| barbell-shrug male start | dark | 55396 | 14363 | 10.4 | yes |
-| barbell-shrug male end | light | 56690 | 14689 | 11.0 | yes |
-| barbell-shrug male end | dark | 57824 | 14893 | 10.5 | yes |
-| barbell-shrug female start | light | 34459 | 9088 | 10.8 | yes |
-| barbell-shrug female start | dark | 35326 | 9275 | 10.3 | yes |
-| barbell-shrug female end | light | 34802 | 9577 | 10.3 | yes |
-| barbell-shrug female end | dark | 35628 | 9712 | 9.9 | yes |
-| barbell-curl male start | light | 2448 | 5668 | 1.2 | NO |
-| barbell-curl male start | dark | 2606 | 5798 | 1.2 | NO |
-| barbell-curl male end | light | 1415 | 5520 | 0.7 | NO |
-| barbell-curl male end | dark | 1490 | 5640 | 0.7 | NO |
-| barbell-curl female start | light | 1815 | 4705 | 1.1 | NO |
-| barbell-curl female start | dark | 1922 | 4852 | 1.1 | NO |
-| barbell-curl female end | light | 1460 | 4716 | 0.9 | NO |
-| barbell-curl female end | dark | 1548 | 4859 | 0.9 | NO |
+| barbell-shrug male start | light | 42283 | 26621 | 4.5 | yes |
+| barbell-shrug male start | dark | 42991 | 26803 | 4.3 | yes |
+| barbell-shrug male end | light | 43260 | 28606 | 4.3 | yes |
+| barbell-shrug male end | dark | 43968 | 28822 | 4.1 | yes |
+| barbell-shrug female start | light | 29222 | 14586 | 5.7 | yes |
+| barbell-shrug female start | dark | 29857 | 14778 | 5.5 | yes |
+| barbell-shrug female end | light | 29231 | 15402 | 5.4 | yes |
+| barbell-shrug female end | dark | 29836 | 15548 | 5.2 | yes |
+| barbell-curl male start | light | 2448 | 0 | over 20 | yes |
+| barbell-curl male start | dark | 2606 | 16 | over 20 | yes |
+| barbell-curl male end | light | 1415 | 0 | over 20 | yes |
+| barbell-curl male end | dark | 1490 | 4 | over 20 | yes |
+| barbell-curl female start | light | 1815 | 0 | over 20 | yes |
+| barbell-curl female start | dark | 1922 | 23 | over 20 | yes |
+| barbell-curl female end | light | 1460 | 0 | over 20 | yes |
+| barbell-curl female end | dark | 1548 | 10 | over 20 | yes |
 | reverse-curl male start | light | 8451 | 0 | over 20 | yes |
 | reverse-curl male start | dark | 9230 | 98 | over 20 | yes |
 | reverse-curl male end | light | 4163 | 0 | over 20 | yes |

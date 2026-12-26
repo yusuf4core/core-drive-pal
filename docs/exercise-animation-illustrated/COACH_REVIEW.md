@@ -89,9 +89,9 @@ Her chest also came to a corner in the new pulldown. The cause was a smoothing s
 
 **The lats: a fault in the app’s map, not only in the figures.** The muscle map uses `react-native-body-highlighter`. On its male back, the lats lie down the sides, with the lower trapezius and lower back between them. That is anatomically right. On its female back, the lats run in to the spine and the trapezius and lower back are cut short. So the same exercise colours far more of her back than of his.
 
-- **Proposed fix:** six corrected shapes for the female back (trapezius, lats and lower back, left and right), in `tools/map-proposal.json`. Picture: `coach-review/muscle-map/lats-proposal.png` (man today, woman today, woman proposed).
-- **The figures already use the proposal.** The app is not changed. If Yusuf says no, `FIGURE_MAP=app zsh tools/build_figures.sh` paints exactly what the app draws today.
-- If he says yes, the app needs the same six shapes, and its licence notice must stop saying the shapes are unchanged.
+- **The fix:** six corrected shapes for the female back (trapezius, lats and lower back, left and right), in `tools/map-proposal.json`. Picture: `coach-review/muscle-map/lats-proposal.png` (man before, woman before, woman now).
+- **Approved by Yusuf on 26 December 2026** and put into the app on the PR 74 branch, as a patch to the package. The figures and the app draw the same shapes once it merges.
+- **Licence:** the map is MIT. Changes are allowed, with no share-alike. It asks for one thing: its copyright and permission notice stays with every copy. The app’s notice keeps it, and now says which six shapes 4Core changed.
 
 **Checks.** 12 of 12 clips pass the frame, pose, contact, and joint and hand checks on every frame. 48 of 48 pictures pass the primary-leads check. No limit was changed.
 
@@ -115,15 +115,14 @@ The other 70 exercises, redrawn in the approved style in five batches grouped by
 | Batch | Exercises | Form, pose, contact, joint and hand checks | Primary leads |
 | --- | --- | --- | --- |
 | Pilot | 6 | 12 of 12 clips | 48 of 48 pictures |
-| 1. Barbell and bench | 17 | 34 of 34 | 128 of 136 |
+| 1. Barbell and bench | 17 | 34 of 34 | 136 of 136 |
 | 2. Standing dumbbells | 14 | 28 of 28 | 112 of 112 |
 | 3. Cables and machines | 14 | 28 of 28 | 112 of 112 |
 | 4. Floor and bodyweight | 13 | 24 of 26 | 104 of 104 |
 | 5. Squats, bars and bands | 12 | 24 of 24 | 96 of 96 |
 
-No limit was changed. What fails is marked **blocked: rule query**:
+No limit was changed. One exercise fails and is marked **blocked: rule query**:
 
-- **Barbell curl, primary leads (8 pictures).** The app lists the forearms as a secondary muscle. In a curl they face the viewer whenever the hands do, and they cover more than the biceps. No view that shows the hands passes. Question: may the forearms be left uncoloured for this exercise, or may its limit differ?
 - **Pike push-up (both bodies).** The same question as before the redraw. See “Decisions” below.
 
 **The conventional deadlift now passes every check on both bodies, with no limit loosened**, and the reviewer passed both. The new bodies’ natural thigh length was what it needed.
@@ -132,9 +131,9 @@ No limit was changed. What fails is marked **blocked: rule query**:
 
 **The three lying-face-down raises** are not in the app on this branch, so their muscles are copied from the PR 74 branch until it merges.
 
-**Shrug:** the app lists the upper back as a primary muscle, so it is coloured strongly with the traps. Worth a coach’s look.
+**Barbell curl and shrug, decided by Yusuf on 26 December 2026.** The curl has no secondary muscle now: the forearms come off for this exercise only, and stay on the hammer and reverse curls. It is no longer blocked, and all 8 pictures pass. The shrug has the traps as primary and the upper back as secondary, with the forearms still secondary as before. All 8 pass.
 
-**Independent review, 26 December 2026.** By a separate Claude reviewer, from the pictures alone. Not a coach, and not a sign-off. Counted by body: 75 Pass, 65 Minor, 0 Fail. The nine exercises that failed a first look were changed and looked at again. After its last look, the band pull-apart’s camera was lowered so the band reads level, as it asked; that last view has not been looked at again.
+**Independent review, 26 December 2026.** By a separate Claude reviewer, from the pictures alone. Not a coach, and not a sign-off. Counted by body: 82 Pass, 58 Minor, 0 Fail. The nine exercises that failed a first look were changed and looked at again. Then four drawings were fixed (weighted pull-up, diamond push-up, prone back extension, band row), and the reviewer judged those, the band pull-apart’s new view, the barbell curl and the shrug again. The table shows its latest verdicts.
 
 | Batch | Exercise | Man | Woman | What is left |
 | --- | --- | --- | --- | --- |
@@ -145,8 +144,8 @@ No limit was changed. What fails is marked **blocked: rule query**:
 | 1 | `overhead-press` | Minor | Minor | Seen from behind: from the front the abs, a secondary muscle, out-colour the shoulders |
 | 1 | `close-grip-bench` | Pass | Pass |  |
 | 1 | `lying-triceps-extension` | Pass | Pass |  |
-| 1 | `barbell-shrug` | Minor | Minor |  |
-| 1 | `barbell-curl` | Pass | Pass | Blocked: rule query. See below |
+| 1 | `barbell-shrug` | Minor | Minor | The forearms are coloured too. Her far hand is behind her hip |
+| 1 | `barbell-curl` | Pass | Pass |  |
 | 1 | `reverse-curl` | Pass | Pass |  |
 | 1 | `dumbbell-bench-press` | Pass | Pass |  |
 | 1 | `incline-dumbbell-press` | Pass | Pass |  |
@@ -185,7 +184,7 @@ No limit was changed. What fails is marked **blocked: rule query**:
 | 3 | `calf-raise` | Pass | Pass | The arrow is faint in dark |
 | 4 | `incline-push-up` | Pass | Pass |  |
 | 4 | `decline-push-up` | Minor | Minor | Seen nearly head-on, so the body line is hard to judge. The box is tall |
-| 4 | `diamond-push-up` | Minor | Minor | The hands do not read as a diamond |
+| 4 | `diamond-push-up` | Pass | Pass |  |
 | 4 | `pike-push-up` | Pass | Pass | Blocked: rule query, as before |
 | 4 | `plank` | Pass | Pass |  |
 | 4 | `dead-bug` | Pass | Pass |  |
@@ -193,7 +192,7 @@ No limit was changed. What fails is marked **blocked: rule query**:
 | 4 | `single-leg-bridge` | Minor | Pass | His head, as in the glute bridge |
 | 4 | `hamstring-walkout` | Pass | Pass |  |
 | 4 | `sliding-leg-curl` | Pass | Pass |  |
-| 4 | `prone-back-extension` | Minor | Minor | The near hand is in the air, not at the head. The near shoe curls up. The forehead pad looks stray |
+| 4 | `prone-back-extension` | Pass | Pass |  |
 | 4 | `reverse-snow-angel` | Minor | Minor | The near wrist bends sharply at the end |
 | 4 | `prone-ytw-raise` | Pass | Pass |  |
 | 5 | `bodyweight-squat` | Pass | Pass |  |
@@ -203,11 +202,11 @@ No limit was changed. What fails is marked **blocked: rule query**:
 | 5 | `bench-dip` | Pass | Pass |  |
 | 5 | `neutral-grip-pull-up` | Pass | Minor | Her beam is almost cropped out |
 | 5 | `chin-up` | Pass | Pass |  |
-| 5 | `weighted-pull-up` | Minor | Minor | The plate is half hidden and the belt looks stiff. From the front the plate shows, but the forearms out-colour the lats |
+| 5 | `weighted-pull-up` | Pass | Minor | Her strap goes behind her hip, and her belt stands off her lower back at the top |
 | 5 | `hanging-knee-raise` | Pass | Pass |  |
 | 5 | `hanging-leg-raise` | Pass | Pass |  |
-| 5 | `band-row` | Minor | Minor | The loop’s ends stick out past the soles, and the strands pass over the fists |
-| 5 | `band-pull-apart` | Minor | Minor | The rear shoulder is only a sliver at the end. Camera lowered since |
+| 5 | `band-row` | Pass | Pass |  |
+| 5 | `band-pull-apart` | Minor | Minor | The band reads level now. The rear shoulder is only a sliver at the end |
 
 ### Meshy credits, pilot
 
