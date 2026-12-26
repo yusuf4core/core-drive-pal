@@ -4,11 +4,13 @@
 // Android cannot clear the Cores at midnight, so the 4 x 2 is titled with the day the figures are for, not “Today”.
 // The 2 x 2 has the short weekday beside the streak for the same reason. TalkBack reads the text: each Core's name
 // beside its percentage, and the streak.
-import { Box, CircularProgressIndicator, Column, Image, Row, Text } from "@expo/ui/jetpack-compose";
+import { Box, CircularProgressIndicator, Column, Row, Text } from "@expo/ui/jetpack-compose";
 import { background, cornerRadius, fillMaxSize, padding, paddingAll, size, wrapContentWidth } from "@expo/ui/jetpack-compose/modifiers";
 import type { HomeWidgetCore } from "@4core/core/home-widget";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 import type { TodayCoresProps } from "./TodayCores";
+// The app's streak flame, drawn before the streak's words (lib/widget-flame.ts).
+import { Image } from "@expo/ui/jetpack-compose";
 
 const TodayCoresAndroid = (props: TodayCoresProps, env: WidgetEnvironment) => {
   "widget";
