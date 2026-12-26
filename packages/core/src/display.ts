@@ -162,6 +162,31 @@ export function toastTapShieldMs(opts: { screenReader: boolean }): number {
 export const TOAST_SETTLE_FRAMES = 6;
 
 /**
+ * A food message on Fuel (“... logged to Breakfast”) is placed as the water messages are, with the meal the food went
+ * to as the tap, once the new food is drawn in that meal. It waits at most this many frames (about half a second, while
+ * the sheet is still sliding away) for that, then shows at the usual place, as before.
+ */
+export const FOOD_DRAWN_WAIT_FRAMES = 30;
+
+/**
+ * Whether the meal's rows show the food just logged: taller than they were when it was logged, or there were none
+ * then and there are now. Until then the message is not placed, so it is never placed against the meal as it was.
+ */
+export function mealRowsGrew(before: { top: number; bottom: number } | null | undefined, now: { top: number; bottom: number } | null | undefined): boolean {
+  if (!now) return false;
+  if (!before) return true;
+  return now.bottom - now.top > before.bottom - before.top + 0.5;
+}
+
+/**
+ * Whether a food message is placed among Fuel's rows: only with Fuel the tab under the sheet, and only for food
+ * logged to the day Fuel shows. From Today, or for another day, it shows at the usual place, as before.
+ */
+export function foodPlacedOnFuel(p: { fuelInFront: boolean; dates: readonly string[]; shown: string }): boolean {
+  return p.fuelInFront && p.dates.length > 0 && p.dates.every((d) => d === p.shown);
+}
+
+/**
  * Whether a toast still waiting to be placed (TOAST_SETTLE_FRAMES) shows now: the last two measures agree to within
  * half a point, or `frames` have passed since it was asked for. Measures are the edges of what it keeps clear of, in
  * any shape, compared as numbers; none measured both times counts as agreeing.
@@ -184,6 +209,23 @@ export function toastPlacementSettled(previous: unknown, next: unknown, frames: 
 export const NUMBER_PAD_TYPES: readonly string[] = ["number-pad", "decimal-pad", "numeric", "phone-pad"];
 /** The floating Return key's height and the space around it, above the keyboard's top edge. */
 export const FLOATING_RETURN_ROOM = 64;
+
+/**
+ * The space under a sheet's pinned button (Add) while a number pad's field is focused and the keyboard itself is not
+ * drawn (a hardware keyboard, or the software one hidden): only the floating Return key shows then, at the bottom of
+ * the screen, and the button goes above it, whole. `base` is the usual space (the safe area); no floating key, as before.
+ */
+export function pinnedFooterBottom(p: { base: number; floatingReturn: boolean; focused: boolean }): number {
+  return p.floatingReturn && p.focused ? Math.max(p.base, FLOATING_RETURN_ROOM) : p.base;
+}
+
+/** How long the pinned button takes to move to or from that room: the keyboard's own time, so they move together. */
+export const PINNED_FOOTER_ROOM_MS = 250;
+
+/** The time the pinned button takes to make room (pinnedFooterBottom): none with Reduce Motion, where it moves at once. */
+export function pinnedFooterRoomMs(still: boolean): number {
+  return still ? 0 : PINNED_FOOTER_ROOM_MS;
+}
 
 /**
  * Whether a keyboard of this type shows the floating Return key (`floatingReturn`: iOS 26 on). The key is there only
@@ -312,9 +354,10 @@ type Edges = { top: number; bottom: number };
  * `lastRows` are rows it keeps clear of like `rows`, but that give way before `keep` and `rows` when the screen is so
  * full that no place clears them all (the Drinks rows), and `label` a heading kept clear of like `keep` that gives way
  * before them (the water card's heading with its percentage). `top` and `bottom` span the rows, so code that knows only plain edges still keeps
- * clear of them.
+ * clear of them. A food message on Fuel also gives `card`, the meal card it is about (its buttons, rows and “Copy from
+ * yesterday”), which it sits just above or just below, and `beside`, every other meal card (otherMealCards), never covered while a place clear of them is free, as `rows`.
  */
-export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number; soft?: Edges[]; within?: number; lastRows?: Edges[]; label?: Edges };
+export type ClearOfRows = Edges & { rows: Edges[]; keep?: Edges; under?: number; soft?: Edges[]; within?: number; lastRows?: Edges[]; label?: Edges; card?: Edges; beside?: Edges[] };
 
 /**
  * Where a toast sits (its distance from the bottom of the view it is drawn in) when it must keep clear of the buttons
@@ -354,6 +397,11 @@ export function toastBottomClearOf(p: { containerBottom: number; bottom: number;
  * screen) and up to just under the bar. Only when no place under the bar clears `rows`, `keep`, `lastRows` and `label`
  * does one of them give way, the least protected first, the same search run again without it (toastNoClearPlace
  * says when); with none at all, it sits just under the bar. The same layout always gives the same place.
+ * With a `card` (a food message on Fuel), after the usual place it tries just above the card, then just below it, with
+ * the same order of what gives way; then the usual place again when all it covers lies inside its own meal's card
+ * (still next to its meal; everything else in the first tier stays clear, the water buttons and entries above all);
+ * and only then the search above, by the same order, so it is never put far from its meal while a place near it, or
+ * the usual one, is free. `beside` counts as `rows` throughout.
  */
 export function toastBottomAmongRows(p: { containerBottom: number; bottom: number; toastHeight: number; clearOf: ClearOfRows; topLimit?: number; gap?: number }): number {
   const { containerBottom: h, bottom: usual, toastHeight: th } = p;
@@ -381,7 +429,7 @@ function toastPlaceAmongRows(p: { containerBottom: number; bottom: number; toast
     const cut = { top: Math.max(e.top, top), bottom: Math.min(e.bottom, h) };
     return cut.bottom > cut.top ? cut : null;
   };
-  const chips = clearOf.rows.map(onScreen).filter((e): e is Edges => e !== null);
+  const chips = [...clearOf.rows, ...(clearOf.beside ?? [])].map(onScreen).filter((e): e is Edges => e !== null);
   const keep = onScreen(clearOf.keep);
   const last = (clearOf.lastRows ?? []).map(onScreen).filter((e): e is Edges => e !== null);
   const label = onScreen(clearOf.label);
@@ -403,6 +451,21 @@ function toastPlaceAmongRows(p: { containerBottom: number; bottom: number; toast
       .filter((edge) => edge <= usualEdge && edge - th >= ceiling + gap && clear(edge));
     return places.length ? h - Math.max(...places) : null;
   };
+  // A food message: next to its meal card, else the usual place, before anywhere further away.
+  const card = onScreen(clearOf.card);
+  if (card) {
+    const fits = (edge: number, blocked: Edges[]) => edge <= usualEdge && edge - th >= top + gap && blocked.every((e) => e.bottom <= edge - th || e.top >= edge);
+    if (fits(usualEdge, [...tiers[0]!, ...soft])) return usual;
+    for (const [given, hard] of tiers.entries()) {
+      for (let lines = given ? 0 : soft.length; lines >= 0; lines--) {
+        for (const edge of [card.top - gap, card.bottom + gap + th]) if (fits(edge, [...hard, ...soft.slice(0, lines)])) return h - edge;
+      }
+    }
+    // The usual place when all it covers is this meal's own card: it is still by its meal. Everything else stays clear
+    // (the water buttons and entries above all), or the search below decides.
+    const inCard = (e: Edges) => e.top >= card.top && e.bottom <= card.bottom;
+    if (fits(usualEdge, tiers[0]!.filter((e) => !inCard(e)))) return usual;
+  }
   // Inside the area, the soft lines giving way one at a time, the last first; then above it, all kept again. Once
   // something more than words has to give way, every word line has given way first, so the message sits as near the
   // tap as it can and Undo lands over words, not over the row or figures it covers.
@@ -479,7 +542,7 @@ export function chipsAfterAdding(chips: Array<Edges | null | undefined>, rowGap:
  * toastBottomAmongRows. Rows not measured are left out; with none measured, undefined (the toast shows in its usual
  * place).
  */
-export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?: Edges | null; under?: number; soft?: Array<Edges | null | undefined>; within?: number; lastRows?: Array<Edges | null | undefined>; label?: Edges | null } = {}): ClearOfRows | undefined {
+export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?: Edges | null; under?: number; soft?: Array<Edges | null | undefined>; within?: number; lastRows?: Array<Edges | null | undefined>; label?: Edges | null; card?: Edges | null; beside?: Array<Edges | null | undefined> } = {}): ClearOfRows | undefined {
   const measured = rows.filter(isEdges);
   if (!measured.length) return undefined;
   const lastRows = (more.lastRows ?? []).filter(isEdges).map((r) => ({ top: r.top, bottom: r.bottom }));
@@ -496,7 +559,25 @@ export function clearOfRows(rows: Array<Edges | null | undefined>, more: { keep?
     ...(more.within !== undefined && Number.isFinite(more.within) ? { within: more.within } : {}),
     ...(lastRows.length ? { lastRows } : {}),
     ...(isEdges(more.label) ? { label: { top: more.label.top, bottom: more.label.bottom } } : {}),
+    ...(isEdges(more.card) ? { card: { top: more.card.top, bottom: more.card.bottom } } : {}),
+    ...((more.beside ?? []).some(isEdges) ? { beside: (more.beside ?? []).filter(isEdges).map((r) => ({ top: r.top, bottom: r.bottom })) } : {}),
   };
+}
+
+/** The edges that span every measured part (a meal card from its buttons, rows and “Copy from yesterday”), or undefined. */
+export function edgesSpan(parts: Array<Edges | null | undefined>): Edges | undefined {
+  const measured = parts.filter(isEdges);
+  if (!measured.length) return undefined;
+  return { top: Math.min(...measured.map((e) => e.top)), bottom: Math.max(...measured.map((e) => e.bottom)) };
+}
+
+/**
+ * Every other meal card among `cards` (every meal card on Fuel, the card itself included): those wholly above or
+ * wholly below `card`. A food message keeps clear of them as of its own meal (ClearOfRows' `beside`), so it never
+ * covers another meal while a place clear of them all is free.
+ */
+export function otherMealCards(cards: Array<Edges | null | undefined>, card: Edges): Edges[] {
+  return cards.filter(isEdges).filter((e) => e.bottom <= card.top || e.top >= card.bottom);
 }
 
 /** Edges that were measured: two finite numbers, top above bottom. */

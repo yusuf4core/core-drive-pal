@@ -30,7 +30,7 @@ import type { FoodItem } from "@4core/core/foods";
 import { liveCores, liveCoresLoading, previousDay, type LiveCores } from "@4core/core/fuel";
 import type { ClearOfRows } from "@4core/core/display";
 import { offersUndo } from "@4core/core/keep-streak";
-import { unseenRepeat, type LastQuickAdd } from "@4core/core/repeat-tap";
+import { unseenRemoval, unseenRepeat, type LastQuickAdd, type LastRemoval } from "@4core/core/repeat-tap";
 import { fuelKeys, fuelTakeBacks } from "./fuel-optimistic";
 import { saveOrSay } from "@/lib/save-or-say";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
@@ -45,7 +45,8 @@ import { closesPerformance, entryCredit, performanceShare } from "@4core/core/wo
 import { dayActivityKcal, dayImportedKcal } from "@4core/core/activities";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
+import { showFoodLogged } from "@/lib/food-placement";
 import { settingsKey, useSettings } from "./settings";
 import { useAuth } from "@/lib/auth";
 import { haptic } from "@/lib/haptics";
@@ -427,6 +428,14 @@ export function registerFuelMutations(client: QueryClient) {
 
 /** The last Glass, Bottle or Custom add, for unseenRepeat: one for the app, whichever screen added it. */
 let lastWaterAdd: LastQuickAdd | null = null;
+/** The last water entry removed, for unseenRemoval: one for the app, whichever screen removed it. */
+let lastWaterRemoval: LastRemoval | null = null;
+
+// Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
+// feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
+const ok = (...days: string[]) => days.every((d) => writeAllowed(d));
+// Fuel past day: the toast after a removal from an earlier day names the day. Null for today, and with the flag off.
+const removedFromDay = (day: string, amount?: string) => (FEATURES.fuelPastDay ? removedFrom(day, localDateKey(), amount) : null);
 
 /** The Fuel writes, with haptics, toasts and Undo. Each returns at once: the cache moves first. */
 export function useFuelActions() {
@@ -434,6 +443,9 @@ export function useFuelActions() {
   const toast = useToast();
   const fmt = useFormat();
   const queryClient = useQueryClient();
+  // The actions are memoised on each write's mutateAsync, which is the same function for as long as the screen is open,
+  // while the whole result is a new object on every draw. Before, the actions were new on every draw, so Fuel drew
+  // every meal row again whenever anything on it changed.
   const addFood = useMutation<LogEntry[], Error, AddFoodVars>({ mutationKey: K.addFood });
   const updateFood = useMutation<LogEntry, Error, EntryVars>({ mutationKey: K.updateFood });
   const deleteFood = useMutation<void, Error, EntryVars>({ mutationKey: K.deleteFood });
@@ -445,12 +457,8 @@ export function useFuelActions() {
   // Every write goes through saveOrSay: its error shows even when the sheet that saved it has closed (lib/save-or-say.ts).
   const say = useCallback((what: string) => () => toast(t("errors:data.fuel.couldNotTryAgain", { what }), "error"), [toast]);
 
-  // Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
-  // feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
-  const ok = (...days: string[]) => days.every((d) => writeAllowed(d));
-  // Fuel past day: the toast after a removal from an earlier day names the day. Null for today, and with the flag off.
-  const removedFromDay = (day: string, amount?: string) => (FEATURES.fuelPastDay ? removedFrom(day, localDateKey(), amount) : null);
-  return {
+  // The same actions until one of these changes, so a screen that passes them to its rows does not draw every row again.
+  return useMemo(() => ({
     /**
      * With `logged`, says it in a toast with Undo, which removes exactly these entries through deleteFoodLog (game-sync
      * runs again). A food saved as the member's own on the way stays in their foods: it is not a log.
@@ -470,7 +478,11 @@ export function useFuelActions() {
       // Shown as the log sheets close, so Undo gets the longer window. No haptic on Undo, as for water.
       const today = localDateKey();
       if (logged && entries.length > 0 && offersUndo({ kind: "food" }) && days.every((d) => afterLog(d, today, FEATURES.fuelPastDay).undo)) {
-        toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } } });
+        // On Fuel it keeps clear of the meal the food went to and what a member taps next (lib/food-placement.ts).
+        const meals = [...new Set(entries.map((e) => e.meal))];
+        showFoodLogged(meals.length === 1 ? meals[0] : undefined, days, (clearOf) =>
+          toast(logged, "default", { afterSheet: true, action: { label: t("screens:data.fuel.undo"), onPress: () => { if (!ok(...days)) return; for (const entry of entries) saveOrSay(deleteFood.mutateAsync, { uid, entry }, say(t("screens:data.fuel.undoThat"))); } }, ...(clearOf ? { clearOf } : {}) }),
+        );
       } else if (logged) toast(logged);
       return true;
     },
@@ -512,9 +524,28 @@ export function useFuelActions() {
       lastWaterAdd = { key, shownAt: performance.now() };
       return true;
     },
-    /** `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the next entry tapped is removed, never undone. As a function, measured once the entry has gone and the screen has settled (ToastMeasure). */
-    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure) => {
+    /**
+     * `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the
+     * next entry tapped is removed, never undone. As a function, measured once the entry has gone and the screen has
+     * settled (ToastMeasure). `tapAt`: when the entry was touched (tapMoment in core). A tap made before the last
+     * removal's result could be seen was aimed at the entry that has gone, not the one that slid into its place, so it
+     * removes nothing (unseenRemoval in core); false then.
+     */
+    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number) => {
       if (!ok(row.logged_on)) return false;
+      const at = tapAt ?? performance.now();
+      if (unseenRemoval(lastWaterRemoval, at)) return false;
+      const removal: LastRemoval = { tappedAt: at, shownAt: typeof clearOf === "function" ? null : performance.now() };
+      lastWaterRemoval = removal;
+      // Its result is drawn once the Removed message is last measured: the entry gone and the screen settled.
+      if (typeof clearOf === "function") {
+        const measure = clearOf;
+        clearOf = () => {
+          const edges = measure();
+          if (edges !== false) removal.shownAt = performance.now();
+          return edges;
+        };
+      }
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();
       toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true }, say(t("screens:data.fuel.restoreThat"))) } });
@@ -545,5 +576,5 @@ export function useFuelActions() {
       saveOrSay(sleepM.mutateAsync, { uid, day: localDateKey(), minutes, quality }, say(t("screens:data.fuel.saveYourSleep")));
       haptic.success();
     },
-  };
+  }), [uid, toast, fmt, queryClient, say, addFood.mutateAsync, updateFood.mutateAsync, deleteFood.mutateAsync, addWaterM.mutateAsync, deleteWaterM.mutateAsync, saveMealM.mutateAsync, deleteMealM.mutateAsync, sleepM.mutateAsync]);
 }

@@ -4,7 +4,7 @@
 // says what each action does, which side the + is on and whether the note shows. No account, storage or navigation
 // here, so the preview can draw it from made-up state.
 import { t } from "@/lib/i18n";
-import { locale } from "@4core/core/i18n";
+import { formatDate } from "@4core/core/i18n";
 import { DEFAULT_LOG_BUTTON_SIDE, logButtonRowInset, tileColumns, type LogButtonSide } from "@4core/core/display";
 import { spokenLine } from "@4core/core/spoken-text";
 import { CORES_HINT, type BriefAction, type BriefItem, type TodayBrief } from "@4core/core/today-brief";
@@ -30,7 +30,7 @@ export function logButtonClearance(side: LogButtonSide, outerInset: number): { p
 }
 
 export function todayDateLabel(now = new Date()) {
-  return now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" });
+  return formatDate(now, { weekday: "long", day: "numeric", month: "long" });
 }
 
 /**
