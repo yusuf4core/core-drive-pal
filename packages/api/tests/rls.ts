@@ -554,8 +554,9 @@ async function dateOfBirth() {
 
   const older = await teen.client.from("profiles").update({ date_of_birth: "1990-01-01" }).eq("id", teen.id).select("id");
   record("profiles", "a member cannot change their date of birth", older.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, older.error?.message ?? "changed");
-  const join = await teen.client.from("fuel_waitlist").insert({ user_id: teen.id }).select("id");
-  record("profiles", "an under 18 who tried is still treated as under 18", join.error !== null && (await dob())?.age_band === "16-17", join.error?.code ?? "joined the 18+ waitlist");
+  // An adults-only write (body fat; the Fuel waitlist was one until it opened at 16).
+  const fat = await teen.client.from("body_measurements").insert({ user_id: teen.id, measured_on: new Date().toISOString().slice(0, 10), body_fat_pct: 15 }).select("id");
+  record("profiles", "an under 18 who tried is still treated as under 18", fat.error !== null && (await dob())?.age_band === "16-17", fat.error?.code ?? "saved adult-only body fat");
   const cleared = await teen.client.from("profiles").update({ date_of_birth: null as unknown as string }).eq("id", teen.id).select("id");
   record("profiles", "a member cannot clear their date of birth", cleared.error?.hint === "date_of_birth_locked" && (await dob())?.date_of_birth === born, cleared.error?.message ?? "cleared");
   const younger = await teen.client.from("profiles").update({ date_of_birth: `${new Date().getUTCFullYear() - 10}-01-01` }).eq("id", teen.id).select("id");
@@ -675,16 +676,36 @@ async function squad(a: Member, b: Member, c: Member, rowsB: Record<string, Row>
   record("squad", "with Squad off, nobody can ask them", (await a.client.rpc("send_friend_request", { target: young.id })).error !== null);
   record("leagues", "members cannot run the Monday reset", (await a.client.rpc("run_league_week")).error !== null);
 
-  // The Fuel waitlist: an adult leaves and joins again with no admin help, an under 18 cannot join, and the row
-  // holds no email or anything to change.
+  // The Fuel waitlist: an adult leaves and joins again with no admin help, 16 and 17 year olds can join, nobody under
+  // 16 can, and the row holds no email or anything to change.
   const left = await a.client.from("fuel_waitlist").delete().eq("user_id", a.id).select("id");
   record("fuel_waitlist", "a member can leave", !left.error && left.data?.length === 1, left.error?.message);
   const rejoined = await a.client.from("fuel_waitlist").insert({ user_id: a.id }).select("user_id, created_at");
   record("fuel_waitlist", "a member can join again", !rejoined.error && rejoined.data?.length === 1, rejoined.error?.message);
   const moved = await a.client.from("fuel_waitlist").update({ created_at: "2020-01-01T00:00:00Z" }).eq("user_id", a.id).select("id");
   record("fuel_waitlist", "a member cannot change their place", moved.error !== null || (moved.data ?? []).length === 0, moved.error?.message);
+  // From 16 (20270116090000_fuel_waitlist_from_16.sql): a 17 year old and a 16 year old join, and leave again.
   const youngJoin = await young.client.from("fuel_waitlist").insert({ user_id: young.id }).select("id");
-  record("fuel_waitlist", "under 18s cannot join", youngJoin.error?.code === "42501", youngJoin.error ? youngJoin.error.code : "joined");
+  record("fuel_waitlist", "a 17 year old can join", !youngJoin.error && youngJoin.data?.length === 1, youngJoin.error?.code);
+  const youngLeft = await young.client.from("fuel_waitlist").delete().eq("user_id", young.id).select("id");
+  record("fuel_waitlist", "a 17 year old can leave", !youngLeft.error && youngLeft.data?.length === 1, youngLeft.error?.message);
+  const sixteen = await createUser("sixteen", `${new Date().getUTCFullYear() - 16}-01-01`);
+  users.push(sixteen.id);
+  const sixteenJoin = await sixteen.client.from("fuel_waitlist").insert({ user_id: sixteen.id }).select("id");
+  record("fuel_waitlist", "a 16 year old can join", !sixteenJoin.error && sixteenJoin.data?.length === 1, sixteenJoin.error?.code);
+  const forOther = await sixteen.client.from("fuel_waitlist").insert({ user_id: young.id }).select("id");
+  record("fuel_waitlist", "nobody can join for someone else", forOther.error?.code === "42501", forOther.error ? forOther.error.code : "joined");
+  // Under 16: the profile refuses the birthday (profiles_minimum_age), so a 15 year old never has a profile, and the
+  // insert policy needs one aged 16 or over. Both are checked: the birthday cannot be set, and with no profile the
+  // waitlist refuses.
+  const fifteen = `${new Date().getUTCFullYear() - 15}-01-01`;
+  const backdated = await admin.from("profiles").update({ date_of_birth: fifteen }).eq("id", sixteen.id).select("id");
+  record("fuel_waitlist", "a 15 year old cannot have a profile", backdated.error !== null, backdated.error ? backdated.error.code : "set");
+  const noProfile = await createUser("no-profile");
+  users.push(noProfile.id);
+  await admin.from("profiles").delete().eq("id", noProfile.id);
+  const noProfileJoin = await noProfile.client.from("fuel_waitlist").insert({ user_id: noProfile.id }).select("id");
+  record("fuel_waitlist", "with no profile (as a 15 year old would be), nobody can join", noProfileJoin.error?.code === "42501", noProfileJoin.error ? noProfileJoin.error.code : "joined");
 
   // 4Core Plus: only the revenuecat webhook writes plus_entitlements. A member reads their own row and nobody else's,
   // and can never give themselves Plus, change its end, or remove it. The cap and event functions are server only.
