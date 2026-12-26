@@ -242,6 +242,14 @@ describe("the sheet over a workout", () => {
   it("Back to names the exercise it returns to", () => {
     expect(backToWords("Barbell bench press")).toEqual({ label: "Back to Barbell bench press", hint: "Shows Barbell bench press again." });
   });
+  it("an exercise with no cues and no mistakes (#257) gets no empty section, and every section has a heading", () => {
+    const leg = exerciseSheet("leg-extension");
+    expect(leg.cues).toEqual([]);
+    expect(leg.mistakes).toEqual([]);
+    expect(sheetSections(leg).map((s) => s.kind)).not.toContain("cues");
+    expect(sheetSections(leg).map((s) => s.kind)).not.toContain("mistakes");
+    for (const ex of LAUNCH) for (const s of sheetSections(exerciseSheet(ex.id))) expect([ex.id, s.kind, typeof s.heading === "string" && s.heading.length > 0]).toEqual([ex.id, s.kind, true]);
+  });
   it("a section shows only with its heading and its items", () => {
     const sheet = exerciseSheet("bench-press");
     expect(sheetSections({ ...sheet, headings: { ...sheet.headings, cues: "" } }).map((s) => s.kind)).not.toContain("cues");

@@ -239,6 +239,25 @@ describe("in a workout", () => {
   });
 });
 
+describe("an exercise with no cues and no mistakes (#257)", () => {
+  test("the seated leg extension draws no empty heading, and still reads as a whole sheet", async () => {
+    const { sheet, el } = sheetFor("leg-extension", { mode: "swap", scrollToY: () => undefined });
+    expect(sheet.cues).toEqual([]);
+    expect(sheet.mistakes).toEqual([]);
+    const ui = await render(el);
+    expect(ui.queryByRole("header", { name: "Cues" })).toBeNull();
+    expect(ui.queryByRole("header", { name: "Common mistakes" })).toBeNull();
+    expect(ui.getByRole("header", { name: sheet.name })).toBeOnTheScreen();
+    expect(ui.getByRole("header", { name: "Muscles worked" })).toBeOnTheScreen();
+    expect(ui.getByRole("image", { name: sheet.spoken.muscleMap })).toBeOnTheScreen();
+    expect(ui.getByRole("header", { name: sheet.sheetHeadings.yourHistory })).toBeOnTheScreen();
+    expect(ui.getByRole("header", { name: sheet.sheetHeadings.swap })).toBeOnTheScreen();
+    expect(ui.getAllByRole("button").some((b) => String(b.props.accessibilityLabel).startsWith(`Swap ${sheet.name} for `))).toBe(true);
+    // No heading is ever drawn empty.
+    for (const h of ui.getAllByRole("header")) expect(String(h.props.accessibilityLabel ?? h.props.children ?? "").length).toBeGreaterThan(0);
+  });
+});
+
 describe("Back after browsing", () => {
   test("Back to names the exercise it returns to, at least 44 pt", async () => {
     let back = 0;
