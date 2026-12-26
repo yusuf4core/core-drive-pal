@@ -21,7 +21,7 @@
     "riboflavin": "Riboflavin (B2)",
     "niacin": "Niacin (B3)",
     "vitaminB6": "Vitamin B6",
-    "folate": "Folate",
+    "folicAcid": "Folic acid",
     "vitaminB12": "Vitamin B12",
     "creatine": "Creatine"
   },
@@ -38,8 +38,7 @@
     "notTracked": "Not tracked",
     "share": "{{percent}} of the reference intake",
     "shareAtLeast": "At least {{percent}} of the reference intake",
-    "partly_one": "Partly tracked: {{known}} of {{count}} food lists this",
-    "partly_other": "Partly tracked: {{known}} of {{count}} foods list this",
+    "partly": "Partly tracked: {{known}} of {{count}} foods list this",
     "noData_one": "Today’s food doesn’t list this",
     "noData_other": "None of today’s {{count}} foods list this",
     "spoken": "{{name}}: {{amount}}. {{detail}}"

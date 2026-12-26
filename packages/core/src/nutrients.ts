@@ -6,6 +6,10 @@
 // - Missing is not zero. A food that does not list a nutrient leaves it out (undefined); a listed 0 is a real 0. A day
 //   is "complete" only when every food logged lists it; when some do, the total is shown as "at least" that much and
 //   the day is "partly tracked"; when none do, there is no number at all. A partly tracked day is never complete.
+// - Never rounded up: amounts and percentages are shown rounded down at the precision shown, so an "at least" figure
+//   is a true floor, and 100% shows only when the reference is really reached.
+// - Broken figures are not figures: negative, not a number, text that is not plain decimal, over 100 g per 100 g of
+//   food, or over a sanity ceiling (50 times the reference) are read as not listed.
 // - Reference intakes are the label set (Regulation (EU) No 1169/2011, Annex XIII, as it applies in the UK): one adult
 //   figure each, the same one a food packet's "% RI" uses. A figure not certain from that table stays null, and the
 //   row shows the amount alone until a reviewer has checked it (NUTRIENT_REFERENCES_TO_CONFIRM lists them).
@@ -26,7 +30,7 @@ export type NutrientUnit = "g" | "mg" | "µg";
 export const NUTRIENT_IDS = [
   "sodium", "sugars", "satFat", "fibre",
   "potassium", "calcium", "iron", "magnesium", "zinc", "phosphorus", "iodine", "selenium",
-  "vitaminA", "vitaminD", "vitaminE", "vitaminK", "vitaminC", "thiamin", "riboflavin", "niacin", "vitaminB6", "folate", "vitaminB12",
+  "vitaminA", "vitaminD", "vitaminE", "vitaminK", "vitaminC", "thiamin", "riboflavin", "niacin", "vitaminB6", "folicAcid", "vitaminB12",
 ] as const;
 export type NutrientId = (typeof NUTRIENT_IDS)[number];
 
@@ -52,6 +56,11 @@ export type NutrientDef = {
   data: NutrientData;
   /** The Open Food Facts nutriment name, read as `<name>_100g` (grams per 100 g). See OFF_FIELDS_TO_CONFIRM. */
   off: string;
+  /**
+   * A sanity ceiling in `unit`, not a health limit and never shown: one food, or a day's total, above it cannot be a
+   * real figure (a unit typed wrongly, mg as g), so it is not read as a number. 50 times the reference; fibre 300 g.
+   */
+  ceiling: number;
 };
 
 /**
@@ -60,7 +69,7 @@ export type NutrientDef = {
  * reference values"). Salt's 6 g is kept as sodium: 6 g salt is 2,400 mg sodium (salt = sodium x 2.5, Annex I).
  * Fibre has no label figure; its reference is null until the owner picks one (see NUTRIENT_REFERENCES_TO_CONFIRM).
  */
-export const NUTRIENTS: readonly NutrientDef[] = [
+const DEFINITIONS: ReadonlyArray<Omit<NutrientDef, "ceiling">> = [
   { id: "sodium", unit: "mg", reference: 2400, source: "label-ri", data: "both", off: "sodium" },
   { id: "sugars", unit: "g", reference: 90, source: "label-ri", data: "both", off: "sugars" },
   { id: "satFat", unit: "g", reference: 20, source: "label-ri", data: "both", off: "saturated-fat" },
@@ -82,9 +91,18 @@ export const NUTRIENTS: readonly NutrientDef[] = [
   { id: "riboflavin", unit: "mg", reference: 1.4, source: "label-nrv", data: "fortified", off: "vitamin-b2" },
   { id: "niacin", unit: "mg", reference: 16, source: "label-nrv", data: "fortified", off: "vitamin-pp" },
   { id: "vitaminB6", unit: "mg", reference: 1.4, source: "label-nrv", data: "fortified", off: "vitamin-b6" },
-  { id: "folate", unit: "µg", reference: 200, source: "label-nrv", data: "fortified", off: "vitamin-b9" },
+  // The table names this row folic acid, and Open Food Facts keeps folic acid as vitamin-b9. Total folates are a
+  // separate field there (folates), not read here: a question for stage 2.
+  { id: "folicAcid", unit: "µg", reference: 200, source: "label-nrv", data: "fortified", off: "vitamin-b9" },
   { id: "vitaminB12", unit: "µg", reference: 2.5, source: "label-nrv", data: "fortified", off: "vitamin-b12" },
 ];
+
+/** How many times the reference one food or a day may reach before it is read as a broken figure. */
+export const CEILING_TIMES_REFERENCE = 50;
+/** Fibre has no reference yet: no real day reaches 300 g. */
+const FIBRE_CEILING_G = 300;
+
+export const NUTRIENTS: readonly NutrientDef[] = DEFINITIONS.map((d) => ({ ...d, ceiling: d.reference !== null ? d.reference * CEILING_TIMES_REFERENCE : FIBRE_CEILING_G }));
 
 const DEF = new Map(NUTRIENTS.map((d) => [d.id, d]));
 export const nutrientDef = (id: NutrientId): NutrientDef => DEF.get(id)!;
@@ -111,6 +129,21 @@ export type NutrientFood = { kcal: number; values: NutrientValues };
 /** A figure that can be added: a finite number, 0 or more. Anything else is read as not known, never as 0. */
 const known = (v: number | undefined): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
+/** A figure for this nutrient that can be real: known, and not above its sanity ceiling. */
+const plausible = (id: NutrientId, v: number | undefined): v is number => known(v) && v <= nutrientDef(id).ceiling;
+
+/**
+ * A number typed as decimal text: "12", "0.5", "1,5" (a decimal comma), ".5". Anything else, such as "0x10", "1e2",
+ * "12 mg" or "", is NaN, so it can never be read as a figure.
+ */
+export function parseDecimal(text: string): number {
+  const s = text.trim().replace(",", ".");
+  return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) ? Number(s) : Number.NaN;
+}
+
+/** The most of any nutrient 100 g of food can hold: 100 g. A larger `_100g` figure is a broken one. */
+export const MAX_GRAMS_PER_100G = 100;
+
 const MG_PER: Record<NutrientUnit, number> = { g: 1000, mg: 1, "µg": 0.001 };
 
 /** A figure from one unit in another: 1.2 g is 1200 mg. */
@@ -124,14 +157,15 @@ export const sodiumMgFromSaltGrams = (g: number): number => (g / 2.5) * 1000;
 
 /**
  * A food's figures per 100 g from an Open Food Facts `nutriments` object, in our units. A field that is missing, empty
- * or not a number is left out (not known), unlike the older parser in open-food-facts.ts, which reads it as 0. Open
- * Food Facts keeps `_100g` figures in grams; sodium falls back to salt / 2.5 when only salt is given.
+ * not decimal text, negative, or over 100 g per 100 g (which no food can hold) is left out (not known), unlike the
+ * older parser in open-food-facts.ts, which reads it as 0. Open Food Facts keeps `_100g` figures in grams; sodium
+ * falls back to salt / 2.5 when only salt is given.
  */
 export function offNutrientValues(nutriments: Record<string, unknown>): NutrientValues {
   const read = (field: string): number | undefined => {
     const raw = nutriments[`${field}_100g`];
-    const n = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number(raw) : NaN;
-    return Number.isFinite(n) && n >= 0 ? n : undefined;
+    const n = typeof raw === "number" ? raw : typeof raw === "string" ? parseDecimal(raw) : Number.NaN;
+    return Number.isFinite(n) && n >= 0 && n <= MAX_GRAMS_PER_100G ? n : undefined;
   };
   const out: NutrientValues = {};
   for (const d of NUTRIENTS) {
@@ -192,7 +226,10 @@ export type NutrientDayRow = {
   id: NutrientId;
   unit: NutrientUnit;
   state: NutrientState;
-  /** The sum of the figures that are known, in `unit`. Null when there are none (empty or noData). */
+  /**
+   * The sum of the figures that are known, in `unit`. Null when there are none (empty or noData), and when the sum
+   * passes the nutrient's sanity ceiling (then the row is partly tracked with no number).
+   */
   amount: number | null;
   /** Foods that list it, and foods logged. */
   known: number;
@@ -214,13 +251,17 @@ export function nutrientDay(foods: readonly NutrientFood[]): NutrientDayRow[] {
     let knownKcal = 0;
     for (const f of foods) {
       const v = f.values[d.id];
-      if (!known(v)) continue;
+      // A broken figure (negative, not a number, or above the ceiling on its own) is read as not listed.
+      if (!plausible(d.id, v)) continue;
       amount += v;
       knownCount += 1;
       knownKcal += kcalOf(f);
     }
-    const state: NutrientState = count === 0 ? "empty" : knownCount === count ? "complete" : knownCount === 0 ? "noData" : "partly";
-    const has = state === "complete" || state === "partly";
+    // A day whose figures add up past the ceiling holds a broken one we cannot single out: partly tracked, no number.
+    const broken = amount > d.ceiling;
+    const state: NutrientState =
+      count === 0 ? "empty" : knownCount === 0 ? "noData" : knownCount === count && !broken ? "complete" : "partly";
+    const has = (state === "complete" || state === "partly") && !broken;
     const coveredShare = count === 0 ? 0 : totalKcal > 0 ? knownKcal / totalKcal : knownCount / count;
     return {
       id: d.id,
@@ -240,13 +281,41 @@ export const launchNutrients = (): NutrientId[] => NUTRIENTS.filter((d) => d.dat
 
 // ---------------------------------------------------------------- Words
 
-/** Figures for reading: whole numbers from 100, one decimal place from 1, two significant figures below that. */
-function amountNumber(value: number): string {
-  if (value >= 100) return formatNumber(Math.round(value));
-  if (value >= 1) return formatNumber(value, { maximumFractionDigits: 1 });
-  if (value === 0) return formatNumber(0);
-  return formatNumber(value, { maximumSignificantDigits: 2 });
+/**
+ * A number with the last few binary digits of drift taken off: ten 0.1 µg add up to 0.9999999999999999, which is 1.
+ * Twelve significant figures is far finer than anything shown, so no real figure moves past what is shown.
+ */
+const settle = (n: number): number => Number(n.toPrecision(12));
+
+/** The figure rounded DOWN to `decimals` places, so what is shown is never more than what the foods hold. */
+export function floorTo(value: number, decimals: number): number {
+  const f = 10 ** decimals;
+  return Math.floor(settle(settle(value) * f)) / f;
 }
+
+/** How many decimal places an amount is shown with: none from 100, one from 1, two significant figures below that. */
+function amountDecimals(value: number): number {
+  if (value >= 100) return 0;
+  if (value >= 1) return 1;
+  return 1 - Math.floor(Math.log10(value));
+}
+
+/** An amount as shown, rounded down: 1,999.6 is 1,999, 5.99 is 5.9, 0.129 is 0.12. Never more than the true figure. */
+export function shownAmount(value: number): number {
+  const v = settle(value);
+  if (!(v > 0)) return 0;
+  return floorTo(v, amountDecimals(v));
+}
+
+function amountNumber(value: number): string {
+  const v = settle(value);
+  if (!(v > 0)) return formatNumber(0);
+  const decimals = amountDecimals(v);
+  return formatNumber(floorTo(v, decimals), { maximumFractionDigits: decimals });
+}
+
+/** A share as a whole per cent, rounded down: 99.9% is 99%, so 100% shows only when the reference is really reached. */
+export const shownPercent = (share: number): number => Math.max(0, Math.floor(settle(settle(share) * 100)));
 
 /** An amount with its unit: "450 mg", "2.5 µg". Sodium is shown as salt in grams: 400 mg sodium is "1 g". */
 export function nutrientAmountText(id: NutrientId, amount: number): string {
@@ -257,7 +326,7 @@ export function nutrientAmountText(id: NutrientId, amount: number): string {
 
 export const nutrientName = (id: NutrientId): string => t(`nutrients:names.${id}`);
 
-const percentText = (share: number) => formatNumber(share, { style: "percent", maximumFractionDigits: 0 });
+const percentText = (share: number) => formatNumber(shownPercent(share) / 100, { style: "percent", maximumFractionDigits: 0 });
 
 export type NutrientRowText = { name: string; amount: string; detail: string | null; spoken: string };
 
@@ -272,8 +341,12 @@ export function nutrientRowText(row: NutrientDayRow): NutrientRowText | null {
   if (row.state === "noData") {
     amount = t("nutrients:row.notTracked");
     detail = t("nutrients:row.noData", { count: row.count });
+  } else if (row.amount === null) {
+    // Partly tracked with no number: the figures add up past what can be real.
+    amount = t("nutrients:row.notTracked");
+    detail = t("nutrients:row.partly", { known: row.known, count: row.count });
   } else {
-    const value = nutrientAmountText(row.id, row.amount ?? 0);
+    const value = nutrientAmountText(row.id, row.amount);
     const complete = row.state === "complete";
     amount = reference
       ? t(complete ? "nutrients:row.completeOf" : "nutrients:row.atLeastOf", { amount: value, reference })
@@ -302,9 +375,8 @@ export const isCreatine = (name: string): boolean => CREATINE.test(name);
 /** What is wrong with a supplement entry, if anything. */
 export function supplementErrors(input: { name: string; amount: string; unit: SupplementUnit }): { name: string | null; amount: string | null } {
   const name = input.name.trim();
-  const raw = input.amount.trim().replace(",", ".");
-  const n = raw === "" ? NaN : Number(raw);
-  const grams = convertUnit(n, input.unit, "g");
+  const raw = input.amount.trim();
+  const grams = convertUnit(parseDecimal(raw), input.unit, "g");
   return {
     name: !name ? t("nutrients:supplement.nameMissing") : name.length > SUPPLEMENT_NAME_MAX ? t("nutrients:supplement.nameTooLong") : null,
     amount: raw === "" ? t("nutrients:supplement.amountMissing") : !(Number.isFinite(grams) && grams > 0 && grams <= SUPPLEMENT_MAX_GRAMS) ? t("nutrients:supplement.amountRange") : null,
@@ -325,13 +397,14 @@ export type CreatineDay = {
  * only when `canCreatineGrams` is an approved per-can figure (null until the owner supplies one).
  */
 export function creatineDay(input: { supplements: readonly SupplementEntry[]; cans: number; canCreatineGrams: number | null }): CreatineDay {
-  const fromSupplements = input.supplements
-    .filter((s) => isCreatine(s.name) && known(s.amount))
-    .reduce((sum, s) => sum + convertUnit(s.amount, s.unit, "g"), 0);
+  // An entry over 100 g, like any broken figure, is not counted (supplementErrors refuses it on the way in too).
+  const counted = input.supplements.filter((s) => isCreatine(s.name) && known(s.amount) && s.amount > 0 && convertUnit(s.amount, s.unit, "g") <= SUPPLEMENT_MAX_GRAMS);
+  const fromSupplements = counted.reduce((sum, s) => sum + convertUnit(s.amount, s.unit, "g"), 0);
   const cans = Number.isFinite(input.cans) && input.cans > 0 ? input.cans : 0;
   const perCan = input.canCreatineGrams !== null && known(input.canCreatineGrams) ? input.canCreatineGrams : null;
   const fromCans = perCan !== null ? cans * perCan : 0;
-  const any = input.supplements.some((s) => isCreatine(s.name) && known(s.amount)) || (perCan !== null && cans > 0);
+  // Cans with an approved figure of 0 hold no creatine: that is "none logged", not "0 g".
+  const any = counted.length > 0 || fromCans > 0;
   return { grams: any ? fromSupplements + fromCans : null, fromSupplements, fromCans, cansNotCounted: perCan === null ? cans : 0 };
 }
 
