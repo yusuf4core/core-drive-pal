@@ -18,6 +18,7 @@ import {
 import { EXERCISE_SLUGS, exerciseIdForSlug, exerciseSlug, RETIRED_SLUGS } from "../src/exercise-slugs.ts";
 import { languageResources, t } from "../src/i18n.ts";
 import { setText, swapAlternatives } from "../src/workout-session.ts";
+import { swapChoices } from "../src/swap-choices.ts";
 
 afterEach(() => setCustomExercises([]));
 
@@ -188,17 +189,17 @@ describe("no public page for blocks of minutes, sport, classes, benchmarks and t
 describe("alternatives", () => {
   it("come in the order Swap offers them, without not-for-launch ones", () => {
     for (const id of ["bench-press", "inverted-row", "glute-bridge", "back-squat", "push-up"]) {
-      const swap = swapAlternatives(id, ["dumbbell", "bodyweight"], 64).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
+      const swap = swapChoices(id, ["dumbbell", "bodyweight"], 64).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
       expect(exerciseSheet(id, { owned: ["dumbbell", "bodyweight"] }).alternatives.map((a) => a.id)).toEqual(swap);
     }
-    expect(alternativesFor("bench-press", ["barbell"]).map((a) => a.id)).toEqual(swapAlternatives("bench-press", ["barbell"]).filter((e) => isForLaunch(e.id)).map((e) => e.id));
+    expect(alternativesFor("bench-press", ["barbell"]).map((a) => a.id)).toEqual(swapChoices("bench-press", ["barbell"]).filter((e) => isForLaunch(e.id)).map((e) => e.id));
   });
 
   it("for every launch exercise in the app: Swap's own list, in Swap's order, not-for-launch taken out, still full", () => {
     setCustomExercises([customExerciseFromRow({ ...ownRow, name: "Leg press machine", primary_muscles: ["quads"] })]);
     for (const ex of LAUNCH) {
       for (const owned of [ALL_EQUIPMENT, ["dumbbell", "bodyweight"]]) {
-        const swap = swapAlternatives(ex.id, owned, 500).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
+        const swap = swapChoices(ex.id, owned, 500).filter((e) => isForLaunch(e.id)).slice(0, 8).map((e) => e.id);
         expect([ex.id, alternativesFor(ex.id, owned).map((a) => a.id)]).toEqual([ex.id, swap]);
       }
     }
@@ -230,7 +231,7 @@ describe("alternatives", () => {
 
   it("on public pages: Swap's order with everything but public built-in pages taken out, and as many as at 41c72ab", () => {
     for (const page of publicLibrary().exercises) {
-      const swap = swapAlternatives(page.id, ALL_EQUIPMENT, 500).filter((e) => !e.custom && isForLaunch(e.id) && hasPublicPage(e.id)).slice(0, 8).map((e) => exerciseSlug(e.id));
+      const swap = swapChoices(page.id, ALL_EQUIPMENT, 500).filter((e) => !e.custom && isForLaunch(e.id) && hasPublicPage(e.id)).slice(0, 8).map((e) => exerciseSlug(e.id));
       expect([page.id, page.alternatives.map((a) => a.slug)]).toEqual([page.id, swap]);
     }
     // How many alternatives each page has: 173 have 8; the rest have every one there is. Unchanged since 41c72ab, except

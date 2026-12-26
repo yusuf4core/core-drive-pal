@@ -1,6 +1,7 @@
 import { t } from "@/lib/i18n";
 import { EQUIPMENT_TYPES, type Exercise } from "@4core/core/exercises";
-import { swapAlternatives, swapExercise } from "@4core/core/workout-session";
+import { swapChoices } from "@4core/core/swap-choices";
+import { swapExercise } from "@4core/core/workout-session";
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, View } from "react-native";
 import { SheetScreen } from "@/components/fuel/SheetScreen";
@@ -21,7 +22,7 @@ export default function SwapSheet() {
   const once = useOnce();
   const ex = live?.exercises.find((e) => e.key === key) ?? null;
   if (!ex) return <SheetScreen title={t("screens:logger.swap.swapExercise")}><Text tone="muted">{t("screens:logger.swap.thisExerciseIsNoLonger")}</Text></SheetScreen>;
-  const options = swapAlternatives(ex.exerciseId, ctx.equipment);
+  const options = swapChoices(ex.exerciseId, ctx.equipment);
   // One swap per sheet: a second quick tap would swap again (the done sets keep this key) and go back twice.
   const pick = (alt: Exercise) =>
     once(() => {

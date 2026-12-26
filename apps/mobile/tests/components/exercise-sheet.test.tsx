@@ -12,7 +12,8 @@ import { EXERCISES, exerciseById, setCustomExercises } from "@4core/core/exercis
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { ExerciseSheetContent } from "../../src/components/exercise-sheet/ExerciseSheetContent";
 import { ExerciseNameButton } from "../../src/components/exercise-sheet/ExerciseNameButton";
-import { liveExerciseTitle, swapAlternatives, type LiveExercise } from "@4core/core/workout-session";
+import { swapChoices } from "@4core/core/swap-choices";
+import { liveExerciseTitle, type LiveExercise } from "@4core/core/workout-session";
 import type { EquipmentType } from "@4core/core/exercises";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -212,7 +213,7 @@ describe("Swap offers what today's Swap offers: the member's own equipment", () 
       const allowed = [...owned, exerciseById(id)!.equipment] as string[];
       for (const alt of sheet.alternatives) expect(allowed).toContain(exerciseById(alt.id)!.equipment);
       // The same moves as the logger's own Swap sheet offers, less any not for launch.
-      expect(sheet.alternatives.map((a) => a.id)).toEqual(swapAlternatives(id, owned).filter((x) => isForLaunch(x.id)).map((x) => x.id));
+      expect(sheet.alternatives.map((a) => a.id)).toEqual(swapChoices(id, owned).filter((x) => isForLaunch(x.id)).map((x) => x.id));
     }
     // Without the member's equipment, a machine or cable move is offered for the bench press: the list follows it.
     const all = exerciseSheet("bench-press")!.alternatives.map((a) => exerciseById(a.id)!.equipment);

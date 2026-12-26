@@ -1,0 +1,20 @@
+// What a member may swap an exercise for, in both places they swap: the logger's Swap screen and the exercise sheet
+// (whose alternatives the website's exercise pages also read). Pure: no React, no app imports.
+import { exerciseById, type EquipmentType, type Exercise } from "./exercises.ts";
+import { swapAlternatives } from "./workout-session.ts";
+
+/**
+ * An everyday exercise (sets of reps or a hold) is never swapped for a test counted in metres, calories or rounds:
+ * a machine hack squat once offered "Benchmark: ten-minute row". A distance or calorie test keeps every option it had.
+ * The order is kept.
+ */
+export function withoutUnitTests(exerciseId: string, alternatives: readonly Exercise[]): Exercise[] {
+  const current = exerciseById(exerciseId);
+  if (!current || current.unit) return [...alternatives];
+  return alternatives.filter((e) => !e.unit);
+}
+
+/** The Swap list: `swapAlternatives` in its order, without the tests above, then cut to `limit` (8, as Swap shows). */
+export function swapChoices(exerciseId: string, owned: readonly EquipmentType[] = [], limit = 8): Exercise[] {
+  return withoutUnitTests(exerciseId, swapAlternatives(exerciseId, [...owned], Number.MAX_SAFE_INTEGER)).slice(0, limit);
+}

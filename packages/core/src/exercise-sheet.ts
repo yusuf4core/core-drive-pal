@@ -16,7 +16,8 @@ import { exerciseMuscleWeights, PRIMARY_WEIGHT, REGION_LABELS, type MuscleRegion
 import type { LoggedSet, WorkoutEntry } from "./programmes.ts";
 import { isAssistedExercise, showsWeightInput } from "./tracking.ts";
 import { liftWeightValue, liftFigure, type WeightUnit } from "./units.ts";
-import { setText, swapAlternatives } from "./workout-session.ts";
+import { swapChoices } from "./swap-choices.ts";
+import { setText } from "./workout-session.ts";
 
 // ---------------------------------------------------------------- Launch
 
@@ -163,7 +164,7 @@ export type SheetAlternative = {
 };
 
 /**
- * What it can be swapped for, in the order the logger's Swap offers them (swapAlternatives, called as it is): same
+ * What it can be swapped for, in the order the logger's Swap offers them (swapChoices, as Swap calls it): same
  * muscles, the same equipment first, then other equipment in `owned`. Swap is asked for every candidate, then
  * not-for-launch exercises, and any `keep` refuses, are taken out, keeping the order, so the list is still full.
  * The public page's `keep` takes out everything that is not a built-in exercise with a public page, by id: a member's
@@ -171,7 +172,7 @@ export type SheetAlternative = {
  */
 export function alternativesFor(id: string, owned: readonly EquipmentType[] = ALL_EQUIPMENT, limit = 8, keep: (e: Exercise) => boolean = () => true): SheetAlternative[] {
   const ex = exerciseById(canonicalExerciseId(id, ""));
-  return swapAlternatives(id, [...owned], Number.MAX_SAFE_INTEGER)
+  return swapChoices(id, owned, Number.MAX_SAFE_INTEGER)
     .filter((e) => isForLaunch(e.id) && keep(e))
     .slice(0, limit)
     .map((e) => ({
