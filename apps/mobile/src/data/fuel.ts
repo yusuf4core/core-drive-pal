@@ -31,6 +31,7 @@ import { liveCores, liveCoresLoading, previousDay, type LiveCores } from "@4core
 import type { ClearOfRows } from "@4core/core/display";
 import { offersUndo } from "@4core/core/keep-streak";
 import { unseenRemoval, unseenRepeat, type LastQuickAdd, type LastRemoval } from "@4core/core/repeat-tap";
+import { joinRemovalRun, removedRunMessage, rowsToRestore, type RemovalRun } from "@4core/core/water-removals";
 import { fuelKeys, fuelTakeBacks } from "./fuel-optimistic";
 import { saveOrSay } from "@/lib/save-or-say";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
@@ -430,6 +431,8 @@ export function registerFuelMutations(client: QueryClient) {
 let lastWaterAdd: LastQuickAdd | null = null;
 /** The last water entry removed, for unseenRemoval: one for the app, whichever screen removed it. */
 let lastWaterRemoval: LastRemoval | null = null;
+/** The water entries removed while the last Removed message showed (`showing` until that message goes), for its Undo. */
+let waterRemovalRun: { run: RemovalRun<WaterRow> | null; showing: boolean } = { run: null, showing: false };
 
 // Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
 // feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
@@ -528,14 +531,22 @@ export function useFuelActions() {
      * `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the
      * next entry tapped is removed, never undone. As a function, measured once the entry has gone and the screen has
      * settled (ToastMeasure). `tapAt`: when the entry was touched (tapMoment in core). A tap made before the last
-     * removal's result could be seen was aimed at the entry that has gone, not the one that slid into its place, so it
-     * removes nothing (unseenRemoval in core); false then.
+     * removal's result could be seen, on an entry that removal may have moved (`position`, the entry's place in the
+     * list as drawn: one after the removed entry, or not known), was aimed at the entry that has gone, not the one that
+     * slid into its place, so it removes nothing (unseenRemoval in core): the lightest tick says the tap was felt, as
+     * for a press the logger swallows, and false. An entry before the removed one goes at once while the list of
+     * entries is as tall as it was (`listHeight`, measured by the screen): a list a row shorter can scroll the page
+     * back and move every entry. Removals by the same member while a Removed message is showing share one message,
+     * whose Undo puts every one back (joinRemovalRun in core).
      */
-    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number) => {
+    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number, position?: number, listHeight?: number | null) => {
       if (!ok(row.logged_on)) return false;
       const at = tapAt ?? performance.now();
-      if (unseenRemoval(lastWaterRemoval, at)) return false;
-      const removal: LastRemoval = { tappedAt: at, shownAt: typeof clearOf === "function" ? null : performance.now() };
+      if (unseenRemoval(lastWaterRemoval, at, position, listHeight)) {
+        haptic.selection();
+        return false;
+      }
+      const removal: LastRemoval = { tappedAt: at, shownAt: typeof clearOf === "function" ? null : performance.now(), position: position ?? null, listHeight: listHeight ?? null };
       lastWaterRemoval = removal;
       // Its result is drawn once the Removed message is last measured: the entry gone and the screen settled.
       if (typeof clearOf === "function") {
@@ -548,7 +559,18 @@ export function useFuelActions() {
       }
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();
-      toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true }, say(t("screens:data.fuel.restoreThat"))) } });
+      // One message for every removal made while the last Removed message still shows; its Undo restores them all,
+      // each as its own write with its own time, as one Undo at a time would.
+      const member = uid === "-" ? null : uid;
+      const run = joinRemovalRun(waterRemovalRun.run, waterRemovalRun.showing, member, row.logged_on, row);
+      const shown = { run, showing: true };
+      waterRemovalRun = shown;
+      const single = removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) });
+      const message = removedRunMessage(run.rows.length, single, run.day, localDateKey(), FEATURES.fuelPastDay);
+      const restoreAll = () => {
+        for (const row of rowsToRestore(run, member)) void (ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true }, say(t("screens:data.fuel.restoreThat"))));
+      };
+      toast(message, "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: restoreAll }, onEnd: () => { shown.showing = false; } });
       return true;
     },
     /** Saves a food as the member's own (such as a manual entry for an unknown barcode) and returns its FoodItem. */
