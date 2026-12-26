@@ -1,0 +1,94 @@
+{
+  "headings": {
+    "cues": "Cues",
+    "commonMistakes": "Common mistakes",
+    "alternatives": "Alternatives",
+    "recent": "Recent",
+    "favourites": "Favourites"
+  },
+  "filters": {
+    "difficulty": "Difficulty"
+  },
+  "swap": "Swap exercise",
+  "swapFor": "Swap {{name}} for {{alternative}}",
+  "spoken": {
+    "figurePlaceholder": "No picture yet for {{name}}",
+    "figure": {
+      "start": "{{name}}, start position",
+      "middle": "{{name}}, middle position",
+      "end": "{{name}}, end position"
+    },
+    "muscleMap": "Muscle map. Main: {{primary}}.",
+    "muscleMapWithHelp": "Muscle map. Main: {{primary}}. Also: {{secondary}}.",
+    "favouriteAdd": "Add {{name}} to favourites",
+    "favouriteRemove": "Remove {{name}} from favourites",
+    "filterChip": "{{filter}}: {{value}}"
+  },
+  "history": {
+    "lastSession": "Last session, {{date}}",
+    "sessions_one": "{{count}} session",
+    "sessions_other": "{{count}} sessions",
+    "youthBestSetNote_one": "Your best set shows here after a set of {{count}} rep or more.",
+    "youthBestSetNote_other": "Your best set shows here after a set of {{count}} reps or more."
+  },
+  "set": {
+    "kg_one": "{{num}} kilogram",
+    "kg_other": "{{num}} kilograms",
+    "lb_one": "{{num}} pound",
+    "lb_other": "{{num}} pounds",
+    "repsAt_one": "{{num}} rep at {{weight}}",
+    "repsAt_other": "{{num}} reps at {{weight}}",
+    "repsHelp_one": "{{num}} rep with {{weight}} of help",
+    "repsHelp_other": "{{num}} reps with {{weight}} of help",
+    "repsAdded_one": "{{num}} rep with {{weight}} added",
+    "repsAdded_other": "{{num}} reps with {{weight}} added",
+    "repsBodyweight_one": "{{num}} rep, body weight",
+    "repsBodyweight_other": "{{num}} reps, body weight",
+    "repsBand_one": "{{num}} rep with a band",
+    "repsBand_other": "{{num}} reps with a band",
+    "seconds_one": "{{num}} second",
+    "seconds_other": "{{num}} seconds",
+    "secondsWith_one": "{{num}} second with {{weight}}",
+    "secondsWith_other": "{{num}} seconds with {{weight}}",
+    "metres_one": "{{num}} metre",
+    "metres_other": "{{num}} metres",
+    "minutes_one": "{{num}} minute",
+    "minutes_other": "{{num}} minutes",
+    "calories_one": "{{num}} calorie",
+    "calories_other": "{{num}} calories",
+    "rounds_one": "{{num}} round",
+    "rounds_other": "{{num}} rounds",
+    "amountWith": "{{amount}} with {{weight}}"
+  },
+  "list": {
+    "two": "{{first}} and {{second}}",
+    "more": "{{first}}, {{rest}}"
+  },
+  "seo": {
+    "title": "{{name}}: muscles worked and tips | 4Core",
+    "titleShort": "{{name}} | 4Core",
+    "counted": "{{name}} for {{counted}}",
+    "works": "Works your {{primary}}.",
+    "worksWithHelp": "Works your {{primary}}, with help from your {{secondary}}.",
+    "level": {
+      "beginner": "A beginner exercise {{kit}}: cues and common mistakes.",
+      "intermediate": "An intermediate exercise {{kit}}: cues and common mistakes.",
+      "advanced": "An advanced exercise {{kit}}: cues and common mistakes."
+    },
+    "levelNoKit": {
+      "beginner": "A beginner exercise: cues and common mistakes.",
+      "intermediate": "An intermediate exercise: cues and common mistakes.",
+      "advanced": "An advanced exercise: cues and common mistakes."
+    },
+    "kit": {
+      "barbell": "with a barbell",
+      "dumbbell": "with dumbbells",
+      "kettlebell": "with a kettlebell",
+      "machine": "on a gym machine",
+      "cable": "on a cable machine",
+      "bodyweight": "using your own body weight",
+      "bodyweightAdded": "using your body weight plus added weight",
+      "band": "with a resistance band"
+    }
+  }
+}
