@@ -20,8 +20,8 @@ export const PLUS_MARK_PICK: PlusMarkOption | null = null;
 
 /** One line on each option, for the development preview of the options. Not member-facing. */
 export const PLUS_MARK_NOTES: Record<PlusMarkOption, string> = {
-  wordmark: "1, 4Core Plus wordmark: the 4Core logo, then PLUS in Saira Black, purple, on CORE's baseline and slant.",
-  lockup: "2, 4Core+ lockup: the 4Core logo, then a purple + at CORE's cap height and slant.",
+  wordmark: "1, 4Core Plus wordmark: the 4Core logo, then PLUS in Saira Black, purple, on CORE’s baseline and slant.",
+  lockup: "2, 4Core+ lockup: the 4Core logo, then a purple + at CORE’s cap height and slant.",
   badge: "3, the 4 with a + badge: the 4 mark, then a purple badge leaning like the 4, with a white +.",
 };
 
@@ -108,7 +108,7 @@ function plusWord(x: number, fill: string): { part: MarkPart; right: number } {
 
 /**
  * The lockup's plus, its top on CORE's cap line. Beside the wordmark it is raised: arms 90 long and 30 thick (CORE's
- * stems are 34), so it clears the logo's ®. Beside the 4 alone there is no ®, so it takes CORE's full cap height.
+ * stems are 34), so it clears the logo's registered mark. Beside the 4 alone there is none, so it takes CORE's full cap height.
  */
 const RAISED = { size: 90, stroke: 30 } as const;
 const FULL = { size: LOGO.baseline - LOGO.capTop, stroke: 36 } as const;
@@ -133,12 +133,12 @@ export function plusMark(option: PlusMarkOption, scheme: Scheme, compact = false
   const H = LOGO.height;
   const logo: MarkPart = { kind: "logo", x: 0, y: 0, width: LOGO.width, height: H, ink: ink.logo };
   if (option === "wordmark") {
-    // Full: one word space after the logo's own edge (its ® ends there). Compact: PLUS where CORE would start.
+    // Full: one word space after the logo's own edge (its registered mark ends there). Compact: PLUS where CORE would start.
     const w = plusWord(compact ? FOUR_WIDTH + 6 : LOGO.width + 36, ink.plus);
     return { option, compact, width: Math.ceil(w.right), height: H, parts: [compact ? fourAt(0, ink.ink) : logo, w.part] };
   }
   if (option === "lockup") {
-    // Full: the + raised to CORE's cap line, clear of the ®. Compact: the same + by the 4's tip.
+    // Full: the + raised to CORE's cap line, clear of the registered mark. Compact: the same + by the 4's tip.
     const p = compact ? lockupPlus(FOUR_WIDTH + 4, ink.plus, FULL) : lockupPlus(LOGO.width + 10, ink.plus, RAISED);
     return { option, compact, width: Math.ceil(p.right), height: H, parts: [compact ? fourAt(0, ink.ink) : logo, p.part] };
   }
