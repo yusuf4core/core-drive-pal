@@ -78,8 +78,9 @@ then merge. They do not conflict with each other.
 1. **Merge #205 (native fixes batch 2).** Reviewed and checked on iPhone and Android cloud simulators. It waits for
    you because it changes native config. It also carries the purchases package pin (11.1.1) that mends main’s iPhone
    build, broken since #118: no iPhone build from main works until #205 merges. It is up to date with main, but
-   since #238 its check fails (item 1 below), so GitHub shows it blocked until that is fixed. If anything else merges
-   first, the lead brings #205 up to date again and says so. After merging: nothing to deploy.
+   since #238 its check fails (item 1 below). A fix is in progress: do not merge it until the check is green again.
+   If anything else merges first, the lead brings #205 up to date again and says so. After merging: nothing to
+   deploy.
 2. **Merge #206 (Strava deauthorise leftovers; touches `supabase/`), then say “deploy” or “hold”.** “Deploy” means
    the lead runs the held deploy from main: the test project first (all suites), then live, the database before the
    functions, including the two 4Core Plus migrations. Live deploys have been held since 20:08 UTC on 24 December.
@@ -89,7 +90,8 @@ then merge. They do not conflict with each other.
    to CLAUDE.md under Rules. It has no pull request yet: it opens once #206 is on main.
 4. **#200 (under-18 60-minute limit in the plan editor and the coach’s Apply): reviewed and passed, ready for you.**
    Code, UX and a first-time member re-run all passed at `17d4d27`; every commit since is a merge of main (head
-   `69b18e1`). Since #238 its check fails (item 4 below), so GitHub shows it blocked until that is fixed. It waits
+   `69b18e1`). Since #238 its check fails (item 4 below); a fix is in progress, so do not merge it until the check
+   is green again. It waits
    for you because it touches the coach function; only `coach` deploys, no migration. Once it is in, the lead fixes
    the help lines to call and text (above).
 5. **Thirty design and product questions** (one line each in item 5 below; fuller notes for (a) to (i) in
@@ -132,8 +134,10 @@ then merge. They do not conflict with each other.
   off, so no member is affected either way.
 - **Now (09:46 UTC, 26 December):** head `23e3edc`: up to date with main (`65cdfae`), no conflicts, but CI fails.
   The React Compiler test that #238 added to main finds one more compile error in the run screen on this branch
-  than its list allows; GitHub shows it blocked until that is fixed. The lead brought it up to date again after
-  each merge to main; its native files are still identical to the checked builds’ (`b062d76`).
+  than its list allows (this PR changes that file). Nothing about what it does for members is wrong; the new test is
+  doing its job. A fix is in progress, then a code review: do not merge it until the check is green again. The lead
+  brought it up to date again after each merge to main; its native files are still identical to the checked
+  builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -226,8 +230,9 @@ then merge. They do not conflict with each other.
   `17d4d27` passed too ([comment](https://github.com/yusuf4core/core-drive-pal/pull/200#issuecomment-8054674947)),
   so it is ready for you. **Now (09:46 UTC):** head `69b18e1`: up to date with main (normal merge commits), no
   conflicts, but CI fails. The React Compiler test that #238 added to main finds two files on this branch that do
-  not compile and are not on its list (the plan editor and the coach screen); GitHub shows it blocked until that is
-  fixed.
+  not compile here (the plan editor and the coach screen; both compile on main). Nothing about what it does for
+  members is wrong; the new test is doing its job. A fix is in progress, then a code review: do not merge it until
+  the check is green again.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
