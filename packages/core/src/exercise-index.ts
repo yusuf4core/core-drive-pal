@@ -1,11 +1,12 @@
 // The exercise library's index: every exercise a member may see, with what search and the filters need, one rule for
 // filtering and ordering, and the rules for "recent" and "favourites" at the top. The lists themselves live on the
 // phone; this holds the rules and the shape of what is stored. Pure. Explicit .ts imports, for Deno.
-import { locale, t } from "./i18n.ts";
+import { FALLBACK_LANGUAGE, languageResources, locale, t } from "./i18n.ts";
 import { contentOf, isForLaunch, joinedNames, type Choice } from "./exercise-sheet.ts";
-import { allExercises, EXERCISES, MUSCLE_LABELS, type Difficulty, type EquipmentType, type Exercise, type MovementPattern, type MuscleZone } from "./exercises.ts";
+import { allExercises, EXERCISES, MUSCLE_LABELS, type Difficulty, type EquipmentType, type Exercise, type MovementPattern, type MuscleGroup, type MuscleZone } from "./exercises.ts";
 import { REGION_LABELS, ZONE_REGIONS, type MuscleRegion } from "./muscle-regions.ts";
-import { queryForms, SEARCH_WORDS, searchMeaning, type SearchMeaning } from "./exercise-search-words.ts";
+import { meansSomething, queryForms, SEARCH_WORDS, searchMeaning, withoutFiller, withParts, type SearchMeaning } from "./exercise-search-words.ts";
+import { FIT_FACTS } from "./exercise-fit.ts";
 
 export type LibraryEntry = {
   id: string;
@@ -17,6 +18,8 @@ export type LibraryEntry = {
   equipment: Choice<EquipmentType>;
   movement: Choice<MovementPattern>;
   difficulty: Choice<Difficulty>;
+  /** The library's muscle group (“upper body” and the like search by it). */
+  muscleGroup: MuscleGroup;
   /** Map regions it works hardest, then those that help: what a tap on the map filters by. */
   primaryRegions: MuscleRegion[];
   secondaryRegions: MuscleRegion[];
@@ -36,6 +39,7 @@ function entryOf(ex: Exercise): LibraryEntry {
     equipment: c.equipment,
     movement: c.movement,
     difficulty: c.difficulty,
+    muscleGroup: ex.muscleGroup,
     primaryRegions: c.muscles.map.primary.map((m) => m.region),
     secondaryRegions: c.muscles.map.secondary.map((m) => m.region),
     muscles: c.muscles.primary,
@@ -60,6 +64,10 @@ export function libraryIndex(opts: { own?: boolean } = {}): LibraryEntry[] {
  */
 export function muscleFilterLabel(region: MuscleRegion): string {
   const zones = (Object.keys(ZONE_REGIONS) as MuscleZone[]).filter((z) => ZONE_REGIONS[z].includes(region));
+  // Where the joined names would read badly (two shoulder labels both naming side shoulders), the language file has
+  // the label: “Shoulders: front and side”.
+  const own = (languageResources(FALLBACK_LANGUAGE)["exerciseSheet"]?.["filters"] as { muscle?: Record<string, string> } | undefined)?.muscle;
+  if (own && Object.hasOwn(own, region)) return t(`exerciseSheet:filters.muscle.${region}`);
   // Sentence case: the first name as the row writes it, the rest in lower case (“Upper back and lats”).
   return zones.length ? joinedNames(zones.map((z, i) => (i ? MUSCLE_LABELS[z].toLocaleLowerCase(locale()) : MUSCLE_LABELS[z]))) : REGION_LABELS[region];
 }
@@ -103,22 +111,50 @@ const holdsFromAWord = (text: string, qq: string) => {
   return words.some((_, i) => words.slice(i).join("").startsWith(qq));
 };
 
+/** Bodyweight moves that still need kit: left out of “home” and “no equipment” (exercise-fit.ts). */
+const NEEDS_KIT: ReadonlySet<string> = new Set(FIT_FACTS.needsKit);
+
 /**
  * Filter and search the index. Every filter given must match. Order:
- * - with a search: names that start with it, then names with a word that starts with it, then names that hold it
- *   from the start of a word (never inside one), then a muscle, equipment or movement match;
+ * - with a search for an everyday word in the table (exercise-search-words.ts): first what it means (“arms”: exercises
+ *   whose main muscle is the biceps or triceps; “home”: moves that need nothing), then the rest below;
+ * - names that start with it, then names with a word that starts with it, then names that hold it from the start of a
+ *   word (never inside one), then a muscle, equipment or movement match;
+ * - then other forms of the words (“squats”, “running”), and exercises where a meant muscle only helps;
  * - with a muscle: exercises that work it hardest before those where it helps;
  * - ties keep library order (the member's own first, then the library's own order).
- * Case, accents, apostrophes, hyphens and spaces never matter: “pull up”, “pullup” and “Pull-up” find the same.
- * After all of those come everyday words (exercise-search-words.ts): a plural or simple ending (“squats”, “running”),
- * a UK name (“press up”), then a body or kit word (“legs”, “bum”, “no equipment”) that finds exercises by muscle or
- * equipment. These only add results after the others; an exercise is listed once, at its best place.
+ * Case, accents, apostrophes, hyphens and spaces never matter: “pull up”, “pullup” and “Pull-up” find the same, and
+ * filler words (“workout”, “for”, “my”) are left out. An exercise is listed once, at its best place.
  */
 export function filterLibrary(entries: readonly LibraryEntry[], f: LibraryFilter = {}, words: Readonly<Record<string, SearchMeaning>> = SEARCH_WORDS): LibraryEntry[] {
-  const q = searchText(f.query ?? "");
-  const qq = squashed(q);
-  const meaning = searchMeaning(q, words);
-  const alternatives = [...queryForms(q).filter((x) => x !== q), ...meaning.names];
+  const typed = searchText(f.query ?? "");
+  const q = withoutFiller(typed);
+  // A name as search reads it: compound words in their parts (“dead lift”, “bar bell”), so a word may start at a part.
+  const nameOf = (e: LibraryEntry) => withParts(searchText([e.name, e.countedIn ?? ""].join(" ")));
+  const nameWords = new Set(entries.flatMap((e) => nameOf(e).split(" ")));
+  const meaning = searchMeaning(q, words, nameWords);
+  const mapped = meansSomething(meaning);
+  const alternatives = [...queryForms(q, words, nameWords).filter((x) => x !== q), ...meaning.names];
+  // 0 for an exercise or name the word means (“lift”: deadlifts), 1 for its kit, movement or muscles, null for neither.
+  const means = (e: LibraryEntry, name: string): number | null => {
+    if (meaning.exercises.includes(e.id) || meaning.names.some((n) => startsAWord(name, n) || startsAWord(whole(e), n))) return 0;
+    const kit = meaning.equipment.includes(e.equipment.id) && !(meaning.bareHands && e.equipment.id === "bodyweight" && NEEDS_KIT.has(e.id));
+    const other = meaning.movements.includes(e.movement.id) || meaning.groups.includes(e.muscleGroup) || meaning.regions.some((m) => e.primaryRegions.includes(m));
+    return kit || other ? 1 : null;
+  };
+  const whole = (e: LibraryEntry) => searchText([e.name, e.countedIn ?? ""].join(" "));
+  // How well the words match as typed: 0 is the best. Null for no match.
+  const asTyped = (e: LibraryEntry, name: string, text: string): number | null => {
+    const qq = squashed(text);
+    if (squashed(name).startsWith(qq)) return 0;
+    if (name.split(" ").some((w) => w.startsWith(text)) || whole(e).split(" ").some((w) => w.startsWith(text))) return 10;
+    if (holdsFromAWord(name, qq)) return 20;
+    // A muscle it works hardest, its equipment or movement before a muscle that only helps (“abs”: planks before push-ups).
+    const main = [...e.muscles, ...e.primaryRegions.map((m) => REGION_LABELS[m]), e.equipment.label, e.equipment.id, e.movement.label, e.movement.id].map((x) => withParts(searchText(x)));
+    if (main.some((s) => holdsFromAWord(s, qq))) return 30;
+    if (e.muscleNames.map((x) => withParts(searchText(x))).some((s) => holdsFromAWord(s, qq))) return 32;
+    return null;
+  };
   const rank = (e: LibraryEntry): number | null => {
     if (f.equipment && e.equipment.id !== f.equipment) return null;
     if (f.movement && e.movement.id !== f.movement) return null;
@@ -129,21 +165,17 @@ export function filterLibrary(entries: readonly LibraryEntry[], f: LibraryFilter
       else if (e.secondaryRegions.includes(f.region)) r = 1;
       else return null;
     }
-    if (!q) return r;
-    const name = searchText([e.name, e.countedIn ?? ""].join(" "));
-    if (squashed(name).startsWith(qq)) return r;
-    if (name.split(" ").some((w) => w.startsWith(q))) return 10 + r;
-    if (holdsFromAWord(name, qq)) return 20 + r;
-    const other = [...e.muscleNames, e.equipment.label, e.equipment.id, e.movement.label, e.movement.id].map(searchText);
-    // A muscle it works hardest, its equipment or movement before a muscle that only helps (“abs”: planks before push-ups).
-    const main = [...e.muscles, ...e.primaryRegions.map((m) => REGION_LABELS[m]), e.equipment.label, e.equipment.id, e.movement.label, e.movement.id].map(searchText);
-    if (main.some((s) => holdsFromAWord(s, qq))) return 30 + r;
-    if (other.some((s) => holdsFromAWord(s, qq))) return 32 + r;
-    // Everyday words, only after everything above: other forms of the words, then what the table says they mean.
-    if (alternatives.some((alt) => startsAWord(name, alt))) return 40 + r;
+    if (!typed) return r;
+    const name = nameOf(e);
+    const meant = mapped ? means(e, name) : null;
+    if (meant !== null) return meant + r;
+    // A word the table knows lists its meaning first; the same matches as before follow it.
+    const shift = mapped ? 5 : 0;
+    const exact = [asTyped(e, name, typed), q === typed ? null : asTyped(e, name, q)].filter((x): x is number => x !== null);
+    if (exact.length) return Math.min(...exact) + shift + r;
+    const other = [...e.muscleNames, e.equipment.label, e.equipment.id, e.movement.label, e.movement.id].map((x) => withParts(searchText(x)));
+    if (alternatives.some((alt) => startsAWord(name, alt) || startsAWord(whole(e), alt))) return 40 + r;
     if (alternatives.some((alt) => other.some((s) => startsAWord(s, alt)))) return 45 + r;
-    if (meaning.equipment.includes(e.equipment.id)) return 50 + r;
-    if (meaning.regions.some((m) => e.primaryRegions.includes(m))) return 50 + r;
     if (meaning.regions.some((m) => e.secondaryRegions.includes(m))) return 51 + r;
     return null;
   };

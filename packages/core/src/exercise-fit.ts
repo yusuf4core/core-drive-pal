@@ -37,8 +37,17 @@ export type FitFact =
   | "carryInHands" //  a weight carried in the hands at your sides
   | "walkingCarry" //  walking while carrying a weight
   | "hanging" //       hanging from a bar
-  | "noLowering" //    no lowering phase to slow down (pushdowns, pull-aparts, face pulls, seated rows)
-  | "supported" //     chest or arms rest on a pad or bench, so the lower back cannot swing
+  | "lowered" //       on the way back, the working arms lower a weight (or the body) against gravity: not a pulldown,
+  //                   pushdown, seated or band row, face pull, pull-apart or a fly that moves sideways or downwards
+  | "supported" //     seated, lying, or chest or arms on a pad, so the lower back cannot swing
+  | "wornWeight" //    the added weight is worn (a plate on the back, a belt), not held
+  | "kneeTracking" //  the knees bend over the feet, as in a squat (squats, thrusters, the leg press)
+  | "fromFloor" //     a weight lifted from the floor with a flat back (a power clean, a dumbbell snatch)
+  | "sportOrSwim" //   a swim, a sport or a class: pacing and posture lines do not fit
+  | "needsKit" //      a bodyweight move that still needs kit: a bar, rings, a bench or box, a wheel, a rope or added weight
+  | "frontFoot" //     one foot in front or up on a step takes the weight (lunges, split squats, the step-up)
+  | "bracedTrunk" //   the trunk is braced under tension through the whole set (slow core moves, the woodchop)
+  | "wristsOnly" //    only the wrists move, forearms resting: nothing above them can swing or shrug
   | "standing"; //     done standing
 
 /** Exercises with each named fact. Ids only; an exercise not listed lacks the fact. */
@@ -68,7 +77,7 @@ export const FIT_FACTS: Readonly<Record<Exclude<FitFact, "weight" | "reps">, rea
     "seal-row", "meadows-row", "face-pull",
   ],
   shrug: ["bb-shrug"],
-  squatOnFeet: ["back-squat", "front-squat", "goblet-squat", "kb-goblet-squat", "hack-squat", "pendulum-squat", "bodyweight-squat", "box-squat"],
+  squatOnFeet: ["back-squat", "front-squat", "goblet-squat", "kb-goblet-squat", "hack-squat", "pendulum-squat", "bodyweight-squat", "box-squat", "thruster-db", "wall-ball"],
   standingHinge: ["rdl", "db-rdl", "conv-deadlift", "trap-bar-deadlift", "single-leg-rdl", "cable-pull-through", "kb-swing", "sumo-deadlift"],
   splitStance: ["split-squat", "walking-lunge", "reverse-lunge", "sandbag-lunge", "lunge-distance", "bw-split-squat", "bw-reverse-lunge", "chair-split-squat"],
   inPlace: ["split-squat", "reverse-lunge", "bw-split-squat", "bw-reverse-lunge", "chair-split-squat"],
@@ -79,8 +88,40 @@ export const FIT_FACTS: Readonly<Record<Exclude<FitFact, "weight" | "reps">, rea
   onBack: ["dead-bug", "hollow-body-hold", "bicycle-crunch"],
   carryInHands: ["farmers-carry", "suitcase-carry", "farmers-carry-distance"],
   walkingCarry: ["farmers-carry", "suitcase-carry", "overhead-carry", "farmers-carry-distance", "backpack-carry"],
-  noLowering: ["cable-tricep-pushdown", "rope-tricep-pushdown", "band-tricep-pushdown", "band-pull-apart", "face-pull", "cable-seated-row", "band-row"],
-  supported: ["chest-supported-row", "seal-row", "machine-row", "preacher-curl", "concentration-curl", "incline-db-curl", "reverse-pec-deck"],
+  lowered: [
+    // Push
+    "db-bench-press", "incline-db", "bench-press", "incline-bb-press", "decline-bb-press", "machine-chest-press", "incline-machine-press",
+    "push-up", "incline-push-up", "decline-push-up", "weighted-push-up", "diamond-push-up", "pike-push-up", "chest-dip", "bench-dip",
+    "low-to-high-fly", "db-chest-fly", "floor-press-db", "kb-floor-press", "close-grip-bench", "seated-db-press", "arnold-press",
+    "machine-shoulder-press", "landmine-press", "kb-overhead-press", "lateral-raise", "cable-lateral-raise", "machine-lateral-raise",
+    "band-lateral-raise", "front-raise-db", "overhead-cable-ext", "db-overhead-tricep", "skullcrusher",
+    // Pull
+    "neutral-pullup", "chin-up", "weighted-pull-up", "assisted-pullup", "chest-supported-row", "single-arm-db-row", "db-bent-over-row",
+    "t-bar-row", "inverted-row", "kb-gorilla-row", "seal-row", "meadows-row", "db-pullover", "bb-shrug", "rear-delt-fly", "upright-row-cable",
+    "bb-bicep-curl", "ez-bar-curl", "db-bicep-curl", "hammer-curl", "incline-db-curl", "preacher-curl", "cable-bicep-curl",
+    "concentration-curl", "band-bicep-curl", "reverse-curl", "wrist-curl",
+  ],
+  supported: ["chest-supported-row", "seal-row", "machine-row", "preacher-curl", "concentration-curl", "incline-db-curl", "reverse-pec-deck", "wrist-curl", "db-pullover"],
+  wornWeight: ["weighted-push-up", "weighted-pull-up"],
+  kneeTracking: [
+    "back-squat", "front-squat", "goblet-squat", "kb-goblet-squat", "hack-squat", "pendulum-squat", "bodyweight-squat", "box-squat",
+    "thruster-db", "wall-ball", "leg-press",
+  ],
+  fromFloor: ["power-clean", "db-snatch"],
+  sportOrSwim: ["swim-minutes", "sport-swim", "sport-team", "sport-boxing", "sport-class", "sport-other"],
+  frontFoot: [
+    "split-squat", "walking-lunge", "reverse-lunge", "sandbag-lunge", "lunge-distance", "bw-split-squat", "bw-reverse-lunge", "chair-split-squat",
+    "step-up",
+  ],
+  bracedTrunk: [
+    "front-plank", "side-plank", "dead-bug", "hollow-body-hold", "hanging-knee-raise", "hanging-leg-raise", "toes-to-bar",
+    "ab-wheel-rollout", "pallof-press", "band-pallof-press", "cable-crunch", "bicycle-crunch", "russian-twist", "cable-woodchop",
+  ],
+  wristsOnly: ["wrist-curl"],
+  needsKit: [
+    "weighted-push-up", "chest-dip", "bench-dip", "weighted-pull-up", "neutral-pullup", "chin-up", "inverted-row", "hanging-knee-raise",
+    "hanging-leg-raise", "toes-to-bar", "ab-wheel-rollout", "box-jump", "skipping-rope", "back-extension",
+  ],
   hanging: ["hanging-knee-raise", "hanging-leg-raise", "toes-to-bar", "chin-up", "neutral-pullup", "weighted-pull-up"],
   standing: [
     "pallof-press", "band-pallof-press", "cable-woodchop", "med-ball-slam", "med-ball-rotation", "back-squat", "front-squat",
@@ -117,34 +158,34 @@ export type GeneralLineKey = `${MovementPattern}.${"cues" | "mistakes"}.${number
 export const GENERAL_LINE_NEEDS: Readonly<Record<string, LineNeeds>> = {
   // Push
   "push.cues.0": { any: ["chestPress", "chestFly"] }, //                              Set your shoulder blades back and down.
-  "push.cues.1": { all: ["reps"], not: ["explosive", "noLowering"] }, //                             Lower under control for 2 to 3 seconds.
+  "push.cues.1": { all: ["reps", "lowered"], not: ["explosive"] }, //                             Lower under control for 2 to 3 seconds.
   // “Drive” and “lockout” are words for pressing a weight: a push-up or dip is left without it.
   "push.cues.2": { all: ["weight", "reps", "lockout"], not: ["explosive"] }, //        Drive smoothly to lockout without shrugging.
   "push.mistakes.0": { all: ["reps", "chestPress"] }, //                               Flaring elbows straight out to 90 degrees.
-  "push.mistakes.1": { all: ["weight", "reps", "chestPress"], not: ["explosive"] }, // Bouncing the weight at the bottom.
+  "push.mistakes.1": { all: ["weight", "reps", "chestPress"], not: ["explosive", "wornWeight"] }, // Bouncing the weight at the bottom.
   // Pull
   "pull.cues.0": { all: ["row"] }, //                                                  Keep your chest proud and ribs stacked.
   "pull.cues.1": { all: ["row"] }, //                                                  Lead with your elbows, not your wrists.
-  "pull.cues.2": { all: ["reps"], not: ["explosive", "noLowering"] }, //                             Pause briefly at the squeeze, then lower slowly.
+  "pull.cues.2": { all: ["reps", "lowered"], not: ["explosive"] }, //                             Pause briefly at the squeeze, then lower slowly.
   "pull.mistakes.0": { all: ["weight", "reps"], not: ["explosive", "supported"] }, //               Using momentum from your lower back.
-  "pull.mistakes.1": { all: ["reps"], not: ["shrug"] }, //                             Shrugging shoulders up toward your ears.
+  "pull.mistakes.1": { all: ["reps"], not: ["shrug", "wristsOnly"] }, //                             Shrugging shoulders up toward your ears.
   // Squat
   "squat.cues.0": { all: ["squatOnFeet"] }, //                                         Brace your core and root your whole foot.
-  "squat.cues.1": { all: ["squatOnFeet"] }, //                                         Track knees over toes as you sit down.
+  "squat.cues.1": { all: ["kneeTracking"] }, //                                         Track knees over toes as you sit down.
   "squat.cues.2": { all: ["squatOnFeet"], not: ["explosive"] }, //                     Drive up smoothly through mid-foot.
   "squat.mistakes.0": { all: ["squatOnFeet", "standing"] }, //                                     Letting heels lift off the floor.
-  "squat.mistakes.1": { all: ["squatOnFeet"] }, //                                     Knees caving inward on the way up.
+  "squat.mistakes.1": { all: ["kneeTracking"] }, //                                     Knees caving inward on the way up.
   // Hinge
   "hinge.cues.0": { all: ["standingHinge"] }, //                                       Soften your knees and push your hips straight back.
   "hinge.cues.1": { all: ["standingHinge", "weight"], not: ["explosive"] }, //                             Keep the load close and spine neutral.
   "hinge.cues.2": { all: ["standingHinge"] }, //                                       Drive hips forward to stand tall without leaning back.
-  "hinge.mistakes.0": { all: ["standingHinge", "weight"] }, //                         Rounding the lower back under load.
+  "hinge.mistakes.0": { all: ["weight"], any: ["standingHinge", "fromFloor"] }, //                         Rounding the lower back under load.
   "hinge.mistakes.1": { all: ["standingHinge"] }, //                                   Turning the hinge into a squat.
   // Lunge
-  "lunge.cues.0": { all: ["splitStance"] }, //                                         Keep your torso tall and front foot flat.
+  "lunge.cues.0": { all: ["frontFoot"] }, //                                         Keep your torso tall and front foot flat.
   "lunge.cues.1": { all: ["splitStance"] }, //                                         Drop the back knee smoothly under control.
   "lunge.cues.2": { all: ["splitStance", "inPlace"] }, //                              Push through the front foot to return.
-  "lunge.mistakes.0": { all: ["splitStance"] }, //                                     Front heel lifting or knee collapsing inward.
+  "lunge.mistakes.0": { all: ["frontFoot"] }, //                                     Front heel lifting or knee collapsing inward.
   "lunge.mistakes.1": { all: ["splitStance"] }, //                                     Rushing the lowering phase.
   // Carry
   "carry.cues.0": { all: ["carryInHands"] }, //                                        Stand tall with shoulders packed down.
@@ -154,16 +195,16 @@ export const GENERAL_LINE_NEEDS: Readonly<Record<string, LineNeeds>> = {
   "carry.mistakes.1": { all: ["walkingCarry"] }, //                                    Taking overly long strides.
   // Core
   "core.cues.0": { all: ["slowCore"] }, //                                             Tuck your ribs down toward your pelvis.
-  "core.cues.1": { all: ["slowCore"] }, //                                             Breathe steadily while keeping tension.
+  "core.cues.1": { all: ["bracedTrunk"] }, //                                             Breathe steadily while keeping tension.
   "core.cues.2": { all: ["slowCore", "reps"] }, //                                     Move slowly without swinging.
   "core.mistakes.0": { all: ["onBack"] }, //                                           Arching the lower back off the floor.
-  "core.mistakes.1": { all: ["slowCore"] }, //                                         Holding your breath through the set.
+  "core.mistakes.1": { all: ["bracedTrunk"] }, //                                         Holding your breath through the set.
   // Cardio
   "cardio.cues.0": { all: ["minutes"], not: ["explosive"] }, //                       Keep an even rhythm you can sustain.
   "cardio.cues.1": { all: ["minutes"] }, //                                            Relax your jaw and shoulders.
   "cardio.cues.2": { all: ["minutes"] }, //                                            Hold steady form as fatigue builds.
-  "cardio.mistakes.0": { all: ["minutes"], not: ["explosive"] }, //                   Starting too fast and fading early.
-  "cardio.mistakes.1": { all: ["minutes"] }, //                                        Letting posture collapse late in the effort.
+  "cardio.mistakes.0": { all: ["minutes"], not: ["explosive", "sportOrSwim"] }, //                   Starting too fast and fading early.
+  "cardio.mistakes.1": { all: ["minutes"], not: ["sportOrSwim"] }, //                                        Letting posture collapse late in the effort.
   // Mobility: every library stretch has its own lines; these fit any slow stretch.
   "mobility.cues.0": {}, //                                                            Move slowly to a comfortable end range.
   "mobility.cues.1": {}, //                                                            Breathe out as you ease into the position.

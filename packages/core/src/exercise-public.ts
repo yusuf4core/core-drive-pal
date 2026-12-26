@@ -56,18 +56,20 @@ function kitPhrase(ex: Pick<Exercise, "equipment" | "trackingType">): string | n
  *   muscles go first, then the level sentence. Never a promise of steps while none are written.
  * Plain words: no health claims, no promises and no brand claims.
  */
-export function exerciseSeo(ex: Pick<Exercise, "equipment" | "trackingType">, c: Pick<ExerciseContent, "name" | "countedIn" | "muscles" | "difficulty">): { title: string; description: string } {
+export function exerciseSeo(ex: Pick<Exercise, "equipment" | "trackingType">, c: Pick<ExerciseContent, "name" | "countedIn" | "muscles" | "difficulty" | "cues" | "mistakes">): { title: string; description: string } {
   const lower = (names: readonly string[]) => joinedNames(names.map((n) => n.toLocaleLowerCase(locale())));
   const { primary, secondary } = c.muscles;
   // Two exercises share a name when one is counted in distance and one in time (Run): the title tells them apart.
   const name = c.countedIn ? t("exerciseSheet:seo.counted", { name: c.name, counted: c.countedIn.toLocaleLowerCase(locale()) }) : c.name;
-  const long = t("exerciseSheet:seo.title", { name });
+  // Promise only what the page shows: tips when it has cues or mistakes, and in the description exactly which.
+  const has = c.cues.length ? (c.mistakes.length ? "level" : "levelCues") : c.mistakes.length ? "levelMistakes" : "levelPlain";
+  const long = t(has === "levelPlain" ? "exerciseSheet:seo.titleMuscles" : "exerciseSheet:seo.title", { name });
   const title = long.length <= SEO_TITLE_MAX ? long : t("exerciseSheet:seo.titleShort", { name });
 
   const worksAll = secondary.length ? t("exerciseSheet:seo.worksWithHelp", { primary: lower(primary), secondary: lower(secondary) }) : null;
   const worksMain = t("exerciseSheet:seo.works", { primary: lower(primary) });
   const kit = kitPhrase(ex);
-  const level = kit ? t(`exerciseSheet:seo.level.${c.difficulty.id}`, { kit }) : t(`exerciseSheet:seo.levelNoKit.${c.difficulty.id}`);
+  const level = kit ? t(`exerciseSheet:seo.${has}.${c.difficulty.id}`, { kit }) : t(`exerciseSheet:seo.${has}NoKit.${c.difficulty.id}`);
   const tries = [worksAll && `${worksAll} ${level}`, `${worksMain} ${level}`, worksAll, worksMain].filter((s): s is string => Boolean(s));
   const description = tries.find((s) => s.length <= SEO_DESCRIPTION_MAX) ?? worksMain;
   return { title, description };

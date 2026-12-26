@@ -432,9 +432,9 @@ describe("public page titles and descriptions", () => {
       // other. A wrong phrase on any exercise fails, not only on bodyweight ones.
       const run = ex.equipment === "bodyweight" && (ex.trackingType === "cardio" || ex.trackingType === "intervals");
       const expected = ex.equipment === "other" || run ? null : ex.trackingType === "weighted-bodyweight" ? "using your body weight plus added weight" : KIT[ex.equipment];
-      const said = Object.values({ ...KIT, added: "using your body weight plus added weight" }).filter((p) => description.includes(` exercise ${p}:`));
+      const said = Object.values({ ...KIT, added: "using your body weight plus added weight" }).filter((p) => new RegExp(` exercise ${p}(:|\\.)`).test(description));
       expect([page.id, said]).toEqual([page.id, expected ? [expected] : []]);
-      if (!expected) expect([page.id, / exercise: cues and common mistakes\.$/.test(description)]).toEqual([page.id, true]);
+      if (!expected) expect([page.id, / exercise(: cues and common mistakes|: cues|: common mistakes)?\.$/.test(description)]).toEqual([page.id, true]);
       // No sentence names the exercise, so none depends on it being singular or plural.
       expect([page.id, description.includes(page.name), description.startsWith("Works your ")]).toEqual([page.id, false, true]);
       expect([page.id, /\b(works|is|has|targets|builds)\b/i.test(description.replace(/^Works your /, ""))]).toEqual([page.id, false]);
@@ -456,7 +456,7 @@ describe("public page titles and descriptions", () => {
     const byText = new Map();
     for (const page of lib.exercises) byText.set(page.seo.description, [...(byText.get(page.seo.description) ?? []), page.id]);
     const shared = [...byText.values()].filter((ids) => ids.length > 1);
-    expect([shared.length, shared.flat().length]).toEqual([13, 28]);
+    expect([shared.length, shared.flat().length]).toEqual([13, 27]);
     for (const ids of shared) {
       const facts = ids.map((id) => { const p = lib.exercises.find((e) => e.id === id); return JSON.stringify([p.muscles.primary, p.difficulty.id]); });
       expect(new Set(facts).size).toBe(1);
@@ -464,7 +464,7 @@ describe("public page titles and descriptions", () => {
   });
 
   it("shortens by rule: a long title loses its tail, a long description its helping muscles, then its level line", () => {
-    const c = (name, primary, secondary, difficulty = "beginner") => ({ name, countedIn: null, muscles: { primary, secondary }, difficulty: { id: difficulty } });
+    const c = (name, primary, secondary, difficulty = "beginner") => ({ name, countedIn: null, muscles: { primary, secondary }, difficulty: { id: difficulty }, cues: ["x"], mistakes: ["y"] });
     const bar = { equipment: "barbell", trackingType: "strength" };
     expect(exerciseSeo(bar, c("A".repeat(40), ["Chest"], [])).title).toBe(`${"A".repeat(40)} | 4Core`);
     const many = ["Front shoulders", "Side shoulders", "Rear shoulders", "Upper back", "Lower back"];
