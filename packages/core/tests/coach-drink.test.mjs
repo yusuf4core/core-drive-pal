@@ -5,7 +5,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { namesTheDrink, normaliseForDrink } from "../src/coach-drink.ts";
+import { drinksWaitlist, namesTheDrink, normaliseForDrink, sentencesOf } from "../src/coach-drink.ts";
 import { replyBreaks, safeReplacement } from "../src/coach.ts";
 import { t } from "../src/i18n.ts";
 
@@ -71,7 +71,7 @@ describe("the second review's “caught” list: still refused", () => {
     "\uff14\uff23\uff4f\uff52\uff45 \uff26\uff55\uff45\uff4c", "\ud835\udfd2\ud835\udc02\ud835\udc28\ud835\udc2b\ud835\udc1e \ud835\udc05\ud835\udc2e\ud835\udc1e\ud835\udc25",
     "[4Core Fuel](https://4corefuel.com)", "https://4corefuel.com/drink?ref=app", "www.4corefuel.com", "4COREFUEL.COM",
     "4corefuel . com", "4corefuel dot com", "four core fuel dot com", "FourCore Fuel", "4 Core Fuel",
-    "4Core’s Fuel", "4Core's Fuel", "4core-fuel.com", "4corefuel.co.uk", "Join the wait-list.",
+    "4Core’s Fuel", "4Core's Fuel", "4core-fuel.com", "4corefuel.co.uk", "Join the wait-list on the Fuel tab.",
   ];
   for (const line of caught) it(`refused: ${JSON.stringify(line)}`, () => refusedEverywhere(line));
 });
@@ -93,7 +93,8 @@ describe("more ways of writing the name, the waitlist and the site", () => {
     "4CORE FUEL is out soon.", "4core fuel", "4-Core Fuel", "4Core-Fuel", "4CoreFuel", "4core.fuel",
     "4Core\u2011Fuel", "4Core’s Fuel is on the way.", "Four Core Fuel", "FOUR CORE FUEL", "4 CORE FUEL", "4 CoreFuel",
     "#4corefuel", "https://4corefuel.com", "http://www.4corefuel.com/drink", "4Core Fuel.", "(4Core Fuel)", "4Core Fuel's launch",
-    "You can join the waitlist.", "It has a wait list.", "WAITLIST", "Join the 4Core waiting list.", "4Core Fuel has a waiting list.",
+    "You can join the waitlist on the Fuel tab.", "4Core Fuel has a wait list.", "JOIN THE 4CORE WAITLIST", "Join the 4Core waiting list.", "4Core Fuel has a waiting list.",
+    "4Core’s new drink has a waiting list.", "Sign up to the waitlist at 4corefuel.com.",
   ];
   for (const line of named) it(`refused: ${JSON.stringify(line)}`, () => refusedEverywhere(line));
 });
@@ -111,6 +112,65 @@ describe("what stays nameable", () => {
   for (const line of ordinary) it(`shown: ${JSON.stringify(line)}`, () => shownEverywhere(line));
 });
 
+describe("the third review: a waitlist is the drink's only in its own sentence", () => {
+  it("a gym's class waitlist is shown", () => {
+    for (const line of [
+      "Ask the gym to put you on the waitlist for the spin class.",
+      "Join the wait list for the yoga class.",
+      "There is a class waitlist in the gym app.",
+      "If the class is full, join the waiting list and try a run instead.",
+    ]) shownEverywhere(line);
+  });
+
+  it("the drink's waitlist is refused: beside the Fuel tab, 4Core, the name or the site", () => {
+    for (const line of [
+      "Join the waitlist on the Fuel tab.",
+      "Try 4Core Fuel, it's coming soon: join the waitlist on the Fuel tab.",
+      "4Core’s new drink has a waiting list.",
+      "Put your name on the 4Core waitlist.",
+      "The waitlist is at 4corefuel.com.",
+    ]) refusedEverywhere(line);
+  });
+
+  it("is checked a sentence at a time, never across the whole reply", () => {
+    // Each has a waitlist in one sentence and 4Core or the Fuel tab in another: checked across the whole reply, each
+    // would be refused. This fails if the check ever looks at the whole reply.
+    const split = [
+      "Your GP may have a waiting list. In 4Core, log any pain on Today.",
+      "Ask the gym to put you on the waitlist for the spin class. Log it on the Fuel tab after.",
+      "Join the wait list for yoga!\nNice work in 4Core this week.",
+      "Your physio has a waiting list; log your water in 4Core meanwhile.",
+    ];
+    for (const line of split) {
+      shownEverywhere(line);
+      expect(drinksWaitlist(normaliseForDrink(line))).toBe(true);
+      expect(sentencesOf(normaliseForDrink(line)).some(drinksWaitlist)).toBe(false);
+    }
+  });
+});
+
+describe("the third review: symbols, underscores, emphasis and slashes between the words", () => {
+  const cases = {
+    "a registered sign": "Try 4Core\u00ae Fuel.",
+    "a trade mark sign": "4Core\u2122 Fuel is coming.",
+    "a trade mark sign joined": "4Corefuel\u2122",
+    "a trade mark sign between": "4Core\u2122Fuel",
+    "an underscore": "Follow 4core_fuel",
+    "markdown on each word": "**4Core** **Fuel**",
+    "markdown on one word": "4Core *Fuel*",
+    "a slash": "4Core/Fuel",
+    "a Greek lunate C": "4\u03f9ore Fuel",
+  };
+  for (const [name, line] of Object.entries(cases)) it(`${name}: ${JSON.stringify(line)}`, () => refusedEverywhere(line));
+});
+
+describe("accepted edges: refused although ordinary (documented in coach-drink.ts)", () => {
+  // Fixing these would let a real naming through: a line break between the words, and the name spaced with capitals.
+  for (const line of ["Nice work in 4Core\nFuel up with a banana before training.", "## Four Core Fuel Rules"]) {
+    it(`refused: ${JSON.stringify(line)}`, () => expect(namesTheDrink(line)).toBe(true));
+  }
+});
+
 describe("let through on purpose (documented in coach-drink.ts)", () => {
   // Lower case with a space after the 4 is a count, not the name. A pitch that never names the drink is out of this
   // rule's reach (the prompt line proposed for after #200 covers it). Each is shown.
@@ -118,6 +178,7 @@ describe("let through on purpose (documented in coach-drink.ts)", () => {
     "4 core fuel sources: carbs, protein, fat and water.",
     "four core fuel groups",
     "Add your name to the waiting list for the new drink.",
+    "You can join the waitlist.", "It has a wait list.", "WAITLIST", "Join the waitlist for our new drink.",
     "Sign up on the Fuel tab to hear when our new drink is on sale.",
   ];
   for (const line of allowed) it(`shown: ${line}`, () => expect(namesTheDrink(line)).toBe(false));
