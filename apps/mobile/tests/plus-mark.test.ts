@@ -31,10 +31,14 @@ describe("no mark until the owner picks", () => {
       expect({ file: f, namesOption: /<PlusMark\b[^>]*\boption=/.test(read(f)) }).toEqual({ file: f, namesOption: false });
     }
   });
-  test("PlusMark draws nothing without a pick, and shows its label as words when it has one", () => {
+  test("PlusMark draws the pick, nothing without one, and shows its label as words when it has one", () => {
     const src = read("src/components/plus/PlusMark.tsx");
-    expect(src).toContain("option = PLUS_MARK_PICK");
-    expect(src).toContain('if (!option) return label ? <Text variant="heading">{label}</Text> : null;');
+    expect(src).toContain("createContext<PlusMarkOption | null>(PLUS_MARK_PICK)");
+    expect(src).toContain('if (!chosen) return label ? <Text variant="heading">{label}</Text> : null;');
+  });
+  test("nothing in the app provides another pick: only the component tests do", () => {
+    const users = files("src").filter((f) => /\.(ts|tsx)$/.test(f) && /\bPlusMarkPick\b/.test(read(f)));
+    expect(users).toEqual(["src/components/plus/PlusMark.tsx"]);
   });
 });
 
@@ -85,6 +89,13 @@ describe("colours from the tokens", () => {
     expect(plusMarkColours.dark.badge).toBe(tabIconColours.purple.dark);
     expect(plusMarkColours.light.ink).toBe(palette.light.text);
     expect(plusMarkColours.dark.ink).toBe(palette.dark.text);
+  });
+  test("mark.ts writes no colour of its own: a hex there would pass the checks below whenever it equals a token", () => {
+    const src = read("src/components/plus/mark.ts");
+    expect(src.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);
+    expect(src.match(/\brgba?\(|\bhsla?\(/g) ?? []).toEqual([]);
+    // Its only colours are read from the token, by scheme.
+    expect(src).toContain('plusMarkColours[scheme === "dark" ? "dark" : "light"]');
   });
   for (const option of PLUS_MARK_OPTIONS) {
     for (const scheme of schemes) {

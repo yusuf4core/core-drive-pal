@@ -294,11 +294,18 @@ const reactNative = {
   processColor: (c: unknown) => c,
   // No keyboard opens in a test.
   Keyboard: { addListener: () => ({ remove: () => undefined }), dismiss: () => undefined },
+  // src/ui/keyboard.tsx finds a focused field's node: none is ever focused here.
+  findNodeHandle: () => null,
+  RefreshControl: host("RefreshControl"),
   // Nothing opens outside the app in a test (lib/health-connect.ts imports it for the store link).
   Linking: { openURL: async () => undefined, canOpenURL: async () => false, addEventListener: () => ({ remove: () => undefined }) },
 };
 
 mock.module("react-native", () => ({ ...reactNative, default: reactNative }));
+
+// React Native's frame timer (src/ui/keyboard.tsx measures a field on the next frame): no frame is ever drawn here.
+globalThis.requestAnimationFrame ??= () => 0;
+globalThis.cancelAnimationFrame ??= () => undefined;
 
 // ---------------------------------------------------------------------------------------------------------------
 // react-native-reanimated
@@ -406,11 +413,21 @@ mock.module("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   SafeAreaProvider: ({ children }: { children: ReactNode }) => children,
   SafeAreaView: host("View"),
+  initialWindowMetrics: null,
 }));
 
+// The rest is what src/ui/keyboard.tsx imports, so a screen in a SheetScreen (the Plus paywall) can render: no
+// keyboard is ever up here.
 mock.module("react-native-keyboard-controller", () => ({
   KeyboardAvoidingView: host("View"),
   KeyboardProvider: ({ children }: { children: ReactNode }) => children,
+  KeyboardAwareScrollView: host("ScrollView"),
+  KeyboardStickyView: host("View"),
+  KeyboardToolbar: host("View"),
+  KeyboardController: { isVisible: () => false, dismiss: () => Promise.resolve() },
+  KeyboardEvents: { addListener: () => ({ remove: () => undefined }) },
+  useKeyboardState: <T,>(pick: (s: { isVisible: boolean; height: number }) => T) => pick({ isVisible: false, height: 0 }),
+  useReanimatedFocusedInput: () => ({ input: { value: null } }),
 }));
 
 const svgNames = ["Svg", "Path", "Circle", "Rect", "Line", "Polyline", "Polygon", "Ellipse", "G", "Defs", "ClipPath", "LinearGradient", "Stop", "Image"];
@@ -440,12 +457,13 @@ mock.module("expo-haptics", () => ({
 }));
 
 // expo-router: the real one needs a navigation tree. Only `router`, recorded (routerCalls) and passed to the test's
-// follower, if it set one.
+// follower, if it set one. `useIsFocused` (src/ui/Screen.tsx): the screen drawn is
+// always the one in front. `useNavigation` (SheetScreen): its options go nowhere.
 const routed = (call: "navigate" | "dismissTo" | "push") => (to: unknown) => {
   routerCalls.push({ [call]: to });
   followRoute?.(call, to);
 };
-mock.module("expo-router", () => ({ router: { navigate: routed("navigate"), dismissTo: routed("dismissTo"), push: routed("push"), canDismiss: () => canDismissNow } }));
+mock.module("expo-router", () => ({ router: { navigate: routed("navigate"), dismissTo: routed("dismissTo"), push: routed("push"), canDismiss: () => canDismissNow }, useIsFocused: () => true, useNavigation: () => ({ setOptions: () => undefined }) }));
 
 mock.module("expo-font", () => ({
   useFonts: () => [true, null],

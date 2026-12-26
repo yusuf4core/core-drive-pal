@@ -4,6 +4,7 @@
 // the mark as its title keeps a title. With a mark, the label is what a screen reader says; without one the mark is
 // hidden from screen readers, because the words beside it already say 4Core Plus.
 import { FOUR_PATH } from "@4core/core/launch-mark";
+import { createContext, useContext } from "react";
 import Svg, { G, Image as SvgImage, Path } from "react-native-svg";
 import { Text } from "@/ui/Text";
 import { useScheme, type Scheme } from "@/ui/theme";
@@ -12,12 +13,20 @@ import { compactAt, PLUS_MARK_PICK, plusMark, type PlusMarkOption } from "./mark
 /** The 4Core wordmark artwork, unchanged: the same files as the site and the share cards. */
 const LOGOS = { black: require("../../../assets/images/logo-black.png"), white: require("../../../assets/images/logo-white.png") };
 
-type Props = { height?: number; option?: PlusMarkOption | null; scheme?: Scheme; label?: string };
+/**
+ * The pick every surface draws: PLUS_MARK_PICK. Only the component tests provide another, to draw the paywall and the
+ * Profile card with each option (tests/plus-mark.test.ts fails if anything in src provides it).
+ */
+export const PlusMarkPick = createContext<PlusMarkOption | null>(PLUS_MARK_PICK);
 
-export function PlusMark({ height = 18, option = PLUS_MARK_PICK, scheme, label }: Props) {
+type Props = { height?: number; option?: PlusMarkOption; scheme?: Scheme; label?: string };
+
+export function PlusMark({ height = 18, option, scheme, label }: Props) {
   const own = useScheme();
-  if (!option) return label ? <Text variant="heading">{label}</Text> : null;
-  const d = plusMark(option, scheme ?? own, compactAt(height));
+  const picked = useContext(PlusMarkPick);
+  const chosen = option ?? picked;
+  if (!chosen) return label ? <Text variant="heading">{label}</Text> : null;
+  const d = plusMark(chosen, scheme ?? own, compactAt(height));
   const width = (d.width / d.height) * height;
   const a11y = label
     ? { accessible: true, accessibilityRole: "image" as const, accessibilityLabel: label }
