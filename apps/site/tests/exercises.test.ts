@@ -253,7 +253,7 @@ describe("the index page", () => {
   });
 
   test("a Clear search and filters button, in core's words, next to the count, shown by the script while anything is set", () => {
-    expect(lib.words.clear).toBe(t("screens:train.libraryList.clearSearchAndFilters"));
+    expect(lib.words.clear).toBe(t("exerciseSheet:filters.clearSearchAndFilters"));
     expect(html).toContain(`<p class="count" id="count" role="status" aria-live="polite">190 exercises</p>\n  <button class="clear" id="clear" type="button" hidden>${lib.words.clear}</button>`);
     const js = readFileSync(join(site, "exercise-assets", "library.js"), "utf8");
     expect(js).toContain("clear.hidden = !query");

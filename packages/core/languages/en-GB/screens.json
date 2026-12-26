@@ -575,7 +575,6 @@
       "equipment": "Equipment",
       "movement": "Movement",
       "nothingMatchesTryAnotherWord": "Nothing matches. Try another word or filter.",
-      "clearSearchAndFilters": "Clear search and filters",
       "exercise_one": "{{count}} exercise",
       "exercise_other": "{{count}} exercises",
       "all": "All",

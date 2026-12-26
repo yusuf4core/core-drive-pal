@@ -88,7 +88,7 @@ describe("siteLibrary", () => {
     expect(lib.words.counts.length).toBe(lib.index.length + 1);
     lib.words.counts.forEach((c, n) => expect(c).toBe(libraryResultWords(n).count));
     expect(lib.words.nothing).toBe(libraryResultWords(0).nothing);
-    expect(lib.words.clear).toBe(t("screens:train.libraryList.clearSearchAndFilters"));
+    expect(lib.words.clear).toBe(t("exerciseSheet:filters.clearSearchAndFilters"));
     expect(lib.words.clear).toBe("Clear search and filters");
     expect(lib.mapColours).toEqual(SITE_MAP_COLOURS);
   });

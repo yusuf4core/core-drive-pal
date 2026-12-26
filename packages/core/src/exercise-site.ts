@@ -145,7 +145,7 @@ export function siteLibrary(figures: FigureRegistry = APPROVED_FIGURES): SiteLib
       filters: { muscle: filterName("muscle"), equipment: filterName("equipment"), movement: filterName("movement"), difficulty: filterName("difficulty") },
       counts: Array.from({ length: index.length + 1 }, (_, n) => libraryResultWords(n).count),
       nothing: libraryResultWords(0).nothing ?? "",
-      clear: t("screens:train.libraryList.clearSearchAndFilters"),
+      clear: t("exerciseSheet:filters.clearSearchAndFilters"),
       fullBody: t("screens:library.id.fullBody"),
       alternatives: t("exerciseSheet:headings.alternatives"),
     },
