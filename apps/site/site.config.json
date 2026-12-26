@@ -12,6 +12,7 @@
     "30:C7:7C:1D:FB:FF:1E:04:EA:AD:6F:6D:9C:40:7A:CC:3A:B3:46:D8:C4:85:7F:BC:93:2A:BF:2A:16:C9:E1:A1"
   ],
   "playStoreLive": false,
+  "exerciseLibrary": false,
   "linkPaths": [
     "/invite",
     "/group",

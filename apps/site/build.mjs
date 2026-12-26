@@ -3,10 +3,12 @@
 //
 // public/       copied as is: fonts, icons, styles.css, _headers, _redirects.
 // pages/*.html  one file per page: the page's own HTML, wrapped in the shared layout (layout.mjs).
-// site.config.json  app IDs and store links. The link files in /.well-known are written from it.
+// site.config.json  app IDs and store links. The link files in /.well-known are written from it. With
+//                   "exerciseLibrary": true it also writes the exercise library (exercise-pages.mjs, from data/).
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { buildExercises } from "./exercise-pages.mjs";
 import { renderPage } from "./layout.mjs";
 
 export { appStoreUrl, escapeHtml, layout, pageMeta, playStoreUrl, renderPage, storeButtons } from "./layout.mjs";
@@ -64,6 +66,8 @@ export function build({ outDir = join(here, "dist"), config = readConfig(), log 
   if (config.androidSha256CertFingerprints.length === 0) log("Warning: androidSha256CertFingerprints is empty, so links will not open the Android app.");
   if (!config.appStoreId) log("App Store button shows Coming soon: appStoreId is not set.");
   if (!config.playStoreLive) log("Google Play button shows Coming soon: playStoreLive is false.");
+  // Off: nothing of the exercise library is written, so the site is exactly as before.
+  if (config.exerciseLibrary === true) buildExercises({ outDir, config, log });
   log(`Built ${pages.length} pages into ${outDir}`);
   return outDir;
 }

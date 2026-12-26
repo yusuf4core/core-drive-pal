@@ -1,7 +1,7 @@
 // app.4corefuel.com: every route is built, the link files are what iOS and Android expect, link
 // pages are private, and copy follows the house rules.
 import { describe, expect, test } from "bun:test";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // @ts-expect-error plain JavaScript build script
@@ -276,10 +276,16 @@ describe("phone layout", () => {
     const alone = mkdtempSync(join(tmpdir(), "4core-site-alone-"));
     const copy = join(alone, "site");
     try {
-      for (const part of ["build.mjs", "layout.mjs", "package.json", "site.config.json", "pages", "public"]) cpSync(join(site, part), join(copy, part), { recursive: true });
+      for (const part of ["build.mjs", "layout.mjs", "exercise-pages.mjs", "package.json", "site.config.json", "pages", "public", "exercise-assets", "data"]) cpSync(join(site, part), join(copy, part), { recursive: true });
       const run = Bun.spawnSync(["node", "build.mjs"], { cwd: copy, env: { PATH: process.env.PATH ?? "" } });
       expect(run.exitCode, run.stderr.toString()).toBe(0);
       for (const page of pages) expect(readFileSync(join(copy, "dist", page), "utf8")).toBe(read(page));
+      // With the exercise library switched on, it too builds from apps/site alone (data/ is generated from core and committed).
+      const config = JSON.parse(readFileSync(join(copy, "site.config.json"), "utf8"));
+      writeFileSync(join(copy, "site.config.json"), JSON.stringify({ ...config, exerciseLibrary: true }));
+      const withLibrary = Bun.spawnSync(["node", "build.mjs"], { cwd: copy, env: { PATH: process.env.PATH ?? "" } });
+      expect(withLibrary.exitCode, withLibrary.stderr.toString()).toBe(0);
+      expect(readFileSync(join(copy, "dist", "exercises", "barbell-bench-press", "index.html"), "utf8")).toContain("<h1>Barbell bench press</h1>");
     } finally {
       rmSync(alone, { recursive: true, force: true });
     }

@@ -1,0 +1,103 @@
+/* The exercise library: /exercises/ and each exercise's page. Quiet type and lines; the muscle map carries the colour. */
+:root { --map-line: rgba(0, 0, 0, 0.28); --surface-2: #ececec; }
+@media (prefers-color-scheme: dark) { :root { --map-line: rgba(255, 255, 255, 0.3); --surface-2: #1f1f1f; } }
+
+.library main { max-width: 46rem; padding-top: 1.5rem; }
+.library h1 { margin-top: 1rem; }
+.library h2 { font-size: 1.25rem; margin: 2rem 0 0.75rem; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.get-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.25rem; font-weight: 600; }
+.crumb { margin-top: 1rem; font-size: 0.95rem; }
+.crumb a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); }
+.crumb a::before { content: ""; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.5rem; border-inline-start: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+
+/* ---------------------------------------------------------------- Index */
+.finder { display: grid; gap: 0.75rem; margin: 1.5rem 0 0.5rem; }
+.finder[hidden] { display: none; }
+.field { display: grid; gap: 0.25rem; min-width: 0; }
+.field label { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.field input, .field select {
+  width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.75rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: inherit; font-size: 1rem;
+}
+.field input::placeholder { color: var(--muted); opacity: 1; }
+/* Two or four across, by the room the text needs: one across with very large text. */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.75rem; }
+
+.count { margin: 1rem 0 0; color: var(--muted); font-size: 0.95rem; }
+.count.nothing { color: var(--text); font-size: 1.0625rem; margin-top: 1.5rem; }
+.group[hidden] { display: none; }
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.rows li { margin: 0; border-bottom: 1px solid var(--border); }
+.rows li[hidden] { display: none; }
+.rows a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: baseline;
+  min-height: 3.5rem; padding: 0.65rem 0.25rem; color: var(--text); text-decoration: none;
+}
+.row-name { font-weight: 600; }
+.row-meta { grid-column: 1; color: var(--muted); font-size: 0.95rem; }
+.row-kit { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); font-size: 0.95rem; text-align: end; }
+@media (hover: hover) { .rows a:hover .row-name { color: var(--accent-text); } }
+@media (max-width: 24rem) { .rows a { grid-template-columns: minmax(0, 1fr); } .row-kit { grid-column: 1; grid-row: auto; text-align: start; } }
+
+/* ---------------------------------------------------------------- One exercise */
+.exercise { display: grid; gap: 1.5rem; margin-top: 0.5rem; }
+.exercise h1 { margin: 0 0 0.75rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0; }
+.facts div { min-width: 0; }
+.facts dt { color: var(--muted); font-size: 0.85rem; }
+.facts dd { margin: 0; font-weight: 600; }
+.exercise-body section:first-child h2 { margin-top: 0; }
+.exercise-body ul, .exercise-body ol { padding-inline-start: 1.25rem; }
+.exercise-body li::marker { color: var(--muted); }
+.note { color: var(--muted); font-size: 0.95rem; }
+.safety { padding: 0.9rem 1rem; border-radius: 0.75rem; background: var(--surface); border: 1px solid var(--border); }
+.alts { list-style: none; padding: 0 !important; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.alts li { margin: 0; }
+.alts a {
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 0.9rem; border-radius: 0.75rem;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none;
+}
+@media (hover: hover) { .alts a:hover { border-color: var(--accent-text); } }
+
+/* The figure, or its placeholder: the same square, so nothing moves when the stills arrive. */
+.figure { position: relative; margin: 0; width: 100%; max-width: 26rem; aspect-ratio: 1; border-radius: 1rem; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+.figure-empty { display: grid; place-items: center; padding: 1.5rem; text-align: center; }
+.figure-empty p { margin: 0; max-width: 16rem; color: var(--muted); font-size: 0.95rem; }
+.stills picture { position: absolute; inset: 0; }
+.stills img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* Crossfade: each still holds, then fades into the next. */
+.stills-2 picture { animation: still-2 5s infinite; animation-delay: calc(var(--i) * -2.5s); }
+.stills-3 picture { animation: still-3 7.5s infinite; animation-delay: calc(var(--i) * -2.5s); }
+@keyframes still-2 { 0%, 42% { opacity: 1; } 50%, 92% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes still-3 { 0%, 26% { opacity: 1; } 33%, 93% { opacity: 0; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  /* No crossfade: the stills side by side, in order. */
+  .stills { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; aspect-ratio: auto; max-width: 40rem; }
+  .stills picture { position: static; animation: none; aspect-ratio: 1; }
+}
+
+/* The muscle map: front and back, main muscles in the strongest shade, helpers lighter. */
+.map { display: flex; justify-content: center; gap: 0.5rem; padding: 1rem; border-radius: 1rem; background: var(--map-surface); border: 1px solid var(--border); max-width: 22rem; }
+.map svg { width: 50%; max-width: 9rem; height: auto; aspect-ratio: 1 / 2; }
+.muscles-main, .muscles-also { display: flex; align-items: baseline; gap: 0.6rem; margin: 0.75rem 0 0; }
+.muscles-main { font-weight: 600; }
+.muscles-also { color: var(--muted); margin-top: 0.25rem; }
+.swatch { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 0.2rem; transform: translateY(0.05rem); }
+.swatch-primary { background: var(--map-primary); }
+.swatch-secondary { background: var(--map-secondary); }
+
+@media (min-width: 56rem) {
+  .library main:has(.exercise) { max-width: 60rem; }
+  .exercise { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); column-gap: 3rem; align-items: start; }
+  .exercise-head { grid-column: 1 / -1; }
+  .figure { position: sticky; top: 1.5rem; }
+}
+
+/* ---------------------------------------------------------------- Get the app */
+.get { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border); text-align: center; }
+.get h2 { margin-top: 0; }
+.get p { color: var(--muted); }
+.get .stores { margin-top: 1rem; }
