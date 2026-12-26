@@ -44,8 +44,9 @@ export function unseenRepeat(last: LastQuickAdd | null | undefined, tap: { key: 
 // Removing water entries. When one goes, the entry after it slides into its place about a tenth of a second after the
 // tap. A second tap on that place started before the member could have seen that (the entry gone and its Removed
 // message drawn) was aimed at the entry they saw, which has already gone: it would remove a drink they never chose. So
-// it removes nothing. An entry before the removed one never moves, so a quick tap on it is always the one the member
-// meant, and a tap after the result showed is a real one too: two removals in a row stay two removals.
+// it removes nothing. An entry before the removed one moves only when the whole page does (a list a row shorter on a
+// page at its end), so a quick tap on it is otherwise the one the member meant, and a tap after the result showed is
+// a real one too: two removals in a row stay two removals.
 
 /**
  * The longest a removal's result is waited for. The Removed message shows well within this even on a slow screen (its
@@ -65,42 +66,106 @@ export const REMOVAL_SHOWN_BY_MS = 600;
 export const REMOVAL_SEEN_AFTER_MS = 250;
 
 /**
+ * How long after the page has moved a tap can still have been aimed at where an entry was before. Longer than
+ * REMOVAL_SEEN_AFTER_MS: a whole page moving is a bigger change than one entry sliding along, and seeing that it moved
+ * and aiming again takes a choice, not only a reaction. Counted from the end of the movement. On the simulator a tap
+ * about 0.6 s after the page stopped still landed on the entry that had moved under the finger, so this is 0.7 s.
+ */
+export const PAGE_MOVE_SEEN_AFTER_MS = 700;
+
+/**
+ * How soon after a removal is tapped the page's scroll back has ended, at the latest. The scroll back comes with the
+ * redrawn list, which is drawn by REMOVAL_SHOWN_BY_MS at the latest; on the simulator it ran from 0.06 s to 0.22 s after
+ * the tap. A scroll whose last step comes later is the member's own (a hand scroll), and never holds a tap. The same
+ * bound as REMOVAL_SHOWN_BY_MS: nearly three times what was measured, and no later than the list itself can be redrawn.
+ */
+export const PAGE_SCROLL_BACK_BY_MS = REMOVAL_SHOWN_BY_MS;
+
+/** The longest a removal that scrolled the page back holds taps, from its tap: the scroll back's latest end, then seen. */
+export const PAGE_HOLD_MAX_MS = PAGE_SCROLL_BACK_BY_MS + PAGE_MOVE_SEEN_AFTER_MS;
+
+/**
  * The last water removal: when it was tapped (tapMoment) and, once known, when its result was drawn (`shownAt`).
  * `position`: where the removed entry was in the list on screen (0 first), when known. `listHeight`: how tall the list
- * of entries was when it was tapped, when known.
+ * of entries was when it was tapped, when known. `roomBelow`: how far the page could still scroll down when it was
+ * tapped (pageRoomBelow), when known.
  */
-export type LastRemoval = { tappedAt: number; shownAt: number | null; position?: number | null; listHeight?: number | null };
+export type LastRemoval = { tappedAt: number; shownAt: number | null; position?: number | null; listHeight?: number | null; roomBelow?: number | null };
 
 /** A list position that can be compared: a whole number, 0 or more. */
 const isPosition = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
 /** A measured height that can be compared. */
 const isHeight = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0;
 
+/** What the page's scroll view last said: how far it is scrolled, how tall its content and itself are, any inset. */
+export type PageMetrics = { offset?: number | null; contentHeight?: number | null; viewHeight?: number | null; insetBottom?: number | null };
+
+/**
+ * How far the page can still scroll down (0 at its end), or null when not known. Only a list that gets shorter by more
+ * than this makes the page scroll back. The inset the phone adds for the tab bar is not reported, so this can only be
+ * less than the real room, never more: a page near its end counts as at it.
+ */
+export function pageRoomBelow(p: PageMetrics | null | undefined): number | null {
+  if (!p) return null;
+  const { offset, contentHeight, viewHeight } = p;
+  if (typeof offset !== "number" || !Number.isFinite(offset) || !isHeight(contentHeight) || !isHeight(viewHeight)) return null;
+  const inset = typeof p.insetBottom === "number" && Number.isFinite(p.insetBottom) && p.insetBottom > 0 ? p.insetBottom : 0;
+  return contentHeight + inset - viewHeight - offset;
+}
+
+/**
+ * Whether a removal makes the page scroll back: the list of entries is now shorter (`heightThen`, `heightNow`) by more
+ * than the page could still scroll down when the removal was tapped (`roomBelow`). Then every entry moves, those before
+ * the removed one too. Room not known counts as none (the page at its end). Heights not known: no.
+ */
+export function pageScrollsBack(heightThen?: number | null, heightNow?: number | null, roomBelow?: number | null): boolean {
+  if (!isHeight(heightThen) || !isHeight(heightNow)) return false;
+  const shorter = heightThen - heightNow;
+  if (shorter < 0.5) return false;
+  const room = typeof roomBelow === "number" && Number.isFinite(roomBelow) ? roomBelow : 0;
+  return room < shorter - 0.5;
+}
+
 /**
  * Whether the entry at `tapped` (its place in the list as drawn when it was touched) is one a removal at `removed` did
- * not move. In the list only the entries after the removed one slide into its place. But the entries are the last
- * thing in the water card: a removal that empties the last row makes the page shorter, and a page scrolled to its end
- * scrolls back, moving every entry, those before the removed one too. So an earlier entry is taken to be still only
- * while the list is as tall as it was when the removal was tapped (`heightThen`, `heightNow`): no row went. A list that
- * got shorter, a height or position not known, the removed entry itself or anything after it is never taken to be still.
+ * not move. In the list only the entries after the removed one slide into its place. An earlier entry moves only when
+ * the page does: the entries are the last thing in the water card, so a removal that empties the last row makes the
+ * page shorter, and a page with less room below than that scrolls back (pageScrollsBack). So an earlier entry is still
+ * while the list is as tall as it was when the removal was tapped (`heightThen`, `heightNow`), or shorter with the page
+ * having room below to spare (`roomBelow`), as at the largest text sizes, where every entry is a row of its own. A
+ * height or position not known, a list that grew, the removed entry itself or anything after it is never taken to be still.
  */
-export function stillAfterRemoval(removed: number | null | undefined, tapped: number | null | undefined, heightThen?: number | null, heightNow?: number | null): boolean {
+export function stillAfterRemoval(removed: number | null | undefined, tapped: number | null | undefined, heightThen?: number | null, heightNow?: number | null, roomBelow?: number | null): boolean {
   if (!isPosition(removed) || !isPosition(tapped) || tapped >= removed) return false;
-  return isHeight(heightThen) && isHeight(heightNow) && Math.abs(heightThen - heightNow) < 0.5;
+  if (!isHeight(heightThen) || !isHeight(heightNow)) return false;
+  if (Math.abs(heightThen - heightNow) < 0.5) return true;
+  return heightNow < heightThen && !pageScrollsBack(heightThen, heightNow, roomBelow);
 }
 
 /**
  * Whether a removal tapped at `tapAt` came before the last removal's result could have been seen (REMOVAL_SEEN_AFTER_MS
  * after it was drawn, or after REMOVAL_SHOWN_BY_MS when it has not been yet), so it removes nothing. Only an entry that
  * may have moved under the finger is held back: one the last removal did not move (`position` before the removed one's,
- * with the list, `listHeight` now, as tall as it was: stillAfterRemoval) is the entry the member saw there, so it goes.
- * A tap from before the last removal, or with no time that can be compared, is a tap the member meant.
+ * with the list, `listHeight` now, as tall as it was, or shorter with the page having room to spare: stillAfterRemoval)
+ * is the entry the member saw there, so it goes. When the removal made the page scroll back (pageScrollsBack), every
+ * entry moved, and a tap is held until that movement has ended and been seen: PAGE_MOVE_SEEN_AFTER_MS after the later
+ * of the result drawn and the scroll back's last step (`scrolledAt`, on the same clock as `tapAt`, counted only when it
+ * came within PAGE_SCROLL_BACK_BY_MS of the removal), and never past PAGE_HOLD_MAX_MS from the removal. A tap
+ * from before the last removal, or with no time that can be compared, is a tap the member meant.
  */
-export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: number, position?: number | null, listHeight?: number | null): boolean {
+export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: number, position?: number | null, listHeight?: number | null, scrolledAt?: number | null): boolean {
   if (!last || !Number.isFinite(tapAt) || !Number.isFinite(last.tappedAt)) return false;
   if (tapAt < last.tappedAt) return false;
-  if (stillAfterRemoval(last.position, position, last.listHeight, listHeight)) return false;
+  if (stillAfterRemoval(last.position, position, last.listHeight, listHeight, last.roomBelow)) return false;
   const latest = last.tappedAt + REMOVAL_SHOWN_BY_MS;
   const shown = last.shownAt !== null && Number.isFinite(last.shownAt) ? Math.min(Math.max(last.shownAt, last.tappedAt), latest) : latest;
-  return tapAt < shown + REMOVAL_SEEN_AFTER_MS;
+  let until = shown + REMOVAL_SEEN_AFTER_MS;
+  if (pageScrollsBack(last.listHeight, listHeight, last.roomBelow)) {
+    // Only the scroll back itself counts: a scroll that ended within PAGE_SCROLL_BACK_BY_MS of the removal. A later one
+    // is the member's own, and the hold never runs past PAGE_HOLD_MAX_MS from the removal.
+    const scrollBack = typeof scrolledAt === "number" && Number.isFinite(scrolledAt) && scrolledAt >= last.tappedAt && scrolledAt <= last.tappedAt + PAGE_SCROLL_BACK_BY_MS;
+    const scrolled = scrollBack ? scrolledAt : shown;
+    until = Math.max(until, Math.min(Math.max(shown, scrolled) + PAGE_MOVE_SEEN_AFTER_MS, last.tappedAt + PAGE_HOLD_MAX_MS));
+  }
+  return tapAt < until;
 }
