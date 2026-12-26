@@ -16,6 +16,10 @@ It is a monorepo:
 
 See `AGENTS.md` for module-level ownership rules. Never rewrite pushed history.
 
+Every session reads docs/REQUESTS.md first. It is the single list of everything the owner has asked for: read it at the
+start of every session, after any usage-limit pause and at each hourly check; put every new instruction in it before
+work starts; check work against it before calling anything finished. Its own first section says how it is kept.
+
 ## Commands
 
 ```bash
