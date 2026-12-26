@@ -21,9 +21,9 @@ import { useFoodLog, useFuelActions, useTodayCores, useWater } from "@/data/fuel
 import { useCalorieChanges } from "@/data/weight";
 import { useProfile } from "@/data/queries";
 import { openConfirm } from "@/lib/log-draft";
-import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast, edgesInWindow } from "@/ui";
-import { chipsAfterRemoval, clearOfRows } from "@4core/core/display";
-import { FirstWaterEntry, waterAddedClearOf, waterSheetParams } from "@/components/fuel/water-added";
+import { Card, Chip, ListItem, ListItems, radius, Screen, space, Text, touch, useColours, useToast } from "@/ui";
+import { tapMoment } from "@4core/core/repeat-tap";
+import { aroundRefs, FirstWaterEntry, waterAddedClearOf, waterRemovedMeasure, waterSheetParams } from "@/components/fuel/water-added";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -68,22 +68,30 @@ function ClassicFuelScreen() {
   // The Added message keeps clear of the water buttons, the entries (with room for the new one, or the first one's
   // place on a day with none) and the total, as the Removed message does, whichever way the water was added.
   const firstWaterEntry = useRef<ComponentRef<typeof View> | null>(null);
-  // The Drinks rows (not their heading) and the entries' block (its “Tap a water entry” line and the chips), which the Added message keeps
-  // clear of too: the member may tap a drink or an entry next.
+  // The Drinks rows, which both water messages keep clear of: the member may tap a drink next.
   const drinksBlock = useRef<ComponentRef<typeof View> | null>(null);
-  const waterEntries = useRef<ComponentRef<typeof View> | null>(null);
-  const clearOfAdded = () => waterAddedClearOf({ row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry, total: waterTotal, under: headerHeight, rows: [drinksBlock, waterEntries] });
-  const addWater = (ml: number) => actions.addWater(ml, undefined, clearOfAdded());
+  // The card's heading with its “% of target”, and the words that give way first: the entries' hint, the can line and
+  // the Drinks heading, for both water messages (WaterFigures).
+  const waterHeader = useRef<ComponentRef<typeof View> | null>(null);
+  const canNote = useRef<ComponentRef<typeof View> | null>(null);
+  const waterHint = useRef<ComponentRef<typeof View> | null>(null);
+  const drinksHeading = useRef<ComponentRef<typeof View> | null>(null);
+  // What a member taps elsewhere on Fuel that a water message can lie over: each meal's buttons, rows and “Copy from
+  // yesterday”, and the waitlist button. Kept clear as the Drinks rows are (WaterFigures' `around`).
+  const around = aroundRefs(useRef(new Map<string, ComponentRef<typeof View>>()).current);
+  const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, around: around.views(), under: headerHeight });
+  const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });
+  // `tapAt`: when the button was touched, so a second tap made before this one showed adds nothing more (repeat-tap.ts in core).
+  const addWater = (ml: number, tapAt: number) => actions.addWater(ml, undefined, clearOfAdded(), tapAt);
   // The water entries: the Removed message keeps clear of every chip on screen and of the total and its bar, so the next
   // tap removes, never undoes, and the new total shows (toastBottomAmongRows).
-  // Each entry's own view, so the Removed message measures the entries as they will be once the tapped one is gone
-  // (chipsAfterRemoval): the chip being removed is not a chip to keep clear of.
+  // Each entry's own view, so the Removed message knows when the tapped one has gone and measures the entries left.
   const waterChipViews = useRef(new Map<string, ComponentRef<typeof View>>());
   const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };
-  const waterChipsAfter = (id: string) => chipsAfterRemoval([...waterChipViews.current].map(([key, v]) => ({ key, edges: edgesInWindow(v) })), id);
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
-  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, clearOfRows([edgesInWindow(waterRow.current), waterChipsAfter(w.id)], { keep: edgesInWindow(waterTotal.current), under: headerHeight }));
+  // Measured once the entry has gone and the screen has settled (waterRemovedMeasure).
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }));
   const drinks = todayEntries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
   const caffeine = todayEntries.reduce((n, e) => n + e.nutrients.caffeine, 0);
   const macros = targets
@@ -182,16 +190,23 @@ function ClassicFuelScreen() {
                   </Pressable>
                 </>
               }
+              buttonsRef={around.ref(`${s.slot}:buttons`)}
             />
+            {/* The rows in a view of their own, the card's gap apart as before, so a water message keeps clear of them.
+                ListItems stays mounted while the meal is empty, so the first row added still animates in. */}
             <ListItems>
-              {s.entries.map((e) => (
-                <ListItem key={e.id}>
-                  <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
-                </ListItem>
-              ))}
+              {s.entries.length ? (
+                <View ref={around.ref(`${s.slot}:rows`)} style={{ gap: space.md }}>
+                  {s.entries.map((e) => (
+                    <ListItem key={e.id}>
+                      <FoodRow entry={e} onEdit={() => edit(e)} onDelete={() => actions.removeFood(e)} />
+                    </ListItem>
+                  ))}
+                </View>
+              ) : null}
             </ListItems>
             {hadYesterday ? (
-              <Pressable onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
+              <Pressable ref={around.ref(`${s.slot}:copy`)} onPress={() => copyYesterday(s)} accessibilityRole="button" style={({ pressed }) => [{ alignSelf: "flex-start", minHeight: touch, justifyContent: "center", paddingHorizontal: space.xs }, pressed && { opacity: 0.6 }]}>
                 <Text variant="label" tone="accent">{t("screens:tabs.fuel.copyFromYesterday")}</Text>
               </Pressable>
             ) : null}
@@ -202,7 +217,7 @@ function ClassicFuelScreen() {
       <CollectionStrip area="fuel" />
 
       <Card style={{ gap: space.md }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
+        <View ref={waterHeader} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.md }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
             <Droplet size={18} color={c.core.hydration} />
             <Text variant="heading">{t("screens:tabs.fuel.water")}</Text>
@@ -216,14 +231,14 @@ function ClassicFuelScreen() {
         </View>
         <View ref={waterRow} style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
           {/* A glass and a bottle, said on the button, so the amounts read the same in ml and fl oz. */}
-          <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={() => addWater(250)} />
-          <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={() => addWater(500)} />
+          <WaterButton label={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).label} a11y={waterQuickLabel("glass", fmt.liquid(250), fmt.waterSpoken(250)).spoken} onPress={(at) => addWater(250, at)} />
+          <WaterButton label={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).label} a11y={waterQuickLabel("bottle", fmt.liquid(500), fmt.waterSpoken(500)).spoken} onPress={(at) => addWater(500, at)} />
           <WaterButton label={t("screens:tabs.fuel.custom")} a11y={t("screens:tabs.fuel.customWaterAmount")} onPress={() => router.push({ pathname: "/log/water", params: waterSheetParams(clearOfAdded()) })} />
         </View>
-        {canMl > 0 ? <Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text> : null}
+        {canMl > 0 ? <View ref={canNote}><Text variant="caption" tone="muted" accessibilityLabel={t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.waterSpoken(canMl) })}>{t("screens:tabs.fuel.includesFrom4coreCans", { amount: fmt.water(canMl) })}</Text></View> : null}
         {drinks.length ? (
           <View style={{ gap: space.sm }}>
-            <SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel>
+            <View ref={drinksHeading}><SectionLabel right={<Text variant="caption" tone={caffeine >= 300 ? "danger" : "muted"}>{t("screens:tabs.fuel.n400MgCaffeine", { caffeine: fmtInt(caffeine) })}</Text>}>{t("screens:tabs.fuel.drinks")}</SectionLabel></View>
             <View ref={drinksBlock} style={{ gap: space.sm }}>
               <ListItems>
                 {drinks.map((e) => (
@@ -238,8 +253,8 @@ function ClassicFuelScreen() {
         ) : null}
         {!(water.data ?? []).length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
         {(water.data ?? []).length ? (
-          <View ref={waterEntries} style={{ gap: space.sm }}>
-            <Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text>
+          <View style={{ gap: space.sm }}>
+            <View ref={waterHint}><Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text></View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
                 <View key={w.id} ref={waterChipRef(w.id)}><Chip label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => removeWater(w)} /></View>
@@ -249,15 +264,16 @@ function ClassicFuelScreen() {
         ) : null}
       </Card>
 
-      <FuelCard />
+      <FuelCard buttonRef={around.ref("waitlist")} />
     </Screen>
   );
 }
 
-function WaterButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
+/** `onPress` gets when the button was touched (tapMoment in core), so a repeat made before the result showed can be told apart. */
+function WaterButton({ label, a11y, onPress }: { label: string; a11y: string; onPress: (tapAt: number) => void }) {
   const c = useColours();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, paddingVertical: space.xs, borderRadius: radius.inner, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
+    <Pressable onPress={(e) => onPress(tapMoment(e.nativeEvent.timestamp, performance.now()))} accessibilityRole="button" accessibilityLabel={a11y} style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: space.lg, paddingVertical: space.xs, borderRadius: radius.inner, justifyContent: "center", backgroundColor: c.surface2 }, pressed && { opacity: 0.75 }]}>
       <Text variant="label">{label}</Text>
     </Pressable>
   );

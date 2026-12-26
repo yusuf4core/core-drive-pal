@@ -38,3 +38,23 @@ export function hexLinesFit(radius: number, stroke: number, padding: number, lin
   }
   return true;
 }
+
+/**
+ * The widest each line may be, stacked and centred inside the hexagon track with `padding` to spare, by the same
+ * measure as hexLinesFit: a line of exactly this width still fits. A ring's counting figure is drawn in a box this
+ * wide, its digits centred, so the box never depends on the figure it showed before and never cuts a digit off.
+ * Whole points, rounded down; 0 where a line has no room.
+ */
+export function hexLineRoom(radius: number, stroke: number, padding: number, lines: Array<{ height: number }>): number[] {
+  const apothem = 0.8660254 * radius - stroke / 2 - padding;
+  if (!(apothem > 0)) return lines.map(() => 0);
+  const circum = apothem / 0.8660254;
+  let top = -lines.reduce((n, l) => n + l.height, 0) / 2;
+  return lines.map((l) => {
+    const bottom = top + l.height;
+    const reach = Math.max(Math.abs(top), Math.abs(bottom));
+    top = bottom;
+    const half = Math.min(apothem, (circum - reach) * Math.sqrt(3));
+    return half > 0 ? Math.floor(2 * half) : 0;
+  });
+}
