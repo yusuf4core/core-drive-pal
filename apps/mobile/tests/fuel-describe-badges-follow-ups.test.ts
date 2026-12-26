@@ -16,7 +16,8 @@ describe("1 and 2. water messages keep clear of what was tapped", () => {
     const after = "const waterChipRef = (id: string) => (v: ComponentRef<typeof View> | null) => { if (v) waterChipViews.current.set(id, v); else waterChipViews.current.delete(id); };";
     for (const [file, call] of [["app/(tabs)/fuel/index.tsx", "actions.removeWater(w, "], ["components/fuel/FuelDayLayout.tsx", "on.removeWater(w, "]] as const) {
       const src = read(file);
-      expect(src).toContain(`${call}${rows})`);
+      // Since small batch 12 round 3 the touch time follows it (unseenRemoval in core).
+      expect(src).toContain(`${call}${rows}, tap`);
       expect(src).toContain(after);
       // Each entry registers its own view under its id, so the removed one can be left out.
       expect(src).toContain("<View key={w.id} ref={waterChipRef(w.id)}><Chip ");

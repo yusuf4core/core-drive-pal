@@ -184,6 +184,27 @@ export function restAlertPlan(input: { platform: string; endsAt: number; now: nu
  */
 export const restEndsInApp = (appState: string | null | undefined): boolean => appState === "active";
 
+/**
+ * How long after the app opens a rest countdown left on the lock screen by a closed app is cleared, when no rest is
+ * running. Clearing it loads the Live Activity's code, which held up the first screen for a moment on every launch
+ * (about 170 ms of a 1.4 s start in a development build), and at launch there is almost never one to clear. So it
+ * waits until the start has settled. A rest that ends while the app is open is cleared at once, as before.
+ */
+export const LAUNCH_OUTSIDE_CLEAR_MS = 4000;
+
+/**
+ * How long to wait before clearing a rest countdown with none running: LAUNCH_OUTSIDE_CLEAR_MS at launch on iOS (the
+ * Live Activity's code is what costs), else none. Android clears its rest notification at once, as before.
+ */
+export function outsideClearDelayMs(atLaunch: boolean, platform: string): number {
+  return atLaunch && platform === "ios" ? LAUNCH_OUTSIDE_CLEAR_MS : 0;
+}
+
+/** Whether the late clear at launch still clears: not when a rest has started in the meantime (it shows that rest). */
+export function lateOutsideClear(restRunning: boolean): boolean {
+  return !restRunning;
+}
+
 /** “4:05” or “1:02:09”. */
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));

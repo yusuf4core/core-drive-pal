@@ -1,12 +1,15 @@
-import { Pressable } from "react-native";
+import { Pressable, type GestureResponderEvent } from "react-native";
 import { Text } from "./Text";
 import { useColours } from "./theme";
 import { radius, space, touch } from "./tokens";
 
 const CHIP_HEIGHT = 36;
 
-/** accessibilityLabel: what VoiceOver says when it differs from the label, such as "8 fluid ounces" for "8 fl oz". */
-type Props = { label: string; selected?: boolean; onPress?: () => void; accessibilityHint?: string; accessibilityLabel?: string };
+/**
+ * accessibilityLabel: what VoiceOver says when it differs from the label, such as "8 fluid ounces" for "8 fl oz".
+ * onPress gets the press event, as Pressable has always passed it (a water entry reads when it was touched).
+ */
+type Props = { label: string; selected?: boolean; onPress?: (e: GestureResponderEvent) => void; accessibilityHint?: string; accessibilityLabel?: string };
 
 export function Chip({ label, selected = false, onPress, accessibilityHint, accessibilityLabel }: Props) {
   const c = useColours();

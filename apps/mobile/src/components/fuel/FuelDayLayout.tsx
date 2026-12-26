@@ -10,9 +10,10 @@ import { addedLater, dayLine, dayLoad, dayTitle, dayView, emptyLine, laterLast, 
 import { fuelDay, slotEntries, previousDay, waterQuickLabel, waterTargetLine, type SlotSummary } from "@4core/core/fuel";
 import type { LogEntry } from "@4core/core/log";
 import { fmtGrams, fmtInt } from "@4core/core/simple";
-import { locale } from "@4core/core/i18n";
+import { formatDate } from "@4core/core/i18n";
+import { tapMoment } from "@4core/core/repeat-tap";
 import { Droplet, Ellipsis, Plus } from "lucide-react-native";
-import { useMemo, useRef, type ComponentRef, type ComponentType, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ComponentRef, type ComponentType, type ReactNode } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { DaySelector } from "@/components/fuel/DaySelector";
@@ -71,7 +72,7 @@ export type FuelDayLayoutProps<W extends DayWater> = {
     /** `clearOf`: the Glass and Bottle row, for the toast after the water sheet closes. */
     customWater: (clearOf?: ClearOfRows | { top: number; bottom: number }) => void;
     /** `clearOf`: the water chips on screen and the total, which the Removed message keeps clear of. */
-    removeWater: (w: W, clearOf?: ClearOfRows | ToastMeasure) => void;
+    removeWater: (w: W, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number) => void;
     /** A tap on a row or glass on a day that can only be looked at: says why nothing happens. */
     readOnlyTap: (line: string) => void;
     retry: () => void;
@@ -124,7 +125,8 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
   const drinksHeading = useRef<ComponentRef<typeof View> | null>(null);
   // What a member taps elsewhere on Fuel that a water message can lie over: each meal's buttons, rows and “Copy from
   // yesterday”, and the footer's button. Kept clear as the Drinks rows are (WaterFigures' `around`).
-  const around = aroundRefs(useRef(new Map<string, ComponentRef<typeof View>>()).current);
+  // Made once and held in state, not read from a ref while drawing, so the React Compiler keeps this screen memoised.
+  const [around] = useState(() => aroundRefs(new Map<string, ComponentRef<typeof View>>()));
   const figures = () => ({ header: waterHeader, total: waterTotal, canNote, hint: waterHint, drinks: drinksBlock, drinksHeading, around: around.views(), under: headerHeight });
   const clearOfAdded = () => waterAddedClearOf({ ...figures(), row: waterRow, chips: waterChipViews.current.values(), firstEntry: firstWaterEntry });
   const drinks = entries.filter((e) => e.kind === "4core" || e.nutrients.caffeine > 0 || e.unit === "ml");
@@ -276,19 +278,19 @@ export function FuelDayLayout<W extends DayWater>({ day, today, todayLine, log, 
                 {view.caffeineWarning && caffeine >= 300 ? <Text variant="caption" tone="danger">{caffeineState(caffeine).msg}</Text> : null}
               </View>
             ) : null}
-            {editable && !water.length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
+            {editable && !water.length ? <FirstWaterEntry refTo={firstWaterEntry} label={t("screens:tabs.fuel.glass", { amount: fmt.water(250), time: formatDate(new Date(), { hour: "2-digit", minute: "2-digit" }) })} hint inset={space.xl} /> : null}
             {water.length ? (
               <View style={{ gap: space.sm }}>
                 {editable ? <View ref={waterHint}><Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text></View> : null}
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
                   {laterLast(water, glassLater).map((w) => {
-                    const time = new Date(w.logged_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+                    const time = formatDate(new Date(w.logged_at), { hour: "2-digit", minute: "2-digit" });
                     const label = glassLater(w) ? fmt.water(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time });
                     // Read aloud as on main's Fuel: "500 millilitres", not "500 ml".
                     const spoken = glassLater(w) ? fmt.waterSpoken(w.amount_ml) : t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time });
                     // On a day that can only be looked at a glass is plain text, not a chip that looks tappable.
                     return editable ? (
-                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => on.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }))} /></View>
+                      <View key={w.id} ref={waterChipRef(w.id)}><Chip label={label} accessibilityLabel={spoken} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={(e) => on.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }), tapMoment(e.nativeEvent.timestamp, performance.now()))} /></View>
                     ) : (
                       <ReadOnly key={w.id} onTap={readOnlyTap}>
                         <Text variant="caption" tone="muted" accessibilityLabel={spoken}>{label}</Text>
