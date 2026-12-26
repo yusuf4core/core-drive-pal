@@ -6,92 +6,97 @@ import { joinRemovalRun, removedRunMessage, rowsToRestore } from "../src/water-r
 // Two rows of chips: 44 pt each with an 8 pt gap.
 const TWO_ROWS = 96;
 const ONE_ROW = 44;
+// Where the list's top is on screen: where it was, and after the page scrolled back by the row that went.
+const TOP = 400;
+const MOVED = TOP + (TWO_ROWS - ONE_ROW);
 
 describe("a quick second removal", () => {
   // As measured on the simulator in #238: the Removed message drawn 95 ms after the first tap.
-  // The first removal took the entry at position 2 (the third chip), with the list two rows tall.
-  const last = { tappedAt: 1000, shownAt: 1095, position: 2, listHeight: TWO_ROWS };
+  // The first removal took the entry at position 2 (the third chip), with the list two rows tall. Small batch 15: where
+  // the list is on screen is measured at each tap (`listTop`): TOP where it was, MOVED after the page scrolled back by
+  // the row that went.
+  const last = { tappedAt: 1000, shownAt: 1095, position: 2, listTop: TOP };
 
   it("still drops a tap on an entry the first removal moved, 0.24 to 0.3 s later (#238's pairs)", () => {
     // The chip that slid into the removed one's place is now at position 2; touched before the re-draw it was at 3.
     for (const at of [1240, 1284, 1292, 1300]) {
-      expect(unseenRemoval(last, at, 2, TWO_ROWS)).toBe(true);
-      expect(unseenRemoval(last, at, 3, TWO_ROWS)).toBe(true);
+      expect(unseenRemoval(last, at, 2, TOP)).toBe(true);
+      expect(unseenRemoval(last, at, 3, TOP)).toBe(true);
     }
     // Any entry further along moved too.
-    expect(unseenRemoval(last, 1300, 5, TWO_ROWS)).toBe(true);
+    expect(unseenRemoval(last, 1300, 5, TOP)).toBe(true);
   });
 
   it("drops a second tap on the removed entry itself", () => {
-    expect(unseenRemoval(last, 1120, 2, TWO_ROWS)).toBe(true);
+    expect(unseenRemoval(last, 1120, 2, TOP)).toBe(true);
   });
 
-  it("lets through a tap on an entry before the removed one while the list keeps its rows, however quick", () => {
+  it("lets through a tap on an entry before the removed one while the list stays where it was, however quick", () => {
     // The first-time run: about half a second apart, on entries that had not moved.
-    expect(unseenRemoval(last, 1500, 0, TWO_ROWS)).toBe(false);
-    expect(unseenRemoval(last, 1500, 1, TWO_ROWS)).toBe(false);
-    expect(unseenRemoval(last, 1120, 1, TWO_ROWS)).toBe(false);
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: null, position: 4, listHeight: ONE_ROW }, 1050, 3, ONE_ROW)).toBe(false);
+    expect(unseenRemoval(last, 1500, 0, TOP)).toBe(false);
+    expect(unseenRemoval(last, 1500, 1, TOP)).toBe(false);
+    expect(unseenRemoval(last, 1120, 1, TOP)).toBe(false);
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: null, position: 4, listTop: TOP }, 1050, 3, TOP)).toBe(false);
   });
 
   it("drops a quick tap on an earlier entry once the removal emptied the last row (the page scrolls back and every entry moves)", () => {
     // The review's case: the page at its end, the last row holding one chip. Removing any entry makes the list a row
     // shorter, the page scrolls back, and an earlier entry moves down a row: the finger lands on the chip above it.
     for (const at of [1240, 1300]) {
-      expect(unseenRemoval(last, at, 0, ONE_ROW)).toBe(true);
-      expect(unseenRemoval(last, at, 1, ONE_ROW)).toBe(true);
+      expect(unseenRemoval(last, at, 0, MOVED)).toBe(true);
+      expect(unseenRemoval(last, at, 1, MOVED)).toBe(true);
     }
     // Once the window has passed, it is a tap the member saw: it goes. Small batch 14: a page that scrolled back is
     // held for the longer page window, from the end of the movement (here the result drawn: no scroll seen).
-    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS - 1, 0, ONE_ROW)).toBe(true);
-    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS, 0, ONE_ROW)).toBe(false);
+    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS - 1, 0, MOVED)).toBe(true);
+    expect(unseenRemoval(last, 1095 + PAGE_MOVE_SEEN_AFTER_MS, 0, MOVED)).toBe(false);
   });
 
-  it("treats a list height it cannot know as possibly moved", () => {
+  it("treats a list place it cannot know as possibly moved", () => {
     expect(unseenRemoval(last, 1300, 0)).toBe(true);
     expect(unseenRemoval(last, 1300, 0, null)).toBe(true);
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: 1095, position: 2 }, 1300, 0, TWO_ROWS)).toBe(true);
-    for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: 1095, position: 2 }, 1300, 0, TOP)).toBe(true);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       expect(unseenRemoval(last, 1300, 0, bad)).toBe(true);
-      expect(unseenRemoval({ ...last, listHeight: bad }, 1300, 0, TWO_ROWS)).toBe(true);
+      expect(unseenRemoval({ ...last, listTop: bad }, 1300, 0, TOP)).toBe(true);
     }
   });
 
   it("keeps the touch-time window for an entry that moved, as #238 had it", () => {
-    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS - 1, 2, TWO_ROWS)).toBe(true);
-    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS, 2, TWO_ROWS)).toBe(false);
-    const waiting = { tappedAt: 1000, shownAt: null, position: 0, listHeight: TWO_ROWS };
-    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS - 1, 0, TWO_ROWS)).toBe(true);
-    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS, 0, TWO_ROWS)).toBe(false);
+    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS - 1, 2, TOP)).toBe(true);
+    expect(unseenRemoval(last, 1095 + REMOVAL_SEEN_AFTER_MS, 2, TOP)).toBe(false);
+    const waiting = { tappedAt: 1000, shownAt: null, position: 0, listTop: TOP };
+    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS - 1, 0, TOP)).toBe(true);
+    expect(unseenRemoval(waiting, 1000 + REMOVAL_SHOWN_BY_MS + REMOVAL_SEEN_AFTER_MS, 0, TOP)).toBe(false);
   });
 
   it("treats a position it cannot know as possibly moved", () => {
     expect(unseenRemoval(last, 1300)).toBe(true);
-    expect(unseenRemoval(last, 1300, null, TWO_ROWS)).toBe(true);
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: 1095, listHeight: TWO_ROWS }, 1300, 0, TWO_ROWS)).toBe(true);
-    expect(unseenRemoval({ tappedAt: 1000, shownAt: 1095, position: null, listHeight: TWO_ROWS }, 1300, 0, TWO_ROWS)).toBe(true);
+    expect(unseenRemoval(last, 1300, null, TOP)).toBe(true);
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: 1095, listTop: TOP }, 1300, 0, TOP)).toBe(true);
+    expect(unseenRemoval({ tappedAt: 1000, shownAt: 1095, position: null, listTop: TOP }, 1300, 0, TOP)).toBe(true);
     for (const bad of [-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(unseenRemoval(last, 1300, bad, TWO_ROWS)).toBe(true);
-      expect(unseenRemoval({ ...last, position: bad }, 1300, 0, TWO_ROWS)).toBe(true);
+      expect(unseenRemoval(last, 1300, bad, TOP)).toBe(true);
+      expect(unseenRemoval({ ...last, position: bad }, 1300, 0, TOP)).toBe(true);
     }
   });
 
   it("says which entries a removal leaves where they were", () => {
-    expect(stillAfterRemoval(3, 0, TWO_ROWS, TWO_ROWS)).toBe(true);
-    expect(stillAfterRemoval(3, 2, TWO_ROWS, TWO_ROWS + 0.2)).toBe(true);
-    expect(stillAfterRemoval(3, 2, TWO_ROWS, ONE_ROW)).toBe(false);
-    expect(stillAfterRemoval(3, 2, ONE_ROW, TWO_ROWS)).toBe(false);
+    expect(stillAfterRemoval(3, 0, TOP, TOP)).toBe(true);
+    expect(stillAfterRemoval(3, 2, TOP, TOP + 0.2)).toBe(true);
+    expect(stillAfterRemoval(3, 2, TOP, MOVED)).toBe(false);
+    expect(stillAfterRemoval(3, 2, MOVED, TOP)).toBe(false);
     expect(stillAfterRemoval(3, 2)).toBe(false);
-    expect(stillAfterRemoval(3, 3, TWO_ROWS, TWO_ROWS)).toBe(false);
-    expect(stillAfterRemoval(3, 4, TWO_ROWS, TWO_ROWS)).toBe(false);
-    expect(stillAfterRemoval(0, 0, TWO_ROWS, TWO_ROWS)).toBe(false);
-    expect(stillAfterRemoval(null, 0, TWO_ROWS, TWO_ROWS)).toBe(false);
+    expect(stillAfterRemoval(3, 3, TOP, TOP)).toBe(false);
+    expect(stillAfterRemoval(3, 4, TOP, TOP)).toBe(false);
+    expect(stillAfterRemoval(0, 0, TOP, TOP)).toBe(false);
+    expect(stillAfterRemoval(null, 0, TOP, TOP)).toBe(false);
     expect(stillAfterRemoval(undefined, undefined)).toBe(false);
   });
 
   it("never holds back a first removal or a tap from before the last one", () => {
-    expect(unseenRemoval(null, 1000, 3, TWO_ROWS)).toBe(false);
-    expect(unseenRemoval(last, 900, 5, ONE_ROW)).toBe(false);
+    expect(unseenRemoval(null, 1000, 3, TOP)).toBe(false);
+    expect(unseenRemoval(last, 900, 5, MOVED)).toBe(false);
   });
 });
 
