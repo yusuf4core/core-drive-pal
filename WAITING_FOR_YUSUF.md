@@ -135,9 +135,9 @@ then merge. They do not conflict with each other.
 - **Now (09:46 UTC, 26 December):** head `23e3edc`: up to date with main (`65cdfae`), no conflicts, but CI fails.
   The React Compiler test that #238 added to main finds one more compile error in the run screen on this branch
   than its list allows (this PR changes that file). Nothing about what it does for members is wrong; the new test is
-  doing its job. A fix is in progress, then a code review: do not merge it until the check is green again. The lead
-  brought it up to date again after each merge to main; its native files are still identical to the checked
-  builds’ (`b062d76`).
+  doing its job. A builder is making the smallest right change, one commit, with the native files untouched; a code
+  review follows. Do not merge it until the check is green again. The lead brought it up to date again after each
+  merge to main; its native files are still identical to the checked builds’ (`b062d76`).
 - **Earlier (07:30 UTC):** head `d6dfb3f`, up to date with main at the time, mergeable, CI passing.
 - **Earlier (03:20 UTC):** brought up to date with main by a normal merge commit, head `29e8b9f`
   ([comment](https://github.com/yusuf4core/core-drive-pal/pull/205#issuecomment-8054263803)). The one conflicted
@@ -231,8 +231,8 @@ then merge. They do not conflict with each other.
   so it is ready for you. **Now (09:46 UTC):** head `69b18e1`: up to date with main (normal merge commits), no
   conflicts, but CI fails. The React Compiler test that #238 added to main finds two files on this branch that do
   not compile here (the plan editor and the coach screen; both compile on main). Nothing about what it does for
-  members is wrong; the new test is doing its job. A fix is in progress, then a code review: do not merge it until
-  the check is green again.
+  members is wrong; the new test is doing its job. A builder is making the smallest right change, one commit; a
+  code review follows. Do not merge it until the check is green again.
 - **Two follow-ups, queued:** the blank space under “Ready to save” (your design question (d)); and “Add a session”:
   when the member is scrolled down, the new session is added above, out of view, with nothing on screen changing, so
   a member is likely to tap again. That second one comes with this PR’s scroll behaviour and affects adults too. The
@@ -527,8 +527,8 @@ Times and main heads from GitHub.
   iPhone the lock-screen rest countdown is cleared 4 s after launch, and only if no rest has started. A food logged
   from Fuel shows its message by its meal, never on the water buttons or entries. A second removal of a water entry
   made before the first one’s result could be seen is dropped. The bottom button on number-pad sheets is clear of
-  the floating Done key and slides into place. JavaScript only, no deploy. GitHub’s check on main passed. The lead’s
-  full check of main after it was still running when this was written; the last recorded, after #237, is above.
+  the floating Done key and slides into place. JavaScript only, no deploy. Main checked after it, by the lead: root
+  tests 8,614, mobile 3,533, both typechecks clean, site build ok. GitHub’s check on main passed.
 
 ### End-of-day first-time run on main (25 December)
 
