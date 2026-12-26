@@ -5,11 +5,11 @@ import { customExerciseFromRow } from "../src/custom-exercises.ts";
 import { libraryIndex, libraryResultWords, searchText } from "../src/exercise-index.ts";
 import { hasPublicPage, publicLibrary } from "../src/exercise-public.ts";
 import { exerciseSheet } from "../src/exercise-sheet.ts";
-import { siteDisplayName, siteLibrary, siteLibraryJson, siteMapParts, SITE_LIBRARY_VERSION } from "../src/exercise-site.ts";
+import { siteDisplayName, siteLibrary, siteLibraryJson, siteMapParts, SITE_LIBRARY_VERSION, SITE_MAP_COLOURS } from "../src/exercise-site.ts";
 import { RETIRED_SLUGS } from "../src/exercise-slugs.ts";
 import { EXERCISES, setCustomExercises } from "../src/exercises.ts";
 import { t } from "../src/i18n.ts";
-import { MUSCLE_SHADES } from "../src/muscle-colours.ts";
+import { contrast, MUSCLE_SHADES, simulateColourBlind } from "../src/muscle-colours.ts";
 import { partForRegion } from "../src/muscle-map.ts";
 import { MUSCLE_REGIONS } from "../src/muscle-regions.ts";
 
@@ -42,7 +42,7 @@ describe("siteLibrary", () => {
   it("gives the app sheet's screen reader labels", () => {
     for (const e of lib.exercises) {
       const sheet = exerciseSheet(e.id);
-      expect(e.spoken).toEqual({ figurePlaceholder: sheet.spoken.figurePlaceholder, figure: sheet.spoken.figure, muscleMap: sheet.spoken.muscleMap });
+      expect(e.spoken).toEqual({ figure: sheet.spoken.figure });
     }
   });
 
@@ -88,7 +88,29 @@ describe("siteLibrary", () => {
     expect(lib.words.counts.length).toBe(lib.index.length + 1);
     lib.words.counts.forEach((c, n) => expect(c).toBe(libraryResultWords(n).count));
     expect(lib.words.nothing).toBe(libraryResultWords(0).nothing);
-    for (const s of ["light", "dark"]) expect(lib.mapColours[s]).toEqual({ primary: MUSCLE_SHADES[s].levels[2], secondary: MUSCLE_SHADES[s].levels[0], empty: MUSCLE_SHADES[s].empty, surface: MUSCLE_SHADES[s].surface });
+    expect(lib.words.clear).toBe(t("screens:train.libraryList.clearSearchAndFilters"));
+    expect(lib.words.clear).toBe("Clear search and filters");
+    expect(lib.mapColours).toEqual(SITE_MAP_COLOURS);
+  });
+
+  it("draws the main muscle stronger than the helpers, both clear of the unworked body, in light and dark", () => {
+    for (const s of ["light", "dark"]) {
+      const c = lib.mapColours[s];
+      // The body and card are the app's.
+      expect(c.empty).toBe(MUSCLE_SHADES[s].empty);
+      expect(c.surface).toBe(MUSCLE_SHADES[s].surface);
+      // The site's purple family: the light accent and the dark mode link colour.
+      expect(c.primary).toBe(s === "light" ? "#5802ae" : "#9b5cff");
+      expect(contrast(c.primary, c.empty)).toBeGreaterThanOrEqual(3);
+      expect(contrast(c.secondary, c.empty)).toBeGreaterThanOrEqual(3);
+      expect(contrast(c.primary, c.secondary)).toBeGreaterThanOrEqual(1.5);
+      // Helpers are the lighter tint in both modes: higher luminance than the main muscle.
+      expect(contrast(c.secondary, "#ffffff")).toBeLessThan(contrast(c.primary, "#ffffff"));
+      // Still apart with each form of colour blindness.
+      for (const kind of ["protanopia", "deuteranopia", "tritanopia"]) {
+        expect(contrast(simulateColourBlind(c.primary, kind), simulateColourBlind(c.secondary, kind))).toBeGreaterThanOrEqual(1.5);
+      }
+    }
   });
 
   it("is plain JSON and the same every time", () => {

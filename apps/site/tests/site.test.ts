@@ -289,7 +289,8 @@ describe("phone layout", () => {
     } finally {
       rmSync(alone, { recursive: true, force: true });
     }
-  });
+    // Two builds in child processes: well under a second when quiet, slower on a busy runner.
+  }, 30_000);
 });
 
 describe("logo", () => {

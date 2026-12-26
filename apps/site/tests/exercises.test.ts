@@ -12,7 +12,7 @@ import { build, readConfig } from "../build.mjs";
 import { buildExercises, exercisePage, figureHtml, readLibrary, retiredRedirects, SITE_WORDS } from "../exercise-pages.mjs";
 // @ts-expect-error plain JavaScript, the page's own script
 import { matches, searchText as pageSearchText } from "../exercise-assets/library.js";
-import { bodyMapSvg, copyFigures, figureFiles, generated } from "../scripts/exercises.ts";
+import { bodyMapSvg, checkFigures, copyFigures, figureFiles, generated } from "../scripts/exercises.ts";
 import { siteDisplayName, siteLibrary } from "../../../packages/core/src/exercise-site.ts";
 import { t } from "../../../packages/core/src/i18n.ts";
 import { exerciseSeo, hasPublicPage, publicExercise } from "../../../packages/core/src/exercise-public.ts";
@@ -23,6 +23,8 @@ import { EXERCISES, exerciseById, setCustomExercises } from "../../../packages/c
 import { customExerciseFromRow } from "../../../packages/core/src/custom-exercises.ts";
 
 const site = join(import.meta.dir, "..");
+/** For the tests that build, regenerate or sweep every exercise: well under a second when quiet, slower on a busy runner. */
+const SLOW = 30_000;
 const config = readConfig();
 const temp = mkdtempSync(join(tmpdir(), "4core-exercises-"));
 const on = join(temp, "on");
@@ -52,7 +54,7 @@ describe("the data file is core's, byte for byte", () => {
       // Run `bun run site:exercises` when this fails: the exercise data, words or body diagram changed in core or the app.
       expect(readFileSync(join(site, "data", name), "utf8") === text, `apps/site/data/${name} is out of date: run bun run site:exercises`).toBe(true);
     }
-  });
+  }, SLOW);
 
   test("the generator refuses to run while a member's own exercises are loaded", () => {
     setCustomExercises([customExerciseFromRow({ id: "11111111-1111-1111-1111-111111111111", name: "Prowler drive", primary_muscles: ["quads"], secondary_muscles: [], equipment: "machine", kind: "weight_reps" } as never)]);
@@ -62,7 +64,7 @@ describe("the data file is core's, byte for byte", () => {
     } finally {
       setCustomExercises([]);
     }
-  });
+  }, SLOW);
 
   test("the body diagram is the app's, with its licence, and lights only the muscle parts", () => {
     const svg = bodyMapSvg();
@@ -92,10 +94,13 @@ describe("every page is core's public form", () => {
     const name = siteDisplayName(core);
     expect(all(html, /<h1>([\s\S]*?)<\/h1>/g)).toEqual([name]);
     expect(all(html, /<dd>([\s\S]*?)<\/dd>/g)).toEqual([core.equipment.label, core.difficulty.label, core.movement.label]);
-    // Muscles: the names, and the map's description from the app's sheet.
+    // Muscles: the names, written once; the map beside them is hidden from screen readers so they are not heard twice.
     expect(all(html, /<p class="muscles-main">([\s\S]*?)<\/p>/g)).toEqual([core.muscles.primary.join(", ") || t("screens:library.id.fullBody")]);
     expect(all(html, /<p class="muscles-also">([\s\S]*?)<\/p>/g)).toEqual(core.muscles.secondary.length ? [t("screens:library.id.also", { secondary: core.muscles.secondary.join(", ") })] : []);
-    expect(all(html, /<div class="map" role="img" aria-label="([^"]*)"/g)).toEqual([sheet.spoken.muscleMap]);
+    expect(html.match(/<div class="map" aria-hidden="true" style="[^"]*">/g)?.length).toBe(1);
+    expect(html).not.toContain('role="img"');
+    // The names come before the map.
+    expect(html.indexOf('<p class="muscles-main">')).toBeLessThan(html.indexOf('<div class="map"'));
     // Sections: exactly core's headings, in the page's order, never an empty one.
     const h = core.headings;
     const expected = [
@@ -121,8 +126,13 @@ describe("every page is core's public form", () => {
       const target = publicExercise(exerciseById(Object.keys(EXERCISE_SLUGS).find((k) => EXERCISE_SLUGS[k] === a.slug)!)!.id)!;
       expect(a.name).toBe(siteDisplayName(target));
     }
-    // The figure: no approved stills on main, so the placeholder with the sheet's words.
-    expect(all(html, /<figure class="figure figure-empty"><p>([\s\S]*?)<\/p><\/figure>/g)).toEqual([sheet.spoken.figurePlaceholder]);
+    // No approved stills on main, so no figure block at all and no placeholder words: the muscles lead the page.
+    expect(html).not.toContain("<figure");
+    expect(html).not.toContain(sheet.spoken.figurePlaceholder);
+    expect(html).not.toMatch(/no picture/i);
+    expect(html).toContain('<div class="exercise-lead">\n<section aria-labelledby="muscles">');
+    // The banner is outside <main>, and the logo link is a full-size target (styled in exercises.css).
+    expect(html).toMatch(/<body class="page library library-exercise">\n<header class="top">[\s\S]*?<\/header>\n<main>\n<nav class="crumb"/);
     // Search engines: core's title and description, a canonical link, and Get the app.
     const seo = exerciseSeo(exerciseById(id)!, core);
     expect(all(html, /<title>([\s\S]*?)<\/title>/g)).toEqual([seo.title]);
@@ -155,7 +165,7 @@ describe("nothing else appears", () => {
       expect(text, ex.name).not.toContain(`>${ex.name.replaceAll("’", "’")}<`);
       expect(data, ex.name).not.toContain(`"${ex.name}"`);
     }
-  });
+  }, SLOW);
 
   test("the data file holds no member field", () => {
     const keys = new Set([...data.matchAll(/"([A-Za-z_]+)":/g)].map((m) => m[1]));
@@ -177,7 +187,7 @@ describe("nothing else appears", () => {
       expect(html, f).toContain('<html lang="en-GB">');
       expect(html, f).not.toMatch(/https?:\/\/(?!app\.4corefuel\.com|www\.sitemaps\.org|www\.w3\.org)/);
     }
-  });
+  }, SLOW);
 
   test("no page reaches another origin, sets a cookie or stores anything", () => {
     const js = readFileSync(join(on, "exercises", "library.js"), "utf8");
@@ -196,16 +206,25 @@ describe("the switch", () => {
     // The files off writes are exactly public/, the pages and the two link files.
     const expected = [...files(join(site, "public")), ...readdirSync(join(site, "pages")).filter((f) => f.endsWith(".html")), ".well-known/apple-app-site-association", ".well-known/assetlinks.json"].sort();
     expect(got).toEqual(expected);
-  });
+  }, SLOW);
 
   test("the committed switch is off", () => {
     expect(config.exerciseLibrary).toBe(false);
   });
 
-  test("on: the other pages and headers are unchanged", () => {
-    for (const f of files(off).filter((x) => x !== "robots.txt")) expect(readFileSync(join(on, f)).equals(readFileSync(join(off, f))), f).toBe(true);
+  test("on: the other pages and headers are unchanged, but for the footer link into the library", () => {
+    const LEGAL = '<nav aria-label="Legal"><a href="/help">';
+    const SITE = '<nav aria-label="Site"><a href="/exercises/">Exercise library</a><a href="/help">';
+    for (const f of files(off).filter((x) => x !== "robots.txt")) {
+      if (f.endsWith(".html")) {
+        const before = readFileSync(join(off, f), "utf8");
+        expect(before, f).toContain(LEGAL);
+        expect(readFileSync(join(on, f), "utf8"), f).toBe(before.replace(LEGAL, SITE));
+      } else expect(readFileSync(join(on, f)).equals(readFileSync(join(off, f))), f).toBe(true);
+    }
+    for (const f of files(join(on, "exercises")).filter((x) => x.endsWith(".html"))) expect(readFileSync(join(on, "exercises", f), "utf8"), f).toContain(SITE);
     expect(readFileSync(join(on, "robots.txt"), "utf8")).toBe(`${readFileSync(join(off, "robots.txt"), "utf8").trimEnd()}\nSitemap: ${config.origin}/sitemap.xml\n`);
-  });
+  }, SLOW);
 
   test("on: the sitemap lists exactly the index and every public page", () => {
     const locs = [...readFileSync(join(on, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -230,6 +249,15 @@ describe("the index page", () => {
     // The search form appears only once the script runs, so a page without it shows no controls that do nothing.
     expect(html).toContain('<form class="finder" role="search" aria-label="Exercise library" hidden>');
     expect(html).toContain('<p class="count" id="count" role="status" aria-live="polite">190 exercises</p>');
+    expect(html).toMatch(/<body class="page library">\n<header class="top">[\s\S]*?<\/header>\n<main>\n<h1>/);
+  });
+
+  test("a Clear search and filters button, in core's words, next to the count, shown by the script while anything is set", () => {
+    expect(lib.words.clear).toBe(t("screens:train.libraryList.clearSearchAndFilters"));
+    expect(html).toContain(`<p class="count" id="count" role="status" aria-live="polite">190 exercises</p>\n  <button class="clear" id="clear" type="button" hidden>${lib.words.clear}</button>`);
+    const js = readFileSync(join(site, "exercise-assets", "library.js"), "utf8");
+    expect(js).toContain("clear.hidden = !query");
+    expect(js).toContain('field("q").focus()');
   });
 
   test("its words are the app's: title, search, filters, All, the count and the empty line", () => {
@@ -279,13 +307,13 @@ describe("live search finds what the app's library search finds", () => {
     for (const m of lib.filters.movement) same({ movement: m.id });
     for (const d of lib.filters.difficulty) same({ difficulty: d.id });
     for (const r of lib.filters.regions) for (const q of lib.filters.equipment) same({ muscle: r.id, equipment: q.id });
-  });
+  }, SLOW);
 
   test("searches: every word of every name, muscles, kit, shorthand, and nothing", () => {
     const words = new Set(core.flatMap((e) => e.name.split(/\s+/)));
     for (const w of [...words, "pull up", "pullup", "Pull-up", "tbar", "farmers", "farmer’s", "glute", "lats", "machine", "hinge", "zzz", "", "  "]) same({ query: w });
     for (const w of ["press", "row", "squat"]) for (const q of lib.filters.equipment) same({ query: w, equipment: q.id });
-  });
+  }, SLOW);
 });
 
 describe("addresses", () => {
@@ -310,7 +338,7 @@ describe("addresses", () => {
     const rules = readFileSync(join(dir, "_redirects"), "utf8");
     expect(rules).toStartWith(readFileSync(join(site, "public", "_redirects"), "utf8").trimEnd());
     expect(rules).toContain("/exercises/old-bench/  /exercises/barbell-bench-press/  301");
-  });
+  }, SLOW);
 });
 
 describe("figures, once PR #74's stills are approved", () => {
@@ -326,24 +354,42 @@ describe("figures, once PR #74's stills are approved", () => {
     const want = figureFiles({ exercises: [withFigure] });
     expect(want).toEqual(["bench-press-male-start-light.webp", "bench-press-male-start-dark.webp", "bench-press-male-end-light.webp", "bench-press-male-end-dark.webp"]);
     expect(() => copyFigures({ exercises: [withFigure] }, from, to)).toThrow(/4 approved stills/);
+    // The script checks this before it writes the data files, so a missing still changes nothing.
+    expect(() => checkFigures({ exercises: [withFigure] }, from)).toThrow(/4 approved stills/);
+    expect(readFileSync(join(site, "scripts", "exercises.ts"), "utf8")).toMatch(/if \(withFigures\) checkFigures\(lib\);\n  mkdirSync\(OUT_DIR/);
     for (const f of [...want, "bench-press-female-start-light.webp"]) writeFileSync(join(from, f), `fake ${f}`);
     expect(copyFigures({ exercises: [withFigure] }, from, to)).toEqual(want);
     expect(readdirSync(to).sort()).toEqual([...want].sort());
     expect(readFileSync(join(to, want[0]!), "utf8")).toBe(`fake ${want[0]}`);
-  });
+  }, SLOW);
 
-  test("a page with its stills shows them, labelled, light and dark, lazy and sized; without them, the placeholder", () => {
+  test("a page with its stills shows them, labelled, light and dark, lazy and sized, then the muscles; without them, nothing", () => {
     const onDisk = new Set(figureFiles({ exercises: [withFigure] }));
     const html = figureHtml(withFigure, onDisk);
     expect(html).toContain('<figure class="figure stills stills-2">');
     expect(html).toContain('<source srcset="/exercises/figures/bench-press-male-start-dark.webp" media="(prefers-color-scheme: dark)">');
     expect(html).toContain('<img src="/exercises/figures/bench-press-male-end-light.webp" alt="Barbell bench press, end position" width="600" height="600" loading="lazy" decoding="async">');
-    expect(figureHtml(withFigure, new Set())).toBe(`<figure class="figure figure-empty"><p>No picture yet for Barbell bench press</p></figure>`);
-    expect(exercisePage(withFigure, lib, config, onDisk)).not.toContain("figure-empty");
+    expect(figureHtml(withFigure, new Set())).toBe("");
+    // Only some stills on disk: still nothing, never a broken image.
+    expect(figureHtml(withFigure, new Set([...onDisk].slice(0, 3)))).toBe("");
+    const withStills = exercisePage(withFigure, lib, config, onDisk);
+    expect(withStills).toContain('<div class="exercise-lead">\n<figure class="figure stills stills-2">');
+    expect(withStills.indexOf("<figure")).toBeLessThan(withStills.indexOf('<section aria-labelledby="muscles">'));
+    const without = exercisePage(withFigure, lib, config, new Set());
+    expect(without).not.toContain("<figure");
+    expect(without).not.toMatch(/no picture/i);
   });
 
   test("on main no figure is approved, so the data file has none and the site holds no stills", () => {
     expect(lib.exercises.every((x: { figure: unknown }) => x.figure === null)).toBe(true);
     expect(existsSync(join(site, "data", "figures"))).toBe(false);
+  });
+});
+
+describe("text from core is escaped", () => {
+  test("the breadcrumb, like every other core word, is written as text", () => {
+    const bench = lib.exercises.find((x: { id: string }) => x.id === "bench-press");
+    const html = exercisePage(bench, { ...lib, words: { ...lib.words, libraryTitle: "<b>Lib & {{stores}}</b>" } }, config);
+    expect(html).toContain('<a href="/exercises/">&lt;b&gt;Lib &amp; &#123;&#123;stores&#125;&#125;&lt;/b&gt;</a></nav>');
   });
 });

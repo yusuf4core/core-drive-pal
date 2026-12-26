@@ -47,6 +47,7 @@ const FIELDS = ["q", "muscle", "equipment", "movement", "difficulty"];
 function start() {
   const form = document.querySelector(".finder");
   const count = document.getElementById("count");
+  const clear = document.getElementById("clear");
   const words = JSON.parse(document.getElementById("library-words").textContent);
   if (!form || !count) return;
   const rows = [...document.querySelectorAll("#results li")].map((li) => ({ li, row: rowOf(li) }));
@@ -78,9 +79,17 @@ function start() {
     const next = new URLSearchParams();
     for (const name of FIELDS) if (field(name).value.trim()) next.set(name, field(name).value.trim());
     const query = next.toString();
+    // The clear button shows while anything is set, so it is also there when nothing matches.
+    if (clear) clear.hidden = !query;
     history.replaceState(null, "", query ? `?${query}` : location.pathname);
   };
 
+  // Empties the search and every filter, then puts the focus back in the search box; the count says the new total.
+  clear?.addEventListener("click", () => {
+    for (const name of FIELDS) field(name).value = "";
+    apply();
+    field("q").focus();
+  });
   form.addEventListener("input", apply);
   form.addEventListener("change", apply);
   form.addEventListener("submit", (event) => event.preventDefault());

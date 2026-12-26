@@ -8,7 +8,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildExercises } from "./exercise-pages.mjs";
+import { buildExercises, readLibrary } from "./exercise-pages.mjs";
 import { renderPage } from "./layout.mjs";
 
 export { appStoreUrl, escapeHtml, layout, pageMeta, playStoreUrl, renderPage, storeButtons } from "./layout.mjs";
@@ -54,7 +54,9 @@ export function labelTables(html) {
   });
 }
 
-export function build({ outDir = join(here, "dist"), config = readConfig(), log = console.log } = {}) {
+export function build({ outDir = join(here, "dist"), config: settings = readConfig(), log = console.log } = {}) {
+  // On, every page's footer also links to the library. Off, the settings are used as they are.
+  const config = settings.exerciseLibrary === true ? { ...settings, footerLinks: [{ href: "/exercises/", label: readLibrary().words.libraryTitle }] } : settings;
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(join(outDir, ".well-known"), { recursive: true });
   cpSync(join(here, "public"), outDir, { recursive: true });

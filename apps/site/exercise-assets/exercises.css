@@ -2,11 +2,18 @@
 :root { --map-line: rgba(0, 0, 0, 0.28); --surface-2: #ececec; }
 @media (prefers-color-scheme: dark) { :root { --map-line: rgba(255, 255, 255, 0.3); --surface-2: #1f1f1f; } }
 
-.library main { max-width: 46rem; padding-top: 1.5rem; }
+.library main { max-width: 46rem; padding-top: 0.5rem; }
 .library h1 { margin-top: 1rem; }
 .library h2 { font-size: 1.25rem; margin: 2rem 0 0.75rem; }
+/* A light tint of the site's purple when a link or control is tapped, in place of the browser's grey. */
+.library a, .library button, .library select, .library input { -webkit-tap-highlight-color: rgba(88, 2, 174, 0.14); }
 
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+/* The banner sits outside <main>, at the same width. */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  width: 100%; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.5rem 0;
+}
+.library .home { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .get-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.25rem; font-weight: 600; }
 .crumb { margin-top: 1rem; font-size: 0.95rem; }
 .crumb a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); }
@@ -26,8 +33,15 @@
 /* Two or four across, by the room the text needs: one across with very large text. */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 0.75rem; }
 
-.count { margin: 1rem 0 0; color: var(--muted); font-size: 0.95rem; }
-.count.nothing { color: var(--text); font-size: 1.0625rem; margin-top: 1.5rem; }
+.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 1rem; }
+.count { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.count.nothing { color: var(--text); font-size: 1.0625rem; flex-basis: 100%; margin-top: 0.5rem; }
+.clear {
+  min-height: 2.75rem; padding: 0 1rem; border-radius: 0.75rem; border: 1px solid var(--border);
+  background: var(--surface); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.clear[hidden] { display: none; }
+@media (hover: hover) { .clear:hover { border-color: var(--accent-text); } }
 .group[hidden] { display: none; }
 .rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .rows li { margin: 0; border-bottom: 1px solid var(--border); }
@@ -62,10 +76,11 @@
 }
 @media (hover: hover) { .alts a:hover { border-color: var(--accent-text); } }
 
-/* The figure, or its placeholder: the same square, so nothing moves when the stills arrive. */
+/* The lead column: the figure when there is one, then the muscles. Without a figure the muscles lead. */
+.exercise-lead { display: grid; gap: 1.5rem; align-content: start; }
+.exercise-lead section h2 { margin-top: 0; }
+/* The figure: only drawn when its approved stills are there. */
 .figure { position: relative; margin: 0; width: 100%; max-width: 26rem; aspect-ratio: 1; border-radius: 1rem; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
-.figure-empty { display: grid; place-items: center; padding: 1.5rem; text-align: center; }
-.figure-empty p { margin: 0; max-width: 16rem; color: var(--muted); font-size: 0.95rem; }
 .stills picture { position: absolute; inset: 0; }
 .stills img { width: 100%; height: 100%; object-fit: contain; display: block; }
 /* Crossfade: each still holds, then fades into the next. */
@@ -80,9 +95,9 @@
 }
 
 /* The muscle map: front and back, main muscles in the strongest shade, helpers lighter. */
-.map { display: flex; justify-content: center; gap: 0.5rem; padding: 1rem; border-radius: 1rem; background: var(--map-surface); border: 1px solid var(--border); max-width: 22rem; }
+.map { display: flex; justify-content: center; gap: 0.5rem; padding: 1rem; margin-top: 1rem; border-radius: 1rem; background: var(--map-surface); border: 1px solid var(--border); max-width: 22rem; }
 .map svg { width: 50%; max-width: 9rem; height: auto; aspect-ratio: 1 / 2; }
-.muscles-main, .muscles-also { display: flex; align-items: baseline; gap: 0.6rem; margin: 0.75rem 0 0; }
+.muscles-main, .muscles-also { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; }
 .muscles-main { font-weight: 600; }
 .muscles-also { color: var(--muted); margin-top: 0.25rem; }
 .swatch { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 0.2rem; transform: translateY(0.05rem); }
@@ -90,10 +105,10 @@
 .swatch-secondary { background: var(--map-secondary); }
 
 @media (min-width: 56rem) {
-  .library main:has(.exercise) { max-width: 60rem; }
+  /* body. so it outranks styles.css's .page main, which loads after this file. */
+  body.library-exercise main, body.library-exercise .top { max-width: 60rem; }
   .exercise { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); column-gap: 3rem; align-items: start; }
   .exercise-head { grid-column: 1 / -1; }
-  .figure { position: sticky; top: 1.5rem; }
 }
 
 /* ---------------------------------------------------------------- Get the app */

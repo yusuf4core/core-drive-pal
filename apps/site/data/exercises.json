@@ -111,13 +111,11 @@
         "also": "Also: Triceps, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell bench press",
         "figure": {
           "start": "Barbell bench press, start position",
           "middle": "Barbell bench press, middle position",
           "end": "Barbell bench press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps and front shoulders."
+        }
       },
       "map": [
         {
@@ -247,13 +245,11 @@
         "also": "Also: Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Incline dumbbell press",
         "figure": {
           "start": "Incline dumbbell press, start position",
           "middle": "Incline dumbbell press, middle position",
           "end": "Incline dumbbell press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and front shoulders. Also: triceps."
+        }
       },
       "map": [
         {
@@ -383,13 +379,11 @@
         "also": "Also: Triceps, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell bench press",
         "figure": {
           "start": "Dumbbell bench press, start position",
           "middle": "Dumbbell bench press, middle position",
           "end": "Dumbbell bench press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps and front shoulders."
+        }
       },
       "map": [
         {
@@ -519,13 +513,11 @@
         "also": "Also: Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Incline barbell press",
         "figure": {
           "start": "Incline barbell press, start position",
           "middle": "Incline barbell press, middle position",
           "end": "Incline barbell press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and front shoulders. Also: triceps."
+        }
       },
       "map": [
         {
@@ -655,13 +647,11 @@
         "also": "Also: Triceps, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Decline barbell press",
         "figure": {
           "start": "Decline barbell press, start position",
           "middle": "Decline barbell press, middle position",
           "end": "Decline barbell press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps and front shoulders."
+        }
       },
       "map": [
         {
@@ -791,13 +781,11 @@
         "also": "Also: Triceps, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Machine chest press",
         "figure": {
           "start": "Machine chest press, start position",
           "middle": "Machine chest press, middle position",
           "end": "Machine chest press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps and front shoulders."
+        }
       },
       "map": [
         {
@@ -927,13 +915,11 @@
         "also": "Also: Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Incline machine press",
         "figure": {
           "start": "Incline machine press, start position",
           "middle": "Incline machine press, middle position",
           "end": "Incline machine press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and front shoulders. Also: triceps."
+        }
       },
       "map": [
         {
@@ -1068,13 +1054,11 @@
         "also": "Also: Triceps, Front shoulders, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Push-up",
         "figure": {
           "start": "Push-up, start position",
           "middle": "Push-up, middle position",
           "end": "Push-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps, front shoulders and abs."
+        }
       },
       "map": [
         {
@@ -1209,13 +1193,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Incline push-up",
         "figure": {
           "start": "Incline push-up, start position",
           "middle": "Incline push-up, middle position",
           "end": "Incline push-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -1350,13 +1332,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Decline push-up",
         "figure": {
           "start": "Decline push-up, start position",
           "middle": "Decline push-up, middle position",
           "end": "Decline push-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and front shoulders. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -1491,13 +1471,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Weighted push-up",
         "figure": {
           "start": "Weighted push-up, start position",
           "middle": "Weighted push-up, middle position",
           "end": "Weighted push-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -1627,13 +1605,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Chest dip",
         "figure": {
           "start": "Chest dip, start position",
           "middle": "Chest dip, middle position",
           "end": "Chest dip, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and triceps. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -1758,13 +1734,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable chest fly",
         "figure": {
           "start": "Cable chest fly, start position",
           "middle": "Cable chest fly, middle position",
           "end": "Cable chest fly, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -1889,13 +1863,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Low-to-high cable fly",
         "figure": {
           "start": "Low-to-high cable fly, start position",
           "middle": "Low-to-high cable fly, middle position",
           "end": "Low-to-high cable fly, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and front shoulders. Also: biceps."
+        }
       },
       "map": [
         {
@@ -2020,13 +1992,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for High-to-low cable fly",
         "figure": {
           "start": "High-to-low cable fly, start position",
           "middle": "High-to-low cable fly, middle position",
           "end": "High-to-low cable fly, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -2146,13 +2116,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Pec deck machine fly",
         "figure": {
           "start": "Pec deck machine fly, start position",
           "middle": "Pec deck machine fly, middle position",
           "end": "Pec deck machine fly, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -2272,13 +2240,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell chest fly",
         "figure": {
           "start": "Dumbbell chest fly, start position",
           "middle": "Dumbbell chest fly, middle position",
           "end": "Dumbbell chest fly, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -2403,13 +2369,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell floor press",
         "figure": {
           "start": "Dumbbell floor press, start position",
           "middle": "Dumbbell floor press, middle position",
           "end": "Dumbbell floor press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and triceps. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -2539,13 +2503,11 @@
         "also": "Also: Triceps, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band chest press",
         "figure": {
           "start": "Band chest press, start position",
           "middle": "Band chest press, middle position",
           "end": "Band chest press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest. Also: triceps and front shoulders."
+        }
       },
       "map": [
         {
@@ -2675,13 +2637,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kettlebell floor press",
         "figure": {
           "start": "Kettlebell floor press, start position",
           "middle": "Kettlebell floor press, middle position",
           "end": "Kettlebell floor press, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and triceps. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -2816,13 +2776,11 @@
         "also": "Also: Biceps, Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell row",
         "figure": {
           "start": "Barbell row, start position",
           "middle": "Barbell row, middle position",
           "end": "Barbell row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps and lower back."
+        }
       },
       "map": [
         {
@@ -2958,13 +2916,11 @@
         "also": "Also: Biceps, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Lat pulldown",
         "figure": {
           "start": "Lat pulldown, start position",
           "middle": "Lat pulldown, middle position",
           "end": "Lat pulldown, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats. Also: biceps and upper back."
+        }
       },
       "map": [
         {
@@ -3090,13 +3046,11 @@
         "also": "Also: Biceps, Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Weighted pull-up",
         "figure": {
           "start": "Weighted pull-up, start position",
           "middle": "Weighted pull-up, middle position",
           "end": "Weighted pull-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and upper back. Also: biceps and forearms."
+        }
       },
       "map": [
         {
@@ -3227,13 +3181,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Neutral-grip pull-up",
         "figure": {
           "start": "Neutral-grip pull-up, start position",
           "middle": "Neutral-grip pull-up, middle position",
           "end": "Neutral-grip pull-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and upper back. Also: biceps."
+        }
       },
       "map": [
         {
@@ -3353,13 +3305,11 @@
         "also": "Also: Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Chin-up",
         "figure": {
           "start": "Chin-up, start position",
           "middle": "Chin-up, middle position",
           "end": "Chin-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and biceps. Also: upper back."
+        }
       },
       "map": [
         {
@@ -3480,13 +3430,11 @@
         "also": "Also: Biceps, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Machine assisted pull-up",
         "figure": {
           "start": "Machine assisted pull-up, start position",
           "middle": "Machine assisted pull-up, middle position",
           "end": "Machine assisted pull-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats. Also: biceps and upper back."
+        }
       },
       "map": [
         {
@@ -3616,13 +3564,11 @@
         "also": "Also: Biceps, Rear shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Chest-supported DB row",
         "figure": {
           "start": "Chest-supported DB row, start position",
           "middle": "Chest-supported DB row, middle position",
           "end": "Chest-supported DB row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps and rear shoulders."
+        }
       },
       "map": [
         {
@@ -3758,13 +3704,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Single-arm dumbbell row",
         "figure": {
           "start": "Single-arm dumbbell row, start position",
           "middle": "Single-arm dumbbell row, middle position",
           "end": "Single-arm dumbbell row, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and upper back. Also: biceps."
+        }
       },
       "map": [
         {
@@ -3895,13 +3839,11 @@
         "also": "Also: Biceps, Rear shoulders, Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell bent-over row",
         "figure": {
           "start": "Dumbbell bent-over row, start position",
           "middle": "Dumbbell bent-over row, middle position",
           "end": "Dumbbell bent-over row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps, rear shoulders and lower back."
+        }
       },
       "map": [
         {
@@ -4041,13 +3983,11 @@
         "also": "Also: Biceps, Rear shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated cable row",
         "figure": {
           "start": "Seated cable row, start position",
           "middle": "Seated cable row, middle position",
           "end": "Seated cable row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps and rear shoulders."
+        }
       },
       "map": [
         {
@@ -4192,13 +4132,11 @@
         "also": "Also: Biceps, Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for T-bar row",
         "figure": {
           "start": "T-bar row, start position",
           "middle": "T-bar row, middle position",
           "end": "T-bar row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps and lower back."
+        }
       },
       "map": [
         {
@@ -4343,13 +4281,11 @@
         "also": "Also: Lower back, Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Pendlay row",
         "figure": {
           "start": "Pendlay row, start position",
           "middle": "Pendlay row, middle position",
           "end": "Pendlay row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: lower back and biceps."
+        }
       },
       "map": [
         {
@@ -4489,13 +4425,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated machine row",
         "figure": {
           "start": "Seated machine row, start position",
           "middle": "Seated machine row, middle position",
           "end": "Seated machine row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps."
+        }
       },
       "map": [
         {
@@ -4630,13 +4564,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Straight-arm pulldown",
         "figure": {
           "start": "Straight-arm pulldown, start position",
           "middle": "Straight-arm pulldown, middle position",
           "end": "Straight-arm pulldown, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -4767,13 +4699,11 @@
         "also": "Also: Biceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Inverted bodyweight row",
         "figure": {
           "start": "Inverted bodyweight row, start position",
           "middle": "Inverted bodyweight row, middle position",
           "end": "Inverted bodyweight row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps and abs."
+        }
       },
       "map": [
         {
@@ -4904,13 +4834,11 @@
         "also": "Also: Lower back, Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kettlebell gorilla row",
         "figure": {
           "start": "Kettlebell gorilla row, start position",
           "middle": "Kettlebell gorilla row, middle position",
           "end": "Kettlebell gorilla row, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and upper back. Also: lower back and biceps."
+        }
       },
       "map": [
         {
@@ -5036,13 +4964,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated band row",
         "figure": {
           "start": "Seated band row, start position",
           "middle": "Seated band row, middle position",
           "end": "Seated band row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps."
+        }
       },
       "map": [
         {
@@ -5162,13 +5088,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band lat pulldown",
         "figure": {
           "start": "Band lat pulldown, start position",
           "middle": "Band lat pulldown, middle position",
           "end": "Band lat pulldown, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats. Also: biceps."
+        }
       },
       "map": [
         {
@@ -5298,13 +5222,11 @@
         "also": "Also: Biceps, Rear shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell seal row",
         "figure": {
           "start": "Barbell seal row, start position",
           "middle": "Barbell seal row, middle position",
           "end": "Barbell seal row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lats. Also: biceps and rear shoulders."
+        }
       },
       "map": [
         {
@@ -5445,13 +5367,11 @@
         "also": "Also: Biceps, Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Landmine single-arm row",
         "figure": {
           "start": "Landmine single-arm row, start position",
           "middle": "Landmine single-arm row, middle position",
           "end": "Landmine single-arm row, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and upper back. Also: biceps and forearms."
+        }
       },
       "map": [
         {
@@ -5586,13 +5506,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for 45-degree back extension",
         "figure": {
           "start": "45-degree back extension, start position",
           "middle": "45-degree back extension, middle position",
           "end": "45-degree back extension, end position"
-        },
-        "muscleMap": "Muscle map. Main: lower back and glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -5722,13 +5640,11 @@
         "also": "Also: Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell pullover",
         "figure": {
           "start": "Dumbbell pullover, start position",
           "middle": "Dumbbell pullover, middle position",
           "end": "Dumbbell pullover, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and chest. Also: triceps."
+        }
       },
       "map": [
         {
@@ -5857,13 +5773,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell shrug",
         "figure": {
           "start": "Barbell shrug, start position",
           "middle": "Barbell shrug, middle position",
           "end": "Barbell shrug, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back. Also: forearms."
+        }
       },
       "map": [
         {
@@ -6008,13 +5922,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Overhead press",
         "figure": {
           "start": "Overhead press, start position",
           "middle": "Overhead press, middle position",
           "end": "Overhead press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and side shoulders. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -6149,13 +6061,11 @@
         "also": "Also: Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated dumbbell press",
         "figure": {
           "start": "Seated dumbbell press, start position",
           "middle": "Seated dumbbell press, middle position",
           "end": "Seated dumbbell press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and side shoulders. Also: triceps."
+        }
       },
       "map": [
         {
@@ -6285,13 +6195,11 @@
         "also": "Also: Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Arnold dumbbell press",
         "figure": {
           "start": "Arnold dumbbell press, start position",
           "middle": "Arnold dumbbell press, middle position",
           "end": "Arnold dumbbell press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and side shoulders. Also: triceps."
+        }
       },
       "map": [
         {
@@ -6421,13 +6329,11 @@
         "also": "Also: Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Machine shoulder press",
         "figure": {
           "start": "Machine shoulder press, start position",
           "middle": "Machine shoulder press, middle position",
           "end": "Machine shoulder press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and side shoulders. Also: triceps."
+        }
       },
       "map": [
         {
@@ -6562,13 +6468,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Half-kneeling landmine press",
         "figure": {
           "start": "Half-kneeling landmine press, start position",
           "middle": "Half-kneeling landmine press, middle position",
           "end": "Half-kneeling landmine press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and chest. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -6708,13 +6612,11 @@
         "also": "Also: Triceps, Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell push press",
         "figure": {
           "start": "Barbell push press, start position",
           "middle": "Barbell push press, middle position",
           "end": "Barbell push press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and quads. Also: triceps and glutes."
+        }
       },
       "map": [
         {
@@ -6854,13 +6756,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Single-arm kettlebell press",
         "figure": {
           "start": "Single-arm kettlebell press, start position",
           "middle": "Single-arm kettlebell press, middle position",
           "end": "Single-arm kettlebell press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and side shoulders. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -6995,13 +6895,11 @@
         "also": "Also: Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Pike push-up",
         "figure": {
           "start": "Pike push-up, start position",
           "middle": "Pike push-up, middle position",
           "end": "Pike push-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and triceps. Also: upper back."
+        }
       },
       "map": [
         {
@@ -7130,13 +7028,11 @@
         "also": "Also: Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Lateral raise",
         "figure": {
           "start": "Lateral raise, start position",
           "middle": "Lateral raise, middle position",
           "end": "Lateral raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: side shoulders. Also: upper back."
+        }
       },
       "map": [
         {
@@ -7265,13 +7161,11 @@
         "also": "Also: Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable lateral raise",
         "figure": {
           "start": "Cable lateral raise, start position",
           "middle": "Cable lateral raise, middle position",
           "end": "Cable lateral raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: side shoulders. Also: upper back."
+        }
       },
       "map": [
         {
@@ -7400,13 +7294,11 @@
         "also": "Also: Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Machine lateral raise",
         "figure": {
           "start": "Machine lateral raise, start position",
           "middle": "Machine lateral raise, middle position",
           "end": "Machine lateral raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: side shoulders. Also: upper back."
+        }
       },
       "map": [
         {
@@ -7535,13 +7427,11 @@
         "also": "Also: Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band lateral raise",
         "figure": {
           "start": "Band lateral raise, start position",
           "middle": "Band lateral raise, middle position",
           "end": "Band lateral raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: side shoulders. Also: upper back."
+        }
       },
       "map": [
         {
@@ -7675,13 +7565,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable face pull",
         "figure": {
           "start": "Cable face pull, start position",
           "middle": "Cable face pull, middle position",
           "end": "Cable face pull, end position"
-        },
-        "muscleMap": "Muscle map. Main: rear shoulders and upper back. Also: biceps."
+        }
       },
       "map": [
         {
@@ -7816,13 +7704,11 @@
         "also": "Also: Lats"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell rear delt fly",
         "figure": {
           "start": "Dumbbell rear delt fly, start position",
           "middle": "Dumbbell rear delt fly, middle position",
           "end": "Dumbbell rear delt fly, end position"
-        },
-        "muscleMap": "Muscle map. Main: rear shoulders and upper back. Also: lats."
+        }
       },
       "map": [
         {
@@ -7940,13 +7826,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Reverse pec deck fly",
         "figure": {
           "start": "Reverse pec deck fly, start position",
           "middle": "Reverse pec deck fly, middle position",
           "end": "Reverse pec deck fly, end position"
-        },
-        "muscleMap": "Muscle map. Main: rear shoulders and upper back."
+        }
       },
       "map": [
         {
@@ -8064,13 +7948,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band pull-apart",
         "figure": {
           "start": "Band pull-apart, start position",
           "middle": "Band pull-apart, middle position",
           "end": "Band pull-apart, end position"
-        },
-        "muscleMap": "Muscle map. Main: rear shoulders and upper back."
+        }
       },
       "map": [
         {
@@ -8203,13 +8085,11 @@
         "also": "Also: Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable upright row",
         "figure": {
           "start": "Cable upright row, start position",
           "middle": "Cable upright row, middle position",
           "end": "Cable upright row, end position"
-        },
-        "muscleMap": "Muscle map. Main: side shoulders and upper back. Also: biceps."
+        }
       },
       "map": [
         {
@@ -8349,13 +8229,11 @@
         "also": "Also: Side shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell front raise",
         "figure": {
           "start": "Dumbbell front raise, start position",
           "middle": "Dumbbell front raise, middle position",
           "end": "Dumbbell front raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders. Also: side shoulders."
+        }
       },
       "map": [
         {
@@ -8475,13 +8353,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell bicep curl",
         "figure": {
           "start": "Barbell bicep curl, start position",
           "middle": "Barbell bicep curl, middle position",
           "end": "Barbell bicep curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -8606,13 +8482,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for EZ-bar curl",
         "figure": {
           "start": "EZ-bar curl, start position",
           "middle": "EZ-bar curl, middle position",
           "end": "EZ-bar curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -8737,13 +8611,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Alternating dumbbell curl",
         "figure": {
           "start": "Alternating dumbbell curl, start position",
           "middle": "Alternating dumbbell curl, middle position",
           "end": "Alternating dumbbell curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -8866,13 +8738,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell hammer curl",
         "figure": {
           "start": "Dumbbell hammer curl, start position",
           "middle": "Dumbbell hammer curl, middle position",
           "end": "Dumbbell hammer curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps and forearms."
+        }
       },
       "map": [
         {
@@ -8997,13 +8867,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Incline dumbbell curl",
         "figure": {
           "start": "Incline dumbbell curl, start position",
           "middle": "Incline dumbbell curl, middle position",
           "end": "Incline dumbbell curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -9128,13 +8996,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Machine preacher curl",
         "figure": {
           "start": "Machine preacher curl, start position",
           "middle": "Machine preacher curl, middle position",
           "end": "Machine preacher curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -9259,13 +9125,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable bicep curl",
         "figure": {
           "start": "Cable bicep curl, start position",
           "middle": "Cable bicep curl, middle position",
           "end": "Cable bicep curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -9390,13 +9254,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Concentration curl",
         "figure": {
           "start": "Concentration curl, start position",
           "middle": "Concentration curl, middle position",
           "end": "Concentration curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -9521,13 +9383,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band bicep curl",
         "figure": {
           "start": "Band bicep curl, start position",
           "middle": "Band bicep curl, middle position",
           "end": "Band bicep curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: biceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -9645,13 +9505,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable tricep pushdown",
         "figure": {
           "start": "Cable tricep pushdown, start position",
           "middle": "Cable tricep pushdown, middle position",
           "end": "Cable tricep pushdown, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps."
+        }
       },
       "map": [
         {
@@ -9759,13 +9617,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Rope tricep pushdown",
         "figure": {
           "start": "Rope tricep pushdown, start position",
           "middle": "Rope tricep pushdown, middle position",
           "end": "Rope tricep pushdown, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps."
+        }
       },
       "map": [
         {
@@ -9873,13 +9729,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Overhead cable tricep extension",
         "figure": {
           "start": "Overhead cable tricep extension, start position",
           "middle": "Overhead cable tricep extension, middle position",
           "end": "Overhead cable tricep extension, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps."
+        }
       },
       "map": [
         {
@@ -9987,13 +9841,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell overhead tricep extension",
         "figure": {
           "start": "Dumbbell overhead tricep extension, start position",
           "middle": "Dumbbell overhead tricep extension, middle position",
           "end": "Dumbbell overhead tricep extension, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps."
+        }
       },
       "map": [
         {
@@ -10108,13 +9960,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for EZ-bar skullcrusher",
         "figure": {
           "start": "EZ-bar skullcrusher, start position",
           "middle": "EZ-bar skullcrusher, middle position",
           "end": "EZ-bar skullcrusher, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps. Also: forearms."
+        }
       },
       "map": [
         {
@@ -10244,13 +10094,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Close-grip barbell bench press",
         "figure": {
           "start": "Close-grip barbell bench press, start position",
           "middle": "Close-grip barbell bench press, middle position",
           "end": "Close-grip barbell bench press, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps and chest. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -10380,13 +10228,11 @@
         "also": "Also: Front shoulders, Chest"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bench tricep dip",
         "figure": {
           "start": "Bench tricep dip, start position",
           "middle": "Bench tricep dip, middle position",
           "end": "Bench tricep dip, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps. Also: front shoulders and chest."
+        }
       },
       "map": [
         {
@@ -10516,13 +10362,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Diamond push-up",
         "figure": {
           "start": "Diamond push-up, start position",
           "middle": "Diamond push-up, middle position",
           "end": "Diamond push-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps and chest. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -10640,13 +10484,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band tricep pushdown",
         "figure": {
           "start": "Band tricep pushdown, start position",
           "middle": "Band tricep pushdown, middle position",
           "end": "Band tricep pushdown, end position"
-        },
-        "muscleMap": "Muscle map. Main: triceps."
+        }
       },
       "map": [
         {
@@ -10759,13 +10601,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell reverse curl",
         "figure": {
           "start": "Barbell reverse curl, start position",
           "middle": "Barbell reverse curl, middle position",
           "end": "Barbell reverse curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: forearms and biceps."
+        }
       },
       "map": [
         {
@@ -10871,13 +10711,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell wrist curl",
         "figure": {
           "start": "Dumbbell wrist curl, start position",
           "middle": "Dumbbell wrist curl, middle position",
           "end": "Dumbbell wrist curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: forearms."
+        }
       },
       "map": [
         {
@@ -11016,13 +10854,11 @@
         "also": "Also: Hamstrings, Lower back, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Back squat",
         "figure": {
           "start": "Back squat, start position",
           "middle": "Back squat, middle position",
           "end": "Back squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings, lower back and abs."
+        }
       },
       "map": [
         {
@@ -11181,13 +11017,11 @@
         "also": "Also: Glutes, Abs, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Front squat",
         "figure": {
           "start": "Front squat, start position",
           "middle": "Front squat, middle position",
           "end": "Front squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads. Also: glutes, abs and upper back."
+        }
       },
       "map": [
         {
@@ -11336,13 +11170,11 @@
         "also": "Also: Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Goblet squat",
         "figure": {
           "start": "Goblet squat, start position",
           "middle": "Goblet squat, middle position",
           "end": "Goblet squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: abs."
+        }
       },
       "map": [
         {
@@ -11486,13 +11318,11 @@
         "also": "Also: Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kettlebell goblet squat",
         "figure": {
           "start": "Kettlebell goblet squat, start position",
           "middle": "Kettlebell goblet squat, middle position",
           "end": "Kettlebell goblet squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: abs."
+        }
       },
       "map": [
         {
@@ -11627,13 +11457,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Machine hack squat",
         "figure": {
           "start": "Machine hack squat, start position",
           "middle": "Machine hack squat, middle position",
           "end": "Machine hack squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads. Also: glutes."
+        }
       },
       "map": [
         {
@@ -11762,13 +11590,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for 45-degree leg press",
         "figure": {
           "start": "45-degree leg press, start position",
           "middle": "45-degree leg press, middle position",
           "end": "45-degree leg press, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -11903,13 +11729,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Pendulum squat",
         "figure": {
           "start": "Pendulum squat, start position",
           "middle": "Pendulum squat, middle position",
           "end": "Pendulum squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads. Also: glutes."
+        }
       },
       "map": [
         {
@@ -12034,13 +11858,11 @@
         "also": "Also: Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bodyweight squat",
         "figure": {
           "start": "Bodyweight squat, start position",
           "middle": "Bodyweight squat, middle position",
           "end": "Bodyweight squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: abs."
+        }
       },
       "map": [
         {
@@ -12174,13 +11996,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell box squat",
         "figure": {
           "start": "Barbell box squat, start position",
           "middle": "Barbell box squat, middle position",
           "end": "Barbell box squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -12325,13 +12145,11 @@
         "also": "Also: Lower back, Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Romanian deadlift",
         "figure": {
           "start": "Romanian deadlift, start position",
           "middle": "Romanian deadlift, middle position",
           "end": "Romanian deadlift, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings and glutes. Also: lower back and forearms."
+        }
       },
       "map": [
         {
@@ -12471,13 +12289,11 @@
         "also": "Also: Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell Romanian deadlift",
         "figure": {
           "start": "Dumbbell Romanian deadlift, start position",
           "middle": "Dumbbell Romanian deadlift, middle position",
           "end": "Dumbbell Romanian deadlift, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings and glutes. Also: lower back."
+        }
       },
       "map": [
         {
@@ -12630,13 +12446,11 @@
         "also": "Also: Quads, Upper back, Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Conventional deadlift",
         "figure": {
           "start": "Conventional deadlift, start position",
           "middle": "Conventional deadlift, middle position",
           "end": "Conventional deadlift, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings, glutes and lower back. Also: quads, upper back and forearms."
+        }
       },
       "map": [
         {
@@ -12820,13 +12634,11 @@
         "also": "Also: Lower back, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Trap bar deadlift",
         "figure": {
           "start": "Trap bar deadlift, start position",
           "middle": "Trap bar deadlift, middle position",
           "end": "Trap bar deadlift, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, glutes and hamstrings. Also: lower back and upper back."
+        }
       },
       "map": [
         {
@@ -12981,13 +12793,11 @@
         "also": "Also: Abs, Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Single-leg dumbbell RDL",
         "figure": {
           "start": "Single-leg dumbbell RDL, start position",
           "middle": "Single-leg dumbbell RDL, middle position",
           "end": "Single-leg dumbbell RDL, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings and glutes. Also: abs and calves."
+        }
       },
       "map": [
         {
@@ -13136,13 +12946,11 @@
         "also": "Also: Hamstrings, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bulgarian split squat",
         "figure": {
           "start": "Bulgarian split squat, start position",
           "middle": "Bulgarian split squat, middle position",
           "end": "Bulgarian split squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings and abs."
+        }
       },
       "map": [
         {
@@ -13296,13 +13104,11 @@
         "also": "Also: Hamstrings, Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell walking lunge",
         "figure": {
           "start": "Dumbbell walking lunge, start position",
           "middle": "Dumbbell walking lunge, middle position",
           "end": "Dumbbell walking lunge, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings and calves."
+        }
       },
       "map": [
         {
@@ -13456,13 +13262,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Reverse lunge",
         "figure": {
           "start": "Reverse lunge, start position",
           "middle": "Reverse lunge, middle position",
           "end": "Reverse lunge, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -13602,13 +13406,11 @@
         "also": "Also: Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell step-up",
         "figure": {
           "start": "Dumbbell step-up, start position",
           "middle": "Dumbbell step-up, middle position",
           "end": "Dumbbell step-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: calves."
+        }
       },
       "map": [
         {
@@ -13731,13 +13533,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated leg extension",
         "figure": {
           "start": "Seated leg extension, start position",
           "middle": "Seated leg extension, middle position",
           "end": "Seated leg extension, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads."
+        }
       },
       "map": [
         {
@@ -13852,13 +13652,11 @@
         "also": "Also: Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated leg curl",
         "figure": {
           "start": "Seated leg curl, start position",
           "middle": "Seated leg curl, middle position",
           "end": "Seated leg curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings. Also: calves."
+        }
       },
       "map": [
         {
@@ -13983,13 +13781,11 @@
         "also": "Also: Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Lying leg curl",
         "figure": {
           "start": "Lying leg curl, start position",
           "middle": "Lying leg curl, middle position",
           "end": "Lying leg curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings. Also: calves."
+        }
       },
       "map": [
         {
@@ -14119,13 +13915,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bodyweight split squat",
         "figure": {
           "start": "Bodyweight split squat, start position",
           "middle": "Bodyweight split squat, middle position",
           "end": "Bodyweight split squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -14255,13 +14049,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bodyweight reverse lunge",
         "figure": {
           "start": "Bodyweight reverse lunge, start position",
           "middle": "Bodyweight reverse lunge, middle position",
           "end": "Bodyweight reverse lunge, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -14391,13 +14183,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Rear-foot-elevated split squat",
         "figure": {
           "start": "Rear-foot-elevated split squat, start position",
           "middle": "Rear-foot-elevated split squat, middle position",
           "end": "Rear-foot-elevated split squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -14527,13 +14317,11 @@
         "also": "Also: Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bodyweight single-leg RDL",
         "figure": {
           "start": "Bodyweight single-leg RDL, start position",
           "middle": "Bodyweight single-leg RDL, middle position",
           "end": "Bodyweight single-leg RDL, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings and glutes. Also: abs."
+        }
       },
       "map": [
         {
@@ -14663,13 +14451,11 @@
         "also": "Also: Glutes, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Sliding leg curl",
         "figure": {
           "start": "Sliding leg curl, start position",
           "middle": "Sliding leg curl, middle position",
           "end": "Sliding leg curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings. Also: glutes and abs."
+        }
       },
       "map": [
         {
@@ -14794,13 +14580,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Nordic curl negative",
         "figure": {
           "start": "Nordic curl negative, start position",
           "middle": "Nordic curl negative, middle position",
           "end": "Nordic curl negative, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings. Also: glutes."
+        }
       },
       "map": [
         {
@@ -14925,13 +14709,11 @@
         "also": "Also: Glutes, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Hamstring walkout",
         "figure": {
           "start": "Hamstring walkout, start position",
           "middle": "Hamstring walkout, middle position",
           "end": "Hamstring walkout, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings. Also: glutes and abs."
+        }
       },
       "map": [
         {
@@ -15061,13 +14843,11 @@
         "also": "Also: Glutes, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Nordic hamstring curl",
         "figure": {
           "start": "Nordic hamstring curl, start position",
           "middle": "Nordic hamstring curl, middle position",
           "end": "Nordic hamstring curl, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings. Also: glutes and abs."
+        }
       },
       "map": [
         {
@@ -15169,13 +14949,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Standing calf raise",
         "figure": {
           "start": "Standing calf raise, start position",
           "middle": "Standing calf raise, middle position",
           "end": "Standing calf raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: calves."
+        }
       },
       "map": [
         {
@@ -15272,13 +15050,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated calf raise",
         "figure": {
           "start": "Seated calf raise, start position",
           "middle": "Seated calf raise, middle position",
           "end": "Seated calf raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: calves."
+        }
       },
       "map": [
         {
@@ -15375,13 +15151,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Single-leg dumbbell calf raise",
         "figure": {
           "start": "Single-leg dumbbell calf raise, start position",
           "middle": "Single-leg dumbbell calf raise, middle position",
           "end": "Single-leg dumbbell calf raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: calves."
+        }
       },
       "map": [
         {
@@ -15478,13 +15252,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Leg press calf raise",
         "figure": {
           "start": "Leg press calf raise, start position",
           "middle": "Leg press calf raise, middle position",
           "end": "Leg press calf raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: calves."
+        }
       },
       "map": [
         {
@@ -15609,13 +15381,11 @@
         "also": "Also: Hamstrings, Quads"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Barbell hip thrust",
         "figure": {
           "start": "Barbell hip thrust, start position",
           "middle": "Barbell hip thrust, middle position",
           "end": "Barbell hip thrust, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes. Also: hamstrings and quads."
+        }
       },
       "map": [
         {
@@ -15745,13 +15515,11 @@
         "also": "Also: Hamstrings, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bodyweight glute bridge",
         "figure": {
           "start": "Bodyweight glute bridge, start position",
           "middle": "Bodyweight glute bridge, middle position",
           "end": "Bodyweight glute bridge, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes. Also: hamstrings and abs."
+        }
       },
       "map": [
         {
@@ -15885,13 +15653,11 @@
         "also": "Also: Hamstrings, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Single-leg glute bridge",
         "figure": {
           "start": "Single-leg glute bridge, start position",
           "middle": "Single-leg glute bridge, middle position",
           "end": "Single-leg glute bridge, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes. Also: hamstrings and abs."
+        }
       },
       "map": [
         {
@@ -16021,13 +15787,11 @@
         "also": "Also: Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable pull-through",
         "figure": {
           "start": "Cable pull-through, start position",
           "middle": "Cable pull-through, middle position",
           "end": "Cable pull-through, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes and hamstrings. Also: lower back."
+        }
       },
       "map": [
         {
@@ -16162,13 +15926,11 @@
         "also": "Also: Lower back, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kettlebell swing",
         "figure": {
           "start": "Kettlebell swing, start position",
           "middle": "Kettlebell swing, middle position",
           "end": "Kettlebell swing, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes and hamstrings. Also: lower back and abs."
+        }
       },
       "map": [
         {
@@ -16298,13 +16060,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable glute kickback",
         "figure": {
           "start": "Cable glute kickback, start position",
           "middle": "Cable glute kickback, middle position",
           "end": "Cable glute kickback, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -16421,13 +16181,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Seated hip abduction machine",
         "figure": {
           "start": "Seated hip abduction machine, start position",
           "middle": "Seated hip abduction machine, middle position",
           "end": "Seated hip abduction machine, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes."
+        }
       },
       "map": [
         {
@@ -16546,13 +16304,11 @@
         "also": "Also: Quads"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Banded monster walk",
         "figure": {
           "start": "Banded monster walk, start position",
           "middle": "Banded monster walk, middle position",
           "end": "Banded monster walk, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes. Also: quads."
+        }
       },
       "map": [
         {
@@ -16690,13 +16446,11 @@
         "also": "Also: Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Sumo deadlift",
         "figure": {
           "start": "Sumo deadlift, start position",
           "middle": "Sumo deadlift, middle position",
           "end": "Sumo deadlift, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes, quads and hamstrings. Also: lower back."
+        }
       },
       "map": [
         {
@@ -16851,13 +16605,11 @@
         "also": "Also: Obliques, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Forearm plank",
         "figure": {
           "start": "Forearm plank, start position",
           "middle": "Forearm plank, middle position",
           "end": "Forearm plank, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: obliques and front shoulders."
+        }
       },
       "map": [
         {
@@ -16996,13 +16748,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Side plank",
         "figure": {
           "start": "Side plank, start position",
           "middle": "Side plank, middle position",
           "end": "Side plank, end position"
-        },
-        "muscleMap": "Muscle map. Main: obliques and abs. Also: glutes."
+        }
       },
       "map": [
         {
@@ -17132,13 +16882,11 @@
         "also": "Also: Obliques"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dead bug",
         "figure": {
           "start": "Dead bug, start position",
           "middle": "Dead bug, middle position",
           "end": "Dead bug, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: obliques."
+        }
       },
       "map": [
         {
@@ -17268,13 +17016,11 @@
         "also": "Also: Obliques, Quads"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Hollow body hold",
         "figure": {
           "start": "Hollow body hold, start position",
           "middle": "Hollow body hold, middle position",
           "end": "Hollow body hold, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: obliques and quads."
+        }
       },
       "map": [
         {
@@ -17404,13 +17150,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Hanging knee raise",
         "figure": {
           "start": "Hanging knee raise, start position",
           "middle": "Hanging knee raise, middle position",
           "end": "Hanging knee raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: forearms."
+        }
       },
       "map": [
         {
@@ -17540,13 +17284,11 @@
         "also": "Also: Forearms, Obliques"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Hanging straight-leg raise",
         "figure": {
           "start": "Hanging straight-leg raise, start position",
           "middle": "Hanging straight-leg raise, middle position",
           "end": "Hanging straight-leg raise, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: forearms and obliques."
+        }
       },
       "map": [
         {
@@ -17681,13 +17423,11 @@
         "also": "Also: Obliques"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kneeling cable crunch",
         "figure": {
           "start": "Kneeling cable crunch, start position",
           "middle": "Kneeling cable crunch, middle position",
           "end": "Kneeling cable crunch, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: obliques."
+        }
       },
       "map": [
         {
@@ -17810,13 +17550,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable Pallof press",
         "figure": {
           "start": "Cable Pallof press, start position",
           "middle": "Cable Pallof press, middle position",
           "end": "Cable Pallof press, end position"
-        },
-        "muscleMap": "Muscle map. Main: obliques and abs."
+        }
       },
       "map": [
         {
@@ -17939,13 +17677,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band Pallof press",
         "figure": {
           "start": "Band Pallof press, start position",
           "middle": "Band Pallof press, middle position",
           "end": "Band Pallof press, end position"
-        },
-        "muscleMap": "Muscle map. Main: obliques and abs."
+        }
       },
       "map": [
         {
@@ -18075,13 +17811,11 @@
         "also": "Also: Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cable woodchop",
         "figure": {
           "start": "Cable woodchop, start position",
           "middle": "Cable woodchop, middle position",
           "end": "Cable woodchop, end position"
-        },
-        "muscleMap": "Muscle map. Main: obliques and abs. Also: front shoulders."
+        }
       },
       "map": [
         {
@@ -18216,13 +17950,11 @@
         "also": "Also: Lats, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Ab wheel rollout",
         "figure": {
           "start": "Ab wheel rollout, start position",
           "middle": "Ab wheel rollout, middle position",
           "end": "Ab wheel rollout, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: lats and front shoulders."
+        }
       },
       "map": [
         {
@@ -18345,13 +18077,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bicycle crunch",
         "figure": {
           "start": "Bicycle crunch, start position",
           "middle": "Bicycle crunch, middle position",
           "end": "Bicycle crunch, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs and obliques."
+        }
       },
       "map": [
         {
@@ -18474,13 +18204,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Russian twist",
         "figure": {
           "start": "Russian twist, start position",
           "middle": "Russian twist, middle position",
           "end": "Russian twist, end position"
-        },
-        "muscleMap": "Muscle map. Main: obliques and abs."
+        }
       },
       "map": [
         {
@@ -18624,13 +18352,11 @@
         "also": "Also: Glutes, Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell farmer’s carry",
         "figure": {
           "start": "Dumbbell farmer’s carry, start position",
           "middle": "Dumbbell farmer’s carry, middle position",
           "end": "Dumbbell farmer’s carry, end position"
-        },
-        "muscleMap": "Muscle map. Main: forearms, upper back and abs. Also: glutes and calves."
+        }
       },
       "map": [
         {
@@ -18799,13 +18525,11 @@
         "also": "Also: Upper back, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kettlebell suitcase carry",
         "figure": {
           "start": "Kettlebell suitcase carry, start position",
           "middle": "Kettlebell suitcase carry, middle position",
           "end": "Kettlebell suitcase carry, end position"
-        },
-        "muscleMap": "Muscle map. Main: obliques and forearms. Also: upper back and abs."
+        }
       },
       "map": [
         {
@@ -18969,13 +18693,11 @@
         "also": "Also: Upper back, Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kettlebell overhead carry",
         "figure": {
           "start": "Kettlebell overhead carry, start position",
           "middle": "Kettlebell overhead carry, middle position",
           "end": "Kettlebell overhead carry, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and abs. Also: upper back and triceps."
+        }
       },
       "map": [
         {
@@ -19130,13 +18852,11 @@
         "also": "Also: Glutes, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Threshold intervals (4 x 1km)",
         "figure": {
           "start": "Threshold intervals (4 x 1km), start position",
           "middle": "Threshold intervals (4 x 1km), middle position",
           "end": "Threshold intervals (4 x 1km), end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, calves and hamstrings. Also: glutes and abs."
+        }
       },
       "map": [
         {
@@ -19286,13 +19006,11 @@
         "also": "Also: Hamstrings, Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Zone 2 aerobic run",
         "figure": {
           "start": "Zone 2 aerobic run, start position",
           "middle": "Zone 2 aerobic run, middle position",
           "end": "Zone 2 aerobic run, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and calves. Also: hamstrings and glutes."
+        }
       },
       "map": [
         {
@@ -19437,13 +19155,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Tempo run (20 min)",
         "figure": {
           "start": "Tempo run (20 min), start position",
           "middle": "Tempo run (20 min), middle position",
           "end": "Tempo run (20 min), end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, calves and hamstrings. Also: glutes."
+        }
       },
       "map": [
         {
@@ -19588,13 +19304,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Hill sprints",
         "figure": {
           "start": "Hill sprints, start position",
           "middle": "Hill sprints, middle position",
           "end": "Hill sprints, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes, quads and calves. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -19734,13 +19448,11 @@
         "also": "Also: Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Zone 2 stationary bike",
         "figure": {
           "start": "Zone 2 stationary bike, start position",
           "middle": "Zone 2 stationary bike, middle position",
           "end": "Zone 2 stationary bike, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: calves."
+        }
       },
       "map": [
         {
@@ -19880,13 +19592,11 @@
         "also": "Also: Glutes, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Air bike intervals",
         "figure": {
           "start": "Air bike intervals, start position",
           "middle": "Air bike intervals, middle position",
           "end": "Air bike intervals, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and front shoulders. Also: glutes and upper back."
+        }
       },
       "map": [
         {
@@ -20027,13 +19737,11 @@
         "also": "Also: Hamstrings, Biceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Rowing machine (2km / intervals)",
         "figure": {
           "start": "Rowing machine (2km / intervals), start position",
           "middle": "Rowing machine (2km / intervals), middle position",
           "end": "Rowing machine (2km / intervals), end position"
-        },
-        "muscleMap": "Muscle map. Main: lats, quads and upper back. Also: hamstrings and biceps."
+        }
       },
       "map": [
         {
@@ -20153,13 +19861,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for SkiErg intervals",
         "figure": {
           "start": "SkiErg intervals, start position",
           "middle": "SkiErg intervals, middle position",
           "end": "SkiErg intervals, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats, triceps and abs. Also: glutes."
+        }
       },
       "map": [
         {
@@ -20294,13 +20000,11 @@
         "also": "Also: Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Skipping rope",
         "figure": {
           "start": "Skipping rope, start position",
           "middle": "Skipping rope, middle position",
           "end": "Skipping rope, end position"
-        },
-        "muscleMap": "Muscle map. Main: calves and quads. Also: forearms."
+        }
       },
       "map": [
         {
@@ -20445,13 +20149,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Box jump",
         "figure": {
           "start": "Box jump, start position",
           "middle": "Box jump, middle position",
           "end": "Box jump, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, glutes and calves. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -20601,13 +20303,11 @@
         "also": "Also: Front shoulders, Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Burpee",
         "figure": {
           "start": "Burpee, start position",
           "middle": "Burpee, middle position",
           "end": "Burpee, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest, quads and abs. Also: front shoulders and triceps."
+        }
       },
       "map": [
         {
@@ -20752,13 +20452,11 @@
         "also": "Also: Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Sled push",
         "figure": {
           "start": "Sled push, start position",
           "middle": "Sled push, middle position",
           "end": "Sled push, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, glutes and calves. Also: abs."
+        }
       },
       "map": [
         {
@@ -20908,13 +20606,11 @@
         "also": "Also: Hamstrings, Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kettlebell clean & press",
         "figure": {
           "start": "Kettlebell clean & press, start position",
           "middle": "Kettlebell clean & press, middle position",
           "end": "Kettlebell clean & press, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and glutes. Also: hamstrings, triceps and abs."
+        }
       },
       "map": [
         {
@@ -21064,13 +20760,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell thruster",
         "figure": {
           "start": "Dumbbell thruster, start position",
           "middle": "Dumbbell thruster, middle position",
           "end": "Dumbbell thruster, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, front shoulders and glutes. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -21207,13 +20901,11 @@
         "also": "Also: Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for World’s greatest stretch",
         "figure": {
           "start": "World’s greatest stretch, start position",
           "middle": "World’s greatest stretch, middle position",
           "end": "World’s greatest stretch, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes, hamstrings and upper back. Also: abs."
+        }
       },
       "map": [
         {
@@ -21328,13 +21020,11 @@
         "also": "Also: Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Cat-cow thoracic flow",
         "figure": {
           "start": "Cat-cow thoracic flow, start position",
           "middle": "Cat-cow thoracic flow, middle position",
           "end": "Cat-cow thoracic flow, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and lower back. Also: abs."
+        }
       },
       "map": [
         {
@@ -21435,13 +21125,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for 90/90 hip switches",
         "figure": {
           "start": "90/90 hip switches, start position",
           "middle": "90/90 hip switches, middle position",
           "end": "90/90 hip switches, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -21529,13 +21217,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Kneeling couch stretch",
         "figure": {
           "start": "Kneeling couch stretch, start position",
           "middle": "Kneeling couch stretch, middle position",
           "end": "Kneeling couch stretch, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads. Also: glutes."
+        }
       },
       "map": [
         {
@@ -21644,13 +21330,11 @@
         "also": "Also: Rear shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Side-lying thoracic open book",
         "figure": {
           "start": "Side-lying thoracic open book, start position",
           "middle": "Side-lying thoracic open book, middle position",
           "end": "Side-lying thoracic open book, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and chest. Also: rear shoulders."
+        }
       },
       "map": [
         {
@@ -21752,13 +21436,11 @@
         "also": "Also: Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Band shoulder pass-through",
         "figure": {
           "start": "Band shoulder pass-through, start position",
           "middle": "Band shoulder pass-through, middle position",
           "end": "Band shoulder pass-through, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and chest. Also: upper back."
+        }
       },
       "map": [
         {
@@ -21848,13 +21530,11 @@
         "also": null
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Knee-to-wall ankle mobilisation",
         "figure": {
           "start": "Knee-to-wall ankle mobilisation, start position",
           "middle": "Knee-to-wall ankle mobilisation, middle position",
           "end": "Knee-to-wall ankle mobilisation, end position"
-        },
-        "muscleMap": "Muscle map. Main: calves."
+        }
       },
       "map": [
         {
@@ -21951,13 +21631,11 @@
         "also": "Also: Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Glute pigeon stretch",
         "figure": {
           "start": "Glute pigeon stretch, start position",
           "middle": "Glute pigeon stretch, middle position",
           "end": "Glute pigeon stretch, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes. Also: lower back."
+        }
       },
       "map": [
         {
@@ -22058,13 +21736,11 @@
         "also": "Also: Lats"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Downward dog calf & hamstring stretch",
         "figure": {
           "start": "Downward dog calf & hamstring stretch, start position",
           "middle": "Downward dog calf & hamstring stretch, middle position",
           "end": "Downward dog calf & hamstring stretch, end position"
-        },
-        "muscleMap": "Muscle map. Main: hamstrings and calves. Also: lats."
+        }
       },
       "map": [
         {
@@ -22175,13 +21851,11 @@
         "also": "Also: Lower back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Child’s pose lat stretch",
         "figure": {
           "start": "Child’s pose lat stretch, start position",
           "middle": "Child’s pose lat stretch, middle position",
           "end": "Child’s pose lat stretch, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats and upper back. Also: lower back."
+        }
       },
       "map": [
         {
@@ -22316,13 +21990,11 @@
         "also": "Also: Glutes, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Run",
         "figure": {
           "start": "Run, start position",
           "middle": "Run, middle position",
           "end": "Run, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, calves and hamstrings. Also: glutes and abs."
+        }
       },
       "map": [
         {
@@ -22477,13 +22149,11 @@
         "also": "Also: Hamstrings, Biceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Row",
         "figure": {
           "start": "Row, start position",
           "middle": "Row, middle position",
           "end": "Row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and quads. Also: hamstrings, biceps and abs."
+        }
       },
       "map": [
         {
@@ -22608,13 +22278,11 @@
         "also": "Also: Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Ski erg",
         "figure": {
           "start": "Ski erg, start position",
           "middle": "Ski erg, middle position",
           "end": "Ski erg, end position"
-        },
-        "muscleMap": "Muscle map. Main: lats, triceps and abs. Also: glutes."
+        }
       },
       "map": [
         {
@@ -22759,13 +22427,11 @@
         "also": "Also: Hamstrings, Biceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Row",
         "figure": {
           "start": "Row, start position",
           "middle": "Row, middle position",
           "end": "Row, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and quads. Also: hamstrings, biceps and abs."
+        }
       },
       "map": [
         {
@@ -22910,13 +22576,11 @@
         "also": "Also: Glutes, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Bike",
         "figure": {
           "start": "Bike, start position",
           "middle": "Bike, middle position",
           "end": "Bike, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and front shoulders. Also: glutes and upper back."
+        }
       },
       "map": [
         {
@@ -23056,13 +22720,11 @@
         "also": "Also: Hamstrings, Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Shuttle run",
         "figure": {
           "start": "Shuttle run, start position",
           "middle": "Shuttle run, middle position",
           "end": "Shuttle run, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and calves. Also: hamstrings and glutes."
+        }
       },
       "map": [
         {
@@ -23212,13 +22874,11 @@
         "also": "Also: Abs, Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Weighted sled push",
         "figure": {
           "start": "Weighted sled push, start position",
           "middle": "Weighted sled push, middle position",
           "end": "Weighted sled push, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, glutes and calves. Also: abs and triceps."
+        }
       },
       "map": [
         {
@@ -23373,13 +23033,11 @@
         "also": "Also: Biceps, Forearms, Glutes"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Weighted sled pull",
         "figure": {
           "start": "Weighted sled pull, start position",
           "middle": "Weighted sled pull, middle position",
           "end": "Weighted sled pull, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and hamstrings. Also: biceps, forearms and glutes."
+        }
       },
       "map": [
         {
@@ -23539,13 +23197,11 @@
         "also": "Also: Abs, Triceps, Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Burpee broad jump",
         "figure": {
           "start": "Burpee broad jump, start position",
           "middle": "Burpee broad jump, middle position",
           "end": "Burpee broad jump, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, glutes and chest. Also: abs, triceps and calves."
+        }
       },
       "map": [
         {
@@ -23709,13 +23365,11 @@
         "also": "Also: Glutes, Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Farmer’s carry",
         "figure": {
           "start": "Farmer’s carry, start position",
           "middle": "Farmer’s carry, middle position",
           "end": "Farmer’s carry, end position"
-        },
-        "muscleMap": "Muscle map. Main: forearms, upper back and abs. Also: glutes and calves."
+        }
       },
       "map": [
         {
@@ -23880,13 +23534,11 @@
         "also": "Also: Glutes, Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Loaded backpack carry",
         "figure": {
           "start": "Loaded backpack carry, start position",
           "middle": "Loaded backpack carry, middle position",
           "end": "Loaded backpack carry, end position"
-        },
-        "muscleMap": "Muscle map. Main: upper back and abs. Also: glutes and calves."
+        }
       },
       "map": [
         {
@@ -24035,13 +23687,11 @@
         "also": "Also: Hamstrings, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Sandbag lunge",
         "figure": {
           "start": "Sandbag lunge, start position",
           "middle": "Sandbag lunge, middle position",
           "end": "Sandbag lunge, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings and abs."
+        }
       },
       "map": [
         {
@@ -24195,13 +23845,11 @@
         "also": "Also: Hamstrings, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Walking lunge",
         "figure": {
           "start": "Walking lunge, start position",
           "middle": "Walking lunge, middle position",
           "end": "Walking lunge, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads and glutes. Also: hamstrings and abs."
+        }
       },
       "map": [
         {
@@ -24360,13 +24008,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Wall ball",
         "figure": {
           "start": "Wall ball, start position",
           "middle": "Wall ball, middle position",
           "end": "Wall ball, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, front shoulders and glutes. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -24521,13 +24167,11 @@
         "also": "Also: Front shoulders, Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Medicine ball slam",
         "figure": {
           "start": "Medicine ball slam, start position",
           "middle": "Medicine ball slam, middle position",
           "end": "Medicine ball slam, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs and lats. Also: front shoulders and triceps."
+        }
       },
       "map": [
         {
@@ -24667,13 +24311,11 @@
         "also": "Also: Glutes, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Medicine ball rotational throw",
         "figure": {
           "start": "Medicine ball rotational throw, start position",
           "middle": "Medicine ball rotational throw, middle position",
           "end": "Medicine ball rotational throw, end position"
-        },
-        "muscleMap": "Muscle map. Main: obliques and abs. Also: glutes and front shoulders."
+        }
       },
       "map": [
         {
@@ -24818,13 +24460,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Jump squat",
         "figure": {
           "start": "Jump squat, start position",
           "middle": "Jump squat, middle position",
           "end": "Jump squat, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, glutes and calves. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -24969,13 +24609,11 @@
         "also": "Also: Hamstrings, Calves"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Broad jump",
         "figure": {
           "start": "Broad jump, start position",
           "middle": "Broad jump, middle position",
           "end": "Broad jump, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes and quads. Also: hamstrings and calves."
+        }
       },
       "map": [
         {
@@ -25120,13 +24758,11 @@
         "also": "Also: Front shoulders, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Plyo push-up",
         "figure": {
           "start": "Plyo push-up, start position",
           "middle": "Plyo push-up, middle position",
           "end": "Plyo push-up, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest and triceps. Also: front shoulders and abs."
+        }
       },
       "map": [
         {
@@ -25275,13 +24911,11 @@
         "also": "Also: Quads, Front shoulders"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Power clean",
         "figure": {
           "start": "Power clean, start position",
           "middle": "Power clean, middle position",
           "end": "Power clean, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes, hamstrings and upper back. Also: quads and front shoulders."
+        }
       },
       "map": [
         {
@@ -25436,13 +25070,11 @@
         "also": "Also: Hamstrings, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Dumbbell snatch",
         "figure": {
           "start": "Dumbbell snatch, start position",
           "middle": "Dumbbell snatch, middle position",
           "end": "Dumbbell snatch, end position"
-        },
-        "muscleMap": "Muscle map. Main: glutes and front shoulders. Also: hamstrings and upper back."
+        }
       },
       "map": [
         {
@@ -25582,13 +25214,11 @@
         "also": "Also: Hamstrings"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Box jump over",
         "figure": {
           "start": "Box jump over, start position",
           "middle": "Box jump over, middle position",
           "end": "Box jump over, end position"
-        },
-        "muscleMap": "Muscle map. Main: quads, glutes and calves. Also: hamstrings."
+        }
       },
       "map": [
         {
@@ -25738,13 +25368,11 @@
         "also": "Also: Front shoulders, Triceps"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Burpee for reps",
         "figure": {
           "start": "Burpee for reps, start position",
           "middle": "Burpee for reps, middle position",
           "end": "Burpee for reps, end position"
-        },
-        "muscleMap": "Muscle map. Main: chest, quads and abs. Also: front shoulders and triceps."
+        }
       },
       "map": [
         {
@@ -25889,13 +25517,11 @@
         "also": "Also: Front shoulders, Obliques"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Mountain climber",
         "figure": {
           "start": "Mountain climber, start position",
           "middle": "Mountain climber, middle position",
           "end": "Mountain climber, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs and quads. Also: front shoulders and obliques."
+        }
       },
       "map": [
         {
@@ -26040,13 +25666,11 @@
         "also": "Also: Triceps, Upper back"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Wall walk",
         "figure": {
           "start": "Wall walk, start position",
           "middle": "Wall walk, middle position",
           "end": "Wall walk, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and abs. Also: triceps and upper back."
+        }
       },
       "map": [
         {
@@ -26186,13 +25810,11 @@
         "also": "Also: Triceps, Abs"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Wall handstand hold",
         "figure": {
           "start": "Wall handstand hold, start position",
           "middle": "Wall handstand hold, middle position",
           "end": "Wall handstand hold, end position"
-        },
-        "muscleMap": "Muscle map. Main: front shoulders and side shoulders. Also: triceps and abs."
+        }
       },
       "map": [
         {
@@ -26327,13 +25949,11 @@
         "also": "Also: Lats, Forearms"
       },
       "spoken": {
-        "figurePlaceholder": "No picture yet for Toes to bar",
         "figure": {
           "start": "Toes to bar, start position",
           "middle": "Toes to bar, middle position",
           "end": "Toes to bar, end position"
-        },
-        "muscleMap": "Muscle map. Main: abs. Also: lats and forearms."
+        }
       },
       "map": [
         {
@@ -34044,14 +33664,14 @@
   "retiredSlugs": {},
   "mapColours": {
     "light": {
-      "primary": "#560a9e",
-      "secondary": "#ae78ec",
+      "primary": "#5802ae",
+      "secondary": "#9b5cff",
       "empty": "#e4e4e4",
       "surface": "#ffffff"
     },
     "dark": {
-      "primary": "#c9a6ff",
-      "secondary": "#7f45cb",
+      "primary": "#9b5cff",
+      "secondary": "#d9c2ff",
       "empty": "#2c2c2c",
       "surface": "#151515"
     }
@@ -34261,6 +33881,7 @@
       "190 exercises"
     ],
     "nothing": "Nothing matches. Try another word or filter.",
+    "clear": "Clear search and filters",
     "fullBody": "Full body",
     "alternatives": "Alternatives"
   }

@@ -81,13 +81,18 @@ export function figureFiles(lib: Pick<SiteLibrary, "exercises">, body: FigureBod
  */
 export function copyFigures(lib: Pick<SiteLibrary, "exercises">, from: string = FIGURES_FROM, to: string = join(OUT_DIR, "figures")): string[] {
   const files = figureFiles(lib);
-  const missing = files.filter((f) => !existsSync(join(from, f)));
-  if (missing.length) throw new Error(`copyFigures: ${missing.length} approved stills are not in ${from}: ${missing.slice(0, 5).join(", ")}`);
+  checkFigures(lib, from);
   mkdirSync(to, { recursive: true });
   const keep = new Set(files);
   for (const f of readdirSync(to)) if (!keep.has(f)) rmSync(join(to, f));
   for (const f of files) copyFileSync(join(from, f), join(to, f));
   return files;
+}
+
+/** Throws, naming them, if any approved still is not in `from`. Run before anything is written. */
+export function checkFigures(lib: Pick<SiteLibrary, "exercises">, from: string = FIGURES_FROM): void {
+  const missing = figureFiles(lib).filter((f) => !existsSync(join(from, f)));
+  if (missing.length) throw new Error(`copyFigures: ${missing.length} approved stills are not in ${from}: ${missing.slice(0, 5).join(", ")}`);
 }
 
 /** The generated files, by name, as they should be committed. */
@@ -97,10 +102,14 @@ export function generated(): Record<string, string> {
 }
 
 if (import.meta.main) {
-  mkdirSync(OUT_DIR, { recursive: true });
-  for (const [name, text] of Object.entries(generated())) writeFileSync(join(OUT_DIR, name), text);
+  const files = generated();
   const lib = siteLibrary();
-  if (process.argv.includes("--figures")) console.log(`Copied ${copyFigures(lib).length} figure stills.`);
+  const withFigures = process.argv.includes("--figures");
+  // A missing still stops the run before any file is written, so the data never runs ahead of the stills.
+  if (withFigures) checkFigures(lib);
+  mkdirSync(OUT_DIR, { recursive: true });
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(OUT_DIR, name), text);
+  if (withFigures) console.log(`Copied ${copyFigures(lib).length} figure stills.`);
   else if (figureFiles(lib).length) console.log(`${figureFiles(lib).length} approved stills: run again with --figures to copy them.`);
   console.log(`Wrote ${lib.exercises.length} exercises to ${join("apps", "site", "data")}.`);
 }

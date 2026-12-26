@@ -56,10 +56,12 @@ function getTheApp() {
 </section>`;
 }
 
-const header = (crumb) => `<header class="top">
+/** The banner, outside <main> so it is its own landmark. */
+const header = `<header class="top">
   {{logohome}}
   <a class="get-link" href="#get-the-app">${SITE_WORDS.getTheApp}</a>
-</header>${crumb ? `\n<nav class="crumb" aria-label="Breadcrumb"><a href="/exercises/">${crumb}</a></nav>` : ""}`;
+</header>`;
+const crumb = (text) => `<nav class="crumb" aria-label="Breadcrumb"><a href="/exercises/">${e(text)}</a></nav>`;
 
 // ---------------------------------------------------------------- The index page
 
@@ -95,8 +97,7 @@ export function indexPage(lib, config) {
 </section>`,
     )
     .join("\n");
-  const html = `${header(null)}
-<h1>${e(w.libraryTitle)}</h1>
+  const html = `<h1>${e(w.libraryTitle)}</h1>
 <p class="lede">${SITE_WORDS.indexLede}</p>
 <form class="finder" role="search" aria-label="${e(w.libraryTitle)}" hidden>
   <div class="field search"><label for="q">${e(w.search)}</label><input id="q" name="q" type="search" placeholder="${e(w.searchHint)}" autocomplete="off" spellcheck="false"></div>
@@ -107,7 +108,10 @@ export function indexPage(lib, config) {
     ${select("difficulty", w.filters.difficulty, w.all, lib.filters.difficulty)}
   </div>
 </form>
-<p class="count" id="count" role="status" aria-live="polite">${e(w.counts[lib.index.length])}</p>
+<div class="status">
+  <p class="count" id="count" role="status" aria-live="polite">${e(w.counts[lib.index.length])}</p>
+  <button class="clear" id="clear" type="button" hidden>${e(w.clear)}</button>
+</div>
 <div id="results">
 ${groups}
 </div>
@@ -115,20 +119,23 @@ ${groups}
 <script type="module" src="/exercises/library.js"></script>
 ${getTheApp()}`;
   return layout(
-    { title: SITE_WORDS.indexTitle, description: SITE_WORDS.indexDescription, bodyClass: "page library", head: headTags({ config, path: "/exercises/", title: SITE_WORDS.indexTitle, description: SITE_WORDS.indexDescription }), html },
+    { title: SITE_WORDS.indexTitle, description: SITE_WORDS.indexDescription, bodyClass: "page library", top: header, head: headTags({ config, path: "/exercises/", title: SITE_WORDS.indexTitle, description: SITE_WORDS.indexDescription }), html },
     config,
   );
 }
 
 // ---------------------------------------------------------------- One exercise
 
-/** The figure: the approved stills (light and dark), or the placeholder of the same size. Never a broken image. */
+/**
+ * The figure: the approved stills (light and dark), once every one is on disk. Otherwise nothing at all: no empty box,
+ * no "no picture" line and never a broken image. The muscles then lead the page.
+ */
 export function figureHtml(ex, figuresOnDisk) {
   const stills = ex.figure
     ? ex.figure.positions.map((p) => ({ p, light: `${ex.figure.clip}-male-${p}-light.webp`, dark: `${ex.figure.clip}-male-${p}-dark.webp` }))
     : [];
   const ready = stills.length >= 2 && stills.every((s) => figuresOnDisk.has(s.light) && figuresOnDisk.has(s.dark));
-  if (!ready) return `<figure class="figure figure-empty"><p>${e(ex.spoken.figurePlaceholder)}</p></figure>`;
+  if (!ready) return "";
   const pictures = stills
     .map(
       (s, i) =>
@@ -138,10 +145,13 @@ export function figureHtml(ex, figuresOnDisk) {
   return `<figure class="figure stills stills-${stills.length}">${pictures}</figure>`;
 }
 
-/** The small muscle map: the app's body diagram, its main and helping muscles lit, described for screen readers. */
+/**
+ * The small muscle map: the app's body diagram with the main and helping muscles lit. Hidden from screen readers: the
+ * muscle names are written out just above it, so they are heard once.
+ */
 export function mapHtml(ex) {
   const lit = ex.map.map((m) => `--${m.side}-${m.part}:var(--map-${m.level})`).join(";");
-  return `<div class="map" role="img" aria-label="${e(ex.spoken.muscleMap)}" style="${lit}"><svg viewBox="0 0 724 1448" aria-hidden="true" focusable="false"><use href="/exercises/body.svg#front"/></svg><svg viewBox="0 0 724 1448" aria-hidden="true" focusable="false"><use href="/exercises/body.svg#back"/></svg></div>`;
+  return `<div class="map" aria-hidden="true" style="${lit}"><svg viewBox="0 0 724 1448" aria-hidden="true" focusable="false"><use href="/exercises/body.svg#front"/></svg><svg viewBox="0 0 724 1448" aria-hidden="true" focusable="false"><use href="/exercises/body.svg#back"/></svg></div>`;
 }
 
 /** An alternative's name as its own page shows it (“Row for distance”), so two with one name read apart. */
@@ -159,31 +169,34 @@ export function exercisePage(ex, lib, config, figuresOnDisk = new Set()) {
     [w.filters.movement, ex.movement.label],
   ];
   const parts = [
-    section(
-      "muscles",
-      h.musclesWorked,
-      `${mapHtml(ex)}<p class="muscles-main"><span class="swatch swatch-primary" aria-hidden="true"></span>${e(ex.muscleLines.primary)}</p>${ex.muscleLines.also ? `<p class="muscles-also"><span class="swatch swatch-secondary" aria-hidden="true"></span>${e(ex.muscleLines.also)}</p>` : ""}`,
-    ),
     h.beforeYouStart && ex.safety ? section("before-you-start", h.beforeYouStart, `<p class="safety">${e(ex.safety)}</p>`) : "",
     h.howToDoIt && ex.steps.length ? section("how-to-do-it", h.howToDoIt, list(ex.steps, "ol")) : "",
     ex.cues.length ? section("cues", h.cues, `${list(ex.cues)}${h.generalCuesNote ? `<p class="note">${e(h.generalCuesNote)}</p>` : ""}`) : "",
     ex.mistakes.length ? section("common-mistakes", h.commonMistakes, list(ex.mistakes)) : "",
     ex.alternatives.length ? section("alternatives", w.alternatives, `<ul class="alts">${ex.alternatives.map((a) => `<li><a href="${exercisePath(a.slug)}">${e(shownName(lib, a))}</a></li>`).join("")}</ul>`) : "",
   ].filter(Boolean);
-  const html = `${header(w.libraryTitle)}
+  const muscles = section(
+    "muscles",
+    h.musclesWorked,
+    `<p class="muscles-main"><span class="swatch swatch-primary" aria-hidden="true"></span>${e(ex.muscleLines.primary)}</p>${ex.muscleLines.also ? `<p class="muscles-also"><span class="swatch swatch-secondary" aria-hidden="true"></span>${e(ex.muscleLines.also)}</p>` : ""}${mapHtml(ex)}`,
+  );
+  // The lead column: the figure when there is one, then the muscles. With no figure the muscles lead.
+  const html = `${crumb(w.libraryTitle)}
 <article class="exercise">
 <div class="exercise-head">
 <h1>${e(ex.displayName)}</h1>
 <dl class="facts">${facts.map(([k, v]) => `<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`).join("")}</dl>
 </div>
-${figureHtml(ex, figuresOnDisk)}
+<div class="exercise-lead">
+${[figureHtml(ex, figuresOnDisk), muscles].filter(Boolean).join("\n")}
+</div>
 <div class="exercise-body">
 ${parts.join("\n")}
 </div>
 </article>
 ${getTheApp()}`;
   return layout(
-    { title: e(ex.seo.title), description: e(ex.seo.description), bodyClass: "page library", head: headTags({ config, path: exercisePath(ex.slug), title: e(ex.seo.title), description: e(ex.seo.description) }), html },
+    { title: e(ex.seo.title), description: e(ex.seo.description), bodyClass: "page library library-exercise", top: header, head: headTags({ config, path: exercisePath(ex.slug), title: e(ex.seo.title), description: e(ex.seo.description) }), html },
     config,
   );
 }
@@ -228,7 +241,7 @@ export function buildExercises({ outDir, config, dataDir = DATA_DIR, log = conso
   for (const ex of lib.exercises) {
     mkdirSync(join(dir, ex.slug), { recursive: true });
     const html = exercisePage(ex, lib, config, figuresOnDisk);
-    if (ex.figure && html.includes("figure-empty")) placeholders++;
+    if (ex.figure && !html.includes('class="figure stills')) placeholders++;
     writeFileSync(join(dir, ex.slug, "index.html"), html);
   }
   if (placeholders) log(`Warning: ${placeholders} exercises have approved figures but no stills in data/figures. Run bun run site:exercises -- --figures.`);

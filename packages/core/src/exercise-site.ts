@@ -24,8 +24,8 @@ export type SiteExercise = PublicExercise & {
   displayName: string;
   /** Today's page's muscle lines: “Chest” and “Also: Triceps, Front shoulders”. */
   muscleLines: { primary: string; also: string | null };
-  /** The app sheet's screen reader labels. */
-  spoken: { figurePlaceholder: string; figure: Record<"start" | "middle" | "end", string>; muscleMap: string };
+  /** The app sheet's screen reader labels for the stills. The muscle names are written out beside the map, so the map is not spoken. */
+  spoken: { figure: Record<"start" | "middle" | "end", string> };
   /** Body diagram parts to light. A region the diagram cannot draw (outer hips) is in the names only. */
   map: SiteMapPart[];
 };
@@ -43,7 +43,7 @@ export type SiteLibrary = {
   filters: PublicLibrary["filters"];
   /** Retired slug to the slug that replaced it: these addresses redirect, never show a new page. */
   retiredSlugs: Record<string, string>;
-  /** The muscle map's colours, from the app's (muscle-colours.ts): the main muscles darkest in light, lightest in dark. */
+  /** The muscle map's colours (SITE_MAP_COLOURS): the main muscles the strong purple, helpers a lighter tint, in both modes. */
   mapColours: Record<"light" | "dark", { primary: string; secondary: string; empty: string; surface: string }>;
   /** Interface words the app's library and sheet also show, from the language files. */
   words: {
@@ -55,10 +55,22 @@ export type SiteLibrary = {
     /** Over the results: counts[n] for n results (counts[0] is null, `nothing` shows instead). */
     counts: Array<string | null>;
     nothing: string;
+    /** The button that empties the search and every filter. */
+    clear: string;
     fullBody: string;
     /** The sheet's Alternatives heading. */
     alternatives: string;
   };
+};
+
+/**
+ * The website's muscle map colours. The body and card are the app's (muscle-colours.ts); the lit muscles are the site's
+ * purple family, so the main muscle is the strong purple and helpers a lighter tint in light and dark alike. Each is at
+ * least 3:1 against the unworked body, and the two at least 1.5:1 apart (tests/exercise-site.test.mjs).
+ */
+export const SITE_MAP_COLOURS: SiteLibrary["mapColours"] = {
+  light: { primary: "#5802ae", secondary: "#9b5cff", empty: MUSCLE_SHADES.light.empty, surface: MUSCLE_SHADES.light.surface },
+  dark: { primary: "#9b5cff", secondary: "#d9c2ff", empty: MUSCLE_SHADES.dark.empty, surface: MUSCLE_SHADES.dark.surface },
 };
 
 /** The name shown where two exercises share one: “Row for distance”. */
@@ -102,7 +114,7 @@ export function siteLibrary(figures: FigureRegistry = APPROVED_FIGURES): SiteLib
         primary: e.muscles.primary.join(", ") || t("screens:library.id.fullBody"),
         also: e.muscles.secondary.length ? t("screens:library.id.also", { secondary: e.muscles.secondary.join(", ") }) : null,
       },
-      spoken: { figurePlaceholder: sheet.spoken.figurePlaceholder, figure: sheet.spoken.figure, muscleMap: sheet.spoken.muscleMap },
+      spoken: { figure: sheet.spoken.figure },
       map: siteMapParts(e.muscles.map.primary.map((m) => m.region), e.muscles.map.secondary.map((m) => m.region)),
     };
   });
@@ -118,14 +130,13 @@ export function siteLibrary(figures: FigureRegistry = APPROVED_FIGURES): SiteLib
       },
     };
   });
-  const shades = (s: "light" | "dark") => ({ primary: MUSCLE_SHADES[s].levels[2], secondary: MUSCLE_SHADES[s].levels[0], empty: MUSCLE_SHADES[s].empty, surface: MUSCLE_SHADES[s].surface });
   return {
     version: SITE_LIBRARY_VERSION,
     exercises,
     index,
     filters: lib.filters,
     retiredSlugs: { ...RETIRED_SLUGS },
-    mapColours: { light: shades("light"), dark: shades("dark") },
+    mapColours: { light: { ...SITE_MAP_COLOURS.light }, dark: { ...SITE_MAP_COLOURS.dark } },
     words: {
       libraryTitle: t("screens:tabs.train.exerciseLibrary"),
       search: t("screens:train.libraryList.search"),
@@ -134,6 +145,7 @@ export function siteLibrary(figures: FigureRegistry = APPROVED_FIGURES): SiteLib
       filters: { muscle: filterName("muscle"), equipment: filterName("equipment"), movement: filterName("movement"), difficulty: filterName("difficulty") },
       counts: Array.from({ length: index.length + 1 }, (_, n) => libraryResultWords(n).count),
       nothing: libraryResultWords(0).nothing ?? "",
+      clear: t("screens:train.libraryList.clearSearchAndFilters"),
       fullBody: t("screens:library.id.fullBody"),
       alternatives: t("exerciseSheet:headings.alternatives"),
     },
