@@ -149,6 +149,28 @@ describe("sign-out", () => {
     expect(p.sent.length).toBe(count);
   });
 
+  it("runs the Android after-update hook only once the widgets took the props, and never on iPhone", () => {
+    for (const platform of ["android", "ios"] as const) {
+      let refuse = true;
+      let after = 0;
+      const sender = homeWidgetSender({
+        platform,
+        widgets: () => (platform === "ios" ? { ios: { updateTimeline: () => {}, updateSnapshot: () => {} } } : { android: [{ updateTimeline: () => {}, updateSnapshot: () => { if (refuse) throw new Error("refused"); } }] }),
+        scheme: () => "light",
+        flame: () => null,
+        folder: () => null,
+        colours,
+        warn: () => {},
+        afterAndroidUpdate: () => after++,
+      });
+      sender.show(member, NOW);
+      expect(after).toBe(0);
+      refuse = false;
+      sender.show(member, NOW);
+      expect(after).toBe(platform === "android" ? 1 : 0);
+    }
+  });
+
   it("a refused update with the member's figures keeps the last good state, not the refused one", () => {
     const p = phone("android", { refuse: (props) => props[0]!.streakDays === 0 && props[0]!.signedIn });
     p.sender.show(member, NOW);

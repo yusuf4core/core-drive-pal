@@ -26,6 +26,8 @@ export type HomeWidgetDeps = {
   colours: { light: WidgetColours; dark: WidgetColours };
   /** In development only: which call the system refused. */
   warn: (what: "update" | "clear", e: unknown) => void;
+  /** Android: after the widgets took their new props (for example, to arm a redraw at midnight). */
+  afterAndroidUpdate?: () => void;
 };
 
 /** A widget's props: the flame only when signed in and there is one, and the key left out otherwise (never null). */
@@ -54,6 +56,7 @@ export function homeWidgetSender(deps: HomeWidgetDeps) {
       } else {
         const props = propsFor(data);
         for (const w of kinds.android) w.updateSnapshot(props);
+        deps.afterAndroidUpdate?.();
       }
     });
   };
