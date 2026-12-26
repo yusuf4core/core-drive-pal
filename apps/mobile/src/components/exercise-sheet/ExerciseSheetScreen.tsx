@@ -15,11 +15,13 @@ import { useCustomExercises, useDeleteCustomExercise } from "@/data/library";
 import { useBodyMap } from "@/data/progress";
 import { usePrefill, useWorkoutHistory } from "@/data/train";
 import { useExerciseSheetHint } from "@/lib/exercise-sheet-hint";
+import { FEATURES } from "@/lib/features";
 import { hasSheetFigureImage, SHEET_FIGURE_IMAGES } from "@/lib/exercise-sheet-figures";
 import { haptic } from "@/lib/haptics";
 import { t } from "@/lib/i18n";
 import { updateLive, useLive } from "@/lib/live-workout";
 import { useReduceMotion } from "@/lib/motion";
+import { useOnce } from "@/lib/once";
 import { useFormat } from "@/lib/units";
 import { Button, EmptyState, useColours, useScheme, useToast, type KeyboardScrollRef } from "@/ui";
 import { ExerciseSheetView } from "./ExerciseSheetView";
@@ -40,7 +42,10 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
   const body = useBodyMap();
   const age = useAge();
   const reduceMotion = useReduceMotion();
-  const params = useLocalSearchParams<{ id: string; key?: string }>();
+  const params = useLocalSearchParams<{ id: string; key?: string; from?: string }>();
+  // The page opened from a collection (FEATURES.collections): the back button shows only its arrow, as today's page does,
+  // since back goes to the collection, not to Exercises.
+  const back = presentation === "page" && FEATURES.collections && params.from === "collection" ? ({ headerBackButtonDisplayMode: "minimal" } as const) : {};
   const id = params.id ?? "";
   const custom = useCustomExercises();
   const workouts = useWorkoutHistory();
@@ -60,12 +65,13 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [id]);
   const remove = useDeleteCustomExercise();
+  const once = useOnce();
   const words = sheetWords();
 
   if (!sheet) {
     return (
       <View style={{ flex: 1, backgroundColor: presentation === "sheet" ? c.surface : c.bg, justifyContent: "center" }}>
-        {presentation === "page" ? <Stack.Screen options={{ title: t("screens:library.id.exercise") }} /> : null}
+        {presentation === "page" ? <Stack.Screen options={{ title: t("screens:library.id.exercise"), ...back }} /> : null}
         {custom.isPending ? null : <EmptyState title={words.notFound} body={words.notFoundBody} action={{ label: words.back, onPress: () => router.back() }} />}
       </View>
     );
@@ -78,10 +84,13 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
       const next = exerciseById(alt.id);
       const key = params.key;
       if (!next) return;
-      haptic.success();
-      updateLive((w) => swapExercise(w, key, next, ctx.history));
-      router.back();
-      toast(swappedToast(next.name), "default", { afterSheet: true });
+      // One swap per sheet: the done sets keep this key, so a second quick tap would swap again and go back twice.
+      once(() => {
+        haptic.success();
+        updateLive((w) => swapExercise(w, key, next, ctx.history));
+        router.back();
+        toast(swappedToast(next.name), "default", { afterSheet: true });
+      });
       return;
     }
     // Outside a workout: the other exercise's sheet takes this one's place, so close and back still lead where they did.
@@ -113,7 +122,7 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
 
   return (
     <>
-      {presentation === "page" ? <Stack.Screen options={{ title: sheet.name }} /> : null}
+      {presentation === "page" ? <Stack.Screen options={{ title: sheet.name, ...back }} /> : null}
       <ExerciseSheetView
         sheet={sheet}
         history={history}
@@ -126,6 +135,7 @@ export function ExerciseSheetScreen({ presentation }: { presentation: "sheet" | 
         onAlternative={onAlternative}
         {...(presentation === "sheet" ? { onClose: () => router.back() } : {})}
         ownActions={ownActions}
+        {...(mode === "browse" ? { onAddOwnCues: () => router.push({ pathname: "/library/new", params: { id: sheet.id } }) } : {})}
         scrollRef={scroll}
       />
     </>

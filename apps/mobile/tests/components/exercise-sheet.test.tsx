@@ -7,10 +7,17 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render } from "@testing-library/react-native/pure";
 import { customExerciseFromRow } from "@4core/core/custom-exercises";
 import { exerciseHistory, exerciseSheet, isForLaunch, type SheetAlternative } from "@4core/core/exercise-sheet";
-import { sheetFigure, sheetMeta, sheetMuscles, sheetSections, sheetWords, swapNote } from "@4core/core/exercise-sheet-view";
+import { pageOpenTarget, sheetFigure, sheetMeta, sheetMuscles, sheetSections, sheetWords, swapNote } from "@4core/core/exercise-sheet-view";
 import { EXERCISES, exerciseById, setCustomExercises } from "@4core/core/exercises";
 import type { WorkoutEntry } from "@4core/core/programmes";
 import { ExerciseSheetContent } from "../../src/components/exercise-sheet/ExerciseSheetContent";
+import { ExerciseNameButton } from "../../src/components/exercise-sheet/ExerciseNameButton";
+import { liveExerciseTitle, swapAlternatives, type LiveExercise } from "@4core/core/workout-session";
+import type { EquipmentType } from "@4core/core/exercises";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { StyleSheet } from "react-native";
+import { routerCalls } from "../setup/native";
 
 afterEach(() => setCustomExercises([]));
 
@@ -171,5 +178,71 @@ describe("a member's own exercise", () => {
     expect(ui.getByText(sheetMeta(sheet)[0]!)).toBeOnTheScreen();
     expect(ui.getByRole("image", { name: sheet.spoken.muscleMap })).toBeOnTheScreen();
     expect(ui.getByRole("image", { name: sheet.spoken.figurePlaceholder })).toBeOnTheScreen();
+  });
+});
+
+describe("Add your own cues, as the exercise page has it", () => {
+  test("a member's own exercise with no cues shows it outside a workout, and it opens the editor", async () => {
+    const own = customExerciseFromRow({ id: "22222222-2222-2222-2222-222222222222", name: "Sled pull", primary_muscles: ["hamstrings"], secondary_muscles: [], equipment: "other", kind: "weight_reps" });
+    setCustomExercises([own]);
+    const { el } = sheetFor(own.id, { history: [] });
+    let opened = 0;
+    const ui = await render(<ExerciseSheetContent {...el.props} onAddOwnCues={() => opened++} />);
+    await fireEvent.press(ui.getByRole("button", { name: sheetWords().addOwnCues }));
+    expect(opened).toBe(1);
+  });
+
+  test("never for a library exercise, nor without the action (in a workout)", async () => {
+    const { el } = sheetFor("bench-press");
+    const withAction = await render(<ExerciseSheetContent {...el.props} onAddOwnCues={() => undefined} />);
+    expect(withAction.queryByRole("button", { name: sheetWords().addOwnCues })).toBeNull();
+    await withAction.unmount();
+    const own = customExerciseFromRow({ id: "33333333-3333-3333-3333-333333333333", name: "Sled push", primary_muscles: ["quads"], secondary_muscles: [], equipment: "other", kind: "weight_reps" });
+    setCustomExercises([own]);
+    const inWorkout = await render(sheetFor(own.id, { history: [], mode: "swap" }).el);
+    expect(inWorkout.queryByRole("button", { name: sheetWords().addOwnCues })).toBeNull();
+  });
+});
+
+describe("Swap offers what today's Swap offers: the member's own equipment", () => {
+  test("with only dumbbells and body weight, every alternative uses one of them (or the exercise's own equipment)", () => {
+    const owned: EquipmentType[] = ["dumbbell", "bodyweight"];
+    for (const id of ["bench-press", "back-squat", "barbell-row", "ohp"]) {
+      const sheet = exerciseSheet(id, { owned })!;
+      const allowed = [...owned, exerciseById(id)!.equipment] as string[];
+      for (const alt of sheet.alternatives) expect(allowed).toContain(exerciseById(alt.id)!.equipment);
+      // The same moves as the logger's own Swap sheet offers, less any not for launch.
+      expect(sheet.alternatives.map((a) => a.id)).toEqual(swapAlternatives(id, owned).filter((x) => isForLaunch(x.id)).map((x) => x.id));
+    }
+    // Without the member's equipment, a machine or cable move is offered for the bench press: the list follows it.
+    const all = exerciseSheet("bench-press")!.alternatives.map((a) => exerciseById(a.id)!.equipment);
+    const mine = exerciseSheet("bench-press", { owned })!.alternatives.map((a) => exerciseById(a.id)!.equipment);
+    expect(all.some((e) => !["barbell", ...owned].includes(e))).toBe(true);
+    expect(mine.every((e) => ["barbell", ...owned].includes(e))).toBe(true);
+  });
+
+  test("the sheet passes the member's equipment in a workout, as logger/swap.tsx does", () => {
+    const screen = readFileSync(join(import.meta.dir, "../../src/components/exercise-sheet/ExerciseSheetScreen.tsx"), "utf8");
+    expect(screen).toContain('const sheet = sheetFor(id, mode === "swap" ? ctx.equipment : null, custom.data);');
+    expect(screen).toContain("const { ctx } = usePrefill(live?.dayId ?? null);");
+  });
+});
+
+describe("the exercise's name in the logger", () => {
+  const e = { key: "e1", exerciseId: "bench-press", name: "Barbell bench press", targetReps: "6-10", sets: [] } as unknown as LiveExercise;
+  test("is a button at least 44 pt tall that says what it opens", async () => {
+    const ui = await render(<ExerciseNameButton e={e} onOpen={() => undefined} />);
+    const name = ui.getByRole("button", { name: liveExerciseTitle(e) });
+    expect(StyleSheet.flatten(name.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(name.props.accessibilityHint).toBe(sheetWords().openHint);
+  });
+
+  test("one press marks the hint seen and opens the exercise once, where core sends it", async () => {
+    let seen = 0;
+    routerCalls.length = 0;
+    const ui = await render(<ExerciseNameButton e={e} onOpen={() => seen++} />);
+    await fireEvent.press(ui.getByRole("button", { name: liveExerciseTitle(e) }));
+    expect(seen).toBe(1);
+    expect(routerCalls).toEqual([{ push: pageOpenTarget("bench-press", false, { key: "e1" }) }]);
   });
 });

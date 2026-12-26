@@ -3,14 +3,15 @@
 // the figure (the placeholder until figures are approved, frames once they are), swap or browse, and the under-18 rules.
 import { afterEach, describe, expect, it } from "bun:test";
 import { customExerciseFromRow } from "../src/custom-exercises.ts";
-import { EXERCISES, setCustomExercises } from "../src/exercises.ts";
+import { EXERCISES, MERGED_EXERCISE_IDS, setCustomExercises } from "../src/exercises.ts";
 import { exercisePageFor, liveExerciseMenu, PAGE_FROM_LOGGER } from "../src/exercise-library.ts";
 import { exerciseHistory, exerciseSheet, isForLaunch, NOT_FOR_LAUNCH } from "../src/exercise-sheet.ts";
 import {
-  exerciseOpenTarget, nameOpensSheet, PAGE_ROUTE, SHEET_FIGURE_FADE_MS, SHEET_FIGURE_HOLD_MS, SHEET_ROUTE, sheetFigure, sheetMeta, sheetMode, sheetMuscles, sheetSections, sheetWords,
+  exerciseOpenTarget, nameOpensSheet, PAGE_ROUTE, pageOpenTarget, SHEET_FIGURE_FADE_MS, SHEET_FIGURE_HOLD_MS, SHEET_ROUTE, sheetFigure, sheetMeta, sheetMode, sheetMuscles, sheetSections, sheetWords,
   swappedToast, swapNote,
 } from "../src/exercise-sheet-view.ts";
 import { MUSCLE_SHADES } from "../src/muscle-colours.ts";
+import { setText } from "../src/workout-session.ts";
 
 afterEach(() => setCustomExercises([]));
 
@@ -32,6 +33,28 @@ describe("where a tap on an exercise goes", () => {
       expect(nameOpensSheet(ex.id, ex.name, false)).toBe(false);
     }
     expect(PAGE_ROUTE).toBe("/library/[id]");
+  });
+
+  it("with the sheet off, what the screens really pass (the page they found for any id and any name) is pushed as main pushes it", () => {
+    // Every id a workout or plan can hold (each exercise, and each merged id), against every name it can carry.
+    const ids = [...EXERCISES.map((e) => e.id), ...Object.keys(MERGED_EXERCISE_IDS)];
+    const names = [...EXERCISES.map((e) => e.name), "Prowler drive", ""];
+    let pairs = 0;
+    for (const id of ids) {
+      for (const name of names) {
+        // The logger's menu: main pushed { id: pick.pageId, from: PAGE_FROM_LOGGER }; the screens now pass that pageId.
+        const pick = liveExerciseMenu(id, name, false).find((m) => m.action === "how-to");
+        if (pick?.pageId) expect(pageOpenTarget(pick.pageId, false, { key: "e1" })).toEqual({ pathname: "/library/[id]", params: { id: pick.pageId, from: PAGE_FROM_LOGGER } });
+        // The session preview and the logger's name: main pushed { id: page.id }.
+        const page = exercisePageFor(id, name);
+        if (page) expect(pageOpenTarget(page.id, false)).toEqual({ pathname: "/library/[id]", params: { id: page.id } });
+        pairs++;
+      }
+    }
+    expect(pairs).toBeGreaterThan(40000);
+    // The pair the review found: the page found is opened as it is, never worked out again from the name.
+    const found = exercisePageFor("cable-lat-pulldown", "Weighted pull-up");
+    expect(pageOpenTarget(found.id, false, { key: "e1" }).params.id).toBe(found.id);
   });
 
   it("with the sheet on, a launch exercise opens the sheet, with its place in the workout when there is one", () => {
@@ -196,6 +219,20 @@ describe("under 18s see no one-rep max or heavy-single wording anywhere on the s
   it("an adult still sees the estimated one-rep max, as today's page shows it", () => {
     const bench = EXERCISES.find((e) => e.id === "bench-press");
     expect(exerciseHistory(bench, heavy, 30, "2026-12-26").oneRepMax?.label).toBe("Estimated one-rep max");
+  });
+});
+
+describe("one way to write a set", () => {
+  it("the sheet writes every set as the logger and the past workout do (setText), never “60 kg × 8”", () => {
+    for (const ex of LAUNCH) {
+      for (const unit of ["kg", "lb"]) {
+        const h = exerciseHistory(ex, [workout(ex.id, [set(60, 8), set(62.5, 6)], "2026-12-19")], 30, "2026-12-26", unit);
+        const sets = [...(h.lastSession?.sets ?? []), ...(h.best ? [h.best.set] : [])];
+        expect(sets.length).toBeGreaterThan(0);
+        for (const s of sets) expect(s.text).not.toContain("×");
+        expect(h.lastSession.sets.map((s) => s.text)).toEqual([set(60, 8), set(62.5, 6)].map((s) => setText(s, ex.id, ex.name, unit)));
+      }
+    }
   });
 });
 

@@ -8,6 +8,7 @@ import { sheetMeta, sheetSections, sheetWords, swapNote, type SheetFigure as Fig
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { MuscleBody } from "@/components/progress/MuscleBody";
+import { Button } from "@/ui/Button";
 import { DotLine } from "@/ui/DotLine";
 import { ChevronRight } from "@/ui/icons";
 import { Text } from "@/ui/Text";
@@ -29,11 +30,13 @@ export type ExerciseSheetContentProps = {
   onAlternative: (alt: SheetAlternative) => void;
   /** Edit and delete for a member's own exercise, outside a workout. */
   ownActions?: ReactNode;
+  /** Outside a workout, for a member's own exercise with no cues: Add your own cues (as the exercise page has it). */
+  onAddOwnCues?: () => void;
   /** A line above everything, for the development preview only. */
   note?: string;
 };
 
-export function ExerciseSheetContent({ sheet, history, oneRepMaxText, figure, images, muscles, body, mode, onAlternative, ownActions, note }: ExerciseSheetContentProps) {
+export function ExerciseSheetContent({ sheet, history, oneRepMaxText, figure, images, muscles, body, mode, onAlternative, ownActions, onAddOwnCues, note }: ExerciseSheetContentProps) {
   const c = useColours();
   const words = sheetWords();
   const meta = sheetMeta(sheet);
@@ -63,6 +66,9 @@ export function ExerciseSheetContent({ sheet, history, oneRepMaxText, figure, im
       </Section>
 
       {sheetSections(sheet).map((s) => <InstructionSection key={s.kind} section={s} />)}
+      {onAddOwnCues && sheet.own && sheet.cues.length === 0 ? (
+        <Button label={words.addOwnCues} variant="secondary" onPress={onAddOwnCues} />
+      ) : null}
 
       <HistorySection history={history} oneRepMaxText={oneRepMaxText} />
       {/* PLUS_PROGRESS_INSIGHTS: the place for the Plus progress insights (trend, records, volume), after Your history.

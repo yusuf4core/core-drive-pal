@@ -59,6 +59,7 @@ import { nameOpensSheet, sheetWords } from "@4core/core/exercise-sheet-view";
 import { useExerciseSheetHint } from "@/lib/exercise-sheet-hint";
 import { FEATURES } from "@/lib/features";
 import { openExercise } from "@/lib/open-exercise";
+import { ExerciseNameButton } from "@/components/exercise-sheet/ExerciseNameButton";
 import { liveSetHeading, liveSetName, upNextLine, upNextSpoken } from "@4core/core/cardio-entry";
 import { focusAfterCue, keepPending, restClockLabel, restCue, restDurationWords, restSnapshot, scheduleCue, settleCue, type PendingCue, type RestCue, type RestSnapshot } from "@4core/core/rest-announcements";
 import { finishAlertMessage, finishAnywayTitle, finishSaveState, performanceLine, workingSetsDone, workoutCredit } from "@4core/core/workout-credit";
@@ -598,11 +599,11 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
     <View style={{ gap: space.xs }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.sm }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {opensSheet ? <ExerciseName e={e} onOpen={hintSeen} /> : <Text variant="heading">{liveExerciseTitle(e)}</Text>}
+          {opensSheet ? <ExerciseNameButton e={e} onOpen={hintSeen} /> : <Text variant="heading">{liveExerciseTitle(e)}</Text>}
           {/* Each part wraps whole, with its dot in the gap before it: a dot never starts or ends a line. */}
           {liveExerciseParts(e, view).length ? <DotLine parts={liveExerciseParts(e, view)} /> : null}
         </View>
-        <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={tx("screens:logger.index.optionsFor", { name: e.name })} size={36} onPress={() => exerciseOptions(w, e)} />
+        <IconButton icon={<MoreHorizontal size={20} color={c.text} />} label={tx("screens:logger.index.optionsFor", { name: e.name })} size={36} onPress={() => exerciseOptions(w, e, hintSeen)} />
       </View>
       {hint ? <SheetHint onDismiss={hintSeen} /> : null}
       {e.suggestion ? <Text variant="caption" tone="accent">{e.suggestion}</Text> : null}
@@ -612,27 +613,6 @@ function ExerciseHeader({ w, e }: { w: LiveWorkout; e: LiveExercise }) {
         </Pressable>
       ) : null}
     </View>
-  );
-}
-
-/**
- * The exercise's name as a button that opens its sheet over the workout (FEATURES.exerciseSheet). At least 44 pt tall,
- * and above the sets, so it is never hit when aiming at a weight, the reps or the tick.
- */
-function ExerciseName({ e, onOpen }: { e: LiveExercise; onOpen: () => void }) {
-  return (
-    <Pressable
-      onPress={() => {
-        onOpen();
-        openExercise(e.exerciseId, e.name, { key: e.key });
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={liveExerciseTitle(e)}
-      accessibilityHint={sheetWords().openHint}
-      style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
-    >
-      <Text variant="heading">{liveExerciseTitle(e)}</Text>
-    </Pressable>
   );
 }
 
@@ -648,13 +628,16 @@ function SheetHint({ onDismiss }: { onDismiss: () => void }) {
   );
 }
 
-function exerciseOptions(w: LiveWorkout, e: LiveExercise) {
+function exerciseOptions(w: LiveWorkout, e: LiveExercise, sheetHintSeen: () => void) {
   // The menu's order and its "How to do it" row (only for a move with a page) come from core.
   const menu = liveExerciseMenu(e.exerciseId, e.name, !!e.note);
   const run = (pick: (typeof menu)[number]) => {
     // The exercise page (or, with FEATURES.exerciseSheet, the same sheet as a tap on the name) opens over the logger:
     // the workout and its rest clock keep running underneath. Where it goes is exerciseOpenTarget in core.
-    if (pick.action === "how-to" && pick.pageId) openExercise(pick.pageId, e.name, { key: e.key });
+    if (pick.action === "how-to" && pick.pageId) {
+      sheetHintSeen();
+      openExercise(pick.pageId, { key: e.key });
+    }
     if (pick.action === "swap") router.push({ pathname: "/logger/swap", params: { key: e.key } });
     if (pick.action === "add-set") apply((x) => addSet(x, e.key));
     if (pick.action === "add-warm-up") apply((x) => addWarmupSet(x, e.key));

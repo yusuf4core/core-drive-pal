@@ -28,9 +28,16 @@ export type ExerciseOpen = { pathname: typeof SHEET_ROUTE | typeof PAGE_ROUTE; p
  */
 export function exerciseOpenTarget(exerciseId: string, name: string, sheetOn: boolean, workout?: { key: string }): ExerciseOpen | null {
   const page = exercisePageFor(exerciseId, name);
-  if (!page) return null;
-  if (sheetOn && isForLaunch(page.id)) return { pathname: SHEET_ROUTE, params: workout ? { id: page.id, key: workout.key } : { id: page.id } };
-  return { pathname: PAGE_ROUTE, params: workout ? { id: page.id, from: PAGE_FROM_LOGGER } : { id: page.id } };
+  return page ? pageOpenTarget(page.id, sheetOn, workout) : null;
+}
+
+/**
+ * The same, for a page the screen has already found (exercisePageFor): it is never worked out a second time, so with the
+ * sheet off the push is byte for byte what main pushes for that page id.
+ */
+export function pageOpenTarget(pageId: string, sheetOn: boolean, workout?: { key: string }): ExerciseOpen {
+  if (sheetOn && isForLaunch(pageId)) return { pathname: SHEET_ROUTE, params: workout ? { id: pageId, key: workout.key } : { id: pageId } };
+  return { pathname: PAGE_ROUTE, params: workout ? { id: pageId, from: PAGE_FROM_LOGGER } : { id: pageId } };
 }
 
 /** Whether the exercise's name is a button that opens the sheet (only with the sheet on, and only for one it can show). */
@@ -138,6 +145,7 @@ export function sheetWords() {
     notFoundBody: t("screens:library.id.itMayHaveBeenDeleted"),
     back: t("screens:library.id.back"),
     editExercise: t("screens:library.id.editExercise"),
+    addOwnCues: t("screens:library.id.addYourOwnCues"),
     firstUseHint: t("exerciseSheet:app.firstUseHint"),
     firstUseDismiss: t("exerciseSheet:app.firstUseDismiss"),
     previewNote: t("exerciseSheet:app.previewNote"),
