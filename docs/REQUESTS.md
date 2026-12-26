@@ -52,7 +52,6 @@ Not started:
 
 - 21-13: contact matching (since 22 Dec).
 - 21-17, 22-09: Apple Music controls and Apple Health (free to start since #84 and #86 merged on 24 Dec).
-- 21-07: Garmin, quests, leaderboard integrity, tablet layout, spec gaps X3, X7, X9, X12, X13.
 - 22-17, 22-20, 22-21: Plus streak freezes, cosmetics, metrics, insights, history, meal ideas.
 - 21-32: the UX review of the finished exercise images (waits for PR 74).
 - 26-04: the library’s filters, recents, favourites and the Profile row.
@@ -73,6 +72,8 @@ Stuck for more than a day:
 
 Half done:
 
+- 21-07: the plan’s later items (Garmin, quests, leaderboard integrity, tablet layout, spec gaps X3, X7, X9, X12,
+  X13) are not started.
 - 22-12: whole-app first-time runs: none for 24 Dec, none at the end of 25 Dec.
 - 21-28: no Android preview build since 23 Dec, so the native batch is in no build the owner can install.
 - 24-01: CLAUDE.md has the new coach rule; no note for the spec.
@@ -108,7 +109,7 @@ Half done:
 | 26-19 | 26 Dec | 4Core Fuel: “Logo files … Copy them into the app and site assets …, add the sizes needed, and use them wherever the 4Core Fuel drink is shown … Never recolour or stretch them; keep clear space around them.” | lead | in review | #247 (app, flag `fuelBrandFrom16` off): code re-review PASS at `eecb667` (8095493905), UX review PASS (8094592165). #246 (site files): code review PASS at `4c1bdac` (8094330015); it waits for the owner. Screenshots sent to the owner 26 Dec. |
 | 26-20 | 26 Dec | “Every mention of the 4Core Fuel drink links to https://4corefuel.com (opens in the browser from the app).” | lead | in review | #247, #246. For the owner: the linked site makes product claims the card does not, and whether the “4Core cans” lines are the drink. |
 | 26-21 | 26 Dec | “Age rule: the drink can be shown to everyone 16+, not just adults … Update the age rule in core, CLAUDE.md, the tests and the spec note.” | lead | waiting for Yusuf | #247 (rule behind the flag), #248 (a migration: code review PASS at `bd0f234`, 8095349084; waits for the owner), #246 (privacy policy lines: waits for the owner). The spec is the owner’s document: the note to change is listed in #247. |
-| 26-22 | 26 Dec | “Keep: no health claims anywhere, nothing about the drink in the coach’s replies, waitlist emails only with explicit consent.” | lead | in review | #247. A gap found on main: the coach could name the drink; closed by #253 (core only), open, and no review has reported on it yet. Whether one tap is explicit consent is a question for the solicitor. |
+| 26-22 | 26 Dec | “Keep: no health claims anywhere, nothing about the drink in the coach’s replies, waitlist emails only with explicit consent.” | lead | in review | #247. A gap found on main: the coach could name the drink; to be closed by #253 (core only), open: code review CHANGES NEEDED at `cd6b824` (8095625074). Whether one tap is explicit consent is a question for the solicitor. |
 | 26-23 | 26 Dec | “Add to docs/legal-review.md for the solicitor: marketing the drink to 16-17 year olds (creatine, any caffeine content, CAP code rules for food and supplement marketing).” | lead | in review | #247. |
 | 26-24 | 26 Dec | 4Core Fuel: “Big design change rules apply: light and dark screenshots to the Ready list, merge flag-off … Site changes from main after review.” | lead | in progress | Screenshots are in #247; not yet merged or on the Ready list. |
 | 26-25 | 26 Dec | “The new exercise figures come from the Meshy session via PR 74 … stand down the animation-lead agent (that work is done in the other session).” | lead | done | The animation-lead was never started and is stood down (recorded 26 Dec in `docs/overnight-progress.md`). The standing rule is row 26-25a. |
