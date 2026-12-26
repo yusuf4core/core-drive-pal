@@ -11,8 +11,10 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { findNodeHandle, Platform, StyleSheet, TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
 import { KeyboardAwareScrollView, KeyboardController, KeyboardEvents, KeyboardToolbar, useKeyboardState, useReanimatedFocusedInput, type KeyboardAwareScrollViewProps, type KeyboardAwareScrollViewRef, type KeyboardEventData } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FLOATING_RETURN_ROOM, hasFloatingReturn, keyboardMaxGap, keyboardRoom, pinnedFooterBottom, type KeyboardRoom } from "@4core/core/display";
-import { useAnimatedStyle } from "react-native-reanimated";
+import { FLOATING_RETURN_ROOM, hasFloatingReturn, keyboardMaxGap, keyboardRoom, pinnedFooterBottom, pinnedFooterRoomMs, type KeyboardRoom } from "@4core/core/display";
+import { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { useReduceMotion } from "@/lib/motion";
+import { ease } from "./motion";
 import { palette, space } from "./tokens";
 
 type Input = ComponentRef<typeof TextInput>;
@@ -258,11 +260,17 @@ export function useNumberPadCover(): { keyboard: number; band: number } {
  * The bottom padding of a sheet's pinned footer: `base`, or with a number pad (`numberPad`, iOS 26 on) room for the
  * floating Done key while a field is focused, which is when that key shows with the keyboard itself hidden
  * (pinnedFooterBottom in core). While the keyboard is drawn the footer is in the form instead (useFooterInForm).
+ * The button moves there over the keyboard's own time, with the same ease out; with Reduce Motion it moves at once
+ * (pinnedFooterRoomMs in core).
  */
 export function usePinnedFooterRoom(base: number, numberPad: boolean) {
   const { input } = useReanimatedFocusedInput();
   const room = pinnedFooterBottom({ base, floatingReturn: numberPad && numberPadHasReturn, focused: true });
-  return useAnimatedStyle(() => ({ paddingBottom: input.value ? room : base }));
+  const ms = pinnedFooterRoomMs(useReduceMotion());
+  return useAnimatedStyle(() => {
+    const to = input.value ? room : base;
+    return { paddingBottom: ms > 0 ? withTiming(to, { duration: ms, easing: ease.out }) : to };
+  });
 }
 
 /**

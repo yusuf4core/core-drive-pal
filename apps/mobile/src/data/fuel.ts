@@ -30,7 +30,7 @@ import type { FoodItem } from "@4core/core/foods";
 import { liveCores, liveCoresLoading, previousDay, type LiveCores } from "@4core/core/fuel";
 import type { ClearOfRows } from "@4core/core/display";
 import { offersUndo } from "@4core/core/keep-streak";
-import { unseenRepeat, type LastQuickAdd } from "@4core/core/repeat-tap";
+import { unseenRemoval, unseenRepeat, type LastQuickAdd, type LastRemoval } from "@4core/core/repeat-tap";
 import { fuelKeys, fuelTakeBacks } from "./fuel-optimistic";
 import { saveOrSay } from "@/lib/save-or-say";
 import { ageOn, userProfileFromRow } from "@4core/core/game-replay";
@@ -428,6 +428,8 @@ export function registerFuelMutations(client: QueryClient) {
 
 /** The last Glass, Bottle or Custom add, for unseenRepeat: one for the app, whichever screen added it. */
 let lastWaterAdd: LastQuickAdd | null = null;
+/** The last water entry removed, for unseenRemoval: one for the app, whichever screen removed it. */
+let lastWaterRemoval: LastRemoval | null = null;
 
 // Fuel past day: every write that carries a day is checked again when it is made (writeAllowed: always yes with the
 // feature off), so midnight passing with a screen or sheet open never writes to a day that can no longer be changed.
@@ -522,9 +524,28 @@ export function useFuelActions() {
       lastWaterAdd = { key, shownAt: performance.now() };
       return true;
     },
-    /** `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the next entry tapped is removed, never undone. As a function, measured once the entry has gone and the screen has settled (ToastMeasure). */
-    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure) => {
+    /**
+     * `clearOf`: the water chips on screen and the total, which its toast keeps clear of (toastBottomAmongRows), so the
+     * next entry tapped is removed, never undone. As a function, measured once the entry has gone and the screen has
+     * settled (ToastMeasure). `tapAt`: when the entry was touched (tapMoment in core). A tap made before the last
+     * removal's result could be seen was aimed at the entry that has gone, not the one that slid into its place, so it
+     * removes nothing (unseenRemoval in core); false then.
+     */
+    removeWater: (row: WaterRow, clearOf?: ClearOfRows | ToastMeasure, tapAt?: number) => {
       if (!ok(row.logged_on)) return false;
+      const at = tapAt ?? performance.now();
+      if (unseenRemoval(lastWaterRemoval, at)) return false;
+      const removal: LastRemoval = { tappedAt: at, shownAt: typeof clearOf === "function" ? null : performance.now() };
+      lastWaterRemoval = removal;
+      // Its result is drawn once the Removed message is last measured: the entry gone and the screen settled.
+      if (typeof clearOf === "function") {
+        const measure = clearOf;
+        clearOf = () => {
+          const edges = measure();
+          if (edges !== false) removal.shownAt = performance.now();
+          return edges;
+        };
+      }
       saveOrSay(deleteWaterM.mutateAsync, { uid, row }, say(t("screens:data.fuel.removeThat")));
       haptic.warning();
       toast(removedFromDay(row.logged_on, fmt.water(row.amount_ml)) ?? t("screens:data.fuel.removedWater", { amount: fmt.water(row.amount_ml) }), "default", { ...(clearOf ? { clearOf } : {}), action: { label: t("screens:data.fuel.undo"), onPress: () => ok(row.logged_on) && saveOrSay(addWaterM.mutateAsync, { uid, row, restore: true }, say(t("screens:data.fuel.restoreThat"))) } });

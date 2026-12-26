@@ -38,3 +38,50 @@ describe("layering", () => {
     expect(read("app/(tabs)/fuel/index.tsx")).toContain("useEffect(() => stopFoodDrawnWait, []);");
   });
 });
+
+// Round 2, after the UX review: the wiring the core rules cannot see.
+describe("two quick taps on the water entries", () => {
+  const fuel = read("data/fuel.ts");
+
+  test("each entry passes when it was touched, on Fuel and on an earlier day", () => {
+    expect(read("app/(tabs)/fuel/index.tsx")).toContain("onPress={(e) => removeWater(w, tapMoment(e.nativeEvent.timestamp, performance.now()))}");
+    expect(read("components/fuel/FuelDayLayout.tsx")).toContain("tapMoment(e.nativeEvent.timestamp, performance.now()))} />");
+    expect(read("components/fuel/FuelDayScreen.tsx")).toContain("removeWater: (w, clearOf, tapAt) => actions.removeWater(w, clearOf, tapAt),");
+  });
+
+  test("a removal tapped before the last one showed removes nothing, before anything is written or said", () => {
+    const body = fuel.slice(fuel.indexOf("removeWater: (row: WaterRow"), fuel.indexOf("saveOwnFood:"));
+    const check = body.indexOf("if (unseenRemoval(lastWaterRemoval, at)) return false;");
+    expect(check).toBeGreaterThan(0);
+    expect(check).toBeLessThan(body.indexOf("deleteWaterM.mutateAsync"));
+    expect(check).toBeLessThan(body.indexOf("haptic.warning()"));
+    // Its result counts as seen once the Removed message is measured with the entry gone.
+    expect(body).toContain("if (edges !== false) removal.shownAt = performance.now();");
+  });
+
+  test("no timing logs are left in the removal path", () => {
+    expect(fuel).not.toMatch(/console\.(log|warn|info)/);
+    expect(fuel).not.toContain("__rmRule");
+  });
+});
+
+describe("a food message next to its meal", () => {
+  test("Fuel gives the meal's card and the meal cards next to it (card and beside in core)", () => {
+    const fuel = read("app/(tabs)/fuel/index.tsx");
+    expect(fuel).toContain("const cardOf = (slot: string) => edgesSpan([part(`${slot}:buttons`), part(`${slot}:rows`), part(`${slot}:copy`)]);");
+    expect(fuel).toContain("card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : []");
+  });
+});
+
+describe("the pinned button on number-pad sheets", () => {
+  const kb = read("ui/keyboard.tsx");
+
+  test("moves to its room over the keyboard's time, and at once with Reduce Motion", () => {
+    expect(kb).toContain("const ms = pinnedFooterRoomMs(useReduceMotion());");
+    expect(kb).toContain("paddingBottom: ms > 0 ? withTiming(to, { duration: ms, easing: ease.out }) : to");
+  });
+
+  test("SheetScreen still reads the keyboard on every draw", () => {
+    expect(read("components/fuel/SheetScreen.tsx")).toContain("const keyboardOpen = useKeyboardOpen();\n  const inlineRoom = usePinnedFooterRoom(0, numberPad && !keyboardOpen);");
+  });
+});

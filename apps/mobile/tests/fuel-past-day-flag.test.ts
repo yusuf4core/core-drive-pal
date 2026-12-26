@@ -46,9 +46,11 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
  * water messages' rule with the meal it went to as the tap (food-placement.ts), the water entries' times come from the
  * cached formatDate, and the refs it keeps clear of are held in state so the React Compiler memoises the screen again,
  * the last two carried into FuelDayLayout too; and (its round 2) the wait for the food to be drawn stops when Fuel
- * closes (stopFoodDrawnWait).
+ * closes (stopFoodDrawnWait); and (its round 3) a water entry passes when it was touched, so a removal tapped before the
+ * last one showed removes nothing (unseenRemoval), carried into FuelDayLayout too, and a food message sits next to its
+ * meal's card, clear of the meal cards beside it, else at the usual place (`card` and `beside`).
  */
-const FUEL_ON_MAIN = "49cd2f8fdee74daf746a286040e06268ff94b40069653aa4be4dacb00ab40da8";
+const FUEL_ON_MAIN = "1add9e6b938a6c7871e900fa9bf3c0aff7ff997dfed3de7ac485d51685dcea41";
 
 function body(source: string, opening: string): string {
   const i = source.indexOf(opening);
@@ -218,7 +220,7 @@ describe("Fuel with the day selector flag on", () => {
     expect(data).toMatch(/updateFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
     expect(data).toMatch(/logFood: \(entries: LogEntry\[\], ownFoods: OwnFood\[\] = \[\], logged\?: string\) => \{\s*const days = \[\.\.\.new Set\(entries\.map\(\(e\) => e\.date\)\)\];\s*if \(!ok\(\.\.\.days\)\) return false;/);
     expect(data).toMatch(/removeFood: \(entry: LogEntry\) => \{\s*if \(!ok\(entry\.date\)\) return false;/);
-    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
+    expect(data).toMatch(/removeWater: \(row: WaterRow, clearOf\?: ClearOfRows \| ToastMeasure, tapAt\?: number\) => \{\s*if \(!ok\(row\.logged_on\)\) return false;/);
     expect(data).toMatch(/addWater: \(ml: number, day\?: string, clearOf\?: \{ top: number; bottom: number \}, tapAt\?: number\) => \{\s*if \(day !== undefined && !ok\(day\)\) return false;/);
     expect(data).toContain("const ok = (...days: string[]) => days.every((d) => writeAllowed(d));");
     // The confirm sheet checks a new entry before writing, so it can offer the new yesterday.

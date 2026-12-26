@@ -25,7 +25,7 @@ import { Card, Chip, edgesInWindow, ListItem, ListItems, radius, Screen, space, 
 import { tapMoment } from "@4core/core/repeat-tap";
 import { aroundRefs, FirstWaterEntry, waterAddedClearOf, waterFiguresKeep, waterRemovedMeasure, waterSheetParams } from "@/components/fuel/water-added";
 import { afterFoodDrawn, fuelTabInFront, setFoodPlacement, stopFoodDrawnWait } from "@/lib/food-placement";
-import { clearOfRows, foodPlacedOnFuel } from "@4core/core/display";
+import { clearOfRows, edgesSpan, foodPlacedOnFuel, mealCardsBeside } from "@4core/core/display";
 import { showOptions } from "@/ui/OptionSheet";
 import { useFormat } from "@/lib/units";
 
@@ -94,18 +94,24 @@ function ClassicFuelScreen() {
   const waterTotal = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
   // Measured once the entry has gone and the screen has settled (waterRemovedMeasure).
-  const removeWater = (w: Parameters<typeof actions.removeWater>[0]) => actions.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }));
+  // `tapAt`: when the entry was touched, so a tap made before the last removal showed removes nothing (repeat-tap.ts in core).
+  const removeWater = (w: Parameters<typeof actions.removeWater>[0], tapAt: number) => actions.removeWater(w, waterRemovedMeasure({ ...figures(), row: waterRow, gone: () => !waterChipViews.current.has(w.id), entries: () => waterChipViews.current.values() }), tapAt);
   // A food message (“... logged to Breakfast”) shown while Fuel is the tab under the sheet: placed by the water
   // messages' rule once the food is drawn, with the meal it went to as the tap. Its buttons and rows stay clear first,
   // then the water buttons, entries and figures, the Drinks rows and everything else a member taps (food-placement.ts).
+  // It sits just above or just below its meal's card, never over the meal cards next to it, else at the usual place
+  // (toastBottomAmongRows' `card` and `beside` in core).
   const navigation = useNavigation();
   useEffect(() => setFoodPlacement((meal, dates) => {
     if (!foodPlacedOnFuel({ fuelInFront: fuelTabInFront(navigation), dates, shown: localDateKey() })) return null;
+    const slots = day.slots.map((s) => s.slot);
     const measure = () => {
-      const buttons = edgesInWindow(around.get(`${meal}:buttons`));
+      const part = (key: string) => edgesInWindow(around.get(key));
+      const cardOf = (slot: string) => edgesSpan([part(`${slot}:buttons`), part(`${slot}:rows`), part(`${slot}:copy`)]);
+      const card = cardOf(meal);
       const f = waterFiguresKeep({ ...figures(), around: [...around.views()].filter((v) => v !== around.get(`${meal}:buttons`) && v !== around.get(`${meal}:rows`)) });
       const water = [edgesInWindow(waterRow.current), ...[...waterChipViews.current.values()].map(edgesInWindow)];
-      return clearOfRows([buttons, edgesInWindow(around.get(`${meal}:rows`))], { ...f, lastRows: [...f.lastRows, ...water], ...(buttons ? { within: buttons.top } : {}) });
+      return clearOfRows([part(`${meal}:buttons`), part(`${meal}:rows`)], { ...f, lastRows: [...f.lastRows, ...water], card, beside: card ? mealCardsBeside(slots.map(cardOf), card) : [] });
     };
     return afterFoodDrawn(() => edgesInWindow(around.get(`${meal}:rows`)), measure);
   }));
@@ -276,7 +282,7 @@ function ClassicFuelScreen() {
             <View ref={waterHint}><Text variant="caption" tone="muted">{t("screens:tabs.fuel.tapAnEntryToRemove")}</Text></View>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
               {(water.data ?? []).map((w) => (
-                <View key={w.id} ref={waterChipRef(w.id)}><Chip label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: formatDate(new Date(w.logged_at), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: formatDate(new Date(w.logged_at), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={() => removeWater(w)} /></View>
+                <View key={w.id} ref={waterChipRef(w.id)}><Chip label={t("screens:tabs.fuel.glass", { amount: fmt.water(w.amount_ml), time: formatDate(new Date(w.logged_at), { hour: "2-digit", minute: "2-digit" }) })} accessibilityLabel={t("screens:tabs.fuel.glass", { amount: fmt.waterSpoken(w.amount_ml), time: formatDate(new Date(w.logged_at), { hour: "2-digit", minute: "2-digit" }) })} accessibilityHint={t("screens:tabs.fuel.removesThisEntry")} onPress={(e) => removeWater(w, tapMoment(e.nativeEvent.timestamp, performance.now()))} /></View>
               ))}
             </View>
           </View>

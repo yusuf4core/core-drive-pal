@@ -40,3 +40,32 @@ export function unseenRepeat(last: LastQuickAdd | null | undefined, tap: { key: 
   if (!Number.isFinite(last.shownAt) || !Number.isFinite(tap.at)) return false;
   return tap.at < last.shownAt + SEEN_AFTER_MS;
 }
+
+// Removing water entries. When one goes, the entry after it slides into its place about a tenth of a second after the
+// tap. A second tap started before the member could have seen that (the entry gone and its Removed message drawn) was
+// aimed at the entry they saw, which has already gone: it would remove a drink they never chose, and the one Undo
+// would bring back only that one. So it removes nothing. A tap after the result showed is a real one: two removals in a
+// row stay two removals.
+
+/**
+ * The longest a removal's result is waited for. The Removed message shows well within this even on a slow screen (its
+ * settle, TOAST_SETTLE_FRAMES, after the entry has gone), so a later tap is never held back by a result that never came
+ * (a removal that failed, or a screen that closed).
+ */
+export const REMOVAL_SHOWN_BY_MS = 600;
+
+/** The last water removal: when it was tapped (tapMoment) and, once known, when its result was drawn (`shownAt`). */
+export type LastRemoval = { tappedAt: number; shownAt: number | null };
+
+/**
+ * Whether a removal tapped at `tapAt` came before the last removal's result could have been seen (SEEN_AFTER_MS after
+ * it was drawn, or after REMOVAL_SHOWN_BY_MS when it has not been yet), so it removes nothing. A tap from before the last
+ * removal, or with no time that can be compared, is a tap the member meant.
+ */
+export function unseenRemoval(last: LastRemoval | null | undefined, tapAt: number): boolean {
+  if (!last || !Number.isFinite(tapAt) || !Number.isFinite(last.tappedAt)) return false;
+  if (tapAt < last.tappedAt) return false;
+  const latest = last.tappedAt + REMOVAL_SHOWN_BY_MS;
+  const shown = last.shownAt !== null && Number.isFinite(last.shownAt) ? Math.min(Math.max(last.shownAt, last.tappedAt), latest) : latest;
+  return tapAt < shown + SEEN_AFTER_MS;
+}
